@@ -6,12 +6,12 @@
 
 ### Formal & Manuscript Sync (DATG v3.0)
 
-- **Sovereign `DATG` Lean 4.35 library:** `41` Lean files, `124,629` total LoC (`124,432` proof LoC), **`2,427` kernel-verified theorems** (`3,695` build jobs, `0` warnings under `-DwarningAsError=true`, `bad = 0`, strictly `[propext, Classical.choice, Quot.sound]`):
+- **Sovereign `DATG` Lean 4.35 library:** `43` Lean files, `136,352` total LoC (`136,153` proof LoC), **`2,456` kernel-verified theorems** (`3,697` build jobs, `0` warnings under `-DwarningAsError=true`, `bad = 0`, strictly `[propext, Classical.choice, Quot.sound]`):
   - `DATG.Core` (**20 purified maximum-generality engines + `Bridges`**): `82,966` proof LoC, `2,053` theorems
-  - `DATG.Targets.*` (6 populated pillars: `CH`, `ES`, `Woodall`, `NL`, `Tuza`, `SNC`): `40,589` proof LoC, `372` theorems
-  - `DATG.Capstone`: `877` LoC, `2` theorems (`datg_core_master_showcase` [`92` live conjuncts] + `datg_pillars_loaded`)
+  - `DATG.Targets.*` (6 populated pillars: `CH`, `ES`, `Woodall`, `NL`, `Tuza`, `SNC`): `52,253` proof LoC, `401` theorems
+  - `DATG.Capstone`: `934` LoC, `2` theorems (`datg_core_master_showcase` [`98` live conjuncts] + `datg_pillars_loaded`)
 - **Standalone submission-ready manuscripts (`papers/`):**
-  - `papers/tuza/planar_c3_tu_tuza_and_neumann_lara.pdf` (`22` pp.)
+  - `papers/tuza/planar_c3_tu_tuza_and_neumann_lara.pdf` (`21` pp.)
   - `papers/erdos_szekely/strong_prime_renormalization_erdos_szekely.pdf` (`20` pp., 100% Lean-4.35-certified)
   - `papers/snc/galois_residuals_and_weighted_snc.pdf` (`18` pp., 100% Lean-4.35-certified)
 

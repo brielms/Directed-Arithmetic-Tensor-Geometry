@@ -10,7 +10,9 @@ import DATG.Targets.Woodall
 import DATG.Targets.Woodall.ExactK3
 import DATG.Targets.NL
 import DATG.Targets.NL.PartialFourTrees
+import DATG.Targets.NL.ThreeColorPlanar
 import DATG.Targets.Tuza
+import DATG.Targets.Tuza.OrientedTuzaThreeHalves
 import DATG.Targets.SNC
 
 /-!

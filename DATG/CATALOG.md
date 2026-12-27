@@ -1,8 +1,8 @@
 # DATG Formal Library Catalog
 
-Complete verified manifest of all **41 Lean 4.35.0 modules** under `DATG/` (`3,695` build jobs, `0` warnings under `-DwarningAsError=true`, `0` `sorry`, `0` `admit`, `0` `native_decide`, `0` custom axioms; full-kernel `Lean.collectAxioms` strictly inside `[propext, Classical.choice, Quot.sound]`, `bad = 0`).
+Complete verified manifest of all **43 Lean 4.35.0 modules** under `DATG/` (`3,697` build jobs, `0` warnings under `-DwarningAsError=true`, `0` `sorry`, `0` `admit`, `0` `native_decide`, `0` custom axioms; full-kernel `Lean.collectAxioms` strictly inside `[propext, Classical.choice, Quot.sound]`, `bad = 0`).
 
-## Kernel-Verified Totals (`124,629` Total LoC · `124,432` Proof LoC · `2,427` Kernel Theorems)
+## Kernel-Verified Totals (`136,352` Total LoC · `136,153` Proof LoC · `2,456` Kernel Theorems)
 
 ---
 
@@ -50,7 +50,7 @@ Every `DATG.Core` engine is purified to its **widest natural mathematical genera
 
 ---
 
-### Layer 3: Applications of Our General Theorems (`DATG.Targets.*` — `40,589` Proof LoC · `372` Theorems)
+### Layer 3: Applications of Our General Theorems (`DATG.Targets.*` — `52,253` Proof LoC · `401` Theorems)
 
 | Target Module | LoC | Kernel Thms | Headline Theorems Specialized from `DATG.Core` |
 | :--- | ---: | ---: | :--- |
@@ -66,7 +66,9 @@ Every `DATG.Core` engine is purified to its **widest natural mathematical genera
 | [`DATG.Targets.Woodall.ExactK3`](Targets/Woodall/ExactK3.lean) | `6,705` | `42` | $3$-degenerate $\Pi$-embedding 3-FAS, partial $3$-trees, $\tau_{\mathrm{fv}} \le 2$, planar $K_{3,3}$-freeness, planar acyclic $3$-FVS, **triangle-free planar 3-FAS + $90^\circ$-CW dual Woodall $k=3$** via `PlanarDuality`, **exact $\le 2$ bridge-component $(1,2)$-peel Woodall $k=3$** (resolving ADN 2024 §5), planar `bc = 0` induced-acyclic-partition equivalence, & **Universal Rank-2 Matroid Gluing** |
 | [`DATG.Targets.NL`](Targets/NL.lean) | `1,476` | `14` | Minimal $3$-dicritical oriented graphs, Hole-Mobility Digraph `M(D)`, $(2,2)$-Directed-Cactus Structure Theorem, & unconditional $1$-apex degree-$\le 4$ dichromatic $\vec\chi \le 2$ closure |
 | [`DATG.Targets.NL.PartialFourTrees`](Targets/NL/PartialFourTrees.lean) + [`Cert`](Targets/NL/PartialFourTreesCert.lean) | `6,233` | `32` | **Every oriented partial 4-tree satisfies $\vec\chi_f \le \frac73$** (pure-kernel GMP `decide +kernel` 211-state automaton, axioms `[propext, Quot.sound]`, breaking Borodin's $\frac52$ wall), 3-apex + partial 2-tree ($\frac73, \frac{39}{16}, \frac{349}{146}$), $\nu_{\vec C_3}\le 2 \Rightarrow \frac73$, 2-vertex hitting $\Rightarrow \frac{29}{12}$, Borodin 10-pair finite gap, $\mathrm{MAD} \le 5 \Rightarrow \frac{42}{17}$, 4-color no-bichromatic-$\vec C_4 \Rightarrow \frac{12}{5}$, & shared-arc Tuza gluing |
+| [`DATG.Targets.NL.ThreeColorPlanar`](Targets/NL/ThreeColorPlanar.lean) | `1,404` | `7` | **All properly 3-colorable simple planar oriented maps satisfy $\vec\chi_f \le \frac{12}{5} < \frac52$** (zero 4CT, arbitrary $\vec C_3$s, separating triangles, unbounded treewidth, $\mathrm{MAD}\to 6$, directly atop `DATG.Core.PlanarDuality`), **no-bichromatic-$\vec C_4 \implies \vec\chi_f \le 2$**, & 4-color extremal mass barrier $a_w \ge \frac{5}{12}(1 - w(V_3))$ |
 | [`DATG.Targets.Tuza`](Targets/Tuza.lean) | `1,688` | `42` | **Planar Oriented $\vec{C}_3$-TU** + $I(5,2)$ $\det=2$ sharpness, **Kempe 5-Coloring**, $K_5$ 2-orientation triple partition, exact $3$-colorable planar Tuza, **Zero-4CT Weighted Undirected Planar Tuza**, & unified sharp piecewise-linear $\phi$-rounding ($\lfloor\frac32\tau^*\rfloor$) |
+| [`DATG.Targets.Tuza.OrientedTuzaThreeHalves`](Targets/Tuza/OrientedTuzaThreeHalves.lean) | `10,260` | `22` | **Weighted & unweighted private-arc oriented $\vec C_3$-Tuza $\tau \le \frac32\nu$** (powered by `BlossomMatching`), self-contained **Staton's $\frac5{14}$ theorem (1979)** via Heckman–Thomas (2001), **zero-private-arc multiplicity-$\le 2$ oriented $\vec C_3$-Tuza** ($\tau \le \frac32\nu$ & $\tau^* \le \frac75\nu$), & 3-piece hybrid shared-arc gluing |
 | [`DATG.Targets.SNC`](Targets/SNC.lean) | `141` | `5` | Self-contained, zero-blowup **Integer-Weighted, Real-Weighted, & Unweighted Seymour's Second Neighborhood Theorem** + `DPCG.SimpleDigraph` bridges in 141 lines directly specializing `DATG.Core.GaloisResidual` at $q=2$ |
-| [`DATG.Capstone`](Capstone.lean) | `877` | `2` | Master Multi-Target Capstone (`datg_core_master_showcase` — **92 live kernel-verified conjuncts** across all 20 Core engines & 6 Target pillars — + `datg_pillars_loaded`) |
-| **Grand Total** | **`124,629`** | **`2,427`** | **`41` Lean files (`124,432` proof LoC + `197` aggregators) · `0` warnings · `bad = 0`** |
+| [`DATG.Capstone`](Capstone.lean) | `934` | `2` | Master Multi-Target Capstone (`datg_core_master_showcase` — **98 live kernel-verified conjuncts** across all 20 Core engines & 6 Target pillars — + `datg_pillars_loaded`) |
+| **Grand Total** | **`136,352`** | **`2,456`** | **`43` Lean files (`136,153` proof LoC + `199` aggregators) · `0` warnings · `bad = 0`** |

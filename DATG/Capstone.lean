@@ -659,12 +659,53 @@ theorem datg_core_master_showcase :
         ∀ (f : V → ℝ), (∀ v : V, 0 ≤ f v) → (∑ v : V, f v = 1) →
         ∃ q : V, T.IsKing q ∧
           (1 / 2 : ℝ) + (1 / 2 : ℝ) * (∑ v : V, (f v) ^ 2) ≤ ∑ u ∈ T.closedIn {q}, f u ∧
-          (1 / 2 : ℝ) < ∑ u ∈ T.closedIn {q}, f u) := by
+          (1 / 2 : ℝ) < ∑ u ∈ T.closedIn {q}, f u) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        (D : DATG.Core.HoleRotation.Digraph V), D.IsOriented →
+        DATG.Targets.Tuza.OrientedTuzaThreeHalves.HasPrivateArc D →
+        ∀ c : DATG.Targets.Tuza.OrientedTuzaThreeHalves.Arc D → ℕ,
+        2 * DATG.Targets.Tuza.OrientedTuzaThreeHalves.tauC3W D c ≤
+          3 * DATG.Targets.Tuza.OrientedTuzaThreeHalves.nuC3W D c) ∧
+    (∀ {W : Type*} [Fintype W] [DecidableEq W] (G : SimpleGraph W),
+        G.CliqueFree 3 → (∀ v : W, G.degree v ≤ 3) →
+        5 * Fintype.card W ≤ 14 * DATG.Targets.Tuza.OrientedTuzaThreeHalves.indepNum G) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        (D : DATG.Core.HoleRotation.Digraph V), D.IsOriented →
+        DATG.Targets.Tuza.OrientedTuzaThreeHalves.MultLeTwo D →
+        2 * DATG.Targets.Tuza.OrientedTuzaThreeHalves.tauC3 D ≤
+          3 * DATG.Targets.Tuza.OrientedTuzaThreeHalves.nuC3 D) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        (D : DATG.Core.HoleRotation.Digraph V), D.IsOriented →
+        DATG.Targets.Tuza.OrientedTuzaThreeHalves.MultLeTwo D →
+        5 * DATG.Targets.Tuza.OrientedTuzaThreeHalves.tauStarC3 D ≤
+          7 * (DATG.Targets.Tuza.OrientedTuzaThreeHalves.nuC3 D : ℝ)) ∧
+    (∀ {D : Type*} [Fintype D] [DecidableEq D]
+        (M : DATG.Core.PlanarDuality.OrientedCombMap D) [Nonempty M.Vertex],
+        M.numComps = 1 → M.IsPlanarMap →
+        ∀ (hS : M.IsSimpleMap) (col : M.Vertex → Fin 3),
+        (∀ e : M.FwdDarts, col (M.src e) ≠ col (M.tgt e)) →
+        DATG.Core.DirectedTreewidth.HasRandomDAG
+          (DATG.Targets.NL.ThreeColorPlanar.toDigraph M hS) (5 / 12) ∧
+        (DATG.Targets.NL.ThreeColorPlanar.toDigraph M hS).HasFracAcyclicCover (12 / 5)) ∧
+    (∀ {D : Type*} [Fintype D] [DecidableEq D]
+        (M : DATG.Core.PlanarDuality.OrientedCombMap D) [Nonempty M.Vertex],
+        M.numComps = 1 → M.IsPlanarMap →
+        ∀ (hS : M.IsSimpleMap) (col : M.Vertex → Fin 3),
+        (∀ e : M.FwdDarts, col (M.src e) ≠ col (M.tgt e)) →
+        (∀ u₁ u₂ u₃ u₄ : M.Vertex,
+          (DATG.Targets.NL.ThreeColorPlanar.toDigraph M hS).adj u₁ u₂ →
+          (DATG.Targets.NL.ThreeColorPlanar.toDigraph M hS).adj u₂ u₃ →
+          (DATG.Targets.NL.ThreeColorPlanar.toDigraph M hS).adj u₃ u₄ →
+          (DATG.Targets.NL.ThreeColorPlanar.toDigraph M hS).adj u₄ u₁ →
+          ¬ (col u₁ = col u₃ ∧ col u₂ = col u₄)) →
+        DATG.Core.DirectedTreewidth.HasRandomDAG
+          (DATG.Targets.NL.ThreeColorPlanar.toDigraph M hS) (1 / 2) ∧
+        (DATG.Targets.NL.ThreeColorPlanar.toDigraph M hS).HasFracAcyclicCover 2) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro R A _ _ _ _ M
     exact DATG.Core.DPCG.vonNeumann_minimax M
   · intro V _ _ D hsf hdeg
@@ -863,6 +904,22 @@ theorem datg_core_master_showcase :
   · intro V _ _ _ T hT f hf_nn hf_sum
     exact DATG.Targets.ES.AsymmetricIndegreeEight.tournament_weighted_absorbing_king
       T hT f hf_nn hf_sum
+  · intro V _ _ D hOr hpriv c
+    exact DATG.Targets.Tuza.OrientedTuzaThreeHalves.oriented_tuza_three_halves_privateArc_weighted
+      D hOr hpriv c
+  · intro W _ _ G htf hdeg
+    exact DATG.Targets.Tuza.OrientedTuzaThreeHalves.staton_subcubic_triangleFree_indep G htf hdeg
+  · intro V _ _ D hOr hmult
+    exact DATG.Targets.Tuza.OrientedTuzaThreeHalves.oriented_tuza_three_halves_multLeTwo D hOr hmult
+  · intro V _ _ D hOr hmult
+    exact DATG.Targets.Tuza.OrientedTuzaThreeHalves.oriented_tuza_frac_seven_fifths_multLeTwo
+      D hOr hmult
+  · intro D _ _ M _ hconn hP hS col hprop
+    exact DATG.Targets.NL.ThreeColorPlanar.threeColorable_planar_vecChiF_le_twelve_fifths
+      M hconn hP hS col hprop
+  · intro D _ _ M _ hconn hP hS col hprop hnoC4
+    exact DATG.Targets.NL.ThreeColorPlanar.threeColorable_planar_noBichromC4_vecChiF_le_two
+      M hconn hP hS col hprop hnoC4
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
 theorem datg_pillars_loaded :
