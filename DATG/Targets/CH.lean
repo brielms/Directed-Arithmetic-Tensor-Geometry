@@ -3,6 +3,7 @@ Copyright (c) 2026 Directed Arithmetic Tensor Geometry (DATG) Project.
 Released under Apache 2.0 license.
 -/
 import DATG.Core.GaloisResidual
+import DATG.Core.AdditiveStructure
 import Mathlib.Tactic
 
 /-!
@@ -17,6 +18,9 @@ Target pillar for the all-`q` Caccetta–Häggkvist Conjecture (`CH(q)`), combin
 2. **All-`q` `QFree(q)` Galois-Residual & Seacrest Shell-Contraction Exports:**
    Direct `QFree(q)` instantiations from `DATG.Core.GaloisResidual` (`ch_galois_residual_endomorphism`,
    `ch_allQ_weighted_shell_contraction`).
+3. **All-`q` Hamidoune Vertex-Transitive, Cayley, & `κ_1`-Connected `CH(q)` Exports:**
+   Direct `CH(q)` instantiations from `DATG.Core.AdditiveStructure` (`ch_vertexTransitive_allQ`,
+   `ch_cayley_allQ`, `ch_k_connected_allQ`).
 -/
 
 namespace DATG.Targets.CH
@@ -711,6 +715,60 @@ theorem ch_allQ_weighted_shell_contraction {V : Type*} [Fintype V] [DecidableEq 
         ∑ y ∈ DATG.Core.GaloisResidual.reachBall G' q X \ DATG.Core.GaloisResidual.closedOut G' X, w' y <
           (q - 1) * DATG.Core.GaloisResidual.weightedExpansion G' w' X :=
   DATG.Core.GaloisResidual.allQ_weighted_shell_contraction hq hGq hbad
+
+/-- Exact equivalence between `DATG.Targets.CH.QFree` and `DATG.Core.GaloisResidual.QFree`. -/
+theorem qFree_iff_galoisResidual_qFree {V : Type*} (D : DATG.Core.Coverage.Digraph V) (q : ℕ) :
+    QFree D q ↔ DATG.Core.GaloisResidual.QFree D q := by
+  have hwalk_iff : ∀ (k : ℕ) (u v : V), Walk D k u v ↔ DATG.Core.GaloisResidual.ReachIn D k u v := by
+    intro k
+    induction k with
+    | zero =>
+      intro u v
+      constructor
+      · intro h; cases h; rfl
+      · intro h; subst h; exact Walk.nil u
+    | succ k ih =>
+      intro u v
+      constructor
+      · intro h; cases h with | cons hadj hrest => exact ⟨_, hadj, (ih _ _).1 hrest⟩
+      · rintro ⟨w, huw, hwv⟩; exact Walk.cons huw ((ih w v).2 hwv)
+  constructor
+  · intro hQ m hm1 hmq ⟨v, hcyc⟩
+    exact hQ v m hm1 hmq ((hwalk_iff m v v).2 hcyc)
+  · intro hQ v m hm1 hmq hcyc
+    exact hQ m hm1 hmq ⟨v, (hwalk_iff m v v).1 hcyc⟩
+
+/-! ## All-`q` Hamidoune Vertex-Transitive, Cayley, & `κ_1`-Connected `CH(q)` Exports -/
+
+/-- **Hamidoune's Vertex-Transitive `CH(q)` Theorem (1981):**
+Every finite nonempty vertex-transitive `QFree(q)` digraph (`q ≥ 2`, uniform out-degree `d ≥ 1`)
+satisfies `q * d + 1 ≤ |V|`. -/
+theorem ch_vertexTransitive_allQ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+    {G : DATG.Core.Coverage.Digraph V} {q d : ℕ}
+    (hvt : DATG.Core.AdditiveStructure.IsVertexTransitive G) (hq : 2 ≤ q) (hd : 1 ≤ d)
+    (hreg : ∀ v : V, (G.outN {v}).card = d) (hQ : DATG.Core.GaloisResidual.QFree G q) :
+    q * d + 1 ≤ Fintype.card V :=
+  DATG.Core.AdditiveStructure.vertexTransitive_girth_outDeg_bound hvt hq hd hreg hQ
+
+/-- **Hamidoune's Cayley `CH(q)` Theorem (Arbitrary Finite Groups — Non-Abelian Included!):**
+Every finite Cayley `QFree(q)` digraph (`q ≥ 2`, `1 ∉ S`, `S.Nonempty`) on an arbitrary finite
+group `Γ` satisfies `q * |S| + 1 ≤ |Γ|`. -/
+theorem ch_cayley_allQ {Γ : Type*} [Group Γ] [Fintype Γ] [DecidableEq Γ]
+    (S : Finset Γ) {q : ℕ} (hq : 2 ≤ q) (h1 : (1 : Γ) ∉ S) (hSne : S.Nonempty)
+    (hQ : DATG.Core.GaloisResidual.QFree (DATG.Core.AdditiveStructure.cayleyDigraph Γ S) q) :
+    q * S.card + 1 ≤ Fintype.card Γ :=
+  DATG.Core.AdditiveStructure.cayley_girth_outDeg_bound (Fintype.card Γ) rfl S hq h1 hSne hQ
+
+/-- **Hamidoune's `κ_1`-Connected `CH(q)` Theorem:**
+Every finite nonempty `QFree(q)` digraph (`q ≥ 2`, `d ≥ 1`) with `δ^+(G) ≥ d`, `δ^-(G) ≥ d`,
+and `κ_1(G) ≥ d` satisfies `q * d + 1 ≤ |V|`. -/
+theorem ch_k_connected_allQ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+    {G : DATG.Core.Coverage.Digraph V} {q d : ℕ}
+    (hq : 2 ≤ q) (hd : 1 ≤ d) (hQ : DATG.Core.GaloisResidual.QFree G q)
+    (hout : ∀ v : V, d ≤ (G.outN {v}).card) (hin : ∀ v : V, d ≤ (G.inN {v}).card)
+    (hkap : d ≤ DATG.Core.AdditiveStructure.isoperimetricKappa G 1) :
+    q * d + 1 ≤ Fintype.card V :=
+  DATG.Core.AdditiveStructure.k_connected_girth_outDeg_bound hq hd hQ hout hin hkap
 
 /-- Target pillar readiness sentinel for `DATG.Targets.CH`. -/
 theorem ch_skeleton_ready : True := trivial

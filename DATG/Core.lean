@@ -9,12 +9,13 @@ import DATG.Core.CombinatorialNullstellensatz
 import DATG.Core.CyclePacking
 import DATG.Core.TracialSOS
 import DATG.Core.TracialSOSSextic
+import DATG.Core.AdditiveStructure
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (10 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (11 Purified Engines + Bridges)
 
-Unified root aggregator importing all ten maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all eleven maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic` and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
 `[propext, Classical.choice, Quot.sound]`).
@@ -58,13 +59,19 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     exact symmetric cancellation, Rank-2 Grassmann Loewner, cubic PSD (`x³`), indefinite-Hermitian
     quartic (`x⁴`), zero-diagonal indefinite sextic (`x⁶`) complex Frobenius-SOS (+ exact rigidity),
     & block-diagonal + complex off-diagonal (`Loewner-Extractable` & `Schur-Decoupled`) `FENCHEL-EXACT`.
-11. `DATG.Core.Bridges`: Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`,
+11. `DATG.Core.AdditiveStructure`: Hamidoune isoperimetric `k`-atoms, submodular fragment
+    uncrossing, `1`-atom disjointness, vertex-transitive atom partition, Cayley atom subgroup
+    theorem (arbitrary finite groups, non-Abelian included), general `κ_1`-connectivity shell
+    expansion, Hamidoune vertex-transitive & Cayley girth–out-degree theorems, Petridis's
+    1-page Plünnecke–Ruzsa theory + Abelian Cayley reach-ball bridge, & Kneser's Addition Theorem
+    (1953) + `h`-fold Kneser + Cauchy–Davenport.
+12. `DATG.Core.Bridges`: Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`,
     `hrEquivCov`), exact invariant preservation, & pure minimax–coverage equalities.
 -/
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all ten purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all eleven purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

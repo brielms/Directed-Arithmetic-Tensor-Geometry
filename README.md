@@ -2,11 +2,11 @@
 
 A unified algebraic, analytic, and formal (**Lean 4.35.0** + exact-rational Python) research program developing **Directed Arithmetic Tensor Geometry (DATG)** as a sovereign mathematical framework for extremal directed combinatorics, asymmetric packing–covering games, discrete convexity, and non-normal operator inequalities.
 
-Originating inside [`brielms/caccetta-haggkvist-lean`](https://github.com/brielms/caccetta-haggkvist-lean) (`DATG` branch), this repository strictly separates a **purified, maximum-generality formal core (`DATG.Core` — 10 general engines + `Bridges`, `36,091` LoC, `995` kernel theorems)** from an **extensible roster of target specializations (`DATG.Targets.*` — 6 populated pillars, `19,488` LoC, `194` theorems; `1,191` total verified theorems across `55,765` LoC)**, alongside the evolving **Universal DATG Treatise (`treatise/datg.pdf`, `295` pp.)**, three submission-ready standalone manuscripts (`papers/`), and zero-float exact-arithmetic verification suites (`studies/`).
+Originating inside [`brielms/caccetta-haggkvist-lean`](https://github.com/brielms/caccetta-haggkvist-lean) (`DATG` branch), this repository strictly separates a **purified, maximum-generality formal core (`DATG.Core` — 11 general engines + `Bridges`, `38,651` LoC, `1,092` kernel theorems)** from an **extensible roster of target specializations (`DATG.Targets.*` — 6 populated pillars, `19,546` LoC, `198` theorems; `1,292` total verified theorems across `58,431` LoC)**, alongside the evolving **Universal DATG Treatise (`treatise/datg.pdf`, `295` pp.)**, three submission-ready standalone manuscripts (`papers/`), and zero-float exact-arithmetic verification suites (`studies/`).
 
 ---
 
-## Purified `DATG.Core` — 10 Maximum-Generality Engines (`36,091` LoC · `995` Theorems)
+## Purified `DATG.Core` — 11 Maximum-Generality Engines (`38,651` LoC · `1,092` Theorems)
 
 Every `DATG.Core` module compiles under `-DwarningAsError=true` with `0` `sorry`, `0` `admit`, `0` `native_decide`, and `Lean.collectAxioms` strictly inside `[propext, Classical.choice, Quot.sound]` (`bad = 0`):
 
@@ -19,18 +19,19 @@ Every `DATG.Core` module compiles under `-DwarningAsError=true` with `0` `sorry`
 7. **[`DATG.Core.LucchesiYounger`](DATG/Core/LucchesiYounger.lean) (`2,470` LoC · `52` thms):** Cross-free uncrossing (real compactness & pure-`ℕ`), cross-free signed-cut TU, **Edmonds–Giles** submodular/supermodular flow integrality, **Frank** crossing-supermodular dual rounding, **Full Capacitated & Unweighted Lucchesi–Younger Min-Max Theorem (1978)** ($\tau_{\mathrm{dj}} = \nu_{\mathrm{dc}}$), unconditional fractional Woodall ($\nu^*_{\mathrm{dj}} = \tau_{\mathrm{dc}}$), and non-tight cross-free peeling.
 8. **[`DATG.Core.CombinatorialNullstellensatz`](DATG/Core/CombinatorialNullstellensatz.lean) (`1,384` LoC · `35` thms):** **Alon's Combinatorial Nullstellensatz (1999)** (Theorems I & II over arbitrary integral domains), Permanent Nonvanishing, Cauchy–Davenport, and **Alon–Tarsi (1992)** Eulerian-subgraph list-coloring theorem.
 9. **[`DATG.Core.CyclePacking`](DATG/Core/CyclePacking.lean) (`1,709` LoC · `12` thms):** Self-contained **Directed Vertex Menger (Göring 2000)**, **Ai–Yi (Dec 2026)** sharp fractional directed-cycle packing ($\nu_{\mathrm{cyc}}^* = \tau_{\mathrm{fvs}}^* \ge (\delta^+ + 1)/2$), and general fractional acyclic-cover / girth–out-degree corollaries.
-10. **[`DATG.Core.TracialSOS`](DATG/Core/TracialSOS.lean) + [`TracialSOSSextic`](DATG/Core/TracialSOSSextic.lean) (`8,413` LoC · `148` thms):** Pure Hermitian/PSD spectral Jensen compression, exact symmetric cancellation, Rank-2 Grassmann-angle Loewner inequality, Cubic PSD ($x^3$), **Indefinite-Hermitian Quartic ($x^4$) & Zero-Diagonal Indefinite Sextic ($x^6$) Complex Frobenius-SOS** (exact equality rigidity), and block-diagonal + complex off-diagonal (`Loewner-Extractable` & `Schur-Decoupled`) `FENCHEL-EXACT` *(zero digraph assumptions)*.
-11. **[`DATG.Core.Bridges`](DATG/Core/Bridges.lean) (`600` LoC · `33` thms):** Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`, `hrEquivCov`), exact invariant preservation, and pure minimax–coverage equalities.
+10. **[`DATG.Core.AdditiveStructure`](DATG/Core/AdditiveStructure.lean) (`2,560` LoC · `97` thms):** **Hamidoune's Isoperimetric Atom Method** (fragment uncrossing, $1$-atom disjointness dichotomy, VT atom partition, non-Abelian **Cayley Atom Subgroup Theorem**, & unconditional **Hamidoune 1981 VT & Cayley Girth–Out-Degree**), **Petridis–Plünnecke–Ruzsa** (+ Ruzsa triangle & Cayley reachBall bridge), and full **Kneser's Addition Theorem (1953)** (+ $h$-fold Kneser & Cauchy–Davenport).
+11. **[`DATG.Core.TracialSOS`](DATG/Core/TracialSOS.lean) + [`TracialSOSSextic`](DATG/Core/TracialSOSSextic.lean) (`8,413` LoC · `148` thms):** Pure Hermitian/PSD spectral Jensen compression, exact symmetric cancellation, Rank-2 Grassmann-angle Loewner inequality, Cubic PSD ($x^3$), **Indefinite-Hermitian Quartic ($x^4$) & Zero-Diagonal Indefinite Sextic ($x^6$) Complex Frobenius-SOS** (exact equality rigidity), and block-diagonal + complex off-diagonal (`Loewner-Extractable` & `Schur-Decoupled`) `FENCHEL-EXACT` *(zero digraph assumptions)*.
+12. **[`DATG.Core.Bridges`](DATG/Core/Bridges.lean) (`600` LoC · `33` thms):** Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`, `hrEquivCov`), exact invariant preservation, and pure minimax–coverage equalities.
 
 See [`DATG/CATALOG.md`](DATG/CATALOG.md) and [`DATG/Capstone.lean`](DATG/Capstone.lean) (`datg_core_master_showcase`) for the full verified manifest.
 
 ---
 
-## Populated Target Pillars (`DATG.Targets.*` — `19,488` LoC · `194` Theorems)
+## Populated Target Pillars (`DATG.Targets.*` — `19,546` LoC · `198` Theorems)
 
 | Target | Problem / Landmark | Lean Module(s) | LoC / Thms | Studies |
 | :--- | :--- | :--- | ---: | :--- |
-| **All-$q$ CH** | Caccetta–Häggkvist Conjecture (1978) *(open)* | [`DATG.Targets.CH`](DATG/Targets/CH.lean) | `718` / `22` | `studies/targets/ch/` |
+| **All-$q$ CH** | Caccetta–Häggkvist Conjecture (1978) *(open)* | [`DATG.Targets.CH`](DATG/Targets/CH.lean) | `776` / `26` | `studies/targets/ch/` |
 | **ES-QK** | Erdős–Székely Small Quasi-Kernels (1976) *(open)* | [`DATG.Targets.ES`](DATG/Targets/ES.lean) + [`RenormalizationClosures`](DATG/Targets/ES/RenormalizationClosures.lean) + [`TotalBipartite`](DATG/Targets/ES/TotalBipartite.lean) + [`IndegreeFive`](DATG/Targets/ES/IndegreeFive.lean) | `15,146` / `110` | `studies/targets/es/` |
 | **Woodall** | Woodall's Dicut–Dijoin Conjecture (1978) *(open)* | [`DATG.Targets.Woodall`](DATG/Targets/Woodall.lean) | `319` / `14` | `studies/targets/woodall/` |
 | **Neumann-Lara** | Neumann-Lara Planar Dichromatic Conjecture (1985) *(open)* | [`DATG.Targets.NL`](DATG/Targets/NL.lean) | `1,476` / `14` | `studies/targets/nl/` |
@@ -52,5 +53,5 @@ See [`DATG/CATALOG.md`](DATG/CATALOG.md) and [`DATG/Capstone.lean`](DATG/Capston
 ## Verification & Manual CI
 
 - **Manual-only CI:** `.github/workflows/datg-ci.yml` runs **only on demand** via `workflow_dispatch` (`gh workflow run datg-ci.yml -f run_lean=true -f run_python=true -f run_paper=true`), never automatically on push.
-- **Lean 4.35.0:** `3,377` build jobs, `0` warnings (`-DwarningAsError=true`), `0` `sorry`, `0` `admit`, `0` `native_decide`, `0` custom axioms; `Lean.collectAxioms` strictly in `[propext, Classical.choice, Quot.sound]` (`1,191` theorems, `bad=0`).
+- **Lean 4.35.0:** `3,382` build jobs, `0` warnings (`-DwarningAsError=true`), `0` `sorry`, `0` `admit`, `0` `native_decide`, `0` custom axioms; `Lean.collectAxioms` strictly in `[propext, Classical.choice, Quot.sound]` (`1,292` theorems, `bad=0`).
 - **Exact-Arithmetic Replay (`tools/audit_zero_float.py`):** Python stdlib only (`int`, `fractions.Fraction`, `math`), AST-verified `0` floats, `0` complex literals, `0` raw `/` operators, `0` warnings (`-W error`), `0` `__pycache__` (`-B`).

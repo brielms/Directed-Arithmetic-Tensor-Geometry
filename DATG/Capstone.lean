@@ -4,7 +4,7 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all ten purified
+Re-exports and witnesses headline kernel-verified theorems across all eleven purified
 `DATG.Core` engines and all six populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
 `NL`, `Tuza`, `SNC`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
@@ -12,7 +12,7 @@ axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
 
 namespace DATG.Capstone
 
-open scoped Classical
+open scoped Classical Pointwise
 
 /-- Headline purified `DATG.Core` + `DATG.Targets` showcase witnessed live in one master bundle. -/
 theorem datg_core_master_showcase :
@@ -128,8 +128,42 @@ theorem datg_core_master_showcase :
         D.IsSinkFree → (∀ v : V, (D.inN v).card ≤ d) →
         (1 / (2 : ℝ) ^ (601 : ℕ)) * (Fintype.card V : ℝ) ≤
           ((Fintype.card V - (DATG.Core.Bridges.dpcgToCov D).q2 : ℕ) : ℝ) *
-            ((d : ℝ) ^ ((1 : ℝ) / 3) * Real.log (2 * (d : ℝ)))) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+            ((d : ℝ) ^ ((1 : ℝ) / 3) * Real.log (2 * (d : ℝ)))) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        (G : DATG.Core.Coverage.Digraph V),
+        (∀ A B : Finset V,
+          DATG.Core.AdditiveStructure.IsKAtom G 1 A →
+          DATG.Core.AdditiveStructure.IsKAtom G 1 B → A ≠ B → Disjoint A B) ∨
+        (∀ A B : Finset V,
+          DATG.Core.AdditiveStructure.IsKAtom G.op 1 A →
+          DATG.Core.AdditiveStructure.IsKAtom G.op 1 B → A ≠ B → Disjoint A B)) ∧
+    (∀ {Γ : Type*} [CommGroup Γ] [Fintype Γ] [DecidableEq Γ] (S : Finset Γ),
+        DATG.Core.AdditiveStructure.HasKSeparable
+          (DATG.Core.AdditiveStructure.cayleyDigraph Γ S) 1 →
+        ∃ (H : Finset Γ) (H_sub : Subgroup Γ),
+          DATG.Core.AdditiveStructure.IsKAtom
+            (DATG.Core.AdditiveStructure.cayleyDigraph Γ S) 1 H ∧
+          (1 : Γ) ∈ H ∧ (H : Set Γ) = (H_sub : Set Γ)) ∧
+    (∀ {G : Type*} [AddCommGroup G] [DecidableEq G] {A : Finset G},
+        A.Nonempty → ∀ (B : Finset G) (m n : ℕ),
+        ((m • B - n • B).card : ℝ) ≤
+          (((A + B).card : ℝ) / (A.card : ℝ)) ^ (m + n) * (A.card : ℝ)) ∧
+    (∀ {G : Type*} [AddCommGroup G] [DecidableEq G] {A B : Finset G},
+        A.Nonempty → B.Nonempty →
+        (A + DATG.Core.AdditiveStructure.stabFinset (A + B)).card +
+          (B + DATG.Core.AdditiveStructure.stabFinset (A + B)).card ≤
+        (A + B).card + (DATG.Core.AdditiveStructure.stabFinset (A + B)).card) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        {G : DATG.Core.Coverage.Digraph V} {q d : ℕ},
+        DATG.Core.AdditiveStructure.IsVertexTransitive G → 2 ≤ q → 1 ≤ d →
+        (∀ v : V, (G.outN {v}).card = d) → DATG.Core.GaloisResidual.QFree G q →
+        q * d + 1 ≤ Fintype.card V) ∧
+    (∀ {Γ : Type*} [Group Γ] [Fintype Γ] [DecidableEq Γ] (S : Finset Γ) {q : ℕ},
+        2 ≤ q → (1 : Γ) ∉ S → S.Nonempty →
+        DATG.Core.GaloisResidual.QFree (DATG.Core.AdditiveStructure.cayleyDigraph Γ S) q →
+        q * S.card + 1 ≤ Fintype.card Γ) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro R A _ _ _ _ M
     exact DATG.Core.DPCG.vonNeumann_minimax M
   · intro V _ _ D hsf hdeg
@@ -172,6 +206,20 @@ theorem datg_core_master_showcase :
     exact DATG.Targets.ES.IndegreeFive.strong_prime_reduction_all_c hc_pos hc_le
   · intro V _ _ D d hd hsf hΔ
     exact DATG.Targets.ES.IndegreeFive.all_degree_es_qk_subcubic_savings D hd hsf hΔ
+  · intro V _ _ G
+    exact DATG.Core.AdditiveStructure.oneAtom_disjoint_self_or_op G
+  · intro Γ _ _ _ S hsep
+    obtain ⟨H, H_sub, hA, h1, hEq, _, _⟩ :=
+      DATG.Core.AdditiveStructure.cayley_commGroup_oneAtom_is_subgroup S hsep
+    exact ⟨H, H_sub, hA, h1, hEq⟩
+  · intro G _ _ A hA B m n
+    exact DATG.Core.AdditiveStructure.pluennecke_ruzsa_diff_sum_real hA B m n
+  · intro G _ _ A B hA hB
+    exact DATG.Core.AdditiveStructure.kneser_add hA hB
+  · intro V _ _ _ G q d hvt hq hd hreg hQ
+    exact DATG.Targets.CH.ch_vertexTransitive_allQ hvt hq hd hreg hQ
+  · intro Γ _ _ _ S q hq h1 hSne hQ
+    exact DATG.Targets.CH.ch_cayley_allQ S hq h1 hSne hQ
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
 theorem datg_pillars_loaded :
