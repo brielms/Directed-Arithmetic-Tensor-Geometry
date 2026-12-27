@@ -12,12 +12,13 @@ import DATG.Core.TracialSOSSextic
 import DATG.Core.AdditiveStructure
 import DATG.Core.SpectralPerron
 import DATG.Core.MatroidIntersection
+import DATG.Core.EntropicLLL
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (13 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (14 Purified Engines + Bridges)
 
-Unified root aggregator importing all thirteen maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all fourteen maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic` and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
 `[propext, Classical.choice, Quot.sound]`).
@@ -84,13 +85,21 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     corollaries, Edmonds's Matroid Union/Covering/Base-Packing Theorems (1965) + Tutte–Nash-Williams
     tree packing, integer polymatroids (`Polymatroid`), Edmonds's Polymatroid Greedy & Intersection
     Theorems, and `GaloisResidual`/`LucchesiYounger`/`CutFlow` bridges.
-14. `DATG.Core.Bridges`: Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`,
+14. `DATG.Core.EntropicLLL`: Finite probability spaces (`ProbSpace`) and lopsided dependency
+    graphs (`DepGraph`, `IsLopsidedDep`, `IsMutuallyIndepOfDep`), division-free Asymmetric and
+    Symmetric Lopsided Lovász Local Lemma (`lopsided_asymmetric_lll`, `symmetric_lll`,
+    `symmetric_lll_exp`), Shearer's exact independence-polynomial criterion (1985 — sufficiency,
+    asymmetric-LLL unification, Möbius hard-core necessity `shearer_lll_necessity`, & exact iff
+    `shearer_lll_iff`), finite Shannon entropy, strong subadditivity, `DPCG.klDiv` mutual-
+    information bridge, real/integer polymatroid `tupleEntropy_submodular`, Shearer's Entropy
+    Lemma (1986), Shearer's Projection Counting Inequality, and Loomis–Whitney (1949).
+15. `DATG.Core.Bridges`: Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`,
     `hrEquivCov`), exact invariant preservation, & pure minimax–coverage equalities.
 -/
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all thirteen purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all fourteen purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

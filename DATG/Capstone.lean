@@ -4,7 +4,7 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all thirteen purified
+Re-exports and witnesses headline kernel-verified theorems across all fourteen purified
 `DATG.Core` engines and all six populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
 `NL`, `Tuza`, `SNC`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
@@ -259,9 +259,56 @@ theorem datg_core_master_showcase :
         ∃ x : E → ℕ,
           DATG.Core.MatroidIntersection.InIntPolytope f₁ x ∧
           DATG.Core.MatroidIntersection.InIntPolytope f₂ x ∧
-          ∃ A : Finset E, ∑ e : E, x e = f₁.rank A + f₂.rank (Finset.univ \ A)) := by
+          ∃ A : Finset E, ∑ e : E, x e = f₁.rank A + f₂.rank (Finset.univ \ A)) ∧
+    (∀ {Ω I : Type*} [Fintype Ω] [DecidableEq Ω] [Fintype I] [DecidableEq I]
+        {μ : DATG.Core.EntropicLLL.ProbSpace Ω} {G : DATG.Core.EntropicLLL.DepGraph I}
+        {A : I → Finset Ω} {p x : I → ℝ},
+        DATG.Core.EntropicLLL.IsLopsidedDep μ G A p →
+        (∀ i, 0 ≤ x i) → (∀ i, x i < 1) →
+        (∀ i, p i ≤ x i * ∏ j ∈ G.depNbrs i, (1 - x j)) →
+        0 < ∏ i : I, (1 - x i) ∧
+        ∏ i : I, (1 - x i) ≤ DATG.Core.EntropicLLL.prob μ (DATG.Core.EntropicLLL.avoidAll A Finset.univ) ∧
+        ∃ ω : Ω, 0 < μ ω ∧ ∀ i : I, ω ∉ A i) ∧
+    (∀ {Ω I : Type*} [Fintype Ω] [DecidableEq Ω] [Fintype I] [DecidableEq I]
+        {μ : DATG.Core.EntropicLLL.ProbSpace Ω} {G : DATG.Core.EntropicLLL.DepGraph I}
+        {A : I → Finset Ω} {p : I → ℝ},
+        (∀ i, 0 ≤ p i) → DATG.Core.EntropicLLL.IsLopsidedDep μ G A p →
+        (∀ S : Finset I, 0 < DATG.Core.EntropicLLL.indepPoly G p S) →
+        (∀ S : Finset I, DATG.Core.EntropicLLL.indepPoly G p S ≤
+          DATG.Core.EntropicLLL.prob μ (DATG.Core.EntropicLLL.avoidAll A S)) ∧
+        0 < DATG.Core.EntropicLLL.prob μ (DATG.Core.EntropicLLL.avoidAll A Finset.univ) ∧
+        ∃ ω : Ω, 0 < μ ω ∧ ∀ i : I, ω ∉ A i) ∧
+    (∀ {I : Type*} [Fintype I] [DecidableEq I]
+        {G : DATG.Core.EntropicLLL.DepGraph I} {p : I → ℝ},
+        (∀ i, 0 ≤ p i) → (∃ S : Finset I, DATG.Core.EntropicLLL.indepPoly G p S ≤ 0) →
+        ∃ (μ : DATG.Core.EntropicLLL.ProbSpace (Finset I)) (A : I → Finset (Finset I)),
+          (∀ i : I, DATG.Core.EntropicLLL.prob μ (A i) ≤ p i) ∧
+          DATG.Core.EntropicLLL.IsMutuallyIndepOfDep μ G A ∧
+          DATG.Core.EntropicLLL.IsLopsidedDep μ G A p ∧
+          (∀ i j : I, G.dep i j → Disjoint (A i) (A j)) ∧
+          DATG.Core.EntropicLLL.prob μ (DATG.Core.EntropicLLL.avoidAll A Finset.univ) = 0) ∧
+    (∀ {Ω ι : Type*} [Fintype Ω] [Fintype ι] [DecidableEq ι]
+        {α : ι → Type*} [∀ i, Fintype (α i)]
+        (μ : DATG.Core.EntropicLLL.ProbSpace Ω) (X : (i : ι) → Ω → α i)
+        (ℱ : Finset (Finset ι)) (w : Finset ι → ℝ) (k : ℝ),
+        (∀ S ∈ ℱ, 0 ≤ w S) → (∀ i : ι, k ≤ ∑ S ∈ ℱ, if i ∈ S then w S else 0) →
+        k * DATG.Core.EntropicLLL.tupleEntropy μ X Finset.univ ≤
+          ∑ S ∈ ℱ, w S * DATG.Core.EntropicLLL.tupleEntropy μ X S) ∧
+    (∀ {ι : Type*} [Fintype ι] [DecidableEq ι]
+        {α : ι → Type*} [∀ i, DecidableEq (α i)]
+        (𝒜 : Finset ((i : ι) → α i)), 𝒜.Nonempty →
+        ∀ (ℱ : Finset (Finset ι)) (w : Finset ι → ℝ) (k : ℝ),
+        (∀ S ∈ ℱ, 0 ≤ w S) → (∀ i : ι, k ≤ ∑ S ∈ ℱ, if i ∈ S then w S else 0) →
+        ((𝒜.card : ℝ) ^ k) ≤
+          ∏ S ∈ ℱ, ((𝒜.image (fun x (i : S) => x i.1)).card : ℝ) ^ (w S)) ∧
+    (∀ {ι : Type*} [Fintype ι] [DecidableEq ι]
+        {α : ι → Type*} [∀ i, DecidableEq (α i)],
+        2 ≤ Fintype.card ι → ∀ (𝒜 : Finset ((i : ι) → α i)),
+        ((𝒜.card : ℝ) ^ (Fintype.card ι - 1)) ≤
+          ∏ i : ι, ((𝒜.image (fun x (j : {j : ι // j ≠ i}) => x j.1)).card : ℝ)) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro R A _ _ _ _ M
     exact DATG.Core.DPCG.vonNeumann_minimax M
   · intro V _ _ D hsf hdeg
@@ -349,6 +396,18 @@ theorem datg_core_master_showcase :
     exact DATG.Core.MatroidIntersection.edmonds_polymatroid_greedy f c
   · intro E _ _ f₁ f₂
     exact DATG.Core.MatroidIntersection.edmonds_polymatroid_intersection f₁ f₂
+  · intro Ω I _ _ _ _ μ G A p x hdep hx0 hx1 hcond
+    exact DATG.Core.EntropicLLL.lopsided_asymmetric_lll hdep hx0 hx1 hcond
+  · intro Ω I _ _ _ _ μ G A p hp hdep hpos
+    exact DATG.Core.EntropicLLL.shearer_lll_sufficiency hp hdep hpos
+  · intro I _ _ G p hp hfail
+    exact DATG.Core.EntropicLLL.shearer_lll_necessity hp hfail
+  · intro Ω ι _ _ _ α _ μ X ℱ w k hw hcov
+    exact DATG.Core.EntropicLLL.shearer_entropy_lemma μ X ℱ w k hw hcov
+  · intro ι _ _ α _ 𝒜 h𝒜 ℱ w k hw hcov
+    exact DATG.Core.EntropicLLL.shearer_projection_counting 𝒜 h𝒜 ℱ w k hw hcov
+  · intro ι _ _ α _ hcard 𝒜
+    exact DATG.Core.EntropicLLL.loomis_whitney hcard 𝒜
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
 theorem datg_pillars_loaded :

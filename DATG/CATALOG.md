@@ -2,9 +2,9 @@
 
 Tracks all kernel-verified Lean 4.35.0 modules under `DATG/` (`0` warnings under `-DwarningAsError=true`, `0` `sorry`, `0` `admit`, `0` `native_decide`, `0` custom axioms, `Lean.collectAxioms` strictly inside `[propext, Classical.choice, Quot.sound]`, `bad = 0`).
 
-## Kernel-Verified Summary (`68,379` LoC · `1,523` Kernel Theorems)
+## Kernel-Verified Summary (`71,078` LoC · `1,624` Kernel Theorems)
 
-### Purified `DATG.Core` — 13 Maximum-Generality Engines + `Bridges` (`48,408` LoC · `1,320` Theorems)
+### Purified `DATG.Core` — 14 Maximum-Generality Engines + `Bridges` (`51,048` LoC · `1,421` Theorems)
 
 Every `DATG.Core` module stays at its widest natural level of abstraction — conjecture-specific specializations live exclusively in `DATG.Targets.*`:
 
@@ -22,10 +22,11 @@ Every `DATG.Core` module stays at its widest natural level of abstraction — co
 | [`DATG.Core.AdditiveStructure`](Core/AdditiveStructure.lean) | `2,560` | `97` | **Hamidoune's Isoperimetric Atom Method** (fragment uncrossing, $1$-atom disjointness dichotomy, VT atom partition, non-Abelian **Cayley Atom Subgroup Theorem**, & unconditional **Hamidoune 1981 Vertex-Transitive & Cayley Girth–Out-Degree**), **Petridis–Plünnecke–Ruzsa** (+ Ruzsa triangle & Cayley reachBall bridge), & full **Kneser's Addition Theorem (1953)** (+ $h$-fold Kneser & Cauchy–Davenport) |
 | [`DATG.Core.SpectralPerron`](Core/SpectralPerron.lean) | `3,222` | `100` | **Perron–Frobenius** (Wielandt compact-cone right/left existence, uniqueness, simplicity, complex dominance, strict monotonicity, & primitive Dobrushin power convergence), exact **Collatz–Wielandt Minimax**, **Birkhoff–von Neumann** (+ extreme points & permanent positivity), **Sinkhorn–Knopp** total-support doubly-stochastic scaling & Schrödinger-bridge entropy optimality, & `Coverage`/`TracialSOS`/`DPCG` bridges |
 | [`DATG.Core.MatroidIntersection`](Core/MatroidIntersection.lean) | `3,478` | `111` | Self-contained finite matroids & polymatroids (rank submodularity, Mac Lane–Steinitz closure, circuits, dual/partition/graphic matroids), **Edmonds's Matroid Intersection (1970)** (+ Kőnig, Spanning Arborescence, & Rado), **Edmonds's Matroid Union / Covering / Base-Packing (1965)** (+ Tutte–Nash-Williams tree packing), **Polymatroid Greedy & Integer/Real Polymatroid Intersection**, & `GaloisResidual`/`CutFlow`/`LucchesiYounger` bridges |
+| [`DATG.Core.EntropicLLL`](Core/EntropicLLL.lean) | `2,640` | `101` | Finite **Asymmetric Lopsided Lovász Local Lemma** (+ sharp & `e·p·(d+1)≤1` symmetric LLL), **Shearer's Exact Independence-Polynomial Criterion (1985)** (both sufficiency & hard-core Möbius-inversion necessity), finite **Shannon Entropy** (chain rule, strong subadditivity, `DPCG` KL-divergence bridge, & `RealPolymatroid` submodularity), **Shearer's Entropy Lemma (1986)**, **Shearer Projection Counting**, & **Loomis–Whitney** |
 | [`DATG.Core.TracialSOS`](Core/TracialSOS.lean) | `6,127` | `113` | Pure Hermitian/PSD spectral Jensen compression, exact symmetric cancellation `Esym`, exact Rank-2 Grassmann-angle Loewner inequality, unconditional Cubic PSD ($x^3$) & **Indefinite-Hermitian Quartic ($x^4$) Tracial SOS** (exact equality iff block-diagonal), & exact Block-Diagonal `FENCHEL-EXACT` convex splitting + $(x)_+^2$ closure *(zero digraph assumptions)* |
 | [`DATG.Core.TracialSOSSextic`](Core/TracialSOSSextic.lean) | `2,286` | `35` | **Zero-Diagonal Indefinite Sextic ($x^6$) Complex Frobenius-SOS** ($\forall q\ge 2$, exact equality iff $B=0$) + **Loewner-Extractable & Schur-Decoupled Complex Off-Diagonal `FENCHEL-EXACT`** splitting identities *(zero digraph assumptions)* |
 | [`DATG.Core.Bridges`](Core/Bridges.lean) | `600` | `33` | Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`, `hrEquivCov`), exact invariant preservation, & pure minimax–coverage equalities |
-| **Subtotal `DATG.Core`** | **`48,408`** | **`1,320`** | **`+1` root sentinel (`DATG.Core`)** |
+| **Subtotal `DATG.Core`** | **`51,048`** | **`1,421`** | **`+1` root sentinel (`DATG.Core`)** |
 
 ### Populated `DATG.Targets.*` — All 6 Target Pillars (`19,608` LoC · `200` Theorems)
 
@@ -40,5 +41,5 @@ Every `DATG.Core` module stays at its widest natural level of abstraction — co
 | [`DATG.Targets.NL`](Targets/NL.lean) | `1,476` | `2` | Minimal $3$-dicritical oriented graphs, Hole-Mobility Digraph `M(D)`, $(2,2)$-Directed-Cactus Structure Theorem, & unconditional $1$-apex degree-$\le 4$ dichromatic $\vec\chi \le 2$ closure *(methods live under `HoleRotation.Digraph`)* |
 | [`DATG.Targets.Tuza`](Targets/Tuza.lean) | `1,688` | `42` | **Planar Oriented $\vec{C}_3$-TU** + $I(5,2)$ $\det=2$ sharpness, **Kempe 5-Coloring**, $K_5$ 2-orientation triple partition, exact $3$-colorable planar Tuza, **Zero-4CT Weighted Undirected Planar Tuza**, & unified sharp piecewise-linear $\phi$-rounding ($\lfloor\frac32\tau^*\rfloor$) |
 | [`DATG.Targets.SNC`](Targets/SNC.lean) | `141` | `5` | Self-contained, zero-blowup **Integer-Weighted, Real-Weighted, & Unweighted Seymour's Second Neighborhood Theorem** + `DPCG.SimpleDigraph` bridges in 141 lines directly specializing `DATG.Core.GaloisResidual` at $q=2$ |
-| [`DATG.Capstone`](Capstone.lean) | `363` | `2` | Master Multi-Target Capstone (`datg_core_master_showcase` + `datg_pillars_loaded`) |
-| **Grand Total** | **`68,379`** | **`1,523`** | **`0` warnings · `0` `sorry` · `0` `native_decide` · `100%` `[propext, Classical.choice, Quot.sound]`** |
+| [`DATG.Capstone`](Capstone.lean) | `422` | `2` | Master Multi-Target Capstone (`datg_core_master_showcase` [47 conjuncts] + `datg_pillars_loaded`) |
+| **Grand Total** | **`71,078`** | **`1,624`** | **`0` warnings · `0` `sorry` · `0` `native_decide` · `100%` `[propext, Classical.choice, Quot.sound]`** |
