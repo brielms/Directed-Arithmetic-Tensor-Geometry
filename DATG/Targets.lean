@@ -1,4 +1,5 @@
 import DATG.Targets.CH
+import DATG.Targets.CH.V2Strike
 import DATG.Targets.ES
 import DATG.Targets.ES.RenormalizationClosures
 import DATG.Targets.ES.TotalBipartite

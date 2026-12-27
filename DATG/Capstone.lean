@@ -305,10 +305,54 @@ theorem datg_core_master_showcase :
         {α : ι → Type*} [∀ i, DecidableEq (α i)],
         2 ≤ Fintype.card ι → ∀ (𝒜 : Finset ((i : ι) → α i)),
         ((𝒜.card : ℝ) ^ (Fintype.card ι - 1)) ≤
-          ∏ i : ι, ((𝒜.image (fun x (j : {j : ι // j ≠ i}) => x j.1)).card : ℝ)) := by
+          ∏ i : ι, ((𝒜.image (fun x (j : {j : ι // j ≠ i}) => x j.1)).card : ℝ)) ∧
+    (∀ {V : Type*} [Fintype V] [Nonempty V]
+        (D : DATG.Core.Coverage.Digraph V) (r : ℕ), 1 ≤ r →
+        (∀ v : V, r ≤ DATG.Core.CyclePacking.outDeg D v) →
+        ∀ {z : V → ℝ}, DATG.Core.CyclePacking.IsFeasibleCyclePrice D z →
+        (∀ v : V, z v ≤ 1) →
+        (1 / 100 : ℝ) * (∑ i : V, z i * (1 - z i)) ≤ (∑ i : V, z i) - (r : ℝ)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        {D : DATG.Core.Coverage.Digraph V} {q r : ℕ},
+        4 ≤ q → 1 ≤ r → DATG.Targets.CH.QFree D q →
+        (∀ v : V, r ≤ DATG.Targets.CH.outDeg D v) →
+        (r : ℝ) ≤ (2 / ((q : ℝ) + 1) -
+          2 * ((6 * (q : ℝ) - 19) / (25 * (q : ℝ))) * ((q : ℝ) - 1) / ((q : ℝ) + 1) ^ 2) *
+          (Fintype.card V : ℝ)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        {D : DATG.Core.Coverage.Digraph V} {q r : ℕ},
+        2 ≤ q → DATG.Targets.CH.QFree D q →
+        (∀ v : V, r ≤ DATG.Targets.CH.outDeg D v) →
+        25 * q * r ≤ 38 * Fintype.card V) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        {D : DATG.Core.Coverage.Digraph V} {r : ℕ},
+        DATG.Targets.CH.QFree D 3 →
+        (∀ v : V, r ≤ DATG.Targets.CH.outDeg D v) →
+        (r : ℝ) ≤ ((3 - Real.sqrt 5) / 2) * (Fintype.card V : ℝ)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        {G : DATG.Core.Coverage.Digraph V} {q : ℕ}, 2 ≤ q →
+        DATG.Core.GaloisResidual.QFree G q →
+        ∀ (w : V → ℕ) (v : V), 1 ≤ (G.inN {v}).card →
+        w v + (∑ y ∈ G.outN {v}, w y) + (∑ y ∈ G.inN {v}, w y) +
+            (q - 2) * DATG.Core.AdditiveStructure.weightedKappa G w 1 ≤
+          ∑ u : V, w u) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        {G : DATG.Core.Coverage.Digraph V} {q : ℕ}, 2 ≤ q →
+        ∀ (w : V → ℕ),
+        (∀ X : Finset V, X.Nonempty → X ≠ Finset.univ →
+          ∑ y ∈ DATG.Core.GaloisResidual.reachBall G q X \
+              DATG.Core.GaloisResidual.closedOut G X, w y <
+            (q - 1) * DATG.Core.GaloisResidual.weightedExpansion G w X) →
+        ∀ (ℱ : Finset (Finset V)) (α : Finset V → ℝ) (k : ℝ),
+        (∀ S ∈ ℱ, S.Nonempty ∧ S ≠ Finset.univ) →
+        (∀ S ∈ ℱ, 0 ≤ α S) → (∃ S₀ ∈ ℱ, 0 < α S₀) →
+        (∀ v : V, k ≤ ∑ S ∈ ℱ, if v ∈ S then α S else 0) →
+        k * (∑ v : V, w v : ℝ) + ((q : ℝ) - 1) * (∑ S ∈ ℱ, α S * (∑ y ∈ S, w y : ℝ)) <
+          (q : ℝ) * (∑ S ∈ ℱ, α S *
+            (∑ y ∈ DATG.Core.GaloisResidual.closedOut G S, w y : ℝ))) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro R A _ _ _ _ M
     exact DATG.Core.DPCG.vonNeumann_minimax M
   · intro V _ _ D hsf hdeg
@@ -408,6 +452,19 @@ theorem datg_core_master_showcase :
     exact DATG.Core.EntropicLLL.shearer_projection_counting 𝒜 h𝒜 ℱ w k hw hcov
   · intro ι _ _ α _ hcard 𝒜
     exact DATG.Core.EntropicLLL.loomis_whitney hcard 𝒜
+  · intro V _ _ D r hr hdeg z hz hz_le
+    exact DATG.Core.CyclePacking.ai_yi_quantitative_price_inequality_sharp D r hr hdeg hz hz_le
+  · intro V _ _ _ D q r hq hr hQ hdeg
+    exact DATG.Targets.CH.V2Strike.ch_allQ_selfBootstrap_kappa_bound hq hr hQ hdeg
+  · intro V _ _ _ D q r hq hQ hdeg
+    exact DATG.Targets.CH.V2Strike.ch_allQ_universal_38_25_bound hq hQ hdeg
+  · intro V _ _ _ D r hQ hdeg
+    exact DATG.Targets.CH.V2Strike.ch_q3_golden_ratio hQ hdeg
+  · intro V _ _ G q hq hQ w v hin
+    exact DATG.Targets.CH.V2Strike.ch_weighted_kappa_shell_expansion hq hQ w v hin
+  · intro V _ _ G q hq w hcontract ℱ α k hproper hα_nn hα_pos hcov
+    exact DATG.Targets.CH.V2Strike.ch_polymatroid_shearer_sncQ_obstruction
+      hq w hcontract ℱ α k hproper hα_nn hα_pos hcov
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
 theorem datg_pillars_loaded :
