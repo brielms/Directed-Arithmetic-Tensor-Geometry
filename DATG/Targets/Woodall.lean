@@ -4,6 +4,7 @@ Released under Apache 2.0 license.
 -/
 import DATG.Core.CutFlow
 import DATG.Core.TotalUnimodularity
+import DATG.Core.LucchesiYounger
 
 /-!
 # DATG.Targets.Woodall — Woodall's Dicut–Dijoin Packing Conjecture Target Pillar
@@ -297,6 +298,20 @@ theorem single_sink_woodall {D : MultiDigraph V A} (w : A → ℕ) (t₀ : V)
 
 
 end EdmondsWoodall
+
+/-- All-`k` Non-Tight Cross-Free Weighted Woodall Closure (tight dicuts may cross arbitrarily):
+when `HasDicut D` and `{U ∈ dicutShores D | tauDC D w < cutCap D w U}` is cross-free,
+exact weighted Woodall holds (`nuDJ D w = tauDC D w`). -/
+theorem woodall_eq_of_crossFree_nontight {V A : Type*}
+    [Fintype V] [DecidableEq V] [Fintype A] [DecidableEq A]
+    (D : MultiDigraph V A) (w : A → ℕ) (hD : HasDicut D)
+    (hcf : DATG.Core.TotalUnimodularity.IsCrossFree
+      ((DATG.Core.LucchesiYounger.dicutShores D).filter fun U => tauDC D w < cutCap D w U)) :
+    nuDJ D w = tauDC D w :=
+  le_antisymm (weak_duality w hD)
+    (le_nuDJ_of_hasDijoinPacking hD
+      (DATG.Core.LucchesiYounger.hasDijoinPacking_of_crossFree_nontight D (tauDC D w) w
+        (fun _ hU => tauDC_le hU) hcf))
 
 /-- Target pillar readiness sentinel for `DATG.Targets.Woodall`. -/
 theorem woodall_skeleton_ready : True := trivial

@@ -1,0 +1,892 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[unicode,colorlinks=true,linkcolor=blue!60!black,citecolor=teal!60!black,urlcolor=blue!60!black]{hyperref}
+
+\hypersetup{
+  pdftitle={All-q Left-Galois Residuals, Weighted Submodular-Hall Saturation, and a Zero-Blowup Formal Proof of Real-Weighted Seymour's Second Neighborhood Theorem},
+  pdfauthor={Directed Arithmetic Tensor Geometry Research Program}
+}
+
+\numberwithin{equation}{section}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{problem}[theorem]{Open Problem}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Standard notation
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\QFree}{\mathrm{QFree}}
+\newcommand{\Ext}{\operatorname{Ext}}
+\newcommand{\QK}{\mathrm{QK}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\SNC}{\mathrm{SNC}}
+\newcommand{\CH}{\mathrm{CH}}
+\newcommand{\us}{\_\allowbreak}
+
+\setlist[enumerate,1]{label=\textup{(\arabic*)},leftmargin=2.2em}
+\setlist[itemize,1]{leftmargin=1.8em}
+
+\title[All-$q$ Left-Galois Residuals and Zero-Blowup Real-Weighted SNC]{%
+  All-$q$ Left-Galois Residuals, Weighted Submodular-Hall Saturation,\\
+  and a Zero-Blowup Formal Proof of Real-Weighted\\
+  Seymour's Second Neighborhood Theorem}
+
+\author{Directed Arithmetic Tensor Geometry Research Program}
+\date{December 27, 2026}
+
+\subjclass[2020]{Primary 05C20, 05C35; Secondary 05C70, 05C69, 68V20}
+\keywords{Seymour's second neighborhood theorem, Caccetta--H\"aggkvist conjecture, Erd\H{o}s--Sz\'ekely small quasi-kernel conjecture, Left-Galois residual, weighted submodularity, Hall's marriage theorem, Lean~4 formalization}
+
+\begin{document}
+
+\begin{abstract}
+Following the September~2026 resolution of Seymour's Second Neighborhood Conjecture (SNC) by OpenAI and the November~2026 unweighted saturation-contraction proof of Bourneuf, Charbit, Coulomb, and Thomass\'e (\texttt{arXiv:2611.32872}), we develop a unified, all-$q$ weighted Left-Galois residual framework and establish three concrete mathematical and formal advances, all completely machine-checked from first principles in Lean~4.35 with zero external SNC dependencies.
+
+First, we generalize the saturation-contraction inequality of Bourneuf, Charbit, Coulomb, and Thomass\'e directly to \emph{arbitrary} nonnegative integer vertex weights $w : V \to \N$ (allowing zero weights) on the original vertex set without transitive-tournament blowups or generic-rank linear algebra. Defining the weighted out-boundary $b_w(X) := w(X^+ \setminus X)$ and symmetric pair-energy potential $\Phi_w(H) := \sum_{v \in V} w(v)\, b_w(H_v)$, we prove $\Phi_w(G \setminus H) \le \Phi_w(H)$ for every locally $b_w$-saturated oriented extension $H \supseteq G$ via (i)~pointwise closure-boundary submodularity, (ii)~a weight-symmetric tournament pair-energy injection, (iii)~minimization of the decoupled unweighted sum $\Psi_w(H') := \sum_v b_w(H'_v)$ to preserve saturation even at zero-weight vertices, and (iv)~weighted Hall transport via vertex-multiplicity lifting. Coupling this directly to weighted Seacrest arc-deletion shell contraction via a three-line closed-shell inclusion and positive perturbation $w'(v) := (|V|+1)w(v) + 1$ yields a self-contained, zero-blowup formal proof of integer-weighted, nonnegative real-weighted, and unweighted Seymour's Second Neighborhood Theorem.
+
+Second, we prove that \emph{both} structural engines lift unconditionally from $q = 2$ to \emph{all} directed-girth parameters $q \ge 2$: for every $q \ge 1$, every $k$ with $k + 1 \le q$, and every $\QFree(q)$ supergraph $H \supseteq G$, the $k$-step expanded Left-Galois residual $(G^k \setminus H)^{+k}$ is unconditionally $\QFree(q)$ (making $H \mapsto (G \setminus H)^+$ a universal endomorphism of $\Ext_q(G)$ for all $q \ge 2$); simultaneously, any minimal $\QFree(q)$ counterexample to weighted $q$-th neighborhood expansion $\SNC(q)$ (which implies the Caccetta--H\"aggkvist conjecture $\CH(q)$) reduces to a strongly connected $\QFree(q)$ digraph satisfying $w(S^{+q} \setminus S^+) < (q - 1)\, w(S^+ \setminus S)$ for every nonempty proper $S \subsetneq V$.
+
+Third, we pinpoint the exact structural walls separating $q = 2$ from $q \ge 3$ and from Erd\H{o}s--Sz\'ekely's small quasi-kernel conjecture: we prove an exact $k \ge 2$ supergraph separation on $\vec{C}_4$; we prove that $\Phi_1(G \setminus H) \le \Phi_1(H)$ holds exhaustively on all strongly connected $\QFree(3)$ digraphs of order $n \le 5$ and then fails sharply at $n = 6$ (with total boundary disjointness $\mathcal{B}_R \cap (\mathcal{B}_H \cup \mathcal{B}_H^\op) = \emptyset$ driven by $\vec{C}_4$-antipodal doubly-blocked missing pairs) and universally across all $17/17$ global $\Phi_1$-minimizers at $n = 7$; we separate non-submodular $b_2$ ($n = 3$) from submodular $b_{12}$ (failing $\Phi_{12}(R) \le \Phi_{12}(H)$ at $n = 5$); and we prove an exact sign-inversion equivalence showing that Erd\H{o}s--Sz\'ekely's half-credit bound $h_f(Q) \ge \frac{1}{2}f(V)$ is equivalent to boundary \emph{contraction} $b_{D^\op, f}(Q^+) \le b_{D^\op, f}(Q)$---the exact reverse sign of weighted SNC---witnessed by a strongly connected $7$-vertex anti-Seymour unique quasi-kernel decoupling digraph.
+\end{abstract}
+
+\maketitle
+\tableofcontents
+
+%======================================================================
+\section{Introduction and Main Results}\label{sec:intro}
+%======================================================================
+
+For a finite simple \emph{oriented graph} $G = (V, A)$ (loopless and digon-free, i.e., no directed $2$-cycles $u \leftrightarrow v$), let $N_G^+(v) := \{u \in V : v \to_G u\}$ and $N_G^{++}(v) := \{w \in V \setminus (\{v\} \cup N_G^+(v)) : \exists u \in N_G^+(v),\ u \to_G w\}$ denote the first and second out-neighborhoods of a vertex $v \in V$. Proposed by Paul Seymour in 1990 and recorded by Dean and Latka~\cite{DL95}, \emph{Seymour's Second Neighborhood Conjecture} (SNC) asserts that every finite nonempty oriented graph $G$ contains a \emph{Seymour vertex} $v \in V$ satisfying $|N_G^{++}(v)| \ge |N_G^+(v)|$. More generally, for a nonnegative real vertex weight $w : V \to \R_{\ge 0}$, the \emph{vertex-weighted} form asserts the existence of $v \in V$ with
+\begin{equation}\label{eq:weighted-snc}
+  w\bigl(N_G^{++}(v)\bigr) \;\ge\; w\bigl(N_G^+(v)\bigr).
+\end{equation}
+
+Over three decades, SNC stimulated a rich literature: Fisher~\cite{F96} proved Dean's tournament case via Farkas's lemma and Havet--Thomass\'e~\cite{HT00} gave a median-order proof; Kaneko--Locke~\cite{KL01} and Sadhukhan--Sen~\cite{SS26} settled small minimum out-degree ($\delta^+ \le 6$ and $\delta^+ \le 7$); Fidler--Yuster~\cite{FY07}, Ghazal~\cite{G12}, and Brukhman~\cite{B26} resolved dense regimes; Chen--Shen--Yuster~\cite{CSY03} and Huang--Peng~\cite{HP24} established universal approximate constants $0.657298\dots$ and $0.715538$; and Sullivan~\cite{S06} surveyed the tight links between SNC and the Caccetta--H\"aggkvist conjecture~\cite{CH78}. A decisive conceptual turning point was Seacrest's reduction~\cite{Seacrest19} (see also~\cite{Seacrest15} for arc-weighted variants), converting SNC into a global subset-expansion problem.
+
+In September~2026, OpenAI~\cite{OAI26} proved SNC in full generality and formally verified the proof in Lean~4 by strengthening Seacrest's arc-deletion reduction (using a transitive-tournament vertex blowup to upgrade \emph{subset deficit} into \emph{strict subset growth}) and deriving a contradiction via generic-rank linear algebra. Shortly thereafter, in November~2026, Bourneuf, Charbit, Coulomb, and Thomass\'e~\cite{BCCT26} discovered a remarkably short, purely combinatorial proof of unweighted SNC: combining OpenAI's set-contraction lemma $b(X^+) < b(X)$ with the \emph{Left-Galois residual} $R_v = \bigcap_{u \in N_G^-[v]} H_u$ of a saturated oriented extension $H \supseteq G$, they proved $\Phi(R) \le \Phi(H)$ by downward induction to tournaments via Hall's marriage theorem and submodularity of $b(X) = |X^+ \setminus X|$.
+
+\subsection{Honest positioning and three concrete advances}
+
+It is a classical observation (dating back to Fisher~\cite{F96}, Chen--Shen--Yuster~\cite{CSY03}, and Seacrest~\cite{Seacrest19}) that nonnegative integer vertex-weighted SNC~\eqref{eq:weighted-snc} can be reduced to unweighted SNC by discarding zero-weight vertices and blowing up each vertex $v$ into a transitive tournament of order $w(v)$ (followed by rational approximation for real weights). Thus the truth of~\eqref{eq:weighted-snc} is already a corollary of~\cite{OAI26}.
+
+The purpose of this paper is not to re-announce that weighted SNC holds, but to establish \textbf{three genuinely new structural, algorithmic, and formal advances} around the Left-Galois residual method, all completely machine-checked in Lean~4.35 with zero external SNC imports:
+
+\begin{enumerate}
+  \item \textbf{Zero-blowup weighted saturation-contraction and real-weighted SNC (Sections~\ref{sec:weighted-sat}--\ref{sec:allq-seacrest}).}
+    We eliminate \emph{both} the transitive-tournament blowup (needed in~\cite{OAI26} to pass from subset deficit to strict subset growth, and classically needed to lift unweighted SNC to vertex weights) \emph{and} all generic-rank linear algebra. Directly on the original vertex set $V$ for \emph{arbitrary} $w : V \to \N$ (explicitly allowing zero weights $w(v) = 0$), we establish the \textbf{Full Weighted Saturation-Contraction Theorem} (Theorem~\ref{thm:weighted-sat-contraction}): for every locally $b_w$-saturated oriented extension $H \supseteq G$, the symmetric pair-energy potential
+    \[
+      \Phi_w(H) \;:=\; \sum_{v \in V} w(v)\,b_w(H_v)
+      \;=\; \sum_{(v, y) :\, y \in \partial_G^+ H_v} w(v)\,w(y)
+    \]
+    satisfies $\Phi_w(G \setminus H) \le \Phi_w(H)$. Overcoming zero-weight degeneracies requires a subtle decoupling: at each induction step we minimize the \emph{unweighted} sum $\Psi_w(H') := \sum_{v \in V} b_w(H'_v)$ (not $\Phi_w(H')$), preserving local $b_w$-saturation at \emph{every} vertex (including $w(v) = 0$) while transporting weighted boundary increments via a finite vertex-multiplicity lifting (\texttt{weightLift}) and Hall's marriage theorem. Combined with a three-line inclusion turning weighted subset deficit directly into closed-shell contraction $b_w(X^+) < b_w(X)$ and the positive perturbation $w'(v) := (|V| + 1)w(v) + 1$, this yields a completely self-contained Lean~4.35 formal proof of integer-weighted, real-weighted, and unweighted SNC (Theorems~\ref{thm:weighted-snc}--\ref{thm:real-weighted-snc}).
+
+  \item \textbf{Unconditional all-$q$ ($q \ge 2$) lift of both engines toward Caccetta--H\"aggkvist $\CH(q)$ (Sections~\ref{sec:galois-allq} and~\ref{sec:allq-seacrest}).}
+    Let $\QFree(q)$ denote the class of finite loopless digraphs containing no directed cycle of length $\le q$ (digirth $\ge q + 1$; note $\QFree(2)$ is precisely the class of oriented graphs). We prove in Lean~4.35 that \emph{both} halves of the SNC reduction/endomorphism engine lift unconditionally to every $q \ge 2$:
+    \begin{itemize}
+      \item \emph{All-$q$ Left-Galois residual $\QFree(q)$ preservation (Theorem~\ref{thm:allq-galois}):} For every $q \ge 1$, every $k$ with $k + 1 \le q$, and every $\QFree(q)$ supergraph $H \supseteq G$, the $k$-step expanded Left-Galois residual $(G^k \setminus H)^{+k}$ is $\QFree(q)$. At $k = 1$ ($q \ge 2$), $H \mapsto (G \setminus H)^+$ is a universal endomorphism of the $\QFree(q)$ extension poset $\Ext_q(G) := \{H \supseteq G : H \in \QFree(q)\}$.
+      \item \emph{All-$q$ weighted Seacrest shell contraction (Theorem~\ref{thm:allq-seacrest}):} Defining weighted $\SNC(q)$ on $\QFree(q)$ digraphs by $\exists v \in V,\ w(B_q^+(v) \setminus B_1^+(v)) \ge (q - 1)\,w(N_G^+(v))$ (whose unweighted instance implies $1 + q\,d_G^+(v) \le n$, hence $d_G^+(v) < n/q$, strictly implying Caccetta--H\"aggkvist $\CH(q)$!), every nonempty $\QFree(q)$ counterexample reduces via order- and arc-minimality to a strongly connected (positive-indegree) $\QFree(q)$ digraph $(G, w)$ satisfying
+        \begin{equation}\label{eq:intro-allq-contract}
+          w\bigl(S^{+q} \setminus S^+\bigr) \;<\; (q - 1)\,w\bigl(S^+ \setminus S\bigr)
+          \qquad (\forall\,\emptyset \ne S \subsetneq V).
+        \end{equation}
+    \end{itemize}
+
+  \item \textbf{Exact $q = 3$ bifurcation wall and Erd\H{o}s--Sz\'ekely sign-inversion decoupling (Sections~\ref{sec:q3-wall}--\ref{sec:esqk-sign}).}
+    With both structural engines lifting unconditionally to all $q \ge 2$, we isolate the \emph{exact} obstruction blocking an immediate resolution of $\SNC(3) \Rightarrow \CH(3)$, and clarify the relationship to Erd\H{o}s--Sz\'ekely's small quasi-kernel conjecture~\cite{ES76}:
+    \begin{itemize}
+      \item \emph{Sharp $k \ge 2$ separation (Proposition~\ref{prop:k2-sep}):} On $G = H = \vec{C}_4$ ($q = 3, k = 2$), $R^{(2)}_v = \emptyset$ loses $G \subseteq (R^{(2)})^{+2}$, whereas artificially forcing $v \in \tilde{R}^{(2)}_v$ creates the digon $0 \leftrightarrow 2$, destroying $\QFree(3)$.
+      \item \emph{Sharp $q = 3$ $\vec{C}_4$-antipodal obstruction (Theorem~\ref{thm:q3-wall}):} Exhaustively across all strongly connected $\QFree(3)$ digraphs of order $n \le 5$, $\Phi_1(G \setminus H) \le \Phi_1(H)$ holds on every maximal and globally $\Phi_1$-minimizing $H \in \Ext_3(G)$. It then breaks sharply: at $n = 5$ (non-strong maximal), at $n = 6$ (strongly connected, maximal \emph{and} globally $\Phi_1$-minimizing, with total boundary disjointness $\mathcal{B}_R \cap (\mathcal{B}_H \cup \mathcal{B}_H^\op) = \emptyset$ and all $4$ missing pairs doubly blocked as antipodal vertices of directed $4$-cycles), and universally across all $17/17$ global $\Phi_1$-minimizers at $n = 7$. Likewise, $b_2(X) = |X^{+2} \setminus X^+|$ fails submodularity already on $P_3$ ($n = 3$), while $b_{12}(X) = |X^{+2} \setminus X|$ is submodular (Theorem~\ref{thm:closure-submod}) yet still violates $\Phi_{12}(R) \le \Phi_{12}(H)$ on maximal $\Ext_3$ at $n = 5$.
+      \item \emph{Exact Erd\H{o}s--Sz\'ekely sign-inversion equivalence (Theorem~\ref{thm:esqk-sign}):} Formalized in Lean~4.35, for every finite loopless digraph $D$, every absorbing quasi-kernel $Q \in \QK_2(D)$, and every real vertex weight $f : V \to \R$, the half-self-credit inequality $h_f(Q) := f(I_D(Q)) + \frac{1}{2}f(Q) \ge \frac{1}{2}f(V)$ is algebraically equivalent to boundary \emph{contraction} $b_{D^\op, f}(Q^+) \le b_{D^\op, f}(Q)$---the exact reverse sign of weighted SNC---witnessed by a strongly connected $7$-vertex oriented graph $G_{\mathrm{es}}$ where $6/7$ vertices are Seymour vertices while the unique minimum out-quasi-kernel $\{5\}$ is strictly anti-Seymour ($|N^+(5)| = 4 > 2 = |N^{++}(5)|$).
+    \end{itemize}
+\end{enumerate}
+
+%======================================================================
+\section{Preliminaries, Weighted Submodularity, and All-\texorpdfstring{$q$}{q} Left-Galois Residuals}\label{sec:galois-allq}
+%======================================================================
+
+\subsection{Digraph primitives and weighted closure-boundary submodularity}
+
+Throughout, $V$ denotes a finite set and $G = (V, A)$ a finite simple \emph{loopless digraph} ($v \not\to_G v$ for all $v \in V$; we write $u \to_G v$ for $(u, v) \in A$). Write $G \subseteq H$ (\emph{subdigraph}) if every arc of $G$ is an arc of $H$, and write $G^\op$ for the arc-reversal of $G$ ($u \to_{G^\op} v \iff v \to_G u$). A digraph $G$ is \emph{oriented} if $u \to_G v \implies v \not\to_G u$, and a \emph{tournament} if it is oriented and every pair of distinct vertices is adjacent.
+
+For $k \in \N$ and $u, v \in V$, write $\mathrm{ReachIn}_G(k, u, v)$ if there is a directed walk of exact length $k$ from $u$ to $v$ in $G$, and $\mathrm{ReachLe}_G(k, u, v)$ if $\exists m \le k,\ \mathrm{ReachIn}_G(m, u, v)$ (equivalently $\dist_G(u, v) \le k$). For $q \in \N$, write $G \in \QFree(q)$ if $G$ has no directed closed walk of length $m \in \{1, \dots, q\}$ (equivalently, digirth $\ge q + 1$). Note immediately that $G \in \QFree(2)$ if and only if $G$ is oriented, and $G \subseteq H \in \QFree(q) \implies G \in \QFree(q)$. For $G \in \QFree(q)$, define the \emph{$\QFree(q)$ extension poset}
+\[
+  \Ext_q(G) \;:=\; \bigl\{H = (V, A_H) : G \subseteq H \text{ and } H \in \QFree(q)\bigr\}.
+\]
+At $q = 2$, elements of $\Ext_2(G)$ are simply \emph{oriented extensions} of $G$.
+
+Fix an ambient digraph $G = (V, A)$ and a vertex weight $w : V \to \N$ (writing $w(X) := \sum_{y \in X} w(y)$ for $X \subseteq V$). For $X \subseteq V$, $v \in V$, and $k \in \N$, define:
+\begin{align*}
+  X^{+k} &:= \bigl\{y \in V : \exists x \in X,\ \mathrm{ReachLe}_G(k, x, y)\bigr\}, &
+  X^+ &:= X^{+1} = X \cup N_G^+(X), \\
+  H_v &:= \{v\} \cup N_H^+(v), &
+  \partial_G^+ X &:= X^+ \setminus X = N_G^+(X) \setminus X, \\
+  b_{w}(X) &:= w(\partial_G^+ X) = \sum_{y \in X^+ \setminus X} w(y), &
+  b_{w, 1..k}(X) &:= w(X^{+k} \setminus X),
+\end{align*}
+with unweighted specializations $b(X) := |\partial_G^+ X| = b_{\one}(X)$ and $b_{1..k}(X) := |X^{+k} \setminus X|$ (writing $b_{12}(X) := b_{1..2}(X)$). Notice that $b_w, b_{w, 1..k}$, and $X^{+k}$ are always computed with respect to the fixed ambient digraph $G$.
+
+\begin{theorem}[Pointwise weighted closure-boundary submodularity]\label{thm:closure-submod}
+Let $\operatorname{cl} : 2^V \to 2^V$ be any monotone, union-preserving operator on subsets of $V$ (i.e., $X \subseteq Y \Rightarrow \operatorname{cl}(X) \subseteq \operatorname{cl}(Y)$ and $\operatorname{cl}(X \cup Y) = \operatorname{cl}(X) \cup \operatorname{cl}(Y)$). Then for every nonnegative vertex weight $w : V \to \N$ and all $X, Y \subseteq V$,
+\begin{equation}\label{eq:closure-submod}
+  w\bigl(\operatorname{cl}(X \cap Y) \setminus (X \cap Y)\bigr)
+  + w\bigl(\operatorname{cl}(X \cup Y) \setminus (X \cup Y)\bigr)
+  \;\le\;
+  w\bigl(\operatorname{cl}(X) \setminus X\bigr)
+  + w\bigl(\operatorname{cl}(Y) \setminus Y\bigr).
+\end{equation}
+In particular, for every digraph $G = (V, A)$, every $k \in \N$, and every $w : V \to \N$, both $b_w(X) = w(X^+ \setminus X)$ and $b_{w, 1..k}(X) = w(X^{+k} \setminus X)$ are submodular:
+\begin{equation}\label{eq:bw-submod}
+  b_w(X \cap Y) + b_w(X \cup Y) \le b_w(X) + b_w(Y),
+  \qquad
+  b_{w,1..k}(X \cap Y) + b_{w,1..k}(X \cup Y) \le b_{w,1..k}(X) + b_{w,1..k}(Y).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+It suffices to check the indicator inequality
+\[
+  \one\bigl[y \in \operatorname{cl}(X \cap Y) \setminus (X \cap Y)\bigr]
+  + \one\bigl[y \in \operatorname{cl}(X \cup Y) \setminus (X \cup Y)\bigr]
+  \;\le\;
+  \one\bigl[y \in \operatorname{cl}(X) \setminus X\bigr]
+  + \one\bigl[y \in \operatorname{cl}(Y) \setminus Y\bigr]
+\]
+pointwise at each $y \in V$, multiply by $w(y) \ge 0$, and sum over $y \in V$. Monotonicity gives $y \in \operatorname{cl}(X \cap Y) \Rightarrow y \in \operatorname{cl}(X) \cap \operatorname{cl}(Y)$, and union-preservation gives $y \in \operatorname{cl}(X \cup Y) \iff y \in \operatorname{cl}(X) \cup \operatorname{cl}(Y)$.
+\begin{itemize}
+  \item If $y \in X \cap Y$, the left-hand side is $0 + 0 = 0$.
+  \item If $y \in X \setminus Y$ (or symmetrically $Y \setminus X$), then $y \in X \cup Y$ kills the second term on the left, while the first term is $1$ only if $y \in \operatorname{cl}(X \cap Y) \subseteq \operatorname{cl}(Y)$, which makes the second term on the right equal to $1$.
+  \item If $y \notin X \cup Y$, then the left-hand side equals $\one[y \in \operatorname{cl}(X \cap Y)] + \one[y \in \operatorname{cl}(X) \cup \operatorname{cl}(Y)] \le \one[y \in \operatorname{cl}(X) \cap \operatorname{cl}(Y)] + \one[y \in \operatorname{cl}(X) \cup \operatorname{cl}(Y)] = \one[y \in \operatorname{cl}(X)] + \one[y \in \operatorname{cl}(Y)]$, matching the right-hand side.
+\end{itemize}
+For every $k \in \N$, $X \mapsto X^{+k}$ is manifestly monotone and union-preserving, yielding~\eqref{eq:bw-submod}.
+\end{proof}
+
+\subsection{The All-\texorpdfstring{$q$}{q} Left-Galois Residual Engine}
+
+In the algebra of binary relations (quantales), for relations $G, H \subseteq V \times V$, the \emph{left residual} $G \setminus H$ is the largest relation $R$ satisfying the composition inclusion $G \circ R \subseteq H$, i.e., $(v, x) \in G \setminus H \iff \forall u,\ (u, v) \in G \Rightarrow (u, x) \in H$. Specializing to reflexive $\le k$-step reachability in $G$ and closed out-neighborhoods of $H$ yields the $k$-step Left-Galois residual.
+
+\begin{definition}[$k$-step Left-Galois residual and expansion]\label{def:galois-res}
+Let $G \subseteq H$ be loopless digraphs on $V$ and let $k \in \N$. Define for each $v \in V$ the \emph{$k$-step Left-Galois residual set}
+\begin{equation}\label{eq:galois-k-def}
+  R^{(k)}_v \;=\; (G^k \setminus H)_v \;:=\; \bigcap_{u \in V :\, \mathrm{ReachLe}_G(k, u, v)} H_u,
+\end{equation}
+and the \emph{$k$-step expanded residual digraph} $(R^{(k)})^{+k}$ on $V$ by placing an arc $v \to y$ whenever $v \ne y$ and $y \in (R^{(k)}_v)^{+k} = \{y \in V : \exists x \in R^{(k)}_v,\ \mathrm{ReachLe}_G(k, x, y)\}$. At $k = 1$, we write simply
+\[
+  R_v := (G \setminus H)_v = \bigcap_{u \in \{v\} \cup N_G^-(v)} H_u,
+  \qquad
+  R^+ := (G \setminus H)^+ = (R^{(1)})^{+1}.
+\]
+\end{definition}
+
+Note immediately that $R^{(k)}_v \subseteq H_v$ (taking $u = v$), and at $k = 1$, $G \subseteq H$ ensures $v \in R_v$ for every $v \in V$ (if $u \to_G v$ then $u \to_H v$, so $v \in H_u$), whence $(R^+)_v = (R_v)^+$ for every $v \in V$.
+
+We first record a short collapse lemma for reflexive short cycles in $\QFree(q)$ digraphs.
+
+\begin{lemma}[Reflexive-cycle collapse in $\QFree(q)$]\label{lem:refl-collapse}
+Let $H \in \QFree(q)$, let $1 \le m \le q$, and let $x_0, \dots, x_{m-1} \in V$ satisfy $x_i = x_{i+1 \bmod m}$ or $x_i \to_H x_{i+1 \bmod m}$ for every $i \in \{0, \dots, m-1\}$. Then $x_0 = x_1 = \dots = x_{m-1}$.
+\end{lemma}
+
+\begin{proof}
+Suppose $x_i \ne x_{i+1 \bmod m}$ for some $i$, so $x_i \to_H x_{i+1 \bmod m}$. Following the remaining $m - 1$ cyclic steps from $x_{i+1 \bmod m}$ back to $x_i$ and discarding equality steps produces a directed walk in $H$ from $x_{i+1 \bmod m}$ to $x_i$ of length $c \in \{0, \dots, m-1\}$. Prepending the arc $x_i \to_H x_{i+1 \bmod m}$ produces a directed closed walk in $H$ of length $c + 1 \in \{1, \dots, m\} \subseteq \{1, \dots, q\}$, contradicting $H \in \QFree(q)$.
+\end{proof}
+
+\begin{theorem}[All-$q$ Left-Galois Residual $\QFree(q)$ Preservation and $\Ext_q(G)$ Endomorphism]\label{thm:allq-galois}
+Let $q \ge 1$, $k \in \N$ with $k + 1 \le q$, and let $G \subseteq H$ be loopless digraphs on $V$ with $H \in \QFree(q)$.
+\begin{enumerate}
+  \item The $k$-step expanded Left-Galois residual $(G^k \setminus H)^{+k}$ satisfies
+    \begin{equation}\label{eq:galois-qfree}
+      (G^k \setminus H)^{+k} \;\in\; \QFree(q).
+    \end{equation}
+  \item At $k = 1$, for every $q \ge 2$ and every $H \in \Ext_q(G)$, one has $(G \setminus H)^+ \in \Ext_q(G)$; that is, $H \mapsto (G \setminus H)^+$ is a universal endomorphism of $\Ext_q(G)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Let $E := (G^k \setminus H)^{+k}$, and suppose for contradiction that $E$ contains a directed closed walk $v_0 \to_E v_1 \to_E \dots \to_E v_{m-1} \to_E v_0$ of length $m$ with $1 \le m \le q$. By looplessness of $E$, $v_i \ne v_{i+1}$ for all $i \in \Z_m$. By definition of $E$, for each $i \in \Z_m$ there exists $x_i \in R^{(k)}_{v_i}$ such that $\mathrm{ReachLe}_G(k, x_i, v_{i+1})$.
+
+Because $x_{i+1} \in R^{(k)}_{v_{i+1}}$ and $\mathrm{ReachLe}_G(k, x_i, v_{i+1})$, the defining intersection~\eqref{eq:galois-k-def} yields $x_{i+1} \in H_{x_i}$ for every $i \in \Z_m$, meaning $x_i = x_{i+1}$ or $x_i \to_H x_{i+1}$. Since $H \in \QFree(q)$ and $1 \le m \le q$, Lemma~\ref{lem:refl-collapse} forces all $x_i$ to coincide at a single vertex $u := x_0 = x_1 = \dots = x_{m-1}$.
+
+Now fix any $i \in \Z_m$. We claim $v_{i+1} = u$. Indeed, if $v_{i+1} \ne u$, then $u = x_{i+1} \in R^{(k)}_{v_{i+1}} \subseteq H_{v_{i+1}}$ forces the arc $v_{i+1} \to_H u$. Meanwhile, $\mathrm{ReachLe}_G(k, u, v_{i+1})$ and $G \subseteq H$ give $\mathrm{ReachLe}_H(k, u, v_{i+1})$, i.e., a directed walk in $H$ from $u$ to $v_{i+1}$ of length $d \le k$. Appending $v_{i+1} \to_H u$ creates a directed closed walk in $H$ of length $d + 1$ satisfying $1 \le d + 1 \le k + 1 \le q$, contradicting $H \in \QFree(q)$. Thus $v_{i+1} = u$ for every $i \in \Z_m$; in particular $v_0 = u = v_1$, contradicting $v_0 \ne v_1$.
+
+(2) For $q \ge 2$, taking $k = 1$ gives $k + 1 = 2 \le q$, so $(G \setminus H)^+ \in \QFree(q)$ by~(1). For any arc $u \to_G v$, we have $u \ne v$ and $u \in R_u$ (as $G \subseteq H$), so $v \in (R_u)^+$, giving $u \to_{(G \setminus H)^+} v$. Hence $G \subseteq (G \setminus H)^+$ and $(G \setminus H)^+ \in \Ext_q(G)$.
+\end{proof}
+
+Why does the universal $\Ext_q(G)$ endomorphism require $k = 1$ (absent the stronger hypothesis $G^{\le k} \subseteq H$)? The next proposition shows this threshold is already sharp at $q = 3, k = 2$ on $\vec{C}_4$.
+
+\begin{proposition}[Exact $k \ge 2$ supergraph separation on $\vec{C}_4$]\label{prop:k2-sep}
+Let $G = H = \vec{C}_4$ on $\Z_4$ ($i \to i + 1 \bmod 4$), which belongs to $\QFree(3)$. At $k = 2$:
+\begin{enumerate}
+  \item For every $v \in \Z_4$, $R^{(2)}_v = H_{v-2} \cap H_{v-1} \cap H_v = \emptyset$, so $(G^2 \setminus H)^{+2}$ has zero arcs and fails to contain $G$.
+  \item Artificially restoring reflexivity via $\tilde{R}^{(2)}_v := \{v\} \cup R^{(2)}_v = \{v\}$ produces $(\tilde{R}^{(2)})^{+2} = G^{\le 2}$, which contains the $2$-cycle $0 \to 2 \to 0$ and destroys $\QFree(3)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+At $v = 2$, $\{u : \mathrm{ReachLe}_{\vec{C}_4}(2, u, 2)\} = \{0, 1, 2\}$, while $H_0 = \{0, 1\}$, $H_1 = \{1, 2\}$, and $H_2 = \{2, 3\}$, whose intersection is $\emptyset$. By cyclic symmetry $R^{(2)}_v = \emptyset$ for all $v$. Setting $\tilde{R}^{(2)}_v = \{v\}$ gives $0 \to 2$ (via $0 \to 1 \to 2$) and $2 \to 0$ (via $2 \to 3 \to 0$), creating a digon.
+\end{proof}
+
+%======================================================================
+\section{Direct Weighted Saturation-Contraction via \texorpdfstring{$\Psi_w$}{Psi\_w}-Decoupling and Weighted Hall Transport}\label{sec:weighted-sat}
+%======================================================================
+
+We now restrict to $q = 2$ (oriented graphs) and generalize the saturation-contraction theorem of~\cite{BCCT26} directly to \emph{arbitrary} nonnegative integer vertex weights $w : V \to \N$ (explicitly permitting $w(v) = 0$) on the original vertex set $V$.
+
+\begin{definition}[Weighted pair-energy potential and local $b_w$-saturation]\label{def:weighted-sat}
+Fix an oriented graph $G = (V, A)$ and a vertex weight $w : V \to \N$. For any set family $F : V \to 2^V$, define the \emph{symmetric pair-energy potential} and its \emph{decoupled unweighted expansion sum} by
+\begin{equation}\label{eq:phi-psi-def}
+  \Phi_w(F) \;:=\; \sum_{v \in V} w(v)\,b_w(F_v) \;=\; \sum_{(v, y) :\, y \in \partial_G^+ F_v} w(v)\,w(y),
+  \qquad
+  \Psi_w(F) \;:=\; \sum_{v \in V} b_w(F_v),
+\end{equation}
+writing $\Phi_w(H) := \Phi_w((H_v)_{v \in V})$ and $\Psi_w(H) := \Psi_w((H_v)_{v \in V})$ for a digraph $H$, and $\Phi(F) := \Phi_{\one}(F) = \Psi_{\one}(F)$. An oriented extension $H \in \Ext_2(G)$ is \emph{locally $b_w$-saturated} if for every vertex $v \in V$ and every subset $S \subseteq V$ satisfying $H_v \subseteq S$ and $(\forall y \in S,\ y \not\to_H v)$,
+\begin{equation}\label{eq:bw-sat}
+  b_w(H_v) \;\le\; b_w(S).
+\end{equation}
+\end{definition}
+
+When $w \equiv \one$, local $b_{\one}$-saturation is equivalent to the global saturation condition of~\cite{BCCT26} ($\forall H' \in \Ext_2(G),\ H \subseteq H' \Rightarrow \Phi(H) \le \Phi(H')$): replacing solely the out-neighborhood of $v$ by $S$ produces a valid oriented extension $H' \supseteq H$ changing only the $v$-th summand of $\Phi$, while conversely summing~\eqref{eq:bw-sat} over $v \in V$ for $S = H'_v$ yields $\Phi(H) \le \Phi(H')$. Crucially, for general $w : V \to \N$ with zero-weight vertices, local $b_w$-saturation is strictly stronger than minimizing $\Phi_w$ (because $\Phi_w$ is insensitive to $b_w(H_v)$ when $w(v) = 0$), and is the exact hypothesis preserved by minimizing $\Psi_w$.
+
+\subsection{Weighted tournament pair-energy base case}
+
+\begin{lemma}[Weighted tournament base case]\label{lem:weighted-tourn}
+Let $G = (V, A)$ be an oriented graph, $w : V \to \N$ any nonnegative vertex weight, and $H \in \Ext_2(G)$ a tournament extension of $G$. Let $R_v := (G \setminus H)_v$. Then
+\begin{equation}\label{eq:weighted-tourn}
+  \Phi_w(R) \;\le\; \Phi_w(H).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Define the boundary arc sets $\mathcal{B}_R := \{(v, y) \in V \times V : y \in \partial_G^+ R_v\}$ and $\mathcal{B}_H := \{(v, y) \in V \times V : y \in \partial_G^+ H_v\}$, so $\Phi_w(R) = \sum_{(v, y) \in \mathcal{B}_R} w(v) w(y)$ and $\Phi_w(H) = \sum_{(v, y) \in \mathcal{B}_H} w(v) w(y)$. Define $f : \mathcal{B}_R \to V \times V$ by
+\[
+  f(v, y) \;:=\; \begin{cases}
+    (v, y) & \text{if } y \to_H v, \\
+    (y, v) & \text{otherwise.}
+  \end{cases}
+\]
+We verify three properties:
+\begin{enumerate}
+  \item \emph{$f(\mathcal{B}_R) \subseteq \mathcal{B}_H$:} Fix $(v, y) \in \mathcal{B}_R$. Since $v \in R_v$ and $y \notin R_v$, we have $v \ne y$. Because $H$ is a tournament, exactly one of $y \to_H v$ and $v \to_H y$ holds.
+    \begin{itemize}
+      \item If $y \to_H v$, then $R_v \subseteq H_v$ gives $y \in (R_v)^+ \subseteq (H_v)^+$, while $y \notin H_v$ since $H$ is oriented; hence $(v, y) \in \mathcal{B}_H$.
+      \item If $v \to_H y$, then $y \in H_v \setminus R_v$, so by~\eqref{eq:galois-k-def} some in-neighbor $u \in N_G^-(v)$ satisfies $y \notin H_u$ (in particular $y \ne u$ and $u \not\to_H y$). As $H$ is a tournament, $y \to_H u$, so $u \in H_y$ and $u \to_G v$ gives $v \in (H_y)^+$. Since $v \to_H y$ and $H$ is oriented, $v \notin H_y$, hence $(y, v) \in \mathcal{B}_H$.
+    \end{itemize}
+  \item \emph{$f$ is injective on $\mathcal{B}_R$:} Suppose $f(v_1, y_1) = f(v_2, y_2)$ with $(v_1, y_1), (v_2, y_2) \in \mathcal{B}_R$. If both pairs fall into the same branch of $f$, equality of ordered pairs gives $(v_1, y_1) = (v_2, y_2)$. If they fall into opposite branches, then $(v_2, y_2) = (y_1, v_1)$, so both $(v_1, y_1)$ and $(y_1, v_1)$ lie in $\mathcal{B}_R$, creating a $2$-cycle $v_1 \leftrightarrow y_1$ in $R^+ = (G \setminus H)^+$, contradicting Theorem~\ref{thm:allq-galois}(2) at $q = 2$.
+  \item \emph{Weight symmetry:} For every $(v, y) \in \mathcal{B}_R$, $w(f(v, y)_1)\,w(f(v, y)_2) = w(v)\,w(y)$ by commutativity of multiplication.
+\end{enumerate}
+Summing $w(v)\,w(y) \ge 0$ over the injection $f : \mathcal{B}_R \hookrightarrow \mathcal{B}_H$ gives $\Phi_w(R) \le \Phi_w(H)$.
+\end{proof}
+
+\subsection{Weighted interval monotonicity and full weighted saturation-contraction}
+
+\begin{lemma}[Weighted interval monotonicity]\label{lem:weighted-interval}
+Let $G = (V, A)$ be oriented, $w : V \to \N$, $H \in \Ext_2(G)$ locally $b_w$-saturated, and $H' \in \Ext_2(G)$ with $H \subseteq H'$. Write $R_x := (G \setminus H)_x$ and $R'_x := (G \setminus H')_x$. Then for every $x \in V$ and every $T_0 \subseteq V$ satisfying $R_x \subseteq T_0 \subseteq R'_x$,
+\begin{equation}\label{eq:weighted-interval}
+  b_w(R_x) \;\le\; b_w(T_0).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Among all sets $T$ in the finite interval $[R_x, R'_x] := \{T \subseteq V : R_x \subseteq T \subseteq R'_x\}$ minimizing $b_w(T)$, pick one of minimum cardinality $|T|$. Fix any $y \in \{x\} \cup N_G^-(x)$. Since $T \subseteq R'_x \subseteq H'_y$ and $H \subseteq H'$ with $H'$ oriented, every $b \in T \cup H_y$ satisfies $b \not\to_H y$. Thus local $b_w$-saturation of $H$ at $y$ gives $b_w(H_y) \le b_w(T \cup H_y)$. Applying weighted submodularity (Theorem~\ref{thm:closure-submod}) yields
+\[
+  b_w(T \cap H_y) \;\le\; b_w(T) + b_w(H_y) - b_w(T \cup H_y) \;\le\; b_w(T).
+\]
+Since $R_x \subseteq H_y$, the set $T \cap H_y$ remains in $[R_x, R'_x]$ and achieves the minimum value of $b_w$. Cardinality-minimality of $T$ forces $T \cap H_y = T$, i.e., $T \subseteq H_y$. As this holds for every $y \in \{x\} \cup N_G^-(x)$, we obtain $T \subseteq R_x$, hence $T = R_x$ and $b_w(R_x) = b_w(T) \le b_w(T_0)$.
+\end{proof}
+
+\begin{theorem}[Full Weighted Saturation-Contraction Theorem]\label{thm:weighted-sat-contraction}
+Let $G = (V, A)$ be an oriented graph, let $w : V \to \N$ be \emph{any} nonnegative integer vertex weight (zero weights permitted), and let $H \in \Ext_2(G)$ be locally $b_w$-saturated. Then $R := G \setminus H$ satisfies
+\begin{equation}\label{eq:weighted-sat-contraction}
+  \Phi_w(R) \;\le\; \Phi_w(H).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+We proceed by strong induction on the number $m(H) := |\{(u, v) \in V^2 : u \ne v,\ u \not\to_H v,\ v \not\to_H u\}|$ of ordered non-adjacent distinct pairs in $H$. If $m(H) = 0$, then $H$ is a tournament and Lemma~\ref{lem:weighted-tourn} applies.
+
+Suppose $m(H) > 0$, choose a non-adjacent pair $(z, u_0)$ in $H$, and let $U := \{u \in V \setminus \{z\} : u \not\to_H z \text{ and } z \not\to_H u\}$ ($u_0 \in U$). Consider the nonempty finite family $\mathcal{F}$ of all oriented extensions $H' \in \Ext_2(G)$ satisfying $H \subseteq H'$, $H'_v = H_v$ for every $v \notin U$, and $z \in H'_u$ (i.e., $u \to_{H'} z$) for every $u \in U$. (The extension obtained from $H$ by adjoining solely $\{u \to z : u \in U\}$ belongs to $\mathcal{F}$ because $U$ is non-adjacent to $z$ in $H$.)
+
+\emph{Step 1 (Decoupled $\Psi_w$-minimization).} Choose $H' \in \mathcal{F}$ minimizing the \emph{unweighted} sum $\Psi_w(H') = \sum_{v \in V} b_w(H'_v)$. We verify that $H'$ is locally $b_w$-saturated at \emph{every} vertex $v \in V$ (including any vertex with $w(v) = 0$):
+\begin{itemize}
+  \item If $v \notin U$, then $H'_v = H_v$, and any $S \supseteq H'_v$ avoiding $N_{H'}^-(v)$ also avoids $N_H^-(v)$, so local $b_w$-saturation of $H$ gives $b_w(H'_v) \le b_w(S)$.
+  \item If $v \in U$, replacing only $H'_v$ by $S \supseteq H'_v$ (with $y \not\to_{H'} v$ for all $y \in S$) yields an extension $H'' \in \mathcal{F}$ differing from $H'$ solely at $v$; minimality of $\Psi_w(H')$ forces $b_w(H'_v) \le b_w(S)$.
+\end{itemize}
+Moreover, $u_0 \to_{H'} z$ implies $m(H') < m(H)$, so the induction hypothesis gives $\Phi_w(R') \le \Phi_w(H')$, where $R' := G \setminus H'$.
+
+\emph{Step 2 (Weighted Hall transport via vertex-multiplicity lifting).} Define the lifted finite set $\widetilde{U} := \{(u, i) : u \in U,\ 0 \le i < w(u)\}$ (cardinality $w(U)$) and $\widetilde{V} := \{(v, j) : v \in V,\ 0 \le j < w(v)\}$. For each $(u, i) \in \widetilde{U}$, define its target neighborhood
+\[
+  \Gamma(u, i) \;:=\; \bigl\{(x, j) \in \widetilde{V} : x \in \{u\}^+ \setminus (H_z)^+\bigr\}.
+\]
+We check Hall's marriage condition on $\widetilde{U}$: for any subset $X \subseteq \widetilde{U}$, let $S := \{u \in U : \exists i,\ (u, i) \in X\} \subseteq U$. Clearly $|X| \le w(S)$ and $\bigcup_{p \in X} \Gamma(p) = \{(x, j) \in \widetilde{V} : x \in S^+ \setminus (H_z)^+\}$, which has cardinality $w(S^+ \setminus (H_z)^+)$. Because $S \subseteq U$ is disjoint from $H_z$ and satisfies $y \not\to_H z$ for all $y \in H_z \cup S$, local $b_w$-saturation of $H$ at $z$ gives $b_w(H_z) \le b_w(H_z \cup S)$. Using $(H_z \cup S)^+ = (H_z)^+ \sqcup (S^+ \setminus (H_z)^+)$ and $w(A^+) = w(A) + b_w(A)$ yields
+\begin{align*}
+  \Bigl|\bigcup_{p \in X} \Gamma(p)\Bigr|
+  &= w\bigl(S^+ \setminus (H_z)^+\bigr)
+   = w\bigl((H_z \cup S)^+\bigr) - w\bigl((H_z)^+\bigr) \\
+  &= w(S) + b_w(H_z \cup S) - b_w(H_z)
+   \;\ge\; w(S) \;\ge\; |X|.
+\end{align*}
+By Hall's marriage theorem, there exists an injection $\mu : \widetilde{U} \hookrightarrow \widetilde{V}$ such that $\mu(u, i) = (x, j)$ always satisfies $x \in \{u\}^+ \setminus (H_z)^+$.
+
+\emph{Step 3 (Pointwise submodular increment comparison).} Fix any $p = (u, i) \in \widetilde{U}$ and write $\mu(p) = (x, j)$ with $x \in \{u\}^+ \setminus (H_z)^+$.
+\begin{itemize}
+  \item Every $y \in \{x\} \cup N_G^-(x)$ satisfies $y \notin H_z$ (else $x \in (H_z)^+$), hence either $y \to_H z$ or $y \in U$; in both cases $z \in H'_y$. Therefore $z \in R'_x$.
+  \item Since $x \in \{u\}^+$, we have $u \in \{x\} \cup N_G^-(x)$, hence $R_x \subseteq H_u$ and $R'_x \subseteq H'_u$.
+  \item Because $R_x \subseteq R'_x \cap H_u \subseteq R'_x$, Lemma~\ref{lem:weighted-interval} gives $b_w(R_x) \le b_w(R'_x \cap H_u)$.
+  \item Define $S_u := H_u \cup R'_x$. Since $H_u \cup \{z\} \subseteq S_u \subseteq H'_u$, replacing solely the out-neighborhood of $u$ in $H'$ by $S_u$ yields a subdigraph of $H'$ (hence oriented) still containing $H$ and $u \to z$, i.e., a member of $\mathcal{F}$. Minimality of $\Psi_w(H')$ forces $b_w(H'_u) \le b_w(H_u \cup R'_x)$.
+\end{itemize}
+Applying weighted submodularity (Theorem~\ref{thm:closure-submod}) to $R'_x$ and $H_u$ gives
+\[
+  b_w(R'_x) + b_w(H_u) \;\ge\; b_w(R'_x \cap H_u) + b_w(H_u \cup R'_x) \;\ge\; b_w(R_x) + b_w(H'_u).
+\]
+Since $b_w(H_u) \le b_w(H'_u)$ (by local $b_w$-saturation of $H$ at $u$) and $b_w(R_x) \le b_w(R'_x)$ (by Lemma~\ref{lem:weighted-interval} at $T_0 = R'_x$), every term in the rearrangement
+\[
+  0 \;\le\; b_w(H'_u) - b_w(H_u) \;\le\; b_w(R'_x) - b_w(R_x)
+\]
+is nonnegative. Summing over $p = (u, i) \in \widetilde{U}$ along the injection $\mu : \widetilde{U} \hookrightarrow \widetilde{V}$ gives
+\begin{align*}
+  \Phi_w(H') - \Phi_w(H)
+  &= \sum_{u \in U} w(u)\bigl(b_w(H'_u) - b_w(H_u)\bigr)
+   = \sum_{p = (u, i) \in \widetilde{U}} \bigl(b_w(H'_u) - b_w(H_u)\bigr) \\
+  &\le \sum_{p \in \widetilde{U}} \bigl(b_w(R'_{\mu(p)_1}) - b_w(R_{\mu(p)_1})\bigr)
+   \le \sum_{q = (x, j) \in \widetilde{V}} \bigl(b_w(R'_x) - b_w(R_x)\bigr) \\
+  &= \sum_{x \in V} w(x)\bigl(b_w(R'_x) - b_w(R_x)\bigr)
+   = \Phi_w(R') - \Phi_w(R).
+\end{align*}
+Combining with the induction hypothesis $\Phi_w(R') \le \Phi_w(H')$ yields $\Phi_w(R) \le \Phi_w(H)$.
+\end{proof}
+
+\subsection{Weighted set-expansion theorem via positive perturbation}
+
+\begin{theorem}[Weighted set-expansion theorem]\label{thm:weighted-set-exp}
+Let $G = (V, A)$ be an oriented graph with $|V| \ge 2$, and let $w : V \to \N$ be any nonnegative vertex weight. Then there exists a nonempty proper subset $X \subsetneq V$ such that
+\begin{equation}\label{eq:weighted-set-exp}
+  b_w(X^+) \;\ge\; b_w(X).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+First suppose some vertex $v_0 \in V$ has $N_G^-(v_0) = \emptyset$. If $v_0$ has an out-neighbor, then $X := V \setminus \{v_0\}$ is nonempty and proper with $X^+ = X$, so $b_w(X) = 0 \le b_w(X^+)$; if $v_0$ has no out-neighbor, then $X := \{v_0\}$ is nonempty and proper with $b_w(X) = 0 \le b_w(X^+)$.
+
+Now assume every $v \in V$ has at least one in-neighbor in $G$, and suppose for contradiction that $b_w(X^+) < b_w(X)$ for every nonempty proper $X \subsetneq V$. Put $M := |V| + 1$ and define the strictly positive perturbed weight
+\[
+  w'(v) \;:=\; M\,w(v) + 1 \;>\; 0 \qquad (\forall v \in V).
+\]
+For every nonempty proper $X \subsetneq V$, since $b_w(X^+) + 1 \le b_w(X)$ and $b(X^+) \le |V| < M$,
+\[
+  b_{w'}(X^+) = M\,b_w(X^+) + b(X^+) < M\bigl(b_w(X^+) + 1\bigr) \le M\,b_w(X) + b(X) = b_{w'}(X).
+\]
+Choose an oriented extension $H \in \Ext_2(G)$ minimizing $\Phi_{w'}(H)$. Because $w'(v) > 0$ for \emph{every} $v \in V$, replacing $H_v$ by any valid superset $S \supseteq H_v$ changes $\Phi_{w'}$ by $w'(v)(b_{w'}(S) - b_{w'}(H_v)) \ge 0$; dividing by $w'(v) > 0$ proves that $H$ is locally $b_{w'}$-saturated. Theorem~\ref{thm:weighted-sat-contraction} therefore yields $\Phi_{w'}(R) \le \Phi_{w'}(H)$, where $R := G \setminus H$.
+
+By Theorem~\ref{thm:allq-galois}(2), $R^+ \in \Ext_2(G)$ with $(R^+)_v = (R_v)^+$. For every $v \in V$, we have $v \in R_v$ (nonempty) and any in-neighbor $u \in N_G^-(v)$ satisfies $u \to_H v$, hence $u \notin H_v \supseteq R_v$ (proper). Thus $b_{w'}((R_v)^+) < b_{w'}(R_v)$ for every $v \in V$. Multiplying by $w'(v) > 0$ and summing over $V$ yields
+\[
+  \Phi_{w'}(R^+) \;=\; \sum_{v \in V} w'(v)\,b_{w'}((R_v)^+) \;<\; \sum_{v \in V} w'(v)\,b_{w'}(R_v) \;=\; \Phi_{w'}(R) \;\le\; \Phi_{w'}(H),
+\]
+contradicting the minimality of $\Phi_{w'}(H)$ over $\Ext_2(G)$.
+\end{proof}
+
+%======================================================================
+\section{All-\texorpdfstring{$q$}{q} Weighted Seacrest Arc-Deletion Reduction and Zero-Blowup Real-Weighted SNC}\label{sec:allq-seacrest}
+%======================================================================
+
+For any integer $q \ge 2$, any digraph $G = (V, A)$, and any vertex $v \in V$, define the \emph{$q$-shell} $B_q^+(v) \setminus B_1^+(v) := \{v\}^{+q} \setminus \{v\}^+$ (all vertices at directed distance $2 \le d \le q$ from $v$). At $q = 2$, $\{v\}^{+2} \setminus \{v\}^+ = N_G^{++}(v)$. We consider the weighted \emph{$q$-th Neighborhood Conjecture} $\SNC(q)$ on $\QFree(q)$ digraphs:
+\begin{equation}\label{eq:snc-q}
+  \exists v \in V, \qquad w\bigl(\{v\}^{+q} \setminus \{v\}^+\bigr) \;\ge\; (q - 1)\,w\bigl(N_G^+(v)\bigr).
+\end{equation}
+Notice that for $w \equiv \one$, because $\{v\}$, $N_G^+(v)$, and $\{v\}^{+q} \setminus \{v\}^+$ are pairwise disjoint subsets of $V$, \eqref{eq:snc-q} forces $1 + q\,d_G^+(v) \le |V|$, hence $d_G^+(v) \le \frac{|V| - 1}{q} < \frac{|V|}{q}$; thus unweighted $\SNC(q)$ strictly implies the Caccetta--H\"aggkvist conjecture $\CH(q)$~\cite{CH78}. We show that Seacrest's arc-deletion reduction~\cite{Seacrest19,OAI26} lifts unconditionally to \emph{all} $q \ge 2$ and \emph{all} nonnegative vertex weights $w : V \to \N$.
+
+\subsection{Generalized weighted greedy augmentation and all-\texorpdfstring{$q$}{q} shell contraction}
+
+For $k \in \N$ and $X \subseteq V$, define the \emph{positive-step reachability image}
+\[
+  F_k(X) \;:=\; \bigl\{y \in V : \exists x \in X,\ \exists m \in \{1, \dots, k\},\ \mathrm{ReachIn}_G(m, x, y)\bigr\},
+\]
+noting $F_k(\emptyset) = \emptyset$ and $F_k(A \cup B) = F_k(A) \cup F_k(B)$.
+
+\begin{lemma}[Generalized weighted greedy augmentation]\label{lem:greedy-aug}
+Let $E \subseteq V$ be nonempty, $w : V \to \N$, $c \in \N$, and $g : 2^E \to \N$ satisfy $g(\emptyset) = 0$. Suppose that for every proper subset $T \subsetneq E$, there exists a nonempty $Q \subseteq E \setminus T$ such that $g(T \cup Q) < g(T) + c\,w(Q)$. Then $g(E) < c\,w(E)$.
+\end{lemma}
+
+\begin{proof}
+Among all $T \subseteq E$ satisfying $T = \emptyset$ or $g(T) < c\,w(T)$, pick one of maximum cardinality. Then $g(T) \le c\,w(T)$. If $T \ne E$, choosing nonempty $Q \subseteq E \setminus T$ by hypothesis gives $g(T \cup Q) < g(T) + c\,w(Q) \le c\,w(T \cup Q)$ with $|T \cup Q| > |T|$, contradicting maximality. Hence $T = E$, and since $E \ne \emptyset$, we have $g(E) < c\,w(E)$.
+\end{proof}
+
+\begin{theorem}[All-$q$ Weighted Seacrest Shell-Contraction Reduction]\label{thm:allq-seacrest}
+Let $q \ge 2$. Suppose there exists a finite nonempty $\QFree(q)$ digraph $G_0 = (V_0, A_0)$ and a vertex weight $w_0 : V_0 \to \N$ violating~\eqref{eq:snc-q} at every vertex:
+\[
+  w_0\bigl(\{v\}^{+q} \setminus \{v\}^+\bigr) \;<\; (q - 1)\,w_0\bigl(N_{G_0}^+(v)\bigr) \qquad (\forall v \in V_0).
+\]
+Then there exists a finite nonempty $\QFree(q)$ digraph $G = (V, A)$ and vertex weight $w : V \to \N$ such that:
+\begin{enumerate}
+  \item $G$ is strongly connected (every nonempty proper $S \subsetneq V$ has $\partial_G^+ S \ne \emptyset$) and every $v \in V$ has at least one in-neighbor in $G$; and
+  \item every nonempty proper subset $S \subsetneq V$ satisfies the strict weighted shell contraction
+    \begin{equation}\label{eq:allq-shell-contract}
+      w\bigl(S^{+q} \setminus S^+\bigr) \;<\; (q - 1)\,b_w(S).
+    \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Among all finite nonempty $\QFree(q)$ counterexamples $(G, w)$ to~\eqref{eq:snc-q}, pick one minimizing $|V|$ first, and then (fixing $(V, w)$) minimizing $|A(G)|$.
+
+\emph{Step 1 (Strong connectivity and positive in-degree).} If some nonempty proper $S \subsetneq V$ had $\partial_G^+ S = \emptyset$, then $N_G^+(S) \subseteq S$, so every walk starting in $S$ remains in $S$. Thus the induced subdigraph $(G[S], w|_S)$ is a strictly smaller nonempty $\QFree(q)$ counterexample to~\eqref{eq:snc-q}, contradicting order-minimality of $|V|$. For any $v \in V$, $w(N_G^+(v)) > 0$ forces $N_G^+(v) \ne \emptyset$, so $S := V \setminus \{v\}$ is nonempty and proper; $\partial_G^+ S \ne \emptyset$ therefore places $v \in \partial_G^+ S$, providing an in-neighbor of $v$ in $G$.
+
+\emph{Step 2 (Arc-deletion augmentation).} Fix a nonempty proper $S \subsetneq V$, set $I := N_G^+(S) \cap S$ and $E := \partial_G^+ S \ne \emptyset$, and define the deficit potential on subsets $T \subseteq E$ by
+\[
+  g(T) \;:=\; w\bigl(F_{q-1}(T) \setminus (I \cup T)\bigr), \qquad g(\emptyset) = 0.
+\]
+Let $T \subsetneq E$ be proper, and let $G'$ be obtained from $G$ by deleting all arcs in $S \times (E \setminus T)$. Because $E \setminus T \ne \emptyset$ and every vertex of $E$ receives an arc from $S$, we have $|A(G')| < |A(G)|$; moreover $G' \subseteq G \in \QFree(q)$ gives $G' \in \QFree(q)$. By arc-minimality of $G$, some vertex $v \in V$ satisfies~\eqref{eq:snc-q} in $G'$:
+\begin{equation}\label{eq:v-good-Gprime}
+  (q - 1)\,w\bigl(N_{G'}^+(v)\bigr) \;\le\; w\bigl(D'_v\bigr),
+  \qquad D'_v := \{v\}^{+q, G'} \setminus \{v\}^{+, G'}.
+\end{equation}
+Write $D_v := \{v\}^{+q, G} \setminus \{v\}^{+, G}$, so $w(D_v) < (q - 1)\,w(N_G^+(v))$. If $v$ lost no out-arc in $G'$, then $N_{G'}^+(v) = N_G^+(v)$ and $D'_v \subseteq D_v$, contradicting~\eqref{eq:v-good-Gprime}. Hence $v \in S$ and $Q := N_G^+(v) \cap (E \setminus T) \ne \emptyset$. Note that $Q$ is disjoint from $I \cup T$, $N_{G'}^+(v) = N_G^+(v) \setminus Q$, and $N_G^+(v) \subseteq I \cup T \cup Q$.
+
+Observe that every arc of $G'$ leaving $S$ lands in $I \cup T$. By induction on walk length $m \in \{1, \dots, q\}$, every $G'$-walk of length $1 \le m \le q$ starting in $S$ terminates in $I \cup T \cup F_{q-1}(T)$ (if the first step stays in $I \subseteq S$, apply induction; if it enters $T$, the remaining $m - 1 \le q - 1$ steps land in $F_{q-1}(T)$). Setting
+\[
+  B \;:=\; Q \cap F_{q-1}(T),
+  \qquad
+  C \;:=\; F_{q-1}(Q) \setminus \bigl(I \cup T \cup Q \cup F_{q-1}(T)\bigr),
+\]
+we verify three set relations:
+\begin{itemize}
+  \item \emph{$D'_v \setminus D_v \subseteq B$:} Any $x \in D'_v \setminus D_v$ is reachable from $v$ in $1 \le m \le q$ steps in $G'$ (hence $x \in I \cup T \cup F_{q-1}(T)$) and lies in $\{v\}^{+, G} \setminus \{v\}^{+, G'} = Q$. Since $Q$ is disjoint from $I \cup T$, necessarily $x \in Q \cap F_{q-1}(T) = B$.
+  \item \emph{$C \subseteq D_v$:} Any $x \in C$ is reached from some $u \in Q \subseteq N_G^+(v)$ in $1 \le m \le q - 1$ steps in $G$, giving a $G$-walk of length $m + 1 \in \{2, \dots, q\}$ from $v$ to $x$. We cannot have $x = v$ (which would form a directed closed walk of length $m + 1 \le q$ in $G$, contradicting $G \in \QFree(q)$!), nor $x \in N_G^+(v) \subseteq I \cup T \cup Q$ (excluded by definition of $C$). Thus $x \in D_v$.
+  \item \emph{$C \cap D'_v = \emptyset$:} Every $x \in D'_v$ is reached from $v \in S$ by a $G'$-walk of length $1 \le m \le q$, placing $x \in I \cup T \cup F_{q-1}(T)$, which is disjoint from $C$.
+\end{itemize}
+From $D'_v \subseteq (D_v \setminus C) \cup B$ we obtain $w(D'_v) + w(C) \le w(D_v) + w(B)$. On the other hand, union-additivity $F_{q-1}(T \cup Q) = F_{q-1}(T) \cup F_{q-1}(Q)$ and disjointness of $Q$ from $I \cup T$ give the exact partition identity
+\[
+  F_{q-1}(T \cup Q) \setminus (I \cup T \cup Q) \;=\; \bigl((F_{q-1}(T) \setminus (I \cup T)) \setminus Q\bigr) \;\sqcup\; C,
+\]
+whence $g(T \cup Q) + w(B) = g(T) + w(C)$. Combining with~\eqref{eq:v-good-Gprime}, $w(D_v) < (q - 1)w(N_G^+(v))$, and $w(N_G^+(v)) = w(N_{G'}^+(v)) + w(Q)$ yields
+\[
+  g(T \cup Q) - g(T) = w(C) - w(B) \;\le\; w(D_v) - w(D'_v) \;<\; (q - 1)\,w(Q).
+\]
+By Lemma~\ref{lem:greedy-aug}, $g(E) < (q - 1)\,w(E) = (q - 1)\,b_w(S)$.
+
+\emph{Step 3 (Final inclusion).} For any $y \in S^{+q} \setminus S^+$, take a $G$-walk of length $m \le q$ from $S$ to $y$, and let $e \in E = \partial_G^+ S$ be the first vertex after its last visit to $S$. Since $y \notin S^+$, the suffix from $e$ to $y$ has length $r \in \{1, \dots, q - 1\}$, placing $y \in F_{q-1}(E) \setminus (I \cup E)$. Thus $S^{+q} \setminus S^+ \subseteq F_{q-1}(E) \setminus (I \cup E)$, and therefore $w(S^{+q} \setminus S^+) \le g(E) < (q - 1)\,b_w(S)$.
+\end{proof}
+
+\subsection{Zero-blowup proof of integer- and real-weighted SNC}
+
+Combining Theorems~\ref{thm:weighted-set-exp} and~\ref{thm:allq-seacrest} at $q = 2$ directly proves integer-weighted, real-weighted, and unweighted SNC without transitive-tournament blowups or linear algebra.
+
+\begin{theorem}[Integer Vertex-Weighted Seymour's Second Neighborhood Theorem]\label{thm:weighted-snc}
+For every finite nonempty oriented graph $G = (V, A)$ and every vertex weight $w : V \to \N$, there exists $v \in V$ such that $w(N_G^{++}(v)) \ge w(N_G^+(v))$.
+\end{theorem}
+
+\begin{proof}
+Suppose for contradiction that $w(N_G^{++}(v)) < w(N_G^+(v))$ for every $v \in V$. Since $N_G^{++}(v) = \{v\}^{+2} \setminus \{v\}^+$, Theorem~\ref{thm:allq-seacrest} at $q = 2$ produces a nonempty oriented graph $G'$ on $V'$ (necessarily $|V'| \ge 2$, as every vertex has an in-neighbor) and a weight $w' : V' \to \N$ such that every nonempty proper subset $X \subsetneq V'$ satisfies
+\[
+  b_{w'}(X^+) \;=\; w'\bigl((X^+)^+ \setminus X^+\bigr) \;=\; w'\bigl(X^{+2} \setminus X^+\bigr) \;<\; b_{w'}(X),
+\]
+using the identity $(X^+)^+ = X^{+2}$. This directly contradicts Theorem~\ref{thm:weighted-set-exp}.
+\end{proof}
+
+\begin{theorem}[Nonnegative Real Vertex-Weighted Seymour's Second Neighborhood Theorem]\label{thm:real-weighted-snc}
+For every finite nonempty oriented graph $G = (V, A)$ and every nonnegative real weight $w : V \to \R_{\ge 0}$, there exists $v \in V$ such that
+\begin{equation}\label{eq:real-weighted-snc}
+  \sum_{y \in N_G^{++}(v)} w(y) \;\ge\; \sum_{y \in N_G^+(v)} w(y).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Suppose for contradiction that $\delta_v := w(N_G^+(v)) - w(N_G^{++}(v)) > 0$ for every $v \in V$, and set $\delta := \min_{v \in V} \delta_v > 0$. Choose an integer $K \in \N$ with $K > |V|/\delta$, and define the integer weight $w_K(u) := \lfloor K\,w(u) \rfloor \in \N$. Applying Theorem~\ref{thm:weighted-snc} to $(G, w_K)$ produces a vertex $v \in V$ with $w_K(N_G^+(v)) \le w_K(N_G^{++}(v))$. Since $K w(u) - 1 < w_K(u) \le K w(u)$ for every $u \in V$,
+\[
+  K\,w\bigl(N_G^+(v)\bigr) - |V|
+  \;\le\; K\,w\bigl(N_G^+(v)\bigr) - \bigl|N_G^+(v)\bigr|
+  \;\le\; w_K\bigl(N_G^+(v)\bigr)
+  \;\le\; w_K\bigl(N_G^{++}(v)\bigr)
+  \;\le\; K\,w\bigl(N_G^{++}(v)\bigr),
+\]
+yielding $K\,\delta \le K\,\delta_v \le |V|$, contradicting $K > |V|/\delta$.
+\end{proof}
+
+%======================================================================
+\section{The Sharp \texorpdfstring{$q = 3$}{q = 3} Bifurcation Wall: \texorpdfstring{$\vec{C}_4$}{C4}-Antipodal Obstructions and Higher-Shell Potentials}\label{sec:q3-wall}
+%======================================================================
+
+Theorems~\ref{thm:allq-galois} and~\ref{thm:allq-seacrest} prove that \emph{both} the Left-Galois residual endomorphism $H \mapsto (G \setminus H)^+$ on $\Ext_q(G)$ and the weighted Seacrest shell-contraction reduction $w(S^{+q} \setminus S^+) < (q - 1)b_w(S)$ hold unconditionally for \emph{all} $q \ge 2$. It is therefore natural to ask whether $\Phi_1(G \setminus H) \le \Phi_1(H)$ (or a higher-shell variant using $b_2$ or $b_{12}$) holds on maximal or globally $\Phi$-minimizing extensions $H \in \Ext_3(G)$, which would immediately open a direct path toward $\SNC(3) \Rightarrow \CH(3)$.
+
+In this section we prove that a \emph{sharp structural bifurcation} occurs precisely at $q = 3$: while $\Phi_1(G \setminus H) \le \Phi_1(H)$ survives exhaustively on all strongly connected $\QFree(3)$ digraphs of order $n \le 5$, it fails abruptly at $n = 6$ and universally across \emph{all} global $\Phi_1$-minimizers at $n = 7$. All witnesses below are verified in exact integer arithmetic (zero floating-point operations).
+
+\subsection{The \texorpdfstring{$\vec{C}_4$}{C4}-antipodal doubly-blocked obstruction at \texorpdfstring{$n = 6$}{n = 6} and \texorpdfstring{$n = 7$}{n = 7}}
+
+In $\Ext_2(G)$, every non-adjacent pair $\{u, v\}$ can be oriented in either direction, so maximal elements of $\Ext_2(G)$ are \emph{tournaments} (Lemma~\ref{lem:weighted-tourn}) and every vertex $z$ can freely absorb $U \to z$ or $z \to S$ (Theorem~\ref{thm:weighted-sat-contraction}). In $\Ext_3(G)$, by contrast, a non-adjacent pair $\{u, v\}$ is \emph{doubly blocked} whenever $H$ contains both a directed $2$-path $u \to a \to v$ (forbidding $v \to u$) and a directed $2$-path $v \to b \to u$ (forbidding $u \to v$)---equivalently, whenever $u$ and $v$ are \emph{antipodal vertices of a directed $4$-cycle} $u \to a \to v \to b \to u$ in $H$.
+
+\begin{theorem}[Exact $q = 3$ bifurcation threshold and universal minimizer obstruction]\label{thm:q3-wall}
+For $G \in \QFree(3)$ and $H \in \Ext_3(G)$, write $\Phi_1(H) := \sum_{v \in V} b(H_v)$ and $\Phi_1(R) := \sum_{v \in V} b((G \setminus H)_v)$.
+\begin{enumerate}
+  \item \emph{(Exhaustive $n \le 5$ strong survival.)} For \emph{every} strongly connected $\QFree(3)$ digraph $G$ of order $n \le 5$ (specifically $\vec{C}_4$, $\vec{C}_5$, and all $16$ strongly connected $\vec{C}_4$-supergraphs on $5$ vertices, comprising $44$ extensions in $\Ext_3$), every maximal and every globally $\Phi_1$-minimizing $H \in \Ext_3(G)$ satisfies $\Phi_1(R) \le \Phi_1(H)$.
+  \item \emph{(Minimal non-strong maximal failure at $n = 5$.)} On $V = \{0,1,2,3,4\}$ with
+    \[
+      A(G_5) := \{(0,3),(0,4),(1,0),(1,4),(2,4),(3,4)\},
+      \qquad
+      A(H_5) := A(G_5) \cup \{(2,1),(3,2)\} \in \Ext_3(G_5),
+    \]
+    the extension $H_5$ is maximal in $\Ext_3(G_5)$ yet satisfies $\Phi_1(H_5) = 2 < 3 = \Phi_1(G_5 \setminus H_5)$.
+  \item \emph{(Minimal strongly connected maximal and globally $\Phi_1$-minimizing failure at $n = 6$.)} Define the strongly connected $\QFree(3)$ digraph $G_6$ on $\{0,\dots,5\}$ and its extension $H_6 \in \Ext_3(G_6)$ by
+    \begin{align*}
+      A(G_6) &:= \{(0,1),(1,5),(2,0),(2,3),(3,1),(4,2),(5,2),(5,4)\}, \\
+      A(H_6) &:= A(G_6) \cup \{(0,3),(4,0),(4,3)\}.
+    \end{align*}
+    Then $|\Ext_3(G_6)| = 15$, $H_6$ is both maximal in $\Ext_3(G_6)$ and attains the global minimum $\min_{E \in \Ext_3(G_6)} \Phi_1(E) = 8$, yet $\Phi_1(G_6 \setminus H_6) = 9 > 8 = \Phi_1(H_6)$. Moreover, $H_6$ exhibits \emph{total boundary disjointness}
+    \begin{equation}\label{eq:total-bnd-disj}
+      \mathcal{B}_R \cap \bigl(\mathcal{B}_H \cup \mathcal{B}_H^\op\bigr) \;=\; \emptyset,
+    \end{equation}
+    and all four non-adjacent pairs of $H_6$ ($\{0,5\}, \{1,2\}, \{1,4\}, \{3,5\}$) are doubly blocked as antipodal pairs of directed $4$-cycles in $H_6$.
+  \item \emph{(Universal global-minimizer obstruction at $n = 7$.)} Define the strongly connected $\QFree(3)$ digraph $G_7$ on $\{0,\dots,6\}$ by
+    \[
+      A(G_7) := \{(0,4),(1,0),(1,2),(1,5),(2,0),(2,6),(3,1),(3,2),(3,5),(4,3),(5,6),(6,4)\}.
+    \]
+    Then $|\Ext_3(G_7)| = 44$, $\min_{E \in \Ext_3(G_7)} \Phi_1(E) = 10$ is attained by exactly $17$ extensions $H \in \Ext_3(G_7)$, and \emph{every single one of all $17$ global $\Phi_1$-minimizers} satisfies $\Phi_1(G_7 \setminus H) \in \{11, 12\} > 10 = \Phi_1(H)$. Consequently, no tie-breaking rule among global $\Phi_1$-minimizers in $\Ext_3(G)$ can rescue $\Phi_1(R) \le \Phi_1(H)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We give the explicit hand-checkable verification of~(3) and summarize the finite enumerations of~(1), (2), and~(4) (see Table~\ref{tab:q3-obstructions}).
+
+In $G_6$, $0 \to 1 \to 5 \to 4 \to 2 \to 3 \to 1$ together with $2 \to 0$ certifies strong connectivity, and checking all $2$-paths verifies $\QFree(3)$ for both $G_6$ and $H_6$. The four missing pairs of $H_6$ are antipodal on explicit directed $4$-cycles in $H_6$:
+\begin{align*}
+  \{0, 5\} &: 0 \to 1 \to 5 \to 2 \to 0, &
+  \{1, 2\} &: 1 \to 5 \to 2 \to 0 \to 1, \\
+  \{1, 4\} &: 1 \to 5 \to 4 \to 0 \to 1, &
+  \{3, 5\} &: 3 \to 1 \to 5 \to 2 \to 3.
+\end{align*}
+Hence adding either orientation of any missing pair creates a directed $3$-cycle, proving $H_6$ is maximal in $\Ext_3(G_6)$. Direct computation of $H_v$, $R_v = \bigcap_{u \in \{v\} \cup N_{G_6}^-(v)} H_u$, and out-boundaries $\partial_{G_6}^+$ gives:
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}clclcc@{}}
+\toprule
+$v$ & $H_v$ & $\partial_{G_6}^+ H_v$ ($b$) & $R_v$ & $\partial_{G_6}^+ R_v$ ($b$) \\
+\midrule
+$0$ & $\{0,1,3\}$ & $\{5\}$ ($1$) & $H_0 \cap H_2 = \{0,3\}$ & $\{1\}$ ($1$) \\
+$1$ & $\{1,5\}$ & $\{2,4\}$ ($2$) & $H_1 \cap H_0 \cap H_3 = \{1\}$ & $\{5\}$ ($1$) \\
+$2$ & $\{0,2,3\}$ & $\{1\}$ ($1$) & $H_2 \cap H_4 \cap H_5 = \{2\}$ & $\{0,3\}$ ($2$) \\
+$3$ & $\{1,3\}$ & $\{5\}$ ($1$) & $H_3 \cap H_2 = \{3\}$ & $\{1\}$ ($1$) \\
+$4$ & $\{0,2,3,4\}$ & $\{1\}$ ($1$) & $H_4 \cap H_5 = \{2,4\}$ & $\{0,3\}$ ($2$) \\
+$5$ & $\{2,4,5\}$ & $\{0,3\}$ ($2$) & $H_5 \cap H_1 = \{5\}$ & $\{2,4\}$ ($2$) \\
+\bottomrule
+\end{tabular}
+\end{center}
+Summing yields $\Phi_1(H_6) = 1 + 2 + 1 + 1 + 1 + 2 = 8$ and $\Phi_1(R_6) = 1 + 1 + 2 + 1 + 2 + 2 = 9 > 8$. Moreover,
+\begin{align*}
+  \mathcal{B}_R &= \{(0,1),(1,5),(2,0),(2,3),(3,1),(4,0),(4,3),(5,2),(5,4)\}, \\
+  \mathcal{B}_H &= \{(0,5),(1,2),(1,4),(2,1),(3,5),(4,1),(5,0),(5,3)\}.
+\end{align*}
+Notice that every pair $(v, y) \in \mathcal{B}_H$ is one of the four $\vec{C}_4$-antipodal non-adjacent pairs of $H_6$, whereas every pair $(v, y) \in \mathcal{B}_R$ is an arc of $H_6$; hence $\mathcal{B}_R \cap (\mathcal{B}_H \cup \mathcal{B}_H^\op) = \emptyset$.
+
+This explains directly why Lemma~\ref{lem:weighted-tourn} fails: for $(0, 1) \in \mathcal{B}_R$ with $0 \to_{H_6} 1$, the witness $u = 2 \in N_{G_6}^-(0)$ has $1 \notin H_2$, yet $1 \to_{H_6} 2$ is blocked by the $2$-path $2 \to 0 \to 1$, preventing $(1, 0)$ from entering $\mathcal{B}_H$. Exhaustive enumeration over all $15$ elements of $\Ext_3(G_6)$ verifies $\min \Phi_1 = 8$; exhaustive enumeration of $\Ext_3(G)$ for $n \le 5$ and for $G_7$ ($|\Ext_3(G_7)| = 44$, $17$ minimizers at $\Phi_1 = 10$, all with $\Phi_1(R) \in \{11, 12\}$) completes~(1), (2), and~(4).
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Summary of the sharp $q = 3$ bifurcation threshold for $\Phi_1(G \setminus H) \le \Phi_1(H)$ on $\Ext_3(G)$.}\label{tab:q3-obstructions}
+\begin{tabular}{@{}lccl>{\raggedright\arraybackslash}p{0.34\textwidth}@{}}
+\toprule
+Regime / witness & $n$ & Strong? & Exact $\Ext_3$ values & Structural phenomenon \\
+\midrule
+$\vec{C}_4, \vec{C}_5, \vec{C}_6, C_7(1,2)$ & $4$--$7$ & Yes & $|\Ext_3| = 1, 11, 243, 1$; $0$ fails & $\Phi_1(R) \le \Phi_1(H)$ on all maximal/minimal \\
+All strong $\QFree(3)$, $n \le 5$ & $4, 5$ & Yes & $\vec{C}_4, \vec{C}_5$, all $16$ $\vec{C}_4$-supergraphs & Exhaustively $0$ failures on max/min $\Ext_3$ \\
+Non-strong $(G_5, H_5)$ & $5$ & No & $\Phi_1(H_5) = 2 < 3 = \Phi_1(R_5)$ & First maximal $\Ext_3$ counterexample \\
+Minimal strong $(G_6, H_6)$ & $6$ & Yes & $|\Ext_3| = 15$, $\Phi_1(H_6) = 8 < 9$ & Maximal \& global min; $\mathcal{B}_R \cap (\mathcal{B}_H \cup \mathcal{B}_H^\op) = \emptyset$; all $4$ missing pairs $\vec{C}_4$-antipodal \\
+Universal strong $G_7$ & $7$ & Yes & $|\Ext_3| = 44$, $\min \Phi_1 = 10$ & All $17/17$ global minimizers fail ($\Phi_1(R) \in \{11, 12\}$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Higher-shell potential dichotomy (\texorpdfstring{$b_2$}{b2} vs.\ \texorpdfstring{$b_{12}$}{b12}) and \texorpdfstring{$\SNC(3)$}{SNC(3)} tightness}
+
+Could replacing $b_1(X) = |X^+ \setminus X|$ by the second-shell boundary $b_2(X) := |X^{+2} \setminus X^+|$ or the cumulative $2$-step boundary $b_{12}(X) := |X^{+2} \setminus X|$ bypass Theorem~\ref{thm:q3-wall}? Both natural candidates encounter immediate obstructions:
+
+\begin{proposition}[Higher-shell boundary dichotomy]\label{prop:higher-shells}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Non-submodularity of $b_2$ at $n = 3$.)} On the $3$-vertex directed path $P_3 = (0 \to 1 \to 2) \in \QFree(3)$ with $X = \{0, 1\}$ and $Y = \{0, 2\}$,
+    \[
+      b_2(X \cap Y) + b_2(X \cup Y) \;=\; b_2(\{0\}) + b_2(\{0,1,2\}) \;=\; 1 + 0 \;=\; 1 \;>\; 0 + 0 \;=\; b_2(X) + b_2(Y).
+    \]
+  \item \emph{(Submodularity yet $\Ext_3$-failure of $b_{12}$ at $n = 5$.)} By Theorem~\ref{thm:closure-submod} ($k = 2$), $b_{12}(X) = |X^{+2} \setminus X|$ is submodular for every digraph $G$. Nevertheless, on $V = \{0,\dots,4\}$ with $G = \{(0,3),(1,0)\}$ and maximal extension $H = G \cup \{(1,4),(2,1),(3,2),(4,0),(4,3)\} \in \Ext_3(G)$, the potential $\Phi_{12}(F) := \sum_v b_{12}(F_v)$ satisfies $\Phi_{12}(H) = 3 < 4 = \Phi_{12}(G \setminus H)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) Directly, $\{0,1\}^+ = \{0,2\}^+ = \{0,1,2\}^+ = \{0,1,2\}$ so $b_2(X) = b_2(Y) = b_2(X \cup Y) = 0$, while $\{0\}^+ = \{0,1\}$ and $\{0\}^{+2} = \{0,1,2\}$ give $b_2(\{0\}) = 1$.
+
+(2) In $H$, the only missing pairs are $\{0,2\}$ ($0 \to 3 \to 2$, $2 \to 1 \to 0$), $\{1,3\}$ ($1 \to 0 \to 3$, $3 \to 2 \to 1$), and $\{2,4\}$ ($2 \to 1 \to 4$, $4 \to 3 \to 2$), all $\vec{C}_4$-antipodal, so $H$ is maximal in $\Ext_3(G)$. Under $G = \{(0,3),(1,0)\}$, only vertices $0, 1$ have outgoing arcs ($1 \to 0 \to 3$). Computing $H_v$: $H_0 = \{0,3\}$, $H_1 = \{0,1,4\}$, $H_2 = \{1,2\}$, $H_3 = \{2,3\}$, $H_4 = \{0,3,4\}$ gives $b_{12}(H_v) = (0, 1, 2, 0, 0)$, sum $\Phi_{12}(H) = 3$. Meanwhile $R_0 = H_0 \cap H_1 = \{0\}$, $R_1 = H_1 = \{0,1,4\}$, $R_2 = H_2 = \{1,2\}$, $R_3 = H_3 \cap H_0 = \{3\}$, $R_4 = H_4 = \{0,3,4\}$ gives $b_{12}(R_v) = (1, 1, 2, 0, 0)$, sum $\Phi_{12}(R) = 4 > 3$.
+\end{proof}
+
+\begin{remark}[Sharpness and empirical health of $\SNC(3)$]
+Despite the failure of $\Phi_1(R) \le \Phi_1(H)$ on $\Ext_3$, the conjecture $\SNC(3)$ itself ($\exists v,\ |N_G^{2}(v)| + |N_G^{3}(v)| \ge 2|N_G^+(v)|$ on $\QFree(3)$) exhibits exact sharpness across the classical $\CH(3)$ extremal families: direct exact computation confirms $\max_{v} (|N_G^2(v)| + |N_G^3(v)| - 2|N_G^+(v)|) = 0$ on $\vec{C}_4$, $\vec{C}_5$, $C_7(1,2)$, $C_{10}(1,2,3)$, and the blowup $\vec{C}_4[TT_2]$, with zero violations across $68$ randomly sampled sink-free $\QFree(3)$ digraphs of orders $n \in \{5,\dots,9\}$. Thus the sole barrier between Theorems~\ref{thm:allq-galois}--\ref{thm:allq-seacrest} and $\SNC(q) \Rightarrow \CH(q)$ ($q \ge 3$) is designing a $\vec{C}_4$-antipodal-aware potential on $\Ext_q(G)$.
+\end{remark}
+
+%======================================================================
+\section{Exact Sign-Inversion Equivalence and Decoupling from Erd\H{o}s--Sz\'ekely}\label{sec:esqk-sign}
+%======================================================================
+
+A natural companion question at $q = 2$ is whether the Left-Galois residual saturation-contraction engine can be adapted to resolve Erd\H{o}s and Sz\'ekely's \emph{Small Quasi-Kernel Conjecture}~\cite{ES76} (for recent progress, see~\cite{Spiro2024,AGLM26,Rutschmann26,WC26}). Recall that in the absorbing convention, a \emph{quasi-kernel} of a finite loopless digraph $D = (V, A)$ is an independent set $Q \subseteq V$ such that every $v \in V$ reaches $Q$ by a directed path of length $\le 2$ (i.e., $B_D^2(Q) = V$, where $B_D(X) := X \cup I_D(X)$ and $I_D(X) := \{u \in V : \exists x \in X,\ u \to_D x\}$). Write $\QK_2(D)$ for the family of quasi-kernels of $D$, $q_2(D) := \min_{Q \in \QK_2(D)} |Q|$, and for any real vertex weight $f : V \to \R$, define the \emph{half-self-credit functional}
+\begin{equation}\label{eq:half-credit}
+  h_f(Q) \;:=\; \sum_{u \in I_D(Q)} f(u) \;+\; \frac{1}{2}\sum_{u \in Q} f(u).
+\end{equation}
+As established via blow-up renormalization in the companion study of strong-prime equivalence (cf.~\cite{AGLM26}), the full Erd\H{o}s--Sz\'ekely conjecture ($q_2(D) \le |V|/2$ for all sink-free digraphs) is equivalent to the universal half-credit bound $\forall D,\ \forall f \in \R_{\ge 0}^V,\ \exists Q \in \QK_2(D),\ h_f(Q) \ge \frac{1}{2}f(V)$.
+
+The following exact identity (formally verified in Lean~4.35) proves that this half-credit inequality is the \emph{exact sign inversion} of weighted SNC's boundary expansion.
+
+\begin{theorem}[Exact Erd\H{o}s--Sz\'ekely vs.\ SNC sign-inversion equivalence]\label{thm:esqk-sign}
+Let $D = (V, A)$ be any finite loopless digraph, let $Q \in \QK_2(D)$ be any absorbing quasi-kernel of $D$, and let $f : V \to \R$ be any real vertex weight. Passing to the reversed digraph $G := D^\op$ (where $X^+ = B_D(X)$ and $b_{D^\op, f}(X) := \sum_{y \in X^+ \setminus X} f(y)$), one has the exact algebraic equivalence
+\begin{equation}\label{eq:sign-inversion}
+  \frac{1}{2}\sum_{v \in V} f(v) \;\le\; h_f(Q)
+  \qquad\Longleftrightarrow\qquad
+  b_{D^\op, f}(Q^+) \;\le\; b_{D^\op, f}(Q).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Because $Q$ is independent in $D$, $Q$ and $I_D(Q)$ are disjoint, so $\partial_{D^\op}^+ Q = I_D(Q)$ and $f(B_D(Q)) = f(Q) + f(I_D(Q))$. Since $Q \in \QK_2(D)$, we have $(Q^+)^+ = B_D(B_D(Q)) = V$, whence $\partial_{D^\op}^+(Q^+) = V \setminus B_D(Q)$. Using the partition $V = Q \sqcup I_D(Q) \sqcup (V \setminus B_D(Q))$ gives
+\begin{align*}
+  h_f(Q) - \frac{1}{2}f(V)
+  &= \Bigl(f(I_D(Q)) + \frac{1}{2}f(Q)\Bigr) - \frac{1}{2}\Bigl(f(Q) + f(I_D(Q)) + f(V \setminus B_D(Q))\Bigr) \\
+  &= \frac{1}{2}\Bigl(b_{D^\op, f}(Q) - b_{D^\op, f}(Q^+)\Bigr),
+\end{align*}
+immediately proving~\eqref{eq:sign-inversion}.
+\end{proof}
+
+Thus, in the reversed digraph $D^\op$, weighted SNC asks for a singleton $\{v\}$ that \emph{expands}, i.e., $b_{D^\op, f}(\{v\}^+) \ge b_{D^\op, f}(\{v\})$, whereas Erd\H{o}s--Sz\'ekely asks for an independent absorbing set $Q$ that \emph{contracts}, i.e., $b_{D^\op, f}(Q^+) \le b_{D^\op, f}(Q)$. Table~\ref{tab:3way-compare} contrasts the three problems side by side, and Proposition~\ref{prop:esqk-decouple} demonstrates that this sign inversion produces concrete decoupling between Seymour vertices, minimum quasi-kernels, and the residual operator $H \mapsto (G \setminus H)^+$.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{Exact structural comparison of weighted SNC, all-$q$ $\SNC(q) \Rightarrow \CH(q)$, and Erd\H{o}s--Sz\'ekely (ES--QK).}\label{tab:3way-compare}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.09\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}cc@{}}
+\toprule
+Problem & Class & Target & Boundary inequality (in $G$ or $D^\op$) & Seacrest & $\Phi_w(R) \le \Phi_w(H)$ \\
+\midrule
+Weighted $\SNC(2)$ & $\QFree(2)$ & Singleton $\{v\}$ & \textbf{Expansion:} $b_w(\{v\}^+) \ge b_w(\{v\})$ & Yes (Lean) & Yes (Lean) \\
+$\SNC(q) \Rightarrow \CH(q)$ & $\QFree(q)$ & Singleton $\{v\}$ & \textbf{Expansion:} $w(B_q^+\!\setminus\! B_1^+) \ge (q-1)b_w(\{v\})$ & Yes (Lean) & Blocked ($n=6,7$) \\
+ES--QK ($\gamma_{\mathrm{cov}}^{(1/2)} \ge \frac{1}{2}$) & Loopless & Indep.\ $Q$ ($Q^{++}=V$) & \textbf{Contraction:} $b_f(Q^+) \le b_f(Q)$ & No & No (rev.\ sign) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proposition}[Anti-Seymour unique quasi-kernel and residual non-monotonicity at $n = 7$]\label{prop:esqk-decouple}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Anti-Seymour unique minimum out-quasi-kernel.)} Let $G_{\mathrm{es}}$ be the strongly connected $7$-vertex oriented graph on $\{0,\dots,6\}$ with $11$ arcs
+    \[
+      A(G_{\mathrm{es}}) := \{(0,1),(1,2),(2,3),(3,4),(3,6),(4,5),(5,0),(5,1),(5,3),(5,6),(6,0)\}.
+    \]
+    Then the Seymour vertices of $G_{\mathrm{es}}$ are $\{0, 1, 2, 3, 4, 6\}$ ($6$ of $7$ vertices), whereas vertex $5$ is \emph{strictly anti-Seymour} ($N^+(5) = \{0,1,3,6\}$, $N^{++}(5) = \{2,4\}$, so $|N^{++}(5)| = 2 < 4 = |N^+(5)|$). Yet $\{5\}$ is the \emph{unique} minimum absorbing quasi-kernel of $G_{\mathrm{es}}^\op$ ($q_2(G_{\mathrm{es}}^\op) = 1$), attaining $h_{\one}(\{5\}) = \frac{9}{2} > \frac{7}{2}$ precisely because $\{5\}$ strictly contracts ($b(\{5\}^+) = 2 < 4 = b(\{5\})$).
+  \item \emph{(Bidirectional non-monotonicity of $q_2$ under $H \mapsto (G \setminus H)^+$.)}
+    \begin{itemize}
+      \item \emph{Strict increase ($2 \to 3$):} On $G = \vec{C}_7$ and $H = \vec{C}_7 \cup \{(0,5)\}$, one has $q_2(H) = 2 < 3 = q_2((G \setminus H)^+)$.
+      \item \emph{Strict decrease ($2 \to 1$):} On the strongly connected oriented graph $G = H$ with arc set
+        \[
+          \{(0,1),\,(1,2),\,(1,3),\,(2,3),\,(3,4),\,(4,5),\,(5,6),\,(6,0),\,(6,1),\,(6,4)\},
+        \]
+        one has $q_2(H) = 2 > 1 = q_2((G \setminus H)^+)$.
+    \end{itemize}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) Direct neighborhood inspection in $G_{\mathrm{es}}$ gives the pairs $(|N^+(v)|, |N^{++}(v)|)$ for $v = 0, \dots, 6$ as
+\[
+  (1,1),\ (1,1),\ (1,2),\ (2,2),\ (1,4),\ (4,2),\ (1,1);
+\]
+hence $\{0, 1, 2, 3, 4, 6\}$ are Seymour vertices and $5$ is uniquely anti-Seymour. Moreover, $\{5\} \cup N^+(5) \cup N^{++}(5) = \{0, \dots, 6\}$ while no other single vertex reaches all $7$ vertices in $\le 2$ steps, so $\{5\}$ is the unique size-$1$ quasi-kernel of $G_{\mathrm{es}}^\op$.
+
+(2) On $H = \vec{C}_7 \cup \{(0,5)\}$, $\{0, 3\} \in \QK_2(H)$ gives $q_2(H) = 2$, whereas $(G \setminus H)^+ = \vec{C}_7$ has $q_2(\vec{C}_7) = \lceil 7/3 \rceil = 3$. On the second digraph $G = H$, no vertex has $B_G^2(\{v\}) = V$ (checking all $7$ vertices gives $q_2(G) = 2$), whereas $(G \setminus G)^+$ acquires the additional arcs enabling a singleton quasi-kernel ($q_2 = 1$).
+\end{proof}
+
+%======================================================================
+\section{Lean 4.35 Formalization Architecture and Open Problems}\label{sec:lean}
+%======================================================================
+
+Every theorem in Sections~\ref{sec:galois-allq}--\ref{sec:allq-seacrest} and Theorem~\ref{thm:esqk-sign} in Section~\ref{sec:esqk-sign} has been formalized from first principles in Lean~4.35.0 and Mathlib across the sovereign \texttt{DATG} library, with \emph{zero} imports from external SNC libraries, \emph{zero} \texttt{sorry}, \emph{zero} \texttt{native\us decide}, and \emph{zero} warnings under the compiler flag \texttt{-DwarningAsError=true}. Independent kernel axiom auditing confirms that every formalized theorem depends strictly on the three standard Lean/Mathlib axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+
+Specifically, the formalization comprises:
+\begin{itemize}
+  \item \texttt{DATG.Core.GaloisResidual} ($2{,}172$ lines, $64$ non-private theorems and lemmas---$20$ headline \texttt{theorem}s and $44$ supporting \texttt{lemma}s, plus $17$ private helpers): Sections~\ref{sec:galois-allq}--\ref{sec:allq-seacrest} in full generality, including Mathlib's finite Hall marriage theorem (\texttt{Finset.all\us card\us le\us biUnion\us card\us iff\us existsInjective'}) applied to \texttt{weightLift}.
+  \item \texttt{DATG.Targets.SNC} ($141$ lines, $5$ theorems): target specialization at $q = 2$ yielding integer-weighted, real-weighted, and unweighted SNC, plus compatibility bridges to \texttt{DATG.Core.\allowbreak DPCG.\allowbreak SimpleDigraph}.
+  \item \texttt{DATG.Targets.ES} (\texttt{SignInversionBridge} section): the exact real-weighted Erd\H{o}s--Sz\'ekely sign-inversion theorem \texttt{halfWeight\us ge\us half\us iff\us boundary\us contraction}.
+\end{itemize}
+Table~\ref{tab:lean-index} indexes the correspondence between the mathematical results of this paper and their Lean~4.35 theorem identifiers. All finite computational witnesses in Sections~\ref{sec:q3-wall}--\ref{sec:esqk-sign} are independently verified in exact integer and \texttt{fractions.Fraction} arithmetic (zero floating-point literals, zero raw \texttt{/} operators, pure Python standard library).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Complete index of Lean~4.35 kernel-verified theorems (\texttt{0} warnings, standard axioms only).}\label{tab:lean-index}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.39\textwidth}>{\raggedright\arraybackslash}p{0.32\textwidth}@{}}
+\toprule
+Lean module & Kernel-verified theorem identifier & Paper result \\
+\midrule
+\texttt{DATG.Core.\allowbreak GaloisResidual} ($2{,}172$ LoC, $64$ public thms/lems) & \texttt{weighted\us closure\us boundary\us submodular}, \texttt{weightedExpansion\us submodular}, \texttt{weightedReachBoundary\us submodular} & Pointwise weighted submodularity of $b_w$ and $b_{w,1..k}$ (Thm.~\ref{thm:closure-submod}) \\
+ & \texttt{galoisResidualK\us expandK\us qfree}, \texttt{galoisResidual\us expand\us mem\us extQ} & All-$q$ $\QFree(q)$ preservation ($k+1 \le q$) \& $\Ext_q(G)$ endomorphism (Thm.~\ref{thm:allq-galois}) \\
+ & \texttt{isSaturated\us iff\us isWeightedSaturated\us ones} & Local vs.\ global saturation at $w \equiv \one$ (Def.~\ref{def:weighted-sat}) \\
+ & \texttt{weighted\us residual\us le\us of\us tournament} & Weighted tournament pair-energy base case (Lem.~\ref{lem:weighted-tourn}) \\
+ & \texttt{weighted\us residual\us le\us of\us saturated} & Full weighted saturation-contraction $\Phi_w(G \setminus H) \le \Phi_w(H)$, arbitrary $w : V \to \N$ incl.\ zeros (Thm.~\ref{thm:weighted-sat-contraction}) \\
+ & \texttt{exists\us weighted\us expanding\us subset\us of\us posIndeg}, \texttt{exists\us weighted\us expanding\us subset} & Weighted set-expansion via positive perturbation $w' = (|V|+1)w + 1$ (Thm.~\ref{thm:weighted-set-exp}) \\
+ & \texttt{strict\us weighted\us deficit\us of\us augmentation} & Generalized weighted greedy augmentation (Lem.~\ref{lem:greedy-aug}) \\
+ & \texttt{allQ\us weighted\us deletion\us step}, \texttt{allQ\us weighted\us subsetDeficit}, \texttt{allQ\us weighted\us shell\us contraction} & All-$q$ weighted Seacrest arc-deletion \& shell contraction (Thm.~\ref{thm:allq-seacrest}) \\
+\midrule
+\texttt{DATG.Targets.\allowbreak SNC} ($141$ LoC, $5$ thms) & \texttt{weighted\us seymour\us second\us neighborhood\us theorem} & Integer vertex-weighted SNC (Thm.~\ref{thm:weighted-snc}) \\
+ & \texttt{real\us weighted\us seymour\us second\us neighborhood\us theorem} & Nonnegative real vertex-weighted SNC (Thm.~\ref{thm:real-weighted-snc}) \\
+ & \texttt{seymour\us second\us neighborhood\us theorem}, \texttt{weighted\us seymour\us of\us dpcg\us simpleDigraph}, \texttt{seymour\us of\us dpcg\us simpleDigraph} & Unweighted SNC \& \texttt{DPCG.SimpleDigraph} bridges \\
+\midrule
+\texttt{DATG.Targets.\allowbreak ES} & \texttt{halfWeight\us ge\us half\us iff\us boundary\us contraction} & Exact Erd\H{o}s--Sz\'ekely vs.\ SNC sign-inversion equivalence (Thm.~\ref{thm:esqk-sign}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Open problems}
+
+Our all-$q$ theorems and sharp $q = 3$ obstructions isolate three concrete open problems:
+
+\begin{problem}[A $\vec{C}_4$-antipodal-aware potential on $\Ext_3(G)$]\label{op:c4-potential}
+Since both $H \mapsto (G \setminus H)^+$ (Theorem~\ref{thm:allq-galois}) and weighted shell contraction $w(S^{+3} \setminus S^+) < 2\,b_w(S)$ (Theorem~\ref{thm:allq-seacrest}) hold unconditionally at $q = 3$, does there exist a potential $\widetilde{\Phi}$ on $\Ext_3(G)$ (or on a richer family of set systems avoiding $\vec{C}_4$-antipodal blockage) satisfying $\widetilde{\Phi}(R^+) < \widetilde{\Phi}(H)$ under $|X^{+3} \setminus X^+| < 2\,b(X)$? Resolving this in the affirmative would immediately prove $\SNC(3)$ and hence the $q = 3$ Caccetta--H\"aggkvist conjecture $\CH(3)$.
+\end{problem}
+
+\begin{problem}[Weighted $\SNC(q)$ for general $q \ge 3$]\label{op:snc-q}
+Does~\eqref{eq:snc-q} hold for every finite nonempty $\QFree(q)$ digraph ($q \ge 3$) and every nonnegative weight $w : V \to \R_{\ge 0}$? Even the unweighted $q = 3$ assertion $\exists v \in V,\ |N_G^{2}(v)| + |N_G^{3}(v)| \ge 2|N_G^+(v)|$ on $\QFree(3)$ (which strictly strengthens $\CH(3)$) remains open.
+\end{problem}
+
+\begin{problem}[Quantitative weighted two-vertex SNC]\label{op:two-seymour}
+Bourneuf, Charbit, Coulomb, and Thomass\'e~\cite{BCCT26} remark that similar unweighted arguments yield at least two Seymour vertices in every nonempty sink-free oriented graph. Does our zero-blowup weighted saturation-contraction engine extend directly to prove that every sink-free oriented graph with positive real weights $w : V \to \R_{>0}$ contains at least two distinct vertices satisfying~\eqref{eq:real-weighted-snc}?
+\end{problem}
+
+%======================================================================
+\begin{thebibliography}{99}
+
+\bibitem{AGLM26}
+J.~Ai, G.~Gutin, X.~Liu, and X.~Meng,
+\emph{Small and large quasi-kernels: a weighted transfer theorem},
+arXiv:2610.23487, 2026.
+
+\bibitem{BCCT26}
+R.~Bourneuf, P.~Charbit, S.~Coulomb, and S.~Thomass\'e,
+\emph{A short proof of Seymour's Second Neighborhood Conjecture},
+arXiv:2611.32872, November 2026.
+
+\bibitem{B26}
+J.~Brukhman,
+\emph{A dense-case theorem for Seymour's second neighborhood conjecture},
+arXiv:2608.11530, 2026.
+
+\bibitem{CH78}
+L.~Caccetta and R.~H\"aggkvist,
+\emph{On minimal digraphs with given girth},
+in \emph{Proceedings of the Ninth Southeastern Conference on Combinatorics, Graph Theory, and Computing},
+Congr.\ Numer.\ \textbf{21} (1978), 181--187.
+
+\bibitem{CSY03}
+G.~Chen, J.~Shen, and R.~Yuster,
+\emph{Second neighborhood via first neighborhood in digraphs},
+Ann.\ Comb.\ \textbf{7} (2003), no.~1, 15--20.
+
+\bibitem{DL95}
+N.~Dean and B.~J.~Latka,
+\emph{Squaring the tournament---an open problem},
+Congr.\ Numer.\ \textbf{109} (1995), 73--80.
+
+\bibitem{ES76}
+P.~L.~Erd\H{o}s and L.~A.~Sz\'ekely,
+\emph{On the existence of small quasi-kernels in sink-free digraphs},
+problem posed in 1976; cf.\ V.~Chv\'atal and L.~Lov\'asz, \emph{Every directed graph has a semi-kernel},
+Lecture Notes in Math.\ \textbf{411}, Springer, 1974, p.~175.
+
+\bibitem{FY07}
+D.~Fidler and R.~Yuster,
+\emph{Remarks on the second neighborhood problem},
+J.\ Graph Theory \textbf{55} (2007), no.~3, 208--220.
+
+\bibitem{F96}
+D.~C.~Fisher,
+\emph{Squaring a tournament: a proof of Dean's conjecture},
+J.\ Graph Theory \textbf{23} (1996), no.~1, 43--48.
+
+\bibitem{G12}
+S.~Ghazal,
+\emph{Seymour's second neighborhood conjecture for tournaments missing a generalized star},
+J.\ Graph Theory \textbf{71} (2012), no.~1, 89--94.
+
+\bibitem{HT00}
+F.~Havet and S.~Thomass\'e,
+\emph{Median orders of tournaments: a tool for the second neighborhood problem and Sumner's conjecture},
+J.\ Graph Theory \textbf{35} (2000), no.~4, 244--256.
+
+\bibitem{HP24}
+H.~Huang and F.~Peng,
+\emph{An improved bound on Seymour's second neighborhood conjecture},
+arXiv:2412.20234, 2024.
+
+\bibitem{KL01}
+Y.~Kaneko and S.~C.~Locke,
+\emph{The minimum degree approach for Paul Seymour's distance~$2$ conjecture},
+Congr.\ Numer.\ \textbf{148} (2001), 201--206.
+
+\bibitem{OAI26}
+OpenAI,
+\emph{A proof of Seymour's second-neighborhood conjecture},
+Preprint and Lean~4 formalization, September 2026, \url{https://github.com/openai/math}.
+
+\bibitem{Rutschmann26}
+D.~Rutschmann,
+\emph{Small and large quasi-kernels in general digraphs},
+arXiv:2610.29659, 2026.
+
+\bibitem{SS26}
+A.~Sadhukhan and S.~Sen,
+\emph{Locating a Seymour vertex in oriented graphs having minimum outdegree at most~$7$},
+arXiv:2606.30588, 2026.
+
+\bibitem{Seacrest15}
+T.~Seacrest,
+\emph{The arc-weighted version of the second neighborhood conjecture},
+arXiv:1508.05988, 2015.
+
+\bibitem{Seacrest19}
+T.~Seacrest,
+\emph{Seymour's second neighborhood conjecture for subsets of vertices},
+arXiv:1808.06293, 2019.
+
+\bibitem{Spiro2024}
+S.~Spiro,
+\emph{Generalized quasikernels in digraphs},
+European J.\ Combin.\ (2026), arXiv:2404.07305.
+
+\bibitem{S06}
+B.~D.~Sullivan,
+\emph{A summary of problems and results related to the Caccetta--H\"aggkvist conjecture},
+arXiv:math/0605646, 2006.
+
+\bibitem{WC26}
+X.~Wang and B.~Chen,
+\emph{A step toward large and small quasi-kernel conjectures},
+arXiv:2612.16059, December 2026.
+
+\end{thebibliography}
+
+\end{document}

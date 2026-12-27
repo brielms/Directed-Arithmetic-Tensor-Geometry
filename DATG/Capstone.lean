@@ -4,7 +4,7 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all seven purified
+Re-exports and witnesses headline kernel-verified theorems across all nine purified
 `DATG.Core` engines and all six populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
 `NL`, `Tuza`, `SNC`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
@@ -40,6 +40,25 @@ theorem datg_core_master_showcase :
         ∃ T : Fin m → Finset B,
           (∀ i, DATG.Core.CutFlow.IsSpanningOutArb H r (T i)) ∧
           (∀ b : B, (∑ i : Fin m, if b ∈ T i then 1 else 0) ≤ cap b)) ∧
+    (∀ {V A : Type*} [Fintype V] [DecidableEq V] [Fintype A] [DecidableEq A]
+        (D : DATG.Core.CutFlow.MultiDigraph V A) (w : A → ℕ),
+        (∀ U : Finset V, DATG.Core.CutFlow.IsDicutShore D U →
+          (DATG.Core.CutFlow.dicut D U).Nonempty) →
+        DATG.Core.LucchesiYounger.tauDJ D w = DATG.Core.LucchesiYounger.nuDC D w) ∧
+    (∀ {V α : Type*} [Fintype V] [DecidableEq V] [DecidableEq α]
+        (D : DATG.Core.Coverage.Digraph V),
+        (DATG.Core.CombinatorialNullstellensatz.evenEulerian D).card ≠
+          (DATG.Core.CombinatorialNullstellensatz.oddEulerian D).card →
+        ∀ (L : V → Finset α),
+        (∀ v : V, DATG.Core.CombinatorialNullstellensatz.outDeg D v + 1 ≤ (L v).card) →
+        ∃ c : V → α, (∀ v : V, c v ∈ L v) ∧
+          DATG.Core.CombinatorialNullstellensatz.IsProperColoring D c) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        (D : DATG.Core.Coverage.Digraph V) (r : ℕ), 1 ≤ r →
+        (∀ v : V, r ≤ DATG.Core.CombinatorialNullstellensatz.outDeg D v) →
+        DATG.Core.CombinatorialNullstellensatz.nuCycStar D =
+          DATG.Core.CombinatorialNullstellensatz.tauFvsStar D ∧
+        ((r + 1 : ℝ) / 2) ≤ DATG.Core.CombinatorialNullstellensatz.nuCycStar D) ∧
     (∀ {V : Type*} [Fintype V] [DecidableEq V]
         {G : SimpleGraph V} (_ : DATG.Targets.Tuza.PlanarKempeGraph G)
         (_ : ∀ (χ : V → Fin 5), (∀ u v : V, G.Adj u v → χ u ≠ χ v) →
@@ -62,6 +81,11 @@ theorem datg_core_master_showcase :
         {B : Matrix (DATG.Core.TracialSOS.BlockIdx q a Y)
                     (DATG.Core.TracialSOS.BlockIdx q a Y) ℂ},
         B.IsHermitian → DATG.Core.TracialSOS.Esym_pow q a 4 B ≤ 0) ∧
+    (∀ {Y : Type*} [Fintype Y] [DecidableEq Y] {q a : ℕ} (_ : 2 ≤ q)
+        {B : Matrix (DATG.Core.TracialSOS.BlockIdx q a Y)
+                    (DATG.Core.TracialSOS.BlockIdx q a Y) ℂ},
+        B.IsHermitian → DATG.Core.TracialSOSSextic.IsZeroBlockDiag B →
+        DATG.Core.TracialSOS.Esym_pow q a 6 B ≤ 0) ∧
     (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
         {G : DATG.Core.Coverage.Digraph V}
         (_ : DATG.Core.GaloisResidual.IsOriented G)
@@ -73,8 +97,17 @@ theorem datg_core_master_showcase :
         D.IsOriented → (∃ v₀ : V, ∀ v : V, v ≠ v₀ → D.totDeg v ≤ 4) →
         ∃ c : V → Fin 2, D.IsAcyclicColoring 2 c) ∧
     (∀ (T : DATG.Core.CutFlow.STSeriesParallel),
-        DATG.Targets.Woodall.STModel.SatisfiesWoodall T.eval) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+        DATG.Targets.Woodall.STModel.SatisfiesWoodall T.eval) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        (D : DATG.Core.DPCG.SimpleDigraph V) {d : ℕ}, 5 ≤ d →
+        D.IsSinkFree → (∀ v : V, (D.inN v).card ≤ d) →
+        (d + 7) * (DATG.Core.Bridges.dpcgToCov D).q2 ≤ (d + 3) * Fintype.card V) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        (D : DATG.Core.Coverage.Digraph V) {r : ℕ} (color : V → Fin r),
+        (∀ u v : V, D.adj u v → color u ≠ color v) →
+        (∀ u v : V, color u ≠ color v → D.adj u v ∨ D.adj v u) →
+        D.HasHalfCovGe (1 / 2 : ℝ)) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro R A _ _ _ _ M
     exact DATG.Core.DPCG.vonNeumann_minimax M
   · intro V _ _ D hsf hdeg
@@ -86,16 +119,29 @@ theorem datg_core_master_showcase :
   · exact DATG.Targets.ES.quadruple_universal_strong_prime_equivalence
   · intro V B _ _ _ _ H r m cap hcut
     exact DATG.Core.CutFlow.edmonds_arborescence_packing H r m cap hcut
+  · intro V A _ _ _ _ D w hne
+    exact (DATG.Core.LucchesiYounger.lucchesi_younger_weighted D w hne).1
+  · intro V α _ _ _ D hdiff L hL
+    exact DATG.Core.CombinatorialNullstellensatz.alon_tarsi_list_coloring D hdiff L hL
+  · intro V _ _ _ D r hr hdeg
+    have h := DATG.Core.CombinatorialNullstellensatz.ai_yi_fractional_cycle_packing_ge D r hr hdeg
+    exact ⟨h.1, h.2.1⟩
   · intro V _ _ G hKempe hPull c
     exact DATG.Targets.Tuza.zero_4ct_weighted_planar_tuza hKempe hPull c
   · intro Y _ _ q a hq B hB
     exact DATG.Core.TracialSOS.Esym_quartic_hermitian_nonpos hq hB
+  · intro Y _ _ q a hq B hB hZD
+    exact DATG.Core.TracialSOSSextic.Esym_sextic_zeroDiag_nonpos hq hB hZD
   · intro V _ _ _ G hG w hw
     exact DATG.Targets.SNC.real_weighted_seymour_second_neighborhood_theorem hG hw
   · intro V _ _ D hOr hapex
     exact DATG.Targets.NL.one_apex_deg_le_four_dichromatic_le_two D hOr hapex
   · intro T
     exact DATG.Targets.Woodall.stSeriesParallel_woodall T
+  · intro V _ _ D d hd hsf hΔ
+    exact (DATG.Targets.ES.TotalBipartite.universal_nonasymptotic_es_qk_tb D hd hsf hΔ).1
+  · intro V _ _ D r color hproper hsemi
+    exact DATG.Targets.ES.TotalBipartite.semicomplete_multipartite_hasHalfCovGe_half D color hproper hsemi
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
 theorem datg_pillars_loaded :
