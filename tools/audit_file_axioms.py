@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Independent Lean 4.35 kernel axiom verifier using Lean.collectAxioms.
+
+Inspects every non-private theorem in the target namespace directly from the Lean kernel
+environment after elaborating the file, enforcing axioms ⊆ {propext, Classical.choice, Quot.sound}.
+"""
+
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+AUDIT_EPILOG = r'''
+section IndependentKernelAxiomAudit
+open Lean in
+#eval show MetaM Unit from do
+  let env ← getEnv
+  let prefixStr := "{NS}."
+  let allowed : List Name := [`propext, `Classical.choice, `Quot.sound]
+  let mut checked : Nat := 0
+  let mut used : List Name := []
+  let mut bad : List String := []
+  for (n, info) in env.constants.map₂ do
+    let s := n.toString
+    if s.startsWith prefixStr && !n.isInternalDetail && !isPrivateName n then
+      match info with
+      | .thmInfo _ =>
+        let axs ← Lean.collectAxioms n
+        checked := checked + 1
+        for ax in axs do
+          if !used.contains ax then
+            used := used ++ [ax]
+          if !allowed.contains ax then
+            bad := bad ++ [s!"{n} uses forbidden axiom {ax}"]
+      | _ => pure ()
+  IO.println s!"[KERNEL AXIOM AUDIT] prefix={prefixStr} thms={checked} used={used} bad={bad.length}"
+  if checked == 0 then
+    throwError "No theorems found under prefix {prefixStr}"
+  if !bad.isEmpty then
+    for b in bad.take 10 do
+      IO.println s!"  BAD: {b}"
+    throwError "Forbidden axioms detected!"
+end IndependentKernelAxiomAudit
+'''
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 3:
+        print("Usage: audit_file_axioms.py <lean_file> <namespace>", file=sys.stderr)
+        return 2
+    lean_path = pathlib.Path(argv[1])
+    ns = argv[2]
+    src = lean_path.read_text(encoding="utf-8")
+    epilog = AUDIT_EPILOG.replace("{NS}", ns)
+    combined = "import Lean\n" + src + "\n" + epilog
+
+    with tempfile.NamedTemporaryFile("w", suffix=".lean", dir="/tmp", delete=False, encoding="utf-8") as tf:
+        tf.write(combined)
+        tmp_path = pathlib.Path(tf.name)
+
+    try:
+        cmd = (
+            'export PATH="$HOME/.elan/bin:$PATH"; '
+            "cd /home/brielms/code/datg-check; "
+            "exec 9>/tmp/datg_lean.lock; flock 9; "
+            f"lake env lean {tmp_path}"
+        )
+        proc = subprocess.run(["bash", "-lc", cmd], capture_output=True, text=True, check=False)
+        if proc.stdout:
+            print(proc.stdout.strip())
+        if proc.stderr:
+            print(proc.stderr.strip(), file=sys.stderr)
+        return proc.returncode
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))
