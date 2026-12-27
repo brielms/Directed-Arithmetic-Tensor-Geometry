@@ -168,56 +168,65 @@ trap-free $d \le \lfloor q^2/2400 \rfloor$), all-degree bounds breaking
 $C = 1$ down to $C \to 1/4$, equivariant orbits, group-free directed
 Freiman--Pl\"unnecke expansion, and coherent quantum channel entropy.
 
-Parts~VIII--IX erect the sovereign fourteen-engine \texttt{DATG.Core}
-meta-calculus in Lean~4.35: \texttt{DPCG} (bypass operads,
-weighted-Lorentzian = $\ell_\infty$--Burg minimax, $\mathrm{LBW}$ and
-$\mathrm{RML}$), \texttt{GaloisResidual} (all-$q$ Left-Galois residuals
-and zero-blowup weighted submodular-Hall saturation),
-\texttt{HoleRotation} (all-$k$ hole-rotation, $\frac{4}{5}$-Brooks),
-\texttt{Coverage} (Landau King, blow-up renormalization),
-\texttt{CutFlow} (Robbins, Edmonds arborescences, period-$Q$ Ehrhart
-dilation), \texttt{TotalUnimodularity} (Ghouila-Houri iff, network TU),
-\texttt{LucchesiYounger} (Edmonds--Giles, Frank rounding, capacitated
-$\tau_{\dijoin} = \nu_{\dicut}$), \texttt{CombinatorialNullstellensatz}
-(Alon CN~I--II, Alon--Tarsi), \texttt{CyclePacking} (Menger, Ai--Yi
-Lemma~4.1, Karp tropical duality, Gallai--Milgram),
-\texttt{AdditiveStructure} (Hamidoune atoms, Petridis--Pl\"unnecke--Ruzsa,
-Kneser), \texttt{SpectralPerron} (Perron--Frobenius, Collatz--Wielandt,
-Birkhoff--von Neumann, Sinkhorn--Knopp), \texttt{MatroidIntersection}
-(Edmonds intersection, union, covering, base packing, polymatroids),
-\texttt{EntropicLLL} (lopsided LLL, Shearer iff, Shannon/Shearer
-entropy, Loomis--Whitney), and \texttt{TracialSOS} /
-\texttt{TracialSOSSextic} (indefinite $x^4$ and zero-diagonal $x^6$
-complex Frobenius-SOS, block-diagonal and off-diagonal
-\textup{FENCHEL-EXACT}).
+Parts~VIII--IX erect the sovereign twenty-engine \texttt{DATG.Core}
+meta-calculus in Lean~4.35: \texttt{DPCG}, \texttt{GaloisResidual},
+\texttt{HoleRotation}, \texttt{Coverage}, \texttt{CutFlow},
+\texttt{TotalUnimodularity}, \texttt{LucchesiYounger},
+\texttt{CombinatorialNullstellensatz}, \texttt{CyclePacking},
+\texttt{AdditiveStructure}, \texttt{SpectralPerron},
+\texttt{MatroidIntersection}, \texttt{EntropicLLL},
+\texttt{TracialSOS}/\texttt{TracialSOSSextic} (indefinite $x^4$/$x^6$
+SOS, \textup{FENCHEL-EXACT}), \texttt{DiscreteConvexity} (Lov\'asz
+extension, $L^\natural$/$M^\natural$, Frank separation, discrete
+Fenchel), \texttt{DirectedTreewidth} ($k$-trees, Markov-tree gluing,
+clique-extension automata), \texttt{BlossomMatching} (Berge,
+Tutte--Berge, Gallai--Edmonds, Edmonds blossom polytope, Tutte
+$b$-factors), \texttt{FlagSOS} (finite Razborov flag products,
+$LDL^{\mathsf T}$ Schur PSD, \texttt{FlagSOSCert}),
+\texttt{SpectralGap} (Hoffman, non-normal SVD expander mixing,
+undirected and Chung directed Cheeger), and \texttt{PlanarDuality}
+(combinatorial maps, Euler--Poincar\'e genus, discharging,
+$90^\circ$-CW duality, Planar Younger's theorem).
 
 Across the six target pillars we prove: zero-blowup real-weighted SNC;
-for Erd\H{o}s--Sz\'ekely, the Quadruple Universal Strong-Prime
-Equivalence, all-$c \in (0, \frac{1}{2}]$ prime reduction, unconditional
-$t \ge 3$, exact $\Delta^- \le 5 \implies q_2 \le \lfloor n/2 \rfloor$
-and $\Delta^- \le 4 \implies v_{\mathrm{QK},2} \le \frac{19}{30}$,
-$\mathrm{TB}_{2k+1}$ universal $(d+7)\,q_2 \le (d+3)\,n$
-($\forall d \ge 5$), $n - q_2 \ge 2^{-601} n / (d^{1/3}\ln(2d))$, and
-semicomplete multipartite $\gamma_{\mathrm{cov}}^{(1/2)} \ge \frac{1}{2}$;
-for Tuza and Neumann-Lara, \emph{Planar Oriented $\vec{C}_3$-Total
-Unimodularity}, exact $3$-colorable planar $\tau_\triangle = \nu_\triangle$,
+for Erd\H{o}s--Sz\'ekely, the Quadruple Strong-Prime Equivalence,
+all-$c \in (0, \frac{1}{2}]$ reduction, $t \ge 3$, exact
+$\Delta^- \le 5 \implies q_2 \le \lfloor n/2 \rfloor$,
+$\Delta^- \le 8, \Delta^-_{\mathrm{asym}} \le 5 \implies q_2 \le \lfloor n/2 \rfloor$,
+$\Delta^- \le 2 \implies \gamma_{\mathrm{cov}} \ge \frac{1}{2}$,
+$\Delta^- \le 4 \implies v_{\mathrm{QK},2} \le \frac{19}{30}$,
+$(d+7)\,q_2 \le (d+3)\,n$ ($\forall d \ge 5$),
+$n - q_2 \ge 2^{-601} n / (d^{1/3}\ln(2d))$, semicomplete multipartite
+$\gamma_{\mathrm{cov}}^{(1/2)} \ge \frac{1}{2}$, and weighted
+tournament kings; for Tuza and Neumann-Lara, planar oriented
+$\vec{C}_3$-TU, exact $3$-colorable planar $\tau_\triangle = \nu_\triangle$,
 zero-4CT weighted planar Tuza, sharp $\phi$-rounding
-($\lfloor \frac{3}{2}\tau^* \rfloor$), exact planar $3$-tree
-$\sup \vchi_f = 2$, oriented partial $4$-trees $\vchi_f \le \frac{7}{3}$,
-planar $3$-apex $K_4$-minor-free $\vchi_f \le \frac{39}{16}$, planar
-$\nu_{\vec{C}_3} \le 2 \implies \frac{7}{3}$ ($\nu_{\vec{C}_3} \le 3
-\implies \frac{119}{48}$), and the Singer $2$-stable refutation (planar
-$C_4$-free $\vchi \le 2$ being classical via Raspaud--Wang
-\cite{RaspaudWang2008}); for Woodall, $\min(\rho, \rho^\rev) \le 2$,
-non-tight cross-free peeling, planar dual FAS-partitioning, and
-$\lceil \tau/r \rceil$ circular-flow packing; and for
+($\lfloor \frac{3}{2}\tau^* \rfloor$), planar $3$-tree
+$\sup \vchi_f = 2$, kernel-certified partial $4$-trees
+$\vchi_f \le \frac{7}{3}$ ($211$-state automaton), $3$-apex
+$K_4$-minor-free $\vchi_f \le \frac{39}{16}$ (cyclic $\frac{7}{3}$,
+transitive $\frac{349}{146}$), $\mathrm{MAD} \le 5 \implies \frac{42}{17}$,
+$4$-color no-$\vec{C}_4 \implies \frac{12}{5}$, planar
+$\nu_{\vec{C}_3} \le 2,3 \implies \frac{7}{3},\frac{119}{48}$,
+shared-arc Tuza gluing, and the Singer $2$-stable refutation (planar
+$C_4$-free $\vchi \le 2$ being classical \cite{RaspaudWang2008}); for
+Woodall, $\min(\rho, \rho^\rev) \le 2$, cross-free peeling, planar
+dual FAS-partitioning, $3$-degenerate and triangle-free planar dual
+Woodall $k = 3$, $\le 2$ bridge-component $(1,2)$-peel Woodall $k = 3$,
+planar $\mathrm{bc}=0$ acyclic-partition equivalence, rank-$2$ matroid
+gluing, and $\lceil \tau/r \rceil$ circular-flow packing; and for
 Caccetta--H\"aggkvist, Hamidoune VT/Cayley/$\kappa_1$ and Ai--Yi
-quantitative all-$q$ exports plus the all-$k$ backward-walk Level-1
-root-gap theorem. The sovereign Lean~4.35 library totals $29$ files,
-$71{,}078$ LoC, and $1{,}624$ kernel-verified theorems ($3{,}418/3{,}418$
-jobs, $0$ warnings, standard axioms only), alongside the $69$-module
-legacy archive ($238{,}768$ LoC) and three submission-ready standalone
-manuscripts. The five unrestricted flagship conjectures remain open.
+exports, ball-growth ($10000 qr \le 13863|V|$ all $q \ge 2$;
+$3qr \le 4|V|$ for $q \le 17$), non-normal SVD closure
+($\sigma_2 \le \frac{1}{2}d \Rightarrow qd+1 \le |V|$), pure-kernel
+\texttt{FlagSOSCert} $\Q$ $M=4$ ($2500 r \le 897|V|$, zero-gap
+$3(3k)r \le 4|V|$), \textup{SNC}$(q)$ $1$-fragment spanning, and the
+all-$k$ Level-1 root-gap theorem (plus exact-rational $r \le \frac{69}{200}|V|$, $3qr \le 4|V|$,
+$25qr \le 32|V|$ in \texttt{studies/}). The Lean~4.35 library totals
+$40$ files ($38$ proof modules), $124{,}432$ LoC ($124{,}626$ total),
+and $2{,}425$ theorems ($92$ master conjuncts, $0$ warnings, standard
+axioms), beside the $69$-module legacy archive ($238{,}768$ LoC) and
+three standalone papers. All five unrestricted conjectures remain open.
 \end{abstract}
 
 \maketitle

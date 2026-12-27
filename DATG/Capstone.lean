@@ -592,11 +592,79 @@ theorem datg_core_master_showcase :
           M.IsFeedbackArcSet F ∧
           F.card = M.tauFAS (fun _ => 1) ∧
           (∀ i, M.IsSimpleDicycle (C i)) ∧
-          (∀ i j, i ≠ j → Disjoint (C i) (C j))) := by
+          (∀ i j, i ≠ j → Disjoint (C i) (C j))) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        {D : DATG.Core.Coverage.Digraph V} {q r : ℕ}, 2 ≤ q →
+        DATG.Targets.CH.QFree D q → (∀ v : V, r ≤ DATG.Targets.CH.outDeg D v) →
+        10000 * q * r ≤ 13863 * Fintype.card V) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        {D : DATG.Core.Coverage.Digraph V} {q d : ℕ}, 3 ≤ q →
+        DATG.Targets.CH.QFree D q →
+        (∀ v : V, (D.outN {v}).card = d) → (∀ v : V, (D.inN {v}).card = d) →
+        DATG.Core.SpectralGap.secondSingularVal (DATG.Core.SpectralPerron.adjMatrix D) (d : ℝ) ≤
+          (1 / 2 : ℝ) * (d : ℝ) →
+        q * d + 1 ≤ Fintype.card V) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        {D : DATG.Core.Coverage.Digraph V} {r : ℕ},
+        DATG.Targets.CH.QFree D 3 → (∀ v : V, r ≤ DATG.Targets.CH.outDeg D v) →
+        2500 * r ≤ 897 * Fintype.card V) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        {D : DATG.Core.Coverage.Digraph V} {k r : ℕ}, 1 ≤ k →
+        DATG.Targets.CH.QFree D (3 * k) → (∀ v : V, r ≤ DATG.Targets.CH.outDeg D v) →
+        3 * (3 * k) * r ≤ 4 * Fintype.card V) ∧
+    (∀ {V A : Type*} [Fintype V] [DecidableEq V] [Fintype A] [DecidableEq A]
+        (D : DATG.Core.CutFlow.MultiDigraph V A),
+        DATG.Targets.Woodall.ExactK3.NoDigons D →
+        DATG.Targets.Woodall.ExactK3.IsDegenerate
+          (DATG.Targets.Woodall.ExactK3.underlyingSimpleGraph D) 3 →
+        DATG.Targets.Woodall.ExactK3.HasThreeDisjointFAS D) ∧
+    (∀ {D : Type*} [Fintype D] [DecidableEq D]
+        (M : DATG.Core.PlanarDuality.OrientedCombMap D),
+        M.numComps = 1 → M.IsPlanarMap →
+        ∀ (hloop : ∀ e : M.FwdDarts, M.src e ≠ M.tgt e),
+        DATG.Targets.Woodall.ExactK3.NoDigons
+          (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph M hloop) →
+        DATG.Targets.Woodall.ExactK3.TriangleFree
+          (DATG.Targets.Woodall.ExactK3.underlyingSimpleGraph
+            (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph M hloop)) →
+        (∃ F : Fin 3 → Finset M.FwdDarts,
+          (∀ i, M.IsFeedbackArcSet (F i)) ∧
+          (∀ i j, i ≠ j → Disjoint (F i) (F j))) ∧
+        (∃ J : Fin 3 → Finset M.FwdDarts,
+          (∀ i, M.IsDualDijoin (J i)) ∧
+          (∀ i j, i ≠ j → Disjoint (J i) (J j)))) ∧
+    (∀ {V A : Type*} [Fintype V] [DecidableEq V] [Fintype A] [DecidableEq A]
+        (D : DATG.Core.CutFlow.MultiDigraph V A) (J₁ : Finset A),
+        DATG.Core.CutFlow.IsDijoin D J₁ →
+        (∀ U : Finset V, DATG.Core.CutFlow.IsDicutShore D U →
+          2 ≤ ((DATG.Core.CutFlow.dicut D U) \ J₁).card) →
+        (DATG.Targets.Woodall.ExactK3.bridgeComps
+          ({ src := fun a : {a : A // a ∉ J₁} => D.src a.1
+             tgt := fun a : {a : A // a ∉ J₁} => D.tgt a.1
+             loopless := fun a => D.loopless a.1 } :
+            DATG.Core.CutFlow.MultiDigraph V {a : A // a ∉ J₁})).card ≤ 2 →
+        DATG.Core.CutFlow.HasDijoinPacking D (fun _ => 1) 3) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        (D : DATG.Core.Coverage.Digraph V) {d : ℕ}, 5 ≤ d → d ≤ 8 →
+        D.SinkFree → (∀ v : V, (D.inN {v}).card ≤ d) →
+        (∀ v : V, ((DATG.Targets.ES.AsymmetricIndegreeEight.asymCov D).inN {v}).card ≤ 5) →
+        DATG.Targets.ES.AsymmetricIndegreeEight.NoShortAsymCycleFive D d →
+        ∃ Q : Finset V, D.IsQuasiKernel Q ∧ 2 * Q.card ≤ Fintype.card V) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        (H : DATG.Core.Coverage.Digraph V),
+        (∀ v : V, (H.inN {v}).card ≤ 2) →
+        H.HasCovGe (1 / 2 : ℝ) ∧ (1 / 2 : ℝ) ≤ H.gammaCov) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        (T : DATG.Core.Coverage.Digraph V), T.IsTournament →
+        ∀ (f : V → ℝ), (∀ v : V, 0 ≤ f v) → (∑ v : V, f v = 1) →
+        ∃ q : V, T.IsKing q ∧
+          (1 / 2 : ℝ) + (1 / 2 : ℝ) * (∑ v : V, (f v) ^ 2) ≤ ∑ u ∈ T.closedIn {q}, f u ∧
+          (1 / 2 : ℝ) < ∑ u ∈ T.closedIn {q}, f u) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro R A _ _ _ _ M
     exact DATG.Core.DPCG.vonNeumann_minimax M
   · intro V _ _ D hsf hdeg
@@ -772,6 +840,29 @@ theorem datg_core_master_showcase :
     exact M.planar_disjoint_fas_iff_dual_disjoint_dijoins hconn hP k
   · intro D _ _ M hconn hP
     exact M.planar_min_fas_eq_max_disjoint_dicycles hconn hP
+  · intro V _ _ _ D q r hq hQ hdeg
+    exact DATG.Targets.CH.BallGrowthAndSpectral.ch_allQ_twoball_13863_bound hq hQ hdeg
+  · intro V _ _ _ D q d hq hQ hout hin hgap
+    exact DATG.Targets.CH.BallGrowthAndSpectral.ch_nonnormal_svd_half_exact hq hQ hout hin hgap
+  · intro V _ _ _ D r hQ hdeg
+    exact DATG.Targets.CH.BallGrowthAndSpectral.ch_q3_897_2500 hQ hdeg
+  · intro V _ _ _ D k r hk hQ hdeg
+    exact DATG.Targets.CH.BallGrowthAndSpectral.ch_q3k_four_thirds hk hQ hdeg
+  · intro V A _ _ _ _ D hnd hdeg
+    exact DATG.Targets.Woodall.ExactK3.threeDegenerate_three_disjoint_fas D hnd hdeg
+  · intro D _ _ M hconn hP hloop hnd htf
+    exact DATG.Targets.Woodall.ExactK3.triangleFree_planar_three_disjoint_fas_and_dual_woodall_k3
+      M hconn hP hloop hnd htf
+  · intro V A _ _ _ _ D J₁ hJ₁ hres2 hbc2
+    exact DATG.Targets.Woodall.ExactK3.twoComponent_bridge_peel_woodall_k3 D J₁ hJ₁ hres2 hbc2
+  · intro V _ _ D d hd5 hd8 hsf hΔ hΔa hcyc
+    exact DATG.Targets.ES.AsymmetricIndegreeEight.deltaIn_le_eight_asym_le_five_q2_le_half
+      D hd5 hd8 hsf hΔ hΔa hcyc
+  · intro V _ _ _ H hΔ
+    exact DATG.Targets.ES.AsymmetricIndegreeEight.deltaIn_le_two_gammaCov_ge_half H hΔ
+  · intro V _ _ _ T hT f hf_nn hf_sum
+    exact DATG.Targets.ES.AsymmetricIndegreeEight.tournament_weighted_absorbing_king
+      T hT f hf_nn hf_sum
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
 theorem datg_pillars_loaded :

@@ -1,9 +1,9 @@
-# Standalone Spin-Off Manuscripts
+# Standalone Manuscripts (`papers/`)
 
-Curated, submission-ready standalone papers extracted from the Universal DATG Research Program by flagship target:
-- `snc/` — **`galois_residuals_and_weighted_snc.pdf`** (`18` pp., `amsart`, **100% Lean-4.35-certified**): All-$q$ Left-Galois Residuals, Weighted Submodular-Hall Saturation, and a Zero-Blowup Formal Proof of Real-Weighted SNC.
-- `tuza/` — **`planar_c3_tu_tuza_and_neumann_lara.pdf`** (`20` pp., `amsart`): Planar Oriented $\vec{C}_3$-TU, Zero-4CT Weighted Planar Tuza, and Planar/Treewidth Neumann-Lara Bounds.
-- `erdos_szekely/` — **`strong_prime_renormalization_erdos_szekely.pdf`** (`19` pp., `amsart`, **Lean-4.35-certified core + $\Delta^- \le 5$, $v_{\mathrm{QK}} \le \frac{19}{30}$, All-$c$ Strong-Prime, and $\Omega(n/(d^{1/3}\log(2d)))$**): Strong-Prime Renormalization, Low-Indegree Half-Bounds, and Total-Bipartite Slot-Burning for Erdős–Székely.
-- `allq_ch/` — All-$q$ Caccetta–Häggkvist (staged)
-- `woodall/` — Cut–Flow Integrality & Woodall Dicut Packing (staged)
-- `neumann_lara/` — Hole-Rotation & Neumann-Lara Planar Dichromatic Conjecture (staged)
+Submission-ready `amsart` manuscripts extracted from the Universal DATG Research Program (`0` TeX errors, `0` overfull `\hbox`/`\vbox`, `0` undefined references):
+
+- **[`tuza/planar_c3_tu_tuza_and_neumann_lara.pdf`](tuza/planar_c3_tu_tuza_and_neumann_lara.pdf)** (`22` pp.) — *Planar Oriented $\vec{C}_3$-TU, Zero-4CT Weighted Planar Tuza, and Partial-4-Tree Neumann-Lara Bounds*. Lean 4.35 certified across `DirectedTreewidth`, `PartialFourTrees` + `PartialFourTreesCert` (pure-kernel 211-state automaton proving $\vec\chi_f \le \frac73$ for all oriented partial 4-trees, $\mathrm{MAD}\le 5 \Rightarrow \frac{42}{17}$, 4-color no-$\vec C_4 \Rightarrow \frac{12}{5}$), `Tuza` (planar $\vec C_3$-TU & zero-4CT weighted planar Tuza), and `BlossomMatching`.
+- **[`erdos_szekely/strong_prime_renormalization_erdos_szekely.pdf`](erdos_szekely/strong_prime_renormalization_erdos_szekely.pdf)** (`20` pp., **100% Lean-4.35-certified** — `8` modules, `31,134` LoC, `603` thms) — *Strong-Prime Renormalization, Low-Indegree Half-Bounds, and Total-Bipartite Slot-Burning for Erdős–Székely*, covering exact $\Delta^- \le 5 \Rightarrow q_2 \le \lfloor n/2 \rfloor$, exact $\Delta^- \le 8$ ($\Delta^-_{\mathrm{asym}} \le 5$) closure, $\Delta^- \le 4 \Rightarrow v_{\mathrm{QK}} \le \frac{19}{30}$, $\Delta^- \le 2 \Rightarrow \gamma_{\mathrm{cov}} \ge \frac12$, all-$c$ strong-prime reduction, and $\Omega(n/(d^{1/3}\ln(2d)))$ savings.
+- **[`snc/galois_residuals_and_weighted_snc.pdf`](snc/galois_residuals_and_weighted_snc.pdf)** (`18` pp., **100% Lean-4.35-certified**) — *All-$q$ Left-Galois Residuals, Weighted Submodular-Hall Saturation, and a Zero-Blowup Formal Proof of Real-Weighted SNC*.
+
+Staged directories for upcoming standalone extractions: `allq_ch/`, `woodall/`, `neumann_lara/`.
