@@ -1,11 +1,12 @@
 # Audited Research Studies & Zero-Float Verifiers
 
-Organized by DATG pillar:
+Extensible organization separating core field work from plug-in target domains:
 - `core/` — Unified meta-calculus (DPCG operads, Hole-Rotation, `Test LBW`, Ehrhart dilation)
-- `ch/` — All-$q$ Caccetta–Häggkvist sovereign reports
-- `es/` — Erdős–Székely small quasi-kernels
-- `woodall/` — Woodall dicut–dijoin packing
-- `nl/` — Neumann-Lara planar dichromatic & stability
-- `tuza/` — Tuza triangle packing–covering
+- `targets/ch/` — All-$q$ Caccetta–Häggkvist
+- `targets/es/` — Erdős–Székely small quasi-kernels
+- `targets/woodall/` — Woodall dicut–dijoin packing
+- `targets/nl/` — Neumann-Lara planar dichromatic & stability
+- `targets/tuza/` — Tuza triangle packing–covering
+- `targets/<next>/` — Add any new conjecture or theorem family directly as a sibling directory
 
-Every `verify_*.py` script under `studies/` is audited automatically in CI via `tools/audit_zero_float.py`.
+Every `verify_*.py` script under `studies/` is audited via `python3 tools/audit_zero_float.py studies/`.

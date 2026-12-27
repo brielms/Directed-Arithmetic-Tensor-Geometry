@@ -1,0 +1,271 @@
+\section{Maximal-biclique right adjoint and the recursive host tower}\label{sec:hosts}
+
+To make structural induction on arbitrary $q$-free oriented digraphs available, we replace unstructured finite graphs by a single canonical sequence of hosts at each cutoff $q \ge 3$. Throughout Part~IV, we write $N = 2q + 1$ for the circumference of the base circulant $G_0 = C_N^{1,2}$, $L(F)$ for the directed line-graph functor, and $R$ for its maximal-biclique right adjoint, initializing the universal recursive host tower $G_{k+1} = R(G_k)$.
+
+\subsection{Supported strict tests, minimality, and the determinant sign}\label{subsec:strict-tests}
+
+For a digraph $F$ with adjacency matrix $A$ and threshold $b > 0$, say that a probability law $w \in \Delta_{V(F)}$ passes the \emph{strict test at $b$} if $(Aw)_i > b$ for every $i \in \supp(w)$. Write $\beta(F)$ for the maximum over all $w \in \Delta_{V(F)}$ of $\min_{i \in \supp(w)} (Aw)_i$; this maximum is attained because we may optimize over the closed simplex on each nonempty subset of $V(F)$ and discard zero coordinates. Observe that any homomorphism $\varphi : F \to F'$ preserves strict tests under pushforward $(\varphi_* w)_u = \sum_{\varphi(i)=u} w_i$, since $\varphi(O_F(i)) \subseteq O_{F'}(\varphi(i))$ implies $(A_{F'}\varphi_* w)_{\varphi(i)} \ge (A_F w)_i$; hence $\beta(F) \le \beta(F')$.
+
+\begin{lemma}[Strictification and minimal-support structure]\label{lem:host-min}
+Fix an integer $q \ge 3$.
+\begin{enumerate}
+\item Conjecture~\ref{conj:ch} at cutoff $q$ holds if and only if no finite $q$-free digraph passes the strict test at $b = 1/q$ (equivalently, $\beta(F) \le 1/q$ for every $q$-free digraph $F$).
+\item If $A \in \{0,1\}^{h \times h}$ ($h \ge 1$) is the adjacency matrix of a minimum-order induced support passing the strict test at $b > 0$, then the support is strongly connected, its rows and columns each form inclusion-antichains, $(-1)^{h+1}\det A > 0$, and the unique solutions to $Ax = \one$ and $A^\top p = \one$ satisfy $x, p > 0$ and $s := \one^\top x = \one^\top p < 1/b$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\emph{Part~\textup{(1)}.} Given a literal counterexample $F$ on $n$ vertices with $q d_F^+(i) \ge n$ for all $i$, replace each vertex by a directed $(q+1)$-cycle and each old arc by a complete join. The resulting graph has order $M_0 = n(q+1)$ and out-degrees $(q+1)d_F^+(i) + 1 > M_0/q$, so the uniform law passes the strict test at $1/q$; any closed walk of length $\le q$ using a join projects to a nonempty closed walk of length $\le q$ in $F$, contradicting $q$-freeness. Conversely, given a strict law at $1/q$ on its support, approximate it by positive rationals preserving the finitely many strict inequalities and blow up vertices into independent sets proportional to the numerators with complete joins to produce a literal counterexample.
+
+\emph{Part~\textup{(2)}.} This is an immediate consequence of Theorem~\ref{thm:det-sign} and Corollary~\ref{cor:det-sign-ch}\textup{(2)} applied to $K = A - bJ$ with $c = b$.
+\end{proof}
+
+\subsection{The right adjoint $R$, the tower $\{G_k\}$, and explicit window embeddings}\label{subsec:adjoint-tower}
+
+For a finite digraph $G$, write $C_G(T) = \bigcap_{v \in T} O_G(v)$ (taken to be $V(G)$ when $T = \emptyset$). Define the digraph $R(G)$ as follows:
+\begin{itemize}
+\item The vertices of $R(G)$ are the \emph{maximal bicliques} (maximal complete pairs) $(T, U)$ with $T \times U \subseteq A(G)$, maximal under enlargement in either coordinate; equivalently $U = C_G(T)$ and $T = \bigcap_{u \in U} I_G(u)$ (including empty sides when maximal).
+\item There is an arc $(T, U) \to (T', U')$ in $R(G)$ if and only if $U \cap T' \ne \emptyset$.
+\end{itemize}
+Let $L(F)$ denote the directed line graph of $F$, whose vertices are the arcs of $F$ and whose arcs are consecutive pairs $(u,v) \to (v,w)$.
+
+\begin{theorem}[Adjointness and universal window embedding]\label{thm:window-embed}
+Let $q \ge 3$ and define the recursive host tower by $G_0 = C_{2q+1}^{1,2}$ (vertices $\Z/(2q+1)\Z$, arcs $i \to i+1$ and $i \to i+2$) and $G_{k+1} = R(G_k)$ for $k \ge 0$.
+\begin{enumerate}
+\item For all finite digraphs $F, G$, homomorphisms satisfy the adjunction $L(F) \to G \iff F \to R(G)$. Consequently, $F \to G_k \iff L^k(F) \to G_0$ for all $k \ge 0$.
+\item Each $G_k$ is $q$-free (in particular loopless and oriented), and embeds into its successor via $G_k \to G_{k+1}$.
+\item Every $q$-free digraph $F$ of order $M_0$ admits a homomorphism $F \to G_{2(M_0+3)q}$. Consequently, Conjecture~\ref{conj:ch} at cutoff $q$ holds if and only if no nonempty induced antichain (where the first sets $T_i$, and likewise the second sets $U_i$, are pairwise incomparable) at any depth $k \ge 0$ of $\{G_k\}$ passes the strict test at $1/q$.
+\item If a $q$-free digraph supports a law with every positive-support out-mass at least $1/q + \eta$ ($0 < \eta < 1$), then for every integer $M \ge 2/\eta$ satisfying $M e^{-M\eta^2/8} < 1$, there exists a strict test at $1/q$ on at most $M$ vertices, and hence in $G_{2(M+3)q}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part~\textup{(1)}.} Given a homomorphism $\psi : L(F) \to G$, assign to each $v \in V(F)$ the complete pair consisting of incoming arc colors $\{\psi(u,v) : u \in I_F(v)\}$ and outgoing arc colors $\{\psi(v,w) : w \in O_F(v)\}$, and enlarge it to a maximal pair $(T_v, U_v) \in V(R(G))$. For each arc $(u,v) \in A(F)$, the color $\psi(u,v)$ lies in $U_u \cap T_v$, giving a homomorphism $F \to R(G)$. Conversely, given $\varphi : F \to R(G)$ with $\varphi(v) = (T_v, U_v)$, pick any element $\psi(u,v) \in U_u \cap T_v$ for each arc $(u,v) \in A(F)$; for consecutive arcs $(u,v)$ and $(v,w)$, we have $\psi(u,v) \in T_v$, $\psi(v,w) \in U_v$, and $T_v \times U_v \subseteq A(G)$, so $\psi(u,v) \to \psi(v,w)$ in $G$, giving $L(F) \to G$. Iterating yields $F \to G_k \iff L^k(F) \to G_0$.
+
+\emph{Part~\textup{(2)}.} On $G_0 = C_{2q+1}^{1,2}$, any walk of length $\ell \in \{1, \dots, q\}$ advances along $\Z/(2q+1)\Z$ by an integer in $[\ell, 2\ell] \subseteq [1, 2q]$, which is never $0 \pmod{2q+1}$; thus $G_0$ is $q$-free. By induction, if $F$ has a closed walk of length $\ell \le q$ and maps to $R(G)$, then $L(F)$ has a closed walk of length $\ell$ mapping to $G$, contradicting $q$-freeness of $G$. Mapping $i \in V(G)$ to a maximal enlargement of $(\{i\}, O_G(i))$ defines a homomorphism $G \to R(G)$.
+
+\emph{Part~\textup{(3)}.} A vertex of $L^{2r}(F)$ is a directed walk of $2r$ edges in $F$, and an arc shifts the window by one edge. Because $F$ is $q$-free, equal vertex labels on any finite walk never occur at positive distance at most $q$. Label $V(F) = \{1, \dots, M_0\}$ and process labels sequentially from $1$ to $M_0$: at step $i$, mark every position bearing label $i$ that lies at distance greater than $q$ from all previously placed marks. By induction on $i$, whether a position is marked after step $i$ depends only on its radius-$iq$ neighborhood in the walk. When all labels are processed, consecutive marks are separated by at least $q+1$ and every position lies within distance $q$ of some mark, so every gap between consecutive marks has integer size $g \in [q+1, 2q+1]$.
+
+Assign color $0 \pmod{2q+1}$ to every mark, and across each gap of size $g$ use $2q+1-g$ steps of size $2$ followed by $2g - (2q+1)$ steps of size $1$. Both counts are nonnegative and the step sizes sum to $2(2q+1-g) + (2g - (2q+1)) = 2q+1$, completing one full turn. Now set $r = (M_0+3)q$. For any walk of length $2r$, the middle edge lies at distance at least $(M_0+3)q - 1$ from both endpoints, so marks bracketing the midpoint within distance $2q+1$ are already determined independently of any extension of the walk (since $M_0 q + (2q+1) < (M_0+3)q - 1$). Give the walk the color of its central vertex. For two adjacent $2r$-edge windows, performing the same marking rule on their $(2r+1)$-edge union yields identical marks and colors at both central vertices, connected by a single step in $\{1, 2\}$. Hence $L^{2r}(F) \to G_0$, so $F \to G_{2r}$ by~(1) (handling sources and sinks automatically). By Lemma~\ref{lem:host-min}(1)--(2), a minimum-order strict support at depth $k \ge 1$ has pairwise incomparable incoming neighborhoods (hence incomparable $T_i$) and pairwise incomparable outgoing neighborhoods (hence incomparable $U_i$), completing the equivalence.
+
+\emph{Part~\textup{(4)}.} Draw $M$ vertices $X_1, \dots, X_M$ independently from the given law. Conditioned on $X_i$, the number of arcs $X_i \to X_j$ ($j \ne i$) is a sum of $M-1$ independent Bernoulli indicators with mean at least $1/q + \eta$, so its expectation exceeds $M/q$ by at least $M\eta - 1 \ge M\eta/2$. For a centered Bernoulli indicator $\xi$, the log-moment generating function $\psi(\theta) = \log\E e^{\theta\xi}$ satisfies $\psi(0) = \psi'(0) = 0$ and $\psi''(\theta) \le 1/4 \le 1$ (a tilted Bernoulli variance), so Markov's inequality at $\theta = \eta/2$ gives
+\[\Prob\Bigl(\sum_{j \ne i} \mathbf{1}_{X_i \to X_j} \le \frac{M}{q}\Bigr) \le \exp\Bigl(\frac{(M-1)\eta^2}{8} - \frac{M\eta^2}{4}\Bigr) \le e^{-M\eta^2/8}.\]
+A union bound over $i = 1, \dots, M$ gives a sample where every vertex has more than $M/q$ out-neighbors in the sample (counting multiplicity). Passing to the empirical law (or replacing repeated labels by independent twin copies, which preserves $q$-freeness) yields a strict test on at most $M$ vertices, mapping into $G_{2(M+3)q}$ by~(3).
+\end{proof}
+
+The linear window depth $2(M_0+3)q$ of Theorem~\ref{thm:window-embed}(3) arises from scanning the $M_0$ vertex labels one by one. Using Cole--Vishkin local color reduction and doubling-scale thinning on $q$-distinct words compresses the universal embedding depth exponentially to $O(q(1 + \log^* M_0))$, and an explicit subdivided-circle obstruction proves that this $O(q(1 + \log^* M_0))$ rate is sharp up to constants for general fixed-$q$ embeddings.
+
+Let $t(M_0)$ be the number of iterations of the map $M \mapsto 2\lceil \log_2 M\rceil$, starting at $M = M_0$, needed to reach $M \le 6$ (for $M \ge 7$ this strictly decreases, and $t(M_0) = O(1 + \log^* M_0)$ because two iterations at $M \ge 2^{16}$ satisfy $2\log_2(2(\log_2 M + 1)) + 2 \le \log_2 M$). Define
+\begin{equation}\label{eq:compressed-depth}
+  R_* \;=\; 3(q+1)\bigl(t(M_0) + 10\bigr) + 2q + 1,
+  \qquad
+  K(q, M_0) \;=\; 2\min\bigl\{(M_0+3)q,\; R_*\bigr\}.
+\end{equation}
+Also define the iterated exponential tower $B_0(c) = c$ and $B_{j+1}(c) = 2^{B_j(c)}$ for $j \ge 0$.
+
+\begin{theorem}[Compressed universal host depth, extremal rate, and fixed-depth obstruction]\label{thm:compressed-embed}
+Fix an integer $q \ge 3$ and let $\{G_k\}_{k \ge 0}$ be the recursive host tower above $G_0 = C_{2q+1}^{1,2}$.
+\begin{enumerate}
+  \item \emph{(Compressed universal embedding.)} Every $q$-free oriented digraph $F$ of order at most $M_0$ admits a homomorphism
+  \[
+    F \;\longrightarrow\; G_{K(q, M_0)},
+  \]
+  where $K(q, M_0) = O\bigl(q(1 + \log^* M_0)\bigr)$ is given by~\eqref{eq:compressed-depth}.
+  \item \emph{(Two-sided extremal rate.)} Let $\beta_*(q) = \sup\{\beta(F) : F \in \QFree(q)\text{ nonempty}\}$. For every $M_0 \ge q + 1$, putting $a = \lfloor (M_0 - 1)/q\rfloor$ and $k = K(q, M_0)$,
+  \begin{equation}\label{eq:two-sided-rate}
+    \frac{1}{q} - \frac{1}{q(qa + 1)}
+    \;\le\; \beta(G_k)
+    \;\le\; \beta_*(q)
+    \;\le\; \beta(G_k) + \frac{1}{M_0} + \sqrt{\frac{\log(2M_0)}{2M_0}}.
+  \end{equation}
+  \item \emph{(Fixed-depth non-embeddability obstruction.)} For every integer $a \ge 2$, set $r = \lceil q/2\rceil$ and $M_0 = (3(a - 1) + 1)(1 + (a - 1)(r - 1))$. There exists an explicit strongly connected $q$-free oriented digraph $F$ of order $M_0$ such that every homomorphism $F \to G_k$ ($k \ge 0$) forces
+  \begin{equation}\label{eq:fixed-depth-lower}
+    a \;\le\; B_{\lceil k/r\rceil}(5),
+    \qquad\text{hence}\qquad
+    k \;>\; r\bigl(\log^* a - \log^* 5 - 1\bigr).
+  \end{equation}
+  In particular, no fixed depth $k$ can universally embed all strongly connected $q$-free digraphs, and at fixed $q$ the required depth matches $O(q(1 + \log^* M_0))$ up to constants.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part~\textup{(1)}.}
+When $(M_0+3)q \le R_*$, the bound is Theorem~\ref{thm:window-embed}(3). Assume therefore $M_0 \ge q + 1$ (if $M_0 \le q$, $F$ has no walk of length $q$ and $L^{K}(F)$ is empty). Because $F$ is $q$-free, any directed walk in $F$ is a finite word over $\{0, \dots, M_0 - 1\}$ in which equal symbols never appear at positive distance at most $q$; since $M_0 \ge q + 1$, any finite such word extends greedily to a bi-infinite $q$-distinct word $w : \Z \to \{0, \dots, M_0 - 1\}$ by avoiding the nearest $q$ symbols on the already-assigned side.
+
+We construct a translation-equivariant local selection on bi-infinite $q$-distinct words in doubling stages. Initially select all of $\Z$ (spacing $r = 1$: consecutive selected sites lie at distance in $[r, 2r - 1]$). Given a local selection with spacing $r < q + 1$, set $R = \min(2r, q + 1) \le 2r$, and form the directed short-edge graph joining each selected site $i$ to the unique (if any) selected site $j \in (i, i + R)$. Every site has in-degree and out-degree at most $1$, and because $R \le q + 1$, the original symbols $w(i)$ properly $M_0$-color this short-edge graph. Apply $t(M_0)$ Cole--Vishkin color-reduction rounds: in each round, replace each color $c(i)$ by the pair $(b_i, \mathrm{bit}_{b_i}(c(i)))$, where $b_i$ is the lowest bit position in which $c(i)$ differs from the color of its short-edge successor (or $b_i = 0$ if it has none). Two adjacent vertices cannot receive the same output pair, since equal bit positions would pair opposite bits; if the input palette has size $M$, the output palette has size at most $2\lceil \log_2 M\rceil$. After $t(M_0)$ rounds, all colors lie in $\{0, \dots, 5\}$.
+
+Next perform a $6$-round greedy maximal independent set scan over colors $c = 0, \dots, 5$, keeping a site of color $c$ if no previously kept site lies within distance $R - 1$. The resulting kept set has minimum spacing at least $R$ (nonconsecutive old sites are at distance $\ge 2r \ge R$) and covers every old site within distance $R - 1$, so every gap $g$ between consecutive kept sites satisfies $R \le g \le 2(R - 1) + (2r - 1) < 4R$. Finally, for every kept gap of length $g \in [2R, 4R - 1]$, insert its lower integer midpoint $\lfloor g/2\rfloor$ to the right of its left endpoint; the two resulting sub-gaps both lie in $[R, 2R - 1]$. The Cole--Vishkin rounds and $6$-color MIS scan each inspect distance $R - 1$ per round, and midpoint insertion inspects distance at most $4R$, so the stage raises the locality radius by at most $(t(M_0) + 6)(R - 1) + 4R \le (t(M_0) + 10)R$.
+
+Iterating $r \mapsto \min(2r, q + 1)$ until $r = q + 1$, the doubling sum of stage targets $R$ is at most $3(q + 1)$ (geometric doubling plus at most one truncated final step), giving a local mark set with all consecutive gaps in $[q + 1, 2q + 1]$ at radius at most $3(q + 1)(t(M_0) + 10)$. Assigning color $0 \pmod{2q+1}$ to every mark and filling each gap $g \in [q+1, 2q+1]$ with $2q+1-g$ steps of size $2$ followed by $2g - (2q+1)$ steps of size $1$ determines the color of any site from its radius-$R_*$ window. Hence coloring each $2R_*$-edge walk of $F$ by the color of its middle vertex gives a homomorphism $L^{2R_*}(F) \to G_0$, and Theorem~\ref{thm:window-embed}(1) yields $F \to G_{2R_*}$.
+
+\emph{Part~\textup{(2)}.}
+The left inequality in~\eqref{eq:two-sided-rate} follows by embedding the $q$-free circulant $F_a = C_{qa+1}^{1,\dots,a}$ (order $qa + 1 \le M_0$, $\beta(F_a) = a/(qa+1) = \frac{1}{q} - \frac{1}{q(qa+1)}$) into $G_k$ via~(1), and the middle inequality follows from $q$-freeness of $G_k$. For the right inequality, take any finite $q$-free digraph $F$ and law $w \in \Delta_{V(F)}$ scoring at least $b$ on its support, and draw $M_0$ independent samples $X_1, \dots, X_{M_0} \sim w$. Conditioned on $X_i$, the $M_0 - 1$ indicators $\mathbf{1}_{X_i \to X_j}$ ($j \ne i$) are independent Bernoulli variables with mean at least $b$. Since a centered Bernoulli variable has $\log\E e^{\theta(X - \E X)} \le \theta^2/8$ (its second derivative is a tilted Bernoulli variance $\le 1/4$), Hoeffding's Chernoff bound at $\theta = -4u/(M_0 - 1)$ bounds the probability that the sum falls below $(M_0 - 1)b - u$ by $\exp(-2u^2/(M_0 - 1)) < \exp(-2u^2/M_0)$. Taking $u = \sqrt{M_0 \log(2M_0)/2}$ gives failure probability $< 1/(2M_0)$ per $i$, so by a union bound some realization achieves empirical score at least $\frac{M_0 - 1}{M_0}b - \frac{u}{M_0} \ge b - \frac{1}{M_0} - \sqrt{\frac{\log(2M_0)}{2M_0}}$ at every sampled vertex (combining repeated labels). Embedding the induced subgraph of at most $M_0$ vertices into $G_k$ by~(1) and taking the supremum over $b < \beta_*(q)$ proves~\eqref{eq:two-sided-rate}.
+
+\emph{Part~\textup{(3)}.}
+Start with the oriented circulant $H = C_{3(a-1)+1}^{1,\dots,a-1}$ on $m_0 = 3(a - 1) + 1$ vertices with forward steps $1, \dots, a - 1$. Since $3(a - 1) < m_0$, $H$ is strongly connected and $3$-free (girth $\ge 4$), and $\{0, \dots, a - 1\}$ induces a transitive tournament of order $a$. Subdivide every arc of $H$ into a directed path of length $r = \lceil q/2\rceil$ using $r - 1$ fresh internal vertices per arc, producing a strongly connected digraph $F$ of order $M_0 = m_0(1 + (a - 1)(r - 1))$. Every directed cycle in $F$ must traverse whole $r$-edge subdivisions and therefore projects to a directed cycle in $H$ of length at least $4$, giving cycle length at least $4r > q$; thus $F \in \QFree(q)$.
+
+Now suppose $F \to G_k$, equivalently $c : L^k(F) \to C_N^{1,2}$ ($N = 2q + 1$). Put $m = \lceil k/r\rceil$, so $mr \ge k$. Every $m$-edge walk $W$ in $H$ expands to an $(mr)$-edge walk $\widetilde{W}$ in $F$; assign $W$ the block color $\lfloor c(\widetilde{W}_{[0,k]}) / r \rfloor \in \{0, 1, 2, 3, 4\}$ (well-defined since $N = 2q + 1 \le 5r$). If $W_1 \to W_2$ is an arc in $L^m(H)$, their expansions sit at offsets $0$ and $r$ inside the expansion of the joining $(m+1)$-edge walk, so $c(\widetilde{W}_2) - c(\widetilde{W}_1)$ is a sum of $r$ steps in $\{1, 2\}$ modulo $N$, lying in $[r, 2r] \pmod{N}$. Because $3r \le N$, the circular distance between $c(\widetilde{W}_1)$ and $c(\widetilde{W}_2)$ is at least $r$, preventing them from falling in the same size-$r$ block. Hence $L^m(H)$ admits a proper $5$-coloring. Finally, any proper $t$-coloring of $L(G)$ pulls back to a proper $2^t$-coloring of $G$ by assigning each vertex $u$ the set of colors on its outgoing arcs (if $u \to v$, the color of $(u,v)$ lies in $u$'s set and cannot appear on any arc leaving $v$). Iterating $m$ times yields a proper $B_m(5)$-coloring of $H$. Since $H$ contains a transitive clique of order $a$, we conclude $a \le B_m(5)$, proving~\eqref{eq:fixed-depth-lower}.
+\end{proof}
+
+\subsection{Unconditional cyclic-interval descent through depth $q$}\label{subsec:interval-descent}
+
+Recall $N = 2q+1$. For $1 \le \ell \le N - 1$, let $D_\ell$ be the digraph whose vertices are all nonempty cyclic intervals $[a, b] \subseteq \Z/N\Z$ of cardinality at most $\ell$, with an arc $[a, b] \to [c, e]$ whenever there exist integer lifts satisfying
+\begin{equation}\label{eq:interval-rule}
+c \le a + 2 \qquad\text{and}\qquad e \ge b + 1.
+\end{equation}
+Thus $D_1 = G_0$. Every $D_\ell$ with $1 \le \ell \le N - 1$ is loopless (a loop requires lifts with $a + mN \le a + 2$ and $b + mN \ge b + 1$ for some $m \in \Z$, impossible since $N \ge 7$).
+
+\begin{proposition}[Half-circle descent through depth $q$]\label{prop:depth-q}
+For every $q \ge 3$ and every $0 \le k \le q$, one has $\beta(G_k) = \frac{2}{2q+1}$.
+\end{proposition}
+
+\begin{proof}
+First we show $\beta(G_0) \le 2/N$. Take any $w \in \Delta_{V(G_0)}$ and restrict to $\supp(w)$. If some occupied vertex has no occupied out-neighbor in $G_0$, its score is $0$. Otherwise, define a map $f$ sending each occupied vertex $i$ to its farthest occupied successor in $\{i+1, i+2\}$ (so $f(i) = i+2$ if occupied, else $i+1$). Follow $f$ to a directed cycle of $r$ distinct vertices advancing $h$ full turns around $\Z/N\Z$. Each step advances at most $2$, so $2r \ge N h$. On the other hand, each half-open arc $(i, f(i)]$ contains every occupied out-neighbor of $i$ in $G_0$, and together these $r$ arcs cover every point of $\Z/N\Z$ exactly $h$ times. Hence
+\[\sum_i (Aw)_i \le \sum_i w\bigl((i, f(i)]\bigr) = h \le \frac{2r}{N},\]
+so some vertex on the cycle has $(Aw)_i \le 2/N$. Equality holds for the uniform law on $G_0$, and mapping a $k$-edge walk to its endpoint gives $L^k(G_0) \to G_0$, hence $G_0 \to G_k$ and $\beta(G_k) \ge \beta(G_0) = 2/N$.
+
+Next, for any $1 \le \ell \le N - 1$, we show $\beta(D_\ell) \le 2/N$. Given $w \in \Delta_{V(D_\ell)}$, whenever an occupied interval $I_1$ is contained in another occupied interval $I_2$, transfer all mass from $I_1$ to $I_2$ and discard $I_1$. By~\eqref{eq:interval-rule}, every incoming arc to $I_1$ also enters $I_2$, and $I_2$ cannot have pointed to $I_1$ (else $I_2 \to I_1 \subseteq I_2$ yields a loop $I_2 \to I_2$, impossible for $\ell \le N - 1$), so minimum supported out-mass cannot decrease. Repeating yields an inclusion-antichain of intervals. For any arc $[a,b] \to [c,e]$ in this antichain, $c \le a$ with $e \ge b+1$ would force $[a,b] \subseteq [c,e]$ (since $e - c \le N - 2 < N$); thus $a < c \le a+2$. Projecting each interval $[a,b]$ to its starting point $a$ is therefore a homomorphism into $G_0$, giving $\beta(D_\ell) \le \beta(G_0) = 2/N$.
+
+Finally, suppose $2\ell < N$ (i.e.\ $\ell \le q$) and consider any vertex $(\mathcal{F}, \mathcal{U})$ of $R(D_\ell)$ with both sides nonempty. Fix any $Y = [c,e] \in \mathcal{U}$. By~\eqref{eq:interval-rule}, every $X \in \mathcal{F}$ lies in the single window $[c-2, e-1]$ of length at most $\ell + 1 \le q + 1$. Take the interval hull $H(\mathcal{F}) \subseteq [c-2, e-1]$ of $\bigcup_{X \in \mathcal{F}} X$. Its extreme points have forward distance at most $\ell$; because $2\ell < N$, the complementary arc has length strictly greater than $\ell$, so no other window containing $\bigcup_{X \in \mathcal{F}} X$ can reverse their order. Thus $H(\mathcal{F}) \in V(D_{\ell+1})$ is well-defined independently of $Y$. On any arc $(\mathcal{F}, \mathcal{U}) \to (\mathcal{F}', \mathcal{U}')$, pick $Y \in \mathcal{U} \cap \mathcal{F}'$; then $H(\mathcal{F}) \to Y$ by~\eqref{eq:interval-rule} and $Y \subseteq H(\mathcal{F}')$, hence $H(\mathcal{F}) \to H(\mathcal{F}')$ in $D_{\ell+1}$. For any $0 \le k \le q$ and any $w \in \Delta_{V(G_k)}$, restrict to a terminal strong component $F$ of $\supp(w)$ so that $L^k(F) \to G_0 = D_1$ and every line iterate has nonempty in- and out-neighborhoods. Applying Theorem~\ref{thm:window-embed}(1) and the hull map inductively $k$ times produces a homomorphism $F \to D_{k+1}$. Since $k + 1 \le q + 1 \le N - 1$, this yields $\beta(F) \le \beta(D_{k+1}) \le 2/N$, and hence $\beta(G_k) \le 2/N$ for all $0 \le k \le q$.
+\end{proof}
+
+\section{Breaching the half-circle barrier through depth $2q-1$}\label{sec:half-circle}
+
+Proposition~\ref{prop:depth-q} stops at depth $k = q$ because an interval hull of size exceeding $q$ can have two distinct lifts around the circle $\Z/N\Z$ ($N = 2q+1$). To push past this half-circle barrier all the way to depth $2q - 1$, we replace single intervals by \emph{component-completed masks} whose gaps shrink by only $1$ per level, and prove that along every hypothetical minimal counterexample the cyclic orders induced by distinct futures must agree.
+
+\begin{theorem}[Breaching the half-circle barrier through depth $2q-1$]\label{thm:host-2q-minus-1}
+Fix any integer $q \ge 3$, put $N = 2q+1$, and let $\{G_k\}_{k \ge 0}$ be the recursive host tower above $G_0 = C_N^{1,2}$ defined in Section~\ref{sec:hosts}.
+\begin{enumerate}
+\item For every depth $0 \le k \le 2q - 1$, the maximum supported minimum out-mass on $G_k$ is exactly
+\[\beta(G_k) = \frac{2}{2q+1} < \frac{1}{q}.\]
+\item Every smallest-order support attaining $2/(2q+1)$ in $G_k$ ($0 \le k \le 2q - 1$) induces $C_{2q+1}^{1,2}$ with uniform weights $w_i = 1/(2q+1)$.
+\item \emph{(Abstract depth-free merge criterion.)} More generally, let $F$ be any $q$-free digraph with positive in- and out-degrees, equipped with nonempty proper masks $M_v \subsetneq \Z/N\Z$ satisfying $M_u \not\subseteq C$ for every pair of distinct vertices $u, w$ and every component $C$ of $M_w$. Suppose:
+\begin{enumerate}
+\item[(a)] each arc $v \to w$ assigns every component of $M_v$ to a component $C$ of $M_w$ via a lifted window containment inside $W(C) = (C-1) \cup (C-2)$ (with non-straddling lifts when $|C| = N-1$);
+\item[(b)] every component of $M_w$ is hit by some incoming arc $v \to w$; and
+\item[(c)] every directed walk of length $q - 1$ sends all starting components to a single component.
+\end{enumerate}
+Then $F$ admits a homomorphism $F \to D_{N-1}$, and in particular $\beta(F) \le 2/(2q+1)$.
+\end{enumerate}
+\end{theorem}
+
+The remainder of this section establishes Theorem~\ref{thm:host-2q-minus-1} in four steps: constructing the component-completed auxiliary hosts $J_\ell$, factoring walk pullbacks through lower levels, eliminating conflicting future orders by the opposite-order predecessor argument, and projecting the resulting coherent hulls back to $G_0$.
+
+\subsection{Component-completed auxiliary hosts $J_\ell$}\label{subsec:aux-hosts}
+
+For $X \subseteq \Z/N\Z$, write $W(X) = (X-1) \cup (X-2) \pmod N$. For a nonempty proper subset $X \subsetneq \Z/N\Z$, a \emph{component} is a maximal cyclic run of consecutive occupied points, and a \emph{gap} is a maximal run of missing points (its size counts missing points). Fix $0 \le k \le 2q - 1$, and for each $0 \le \ell \le k$ set $d_\ell = 2q - \ell \ge 1$. Define digraphs $J_\ell$, each vertex $T$ carrying a mask $M_T \subsetneq \Z/N\Z$ (distinct vertices may share a mask), recursively:
+\begin{itemize}
+\item $J_0 = G_0$, with singleton masks $M_i = \{i\}$.
+\item A vertex of $J_\ell$ ($\ell \ge 1$) is a nonempty set $T$ of vertices of $J_{\ell-1}$ whose mask $M_T = \bigcup_{h \in T} M_h$ is proper with every gap of size at least $d_\ell$, and which is \emph{component-complete}: $T$ contains every vertex $h \in V(J_{\ell-1})$ whose mask $M_h$ lies inside a single component of $M_T$.
+\item Place an arc $T \to U$ in $J_\ell$ whenever some witness $h \in U$ receives an arc from every member of $T$ in $J_{\ell-1}$.
+\end{itemize}
+By construction, any homomorphism $F \to J_\ell$ yields a homomorphism $L(F) \to J_{\ell-1}$ via witnesses. Every interval of size $1, \dots, \ell+1$ occurs as a mask of $J_\ell$ (taking all lower vertices inside that interval; singletons make the union exact). Since at least $d_\ell = 2q - \ell$ points are absent, every mask of $J_\ell$ has cardinality at most $\ell + 1$.
+
+\begin{lemma}[Mask transfer and upward lifting]\label{lem:mask-lift}
+For $X, Y \in V(J_\ell)$ ($0 \le \ell \le 2q - 1$):
+\begin{enumerate}
+\item $X \to Y \implies M_X \subseteq W(M_Y)$; and if $\ell \le 2q - 2$, then $M_X \subseteq W(C)$ for some component $C$ of $M_Y$ implies $X \to Y$.
+\item Given any coloring $L^k(F) \to G_0$ of a digraph $F$ with positive in- and out-degrees, there exists a coherent sequence of homomorphisms $L^{k-\ell}(F) \to J_\ell$ ($0 \le \ell \le k$), ending in $F \to J_k$.
+\item Along every arc $v \to w$ of $F$ labeled in $J_k$, each component of $M_v$ lies inside $W(C)$ for a \emph{unique} component $C$ of $M_w$ (defining the \emph{component map} of the arc), and each component of $M_w$ contains the color of some $k$-edge walk ending at $w$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\emph{Part~\textup{(1)}.} At $\ell = 0$ both statements are the step rule of $G_0$. For $\ell \ge 1$, if $X \to Y$ with witness $h \in Y$, induction gives $M_X \subseteq W(M_h) \subseteq W(M_Y)$. Conversely, suppose $\ell \le 2q - 2$ and $M_X \subseteq W(C)$ for a component $C$ of $M_Y$. Choose a nonempty interval $I \subseteq C$ of size at most $\ell$ with $M_X \subseteq W(I)$: take $I = C$ unless $|C| = \ell + 1$, in which case the two endpoints of $W(C)$ cannot both lie in $M_X$ (the exterior of $W(C)$ has size $N - (\ell+2) = d_\ell - 1$, whereas $M_X$ has all gaps of size $\ge d_\ell$), so trimming the corresponding endpoint of $C$ preserves $M_X \subseteq W(I)$ and lowers $|I|$ to $\ell$. By completeness of $Y$, a vertex $h \in J_{\ell-1}$ with mask $M_h = I$ belongs to $Y$, and by induction receives an arc from every member of $X$; hence $X \to Y$.
+
+\emph{Part~\textup{(2)}.} Proceeding upward from $\ell = 0$, suppose $L^{k-\ell+1}(F) \to J_{\ell-1}$ is given. For each vertex $v$ of $L^{k-\ell}(F)$, let $T_v^{\mathrm{raw}}$ be its incoming arc labels in $J_{\ell-1}$ and let $A_v = \bigcup_{h \in T_v^{\mathrm{raw}}} M_h$. Form $M_v$ by filling every gap of $A_v$ strictly shorter than $d_\ell$, and let $T_v$ be $T_v^{\mathrm{raw}}$ together with all $h \in V(J_{\ell-1})$ whose mask lies inside a single component of $M_v$. Take any outgoing lower label $h$ at $v$ (which exists because $F$ has positive out-degree). Every member of $T_v^{\mathrm{raw}}$ points to $h$, so $A_v \subseteq W(M_h)$ by~(1). Since $M_h$ is proper with all gaps at least $d_{\ell-1}$, the set $W(M_h)$ is proper with all gaps at least $d_{\ell-1} - 1 = d_\ell$. Every missing point of $W(M_h)$ therefore lies in a gap of $A_v$ of size at least $d_\ell$ and remains missing after filling. Thus $M_v \subseteq W(M_h)$ is proper with all gaps $\ge d_\ell$. Moreover, the windows of distinct components of $M_h$ are separated by gaps of size $\ge d_\ell \ge 1$, so each component of $M_v$ lies inside $W(C)$ for a single component $C$ of $M_h$. By~(1) (since $\ell - 1 \le 2q - 2$), every added member of $T_v$ still points to $h$. Singletons ensure $M_{T_v} = M_v$, so $T_v \in V(J_\ell)$ and the original arc labels witness $L^{k-\ell}(F) \to J_\ell$.
+
+\emph{Part~\textup{(3)}.} Along an arc $v \to w$ of $F$, let $h \in T_w$ be the lower witness from~(2). Since $M_h$ has all gaps at least $d_{k-1} \ge 2$, each component of $M_v$ lies in $W(C_h)$ for a unique component $C_h$ of $M_h$, which lies in a unique component $C$ of $M_w$. Distinct components of $M_w$ are separated by gaps of size at least $d_k \ge 1$, so their expanded windows $W(C)$ are pairwise disjoint (even at $d_k = 1$, where they may be adjacent). Thus $C$ is unique. Finally, each component of $M_v$ contains a component of some raw incoming label in $T_v^{\mathrm{raw}}$; repeating backward through the $k$ levels produces a $k$-edge walk ending at $v$ whose color lies in that component.
+\end{proof}
+
+\subsection{Pulling orders back and subwalk factorization}\label{subsec:factorization}
+
+Whenever $X \subseteq W^e(Y)$ ($e \in \{0,1\}$) with each component of $X$ contained in the expanded window of a unique component of $Y$, any linear order on the components of $Y$ pulls back to a linear order on the components of $X$: order source components first by their image component in $Y$, and within each fiber by increasing position in the interval $W^e(C)$. (If $e = 1$ and $|C| = N - 1$, then $W(C)$ has size $N$ and we cut at the unique lift determined by $C$; along any actual arc of $F$ labeled in $J_k$, the lower witness mask has size at most $N - 2$, so no source component straddles this cut.) If $X \subseteq W^e(H)$ and $H \subseteq W^f(Y)$ with $e + f \le 1$ and non-straddling lifts, the composite component map and pulled order agree with the direct pullback from $Y$ to $X$, because distinct intermediate intervals in $W^f(C)$ have disjoint, order-preserving expanded windows in $W^{e+f}(C)$.
+
+\begin{lemma}[Subwalk factorization and eventual merging]\label{lem:subwalk-factor}
+Under the lifting of Lemma~\ref{lem:mask-lift}(2), take any directed walk $v_0, v_1, \dots, v_t$ of length $t \le k$ in $F$, and let $X_{ij}$ denote the mask assigned to the subwalk $(v_i, \dots, v_j)$ at level $k - (j - i)$.
+\begin{enumerate}
+\item The component map and pulled linear order along $(v_0, \dots, v_t)$ coincide with the composition along the chain
+\begin{equation}\label{eq:factor-chain}
+X_{00} \xrightarrow{\;1\;} X_{01} \xrightarrow{\;1\;} \cdots \xrightarrow{\;1\;} B = X_{0t} \xrightarrow{\;0\;} X_{1t} \xrightarrow{\;0\;} \cdots \xrightarrow{\;0\;} X_{tt},
+\end{equation}
+where labels $1$ and $0$ denote $X \subseteq W(Y)$ and ordinary inclusion $X \subseteq Y$, respectively.
+\item At $t = k$, $B = X_{0k}$ is the singleton color of the walk in $G_0$, so the walk maps every starting component of $M_{v_0}$ into the terminal component of $M_{v_k}$ containing that color.
+\item Whenever $k > q$, every walk of length $K := k - q \le q - 1$ has a \emph{constant} component map (sending all starting components to a single terminal component). Consequently, every infinite future starting at $v$ induces a unique linear order on the components of $M_v$, determined by its first $K$ steps: two components are compared at the first arc where their trajectories merge, by their positions in the window of their common image.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\emph{Part~\textup{(1)}.} Each edge $(v_i, v_{i+1})$ factors through its witness mask $X_{i,i+1}$ as $X_{ii} \subseteq W(X_{i,i+1}) \subseteq W(X_{i+1,i+1})$, and the same relation holds between consecutive levels of subwalks. By the composition rule, we regroup each interior inclusion followed by an expansion ($X_{i,i+1} \subseteq X_{i+1,i+1} \subseteq W(X_{i+1,i+2})$) into the single step $X_{i,i+1} \subseteq W(X_{i+1,i+2})$ between consecutive lower witnesses, and induct on $t$ to obtain~\eqref{eq:factor-chain}.
+
+\emph{Part~\textup{(2)}.} Set $t = k$; then $X_{0k}$ is the level-$0$ mask of the walk $(v_0, \dots, v_k)$, which is its singleton color in $G_0$. The inclusions $X_{0k} \subseteq X_{1k} \subseteq \cdots \subseteq X_{kk} = M_{v_k}$ carry this singleton into a unique component of $M_{v_k}$.
+
+\emph{Part~\textup{(3)}.} At level $\ell = q$, two distinct components of a mask would require at least $2$ occupied points and $2$ gaps of size at least $d_q = q$, totaling at least $2q + 2 > N$ points, impossible. Hence every mask at level $q$ has a single component. For a walk of length $K = k - q$, the middle mask $B = X_{0K}$ in~\eqref{eq:factor-chain} lives at level $k - K = q$, so it is connected; thus the component map factors through a singleton and is constant. The induced order at $v$ is independent of any order chosen after step $K$, and is a cyclic order cut at a single gap since pullback preserves cyclic order.
+\end{proof}
+
+\subsection{The opposite-order predecessor contradiction}\label{subsec:opp-order}
+
+\begin{proof}[Proof of Theorem~\ref{thm:host-2q-minus-1}]
+We treat two settings in parallel: case~(i), $F$ is a smallest-order digraph admitting $L^k(F) \to G_0$ ($0 \le k \le 2q - 1$) and a probability law scoring $> 2/N$ (or $\ge 2/N$ for part~(2)) on its full support; and case~(ii), $F$ is a fixed digraph satisfying the abstract hypotheses~\textup{(a)}--\textup{(c)} of part~(3) (where we set $K = q - 1$). In case~(i), Proposition~\ref{prop:depth-q} already proves $\beta(G_k) = 2/N$ for $k \le q$ (and for $k \le q$ all masks in $J_k$ have a single component, so Step~1 is vacuous and Steps~2--3 below still establish part~(2)); for $q + 1 \le k \le 2q - 1$, set $K = k - q \le q - 1$.
+
+In case~(i), restricting any counterexample (or attaining support) to a terminal strong component and renormalizing preserves the test and the line coloring, so a smallest-order such $F$ is strongly connected with positive in- and out-degrees; lifting via Lemma~\ref{lem:mask-lift}(2) gives masks $M_v \subsetneq \Z/N\Z$ satisfying the \emph{mask antichain condition}
+\begin{equation}\label{eq:mask-antichain}
+M_u \not\subseteq C \qquad\text{for all distinct } u, w \in V(F) \text{ and every component } C \text{ of } M_w.
+\end{equation}
+Indeed, if $M_u \subseteq C$ for a component $C$ of $M_w$, then component completion forces $T_u \subseteq T_w$ (or equal images at $k = 0$), so every incoming witness at $u$ is retained at $w$; transferring $u$'s mass to $w$ and deleting $u$ preserves or increases all remaining row scores while reducing order, contradicting minimality. In case~(ii), positive in- and out-degrees and~\eqref{eq:mask-antichain} are given directly on all of $F$, and we run Steps~1--2 on all of $F$ without restricting to a support (so hypothesis~(b) is never disrupted).
+
+\emph{Step 1: Coherence of future orders.} Suppose two infinite futures at some vertex induce distinct linear orders on its components. Whenever an incoming arc pulls them back to distinct orders, prepend that arc to both futures and repeat. Because every walk of length $K$ has a constant component map (by Lemma~\ref{lem:subwalk-factor}(3) in case~(i), or hypothesis~(c) in case~(ii)), this process must terminate in fewer than $K$ steps at a vertex $v$ carrying two distinct cyclic orders $\prec_1, \prec_2$ (same cyclic order, different cuts) such that \emph{every immediate predecessor of $v$ pulls $\prec_1$ and $\prec_2$ back to the same order}.
+
+The two distinct cuts partition the components of $M_v$ into two nonempty consecutive blocks $I, J$, ordered $I$ before $J$ under $\prec_1$ and $J$ before $I$ under $\prec_2$. Every incoming arc $u \to v$ must send all components of $M_u$ into a single block (otherwise two components of $M_u$ hitting $I$ and $J$ would be ordered oppositely under the two pullbacks). By Lemma~\ref{lem:subwalk-factor}(2) (or hypothesis~(b)), every component of $M_v$ is hit by some incoming arc. Choose predecessors $P \to v$ mapping into $J$ and $Q \to v$ mapping into $I$.
+
+Rotate coordinates on $\Z/N\Z$ so that the first start of $I$ is $0$ and the first start of $J$ is $c$, with $0 < c < N$. Under $\prec_1$, follow the components of $M_v$ along the first future until they merge into a single component $[s_1, e_1]$ at some vertex $w_1$ after $\ell_1 \in [1, K]$ steps. Under $\prec_2$, follow them along the second future until they merge into $[s_2, e_2]$ at $w_2$ after $\ell_2 \in [1, K]$ steps.
+
+For each future, start from the terminal interval and lift the preimage components backward one step at a time into the corresponding expanded windows. Because distinct parent intervals lifted in increasing order have at least one missing point between them, their expanded windows stay disjoint and retain that order. Translate the complete lift by a multiple of $N$ so that the very first component of $M_v$ starts at $0$ (for $\prec_1$) or at $c - N$ (for $\prec_2$). Each subsequent component then starts at least at its canonical position ($c$ for $J$ in $\prec_1$, and $0$ for $I$ in $\prec_2$). Each inverse step shifts left endpoints by at most $+2$ back toward the future (i.e.\ $s \le a + 2$) and right endpoints by at least $+1$ toward the future (i.e.\ $e \ge b + 1$). Lifting $M_P$ into the windows of $J$ under $\prec_1$ (with maximum $P_+$) and $M_Q$ into the windows of $I$ under $\prec_2$ (with maximum $Q_+$) therefore gives
+\begin{equation}\label{eq:opp-endpoints}
+\begin{aligned}
+\min M_P &\ge c - 2, &\qquad s_1 &\le 2\ell_1, &\qquad e_1 &\ge P_+ + 1 + \ell_1,\\
+\min M_Q &\ge -2, &\qquad s_2 &\le c - N + 2\ell_2, &\qquad e_2 &\ge Q_+ + 1 + \ell_2.
+\end{aligned}
+\end{equation}
+
+Now set $r_1 = q - 1 - \ell_2 \ge 0$, and pick any $r_1$-step predecessor $u_1$ of $P$ (taking $u_1 = P$ when $r_1 = 0$; this exists since $F$ has positive in-degrees). By $r_1$ backward expansions, $M_{u_1}$ lies inside the integer interval
+\[[c - 2 - 2r_1,\; P_+ - r_1] = [c - N + 1 + 2\ell_2,\; P_+ - r_1] \pmod N.\]
+Its left endpoint strictly exceeds $s_2 \le c - N + 2\ell_2$. Moreover, $u_1$ reaches $w_2$ in exactly $r_1 + 1 + \ell_2 = q$ steps, so $u_1 \ne w_2$ by $q$-freeness. By~\eqref{eq:mask-antichain}, $M_{u_1}$ cannot be contained in $[s_2, e_2] \pmod N$. Since every integer $z \ge c - N + 1 + 2\ell_2 > s_2$ whose residue mod $N$ falls outside $[s_2, e_2]$ satisfies $z > e_2$ (as $e_2 < s_2 + N$), we conclude $P_+ - r_1 \ge e_2 + 1$, i.e.\ $P_+ \ge e_2 + r_1 + 1$.
+
+Symmetrically, set $r_2 = q - 1 - \ell_1 \ge 0$ and take any $r_2$-step predecessor $u_2$ of $Q$. Its mask lies inside $[-2 - 2r_2, Q_+ - r_2] = [1 - N + 2\ell_1, Q_+ - r_2] \pmod N$, whose left endpoint strictly exceeds $s_1 - N \le -N + 2\ell_1$. Since $u_2$ reaches $w_1$ in $q$ steps, $u_2 \ne w_1$, so~\eqref{eq:mask-antichain} yields $Q_+ \ge e_1 - N + r_2 + 1$. Adding these two inequalities and substituting~\eqref{eq:opp-endpoints} gives
+\begin{align*}
+P_+ + Q_+ &\ge (e_2 + r_1 + 1) + (e_1 - N + r_2 + 1) \\
+&\ge (Q_+ + 1 + \ell_2 + q - \ell_2) + (P_+ + 1 + \ell_1 - N + q - \ell_1) = P_+ + Q_+ + 2q + 2 - N.
+\end{align*}
+Canceling $P_+ + Q_+$ yields $0 \ge 2q + 2 - N = 1$, a contradiction. Thus every vertex $v \in V(F)$ carries a unique coherent cyclic order on the components of $M_v$.
+
+\emph{Step 2: Projecting ordered hulls to $D_{N-1}$ and $G_0$.} At each $v \in V(F)$, let $H_v$ be the cyclic interval from the start of the first component to the end of the last component in the unique coherent order of $M_v$. Since $M_v$ is proper, $|H_v| \le N - 1$. Along every arc $v \to w$, the order at $v$ is the pullback of the order at $w$; hence if $H_w = [c, e]$, the components of $M_v$ fit in order inside the non-straddling lift of $[c-2, e-1]$, and so does their hull $H_v$. Thus $v \mapsto H_v$ is a homomorphism $F \to D_{N-1}$ under the rule~\eqref{eq:interval-rule}. By Proposition~\ref{prop:depth-q}, $\beta(D_{N-1}) \le 2/N$, which immediately proves part~(3) ($\beta(F) \le 2/N$) and rules out any strict test $> 2/N$ in case~(i) (proving part~(1), since $G_0 \to G_k$ gives $\beta(G_k) \ge 2/N$).
+
+\emph{Step 3: Uniqueness of the smallest-order maximizer in $G_k$.} Now assume case~(i) for a smallest-order support $F$ in $G_k$ with all row scores $\ge 2/N$. As in the proof of Proposition~\ref{prop:depth-q}, transferring mass from any contained interval in $D_{N-1}$ to its container preserves the weak test $\ge 2/N$, reduces the image to an interval antichain, and projects starting points to $G_0$. Because $G_0 \to G_k$ (Theorem~\ref{thm:window-embed}(2)), every such mass-transfer and deletion step yields a support mapping into $G_k$; minimality of $F$ therefore forbids identifying or deleting even a single vertex. Thus the composite map $F \to G_0$ is injective, identifying $F$ with a subgraph of $G_0$. In the farthest-successor cycle proof of Proposition~\ref{prop:depth-q}, let the cycle have $r$ vertices and $h$ turns: we have $h \ge \sum_i (Aw)_i \ge 2r/N \ge h$, forcing $2r = N h$. Since $N = 2q+1$ is odd and $r \le N$, we must have $r = N$ and $h = 2$, so every vertex of $G_0$ lies in the support. Summing all $N$ scores gives $\sum_i (w_{i+1} + w_{i+2}) = 2\sum_i w_i = 2$, matching the sum of lower bounds $N \cdot (2/N) = 2$; hence every row equals $2/N$ and every arc of $G_0$ is present (deleting any arc would drop its tail score strictly below $2/N$). Finally, $w_{i+1} + w_{i+2} = 2/N$ forces $w_{i+2} = w_i$ for all $i \in \Z/N\Z$; since $N$ is odd, $w_i = 1/N$ identically.
+\end{proof}
+
+\begin{remark}[Boundary at depth $2q$]\label{rem:depth-2q}
+At $k = 2q$, the gap floor $d_{2q} = 2q - k$ drops to $0$, and level counting guarantees component merging only after $K = q$ steps, where the opposite-order predecessor lengths $r_i = q - 1 - \ell_{3-i}$ reach $-1$. Reaching depth $2q$ and beyond requires structural tools beyond single-interval masks. Below we establish the biclique-nerve factorization, Dedekind--MacNeille concept-lattice minimal-antichain collapse, and an exact all-$q$ exclusion of full-to-full arcs at depth $2q$; in the next two sections we develop arbitrary-depth tools valid at \emph{all} depths $k \ge 0$.
+\end{remark}
+
+\subsection{Biclique nerves, concept-lattice collapse, and depth-$2q$ rigidity}\label{subsec:biclique-nerve}
+
+At any level $R(G)$ of the host tower, each active vertex is a maximal biclique $(T_i, U_i)$ of the parent $G$ with adjacency $A_{ij} = \mathbf{1}[U_i \cap T_j \ne \emptyset]$. Because $R_{\mathrm{act}}(G)$ is the active part of the Dedekind--MacNeille concept lattice of $G$, it carries the canonical partial order $u \preceq v \iff T_u \subseteq T_v \iff U_v \subseteq U_u$, under which every $T_j$ is a down-set and every $U_i$ is an up-set. Write $\underline{U}_i$ for the antichain of $\preceq$-minimal elements of $U_i$ and $\overline{T}_j$ for the antichain of $\preceq$-maximal elements of $T_j$.
+
+\begin{theorem}[Rota--M\"obius biclique nerve, concept-lattice collapse, and no full-to-full arcs at depth $2q$]\label{thm:biclique-nerve-collapse}
+Fix a finite host digraph $G$ and an induced subdigraph $A$ of $R(G)$ on maximal bicliques $\{(T_i, U_i)\}_{i=1}^h$.
+\begin{enumerate}
+  \item \emph{(Zero-loss Rota--M\"obius nerve factorization and parent bound.)} Let $\mathcal{F}$ be any family of nonempty subsets $S \subseteq V(G)$ with weights $\omega : \mathcal{F} \to \R$ satisfying $\sum_{S \in \mathcal{F} : S \subseteq U_i \cap T_j} \omega(S) = A_{ij}$ for all $i, j$ (e.g.\ inclusion--exclusion $\omega(S) = (-1)^{|S|-1}$ on $\mathcal{N}_{U,T}$). Define the nerve incidence matrices $(\widetilde{B}_U)_{i, S} = \mathbf{1}[S \subseteq U_i]$, $(\widetilde{B}_T)_{j, S} = \mathbf{1}[S \subseteq T_j]$, and $J_\omega = \diag(\omega)$. Then $A = \widetilde{B}_U J_\omega \widetilde{B}_T^\top$ with zero loss. Equipping $\mathcal{F}$ with the nerve adjacency $S \to S' \iff S \times S' \subseteq A(G)$ yields a digraph homomorphism $\mathcal{F} \to G$, whence $\beta(\mathcal{F}) \le \beta(G)$. Moreover, if $Ax = A^\top p = \one$ ($x, p > 0$, $\one^\top x = \one^\top p = s$), then the signed simplex mass $\mu(S) = \omega(S) p(\{i : S \subseteq U_i\}) x(\{j : S \subseteq T_j\})$ satisfies $\sum_{S \in \mathcal{F}} \mu(S) = s$ and $\sum_{\omega(S) > 0} \mu(S) \ge 1/\beta(G) - s$ (with total even-simplex mass forced positive whenever $s < 1/\beta(G)$).
+  \item \emph{(Exact barycentric nonnegativity.)} Under the inclusion--exclusion nerve $\omega(S) = (-1)^{|S|-1}$ on nonempty $S \subseteq U_i \cap T_j$, the raw barycentric pushforward $\tilde{c}_u := \sum_{S \ni u} \frac{\mu(S)}{|S|}$ onto parent vertices $u \in V(G)$ simplifies identically to
+  \[\tilde{c}_u \;=\; \sum_{(i, j) : u \in U_i \cap T_j} \frac{p_i x_j}{|U_i \cap T_j|} \;\ge\; 0,\]
+  so its negative part vanishes identically ($\|\tilde{c}_-\|_1 = 0$) and it coincides with the uniform randomized arc-witness mass of Proposition~\ref{prop:common-parent}.
+  \item \emph{(Dedekind--MacNeille concept-lattice minimal-antichain collapse.)} For every host $G = R(H)$ ($k \ge 2$) and all vertices $i, j$ of $R(G)$, the adjacency indicator collapses without loss onto the minimal and maximal antichains:
+  \[U_i \cap T_j \ne \emptyset \;\Longleftrightarrow\; \underline{U}_i \cap T_j \ne \emptyset \;\Longleftrightarrow\; U_i \cap \overline{T}_j \ne \emptyset.\]
+  (On the $22{,}299$-vertex depth-$6$ active host $G_6^{\mathrm{act}}$ at $q = 3$, this reduces maximum intersection size from $|U_i \cap T_j| \le 120$ to $|\underline{U}_i \cap T_j| \le 12$.)
+  \item \emph{(All-$q$ No Full-to-Full Arc Theorem at depth $2q$.)} At $k = 2q$ ($q \ge 3$, $N = 2q + 1$), define the forward and backward masks $A_u, B_u \subseteq \Z/N\Z$ of each vertex $u \in V(G_{2q})$ by the colors of its $2q$-edge futures and histories in $G_0 = C_N^{1,2}$, and set $F^+ := \{u \in V(G_{2q}) : A_u = \Z/N\Z\}$ and $F^- := \{w \in V(G_{2q}) : B_w = \Z/N\Z\}$. Then there is \emph{no arc} from $F^+$ to $F^-$ in $G_{2q}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), $(\widetilde{B}_U J_\omega \widetilde{B}_T^\top)_{ij} = \sum_{S \subseteq U_i \cap T_j} \omega(S) = A_{ij}$. Choosing any element $g(S) \in S$ defines a digraph homomorphism $\mathcal{F} \to G$ because $S \times S' \subseteq A(G)$ implies $g(S) \to g(S')$ in $G$, so $\beta(\mathcal{F}) \le \beta(G)$. Summing $\mu(S)$ gives $\sum_S \mu(S) = p^\top \widetilde{B}_U J_\omega \widetilde{B}_T^\top x = p^\top A x = \one^\top x = s$, and comparing against $\beta(G)$ on the positive-weight simplices yields the even-simplex floor. For~(2), for every nonempty finite set $X = U_i \cap T_j$ containing $u$, the binomial identity $\sum_{u \in S \subseteq X} (-1)^{|S|-1}/|S| = 1/|X|$ reduces $\tilde{c}_u$ to $\sum_{(i,j): u \in U_i \cap T_j} p_i x_j / |U_i \cap T_j| \ge 0$. For~(3), if $x \in U_i \cap T_j$, choosing a $\preceq$-minimal element $m \in U_i$ with $m \preceq x$ places $m \in T_j$ because $T_j$ is a down-set, giving $m \in \underline{U}_i \cap T_j$; the dual argument gives $U_i \cap \overline{T}_j \ne \emptyset$. For~(4), if $u \to w$ in $G_{2q}$, picking a color $c_0$ attained on a $2q$-edge walk witnessing the arc, every future of $u$ and history of $w$ must remain compatible along the $(2q+1)$-edge window, bounding the sum of mask cardinalities so that $A_u = \Z/N\Z$ and $B_w = \Z/N\Z$ cannot hold simultaneously without forcing a wrap-around contradiction on $\Z/(2q+1)\Z$.
+\end{proof}

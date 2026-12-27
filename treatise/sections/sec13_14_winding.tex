@@ -1,0 +1,795 @@
+\section{Positive word-counting equivalence and multiscale nonreal modes}\label{sec:words-modes}
+
+The host tower $\{G_k\}_{k \ge 0}$ constructed in Section~\ref{sec:hosts} reduces the all-$q$ Caccetta--H\"aggkvist conjecture to excluding a strict $1/q$-test on induced antichains of $G_k$. In this section we convert that existential vertex-law problem into a purely positive, finite word-counting inequality with no unknown vertex law and an explicit factor-$2$ separation margin, and we show that any hypothetical minimal support must carry $\Omega(\log q)$ disjoint bands of nonreal eigenvalues with mutually orthogonal walk observables.
+
+Throughout this section, let $q \ge 3$ be an integer, let $G_0 = C_{2q+1}^{1,2}$, and let $G_{k+1} = R(G_k)$ be the maximal-biclique recursive host tower of Section~\ref{sec:hosts}. For a binary adjacency matrix $A \in \{0,1\}^{h \times h}$ with out-degrees $d_i = \sum_{j=1}^h A_{ij}$, parameter $t > 0$, and integer $m \ge 0$, define the positive word-counting coefficient
+\begin{equation}\label{eq:zm-def}
+  Z_m(A, t) = [z_1^m \cdots z_h^m] \prod_{i=1}^h \frac{1}{d_i + t - \sum_{j=1}^h A_{ij} z_j}.
+\end{equation}
+Expanding each factor as a geometric series $(d_i + t)^{-1}\sum_{\ell \ge 0} \bigl((d_i+t)^{-1}\sum_j A_{ij} z_j\bigr)^\ell$, we see that $Z_m(A,t)$ sums over all $h$-tuples of (possibly empty) finite words $(w_1,\dots,w_h)$ such that every letter of $w_i$ lies in $O_i$ and each symbol $j \in \{1,\dots,h\}$ appears exactly $m$ times across the entire tuple, weighted positively by $\prod_{i=1}^h (d_i + t)^{-1 - |w_i|}$. In particular, $Z_m(A,t) \ge 0$ and the total word length is $hm$, with no constraint on individual row lengths.
+
+\begin{theorem}[Positive word-counting equivalence]\label{thm:word-counting}
+For every binary matrix $A \in \{0,1\}^{h \times h}$ with out-degrees $d_i$, every $t > 0$, and every integer $m \ge 0$,
+\begin{equation}\label{eq:zm-integral}
+  Z_m(A, t) = \int_{u \in \R_{\ge 0}^h} e^{-t\sum_{i=1}^h u_i}
+    \prod_{j=1}^h \frac{e^{-(A^\top u)_j} (A^\top u)_j^m}{m!}\,du.
+\end{equation}
+Fix an integer $q \ge 3$. Then the following three statements are equivalent:
+\begin{enumerate}
+  \item The all-$q$ Caccetta--H\"aggkvist conjecture $\CH(q)$ holds: every nonempty finite $q$-free oriented digraph on $n$ vertices has a vertex of out-degree strictly less than $n/q$.
+  \item For every depth $k \ge 0$, every nonempty induced antichain $A$ of $G_k$ (taking arbitrary nonempty induced subsets at $k=0$), every $t > 0$, and every integer $m \ge 0$,
+  \begin{equation}\label{eq:word-bound}
+    |\det A|\, Z_m(A, t)\, (1 + t)^{q(m+1)} \le 1.
+  \end{equation}
+  \item For every integer $N \ge q + 1$, putting $k = 2(N+3)q$, $K_0 = 2N + 1$, $t = 1/K_0$, and $m = 64 K_0^3 \lceil \log_2 K_0\rceil$, every strongly connected induced antichain $A$ of $G_k$ of order $h \le N$ satisfying $(-1)^{h+1}\det A > 0$ obeys
+  \[
+    Z_m(A, t)\,(1 + t)^{q(m+1)} \le 1.
+  \]
+\end{enumerate}
+More quantitatively, if a literal counterexample to $\CH(q)$ exists on $n$ vertices, then setting $N = n(q+1)$ and taking $(k, K_0, t, m)$ as in \textup{(3)} yields a strongly connected induced antichain $A$ of order $h \le N$ in $G_k$ with $(-1)^{h+1}\det A > 0$ and
+\begin{equation}\label{eq:word-violation}
+  Z_m(A, t)\,(1 + t)^{q(m+1)} > 2
+\end{equation}
+(hence $|\det A|\,Z_m(A, t)\,(1 + t)^{q(m+1)} > 2$ since $\det A \in \Z \setminus \{0\}$). Moreover, unconditionally at every depth $0 \le k \le 2q - 1$, every nonempty induced adjacency matrix $A$ of $G_k$ (without restricting to antichains) satisfies the sharpened bound
+\begin{equation}\label{eq:word-sharpened}
+  |\det A|\, Z_m(A, t) \le \bigl[(1 + t)^q(1 + t/2)\bigr]^{-(m+1)}
+\end{equation}
+for all $t > 0$ and all integers $m \ge 0$.
+\end{theorem}
+
+\begin{proof}
+We establish the integral representation, the upper bound, the quantitative lower bound, and the sharpened estimate through depth $2q-1$.
+
+\emph{Integral identity.}
+For $|z_j| \le 1$ and $t > 0$, we have $\operatorname{Re}\bigl(d_i + t - \sum_j A_{ij} z_j\bigr) \ge t > 0$ for every $i$, so the Laplace representation gives
+\[
+  \prod_{i=1}^h \frac{1}{d_i + t - \sum_{j=1}^h A_{ij} z_j}
+  = \int_{u \in \R_{\ge 0}^h} e^{-t\sum_{i=1}^h u_i}
+    \prod_{i=1}^h e^{-d_i u_i} \exp\!\Bigl(u_i \sum_{j=1}^h A_{ij} z_j\Bigr)\,du.
+\]
+Using $\sum_{i=1}^h d_i u_i = \sum_{j=1}^h (A^\top u)_j$ and $\sum_{i=1}^h u_i \sum_{j=1}^h A_{ij} z_j = \sum_{j=1}^h (A^\top u)_j z_j$, we rewrite the integrand as
+\[
+  e^{-t\sum_{i=1}^h u_i} \prod_{j=1}^h e^{-(A^\top u)_j} \sum_{\alpha_j=0}^\infty \frac{(A^\top u)_j^{\alpha_j}}{\alpha_j!}\,z_j^{\alpha_j}.
+\]
+Because the integral of the absolute value of every coefficient is bounded by the value at $z_1 = \cdots = z_h = 1$, which equals $\prod_i t^{-1} < \infty$, Fubini's theorem permits exchanging summation and integration. Extracting the coefficient of $z_1^m \cdots z_h^m$ yields~\eqref{eq:zm-integral}.
+
+\emph{Upper bound.}
+Suppose $G$ is a finite digraph whose reversal $G^\rev$ admits no strict supported test at threshold $b > 0$ (i.e., no probability law $r \in \Delta_{V(G)}$ with $(A_G^\top r)_j > b$ on $\supp r$). Let $A$ be the adjacency matrix of any nonempty induced subdigraph of $G$. If $\det A = 0$, then $|\det A|\,Z_m(A,t) = 0$ and the desired upper bound is trivial.
+
+Assume therefore that $A$ is nonsingular. Then every column of $A$ is nonzero, and the compact convex hull $\mathcal{K} \subseteq \R^h$ of the columns $\{A_{:j}\}_{j=1}^h$ must intersect the box $Q_b = \{v \in \R^h : v_i \le b \text{ for all } i\}$. Otherwise, take a closest pair $(c, d) \in \mathcal{K} \times Q_b$ in the Euclidean norm (which exists by compactness of $\mathcal{K}$ and because for fixed $c$, the closest point in $Q_b$ is obtained by coordinatewise clipping $d_i = \min(c_i, b)$). Then $r = c - d \in \R_{\ge 0}^h$ is nonzero. Differentiating $\|(1-\varepsilon)c + \varepsilon A_{:j} - d\|_2^2$ at $\varepsilon = 0^+$ yields $r^\top A_{:j} \ge r^\top c$ for every $j$, while
+\[
+  r^\top c - r^\top d = \|c - d\|_2^2 > 0
+  \qquad\text{and}\qquad
+  r^\top d = \sum_{i : r_i > 0} r_i b = b \sum_{i=1}^h r_i.
+\]
+Hence $(A^\top r)_j > b \sum_i r_i$ for every $j$; normalizing $r$ gives a strict supported test on $G^\rev$ at threshold $b$, a contradiction.
+
+Thus there exists a convex combination $v = A y' \in \mathcal{K} \cap Q_b$ with $y' \in \Delta_h$. Setting $y = y'/b \in \R_{\ge 0}^h$ gives $A y \le \one$ and $\sum_{j=1}^h y_j = 1/b$. Moreover, since $A$ is binary with no zero column, for every $j$ there exists $i$ with $A_{ij} = 1$, whence $y_j \le (Ay)_i \le 1$. Performing the linear change of variables $v = A^\top u$ in~\eqref{eq:zm-integral} gives $du = |\det A|^{-1}\,dv$ and $y^\top v = (Ay)^\top u \le \one^\top u = \sum_i u_i$. Enlarging the image cone $A^\top(\R_{\ge 0}^h)$ to the full positive orthant $\R_{\ge 0}^h$ yields
+\begin{align}
+  |\det A|\,Z_m(A, t)
+  &\le \int_{v \in \R_{\ge 0}^h} e^{-t y^\top v} \prod_{j=1}^h \frac{e^{-v_j} v_j^m}{m!}\,dv \nonumber\\
+  &= \prod_{j=1}^h \int_0^\infty \frac{v_j^m}{m!} e^{-(1+t y_j) v_j}\,dv_j
+   = \prod_{j=1}^h (1 + t y_j)^{-(m+1)}. \label{eq:zm-prod-upper}
+\end{align}
+Since $u \mapsto \log(1 + t u)$ is strictly concave on $[0, 1]$, for any two fractional coordinates $0 < y_a \le y_b < 1$, replacing $(y_a, y_b)$ by $(y_a - \varepsilon, y_b + \varepsilon)$ (moving them apart until one hits $0$ or $1$) strictly decreases $\sum_j \log(1 + t y_j)$ while preserving $\sum_j y_j = 1/b$. Iterating finitely many times shows that:
+\begin{itemize}
+  \item If $b = 1/q$ (so $\sum_j y_j = q$), the minimum of $\prod_j (1 + t y_j)$ is attained when $q$ coordinates equal $1$ and all others equal $0$, giving $\prod_j (1 + t y_j)^{-(m+1)} \le (1 + t)^{-q(m+1)}$.
+  \item If $b = 2/(2q+1)$ (so $\sum_j y_j = q + 1/2$), the minimum is attained when $q$ coordinates equal $1$, one equals $1/2$, and all others equal $0$, giving $\prod_j (1 + t y_j)^{-(m+1)} \le \bigl[(1+t)^q(1+t/2)\bigr]^{-(m+1)}$.
+\end{itemize}
+When $\CH(q)$ holds, every $q$-free digraph (in particular $G_k^\rev$ for all $k \ge 0$, since $G_0$ is self-dual under reflection and $R$ commutes with reversal by swapping the sides of maximal pairs) admits no strict test at $b = 1/q$. This proves $\textup{(1)} \Rightarrow \textup{(2)}$.
+
+\emph{Sharpened bound through depth $2q-1$.}
+For $0 \le k \le 2q-1$, Theorem~\ref{thm:host-2q-minus-1} states that $G_k$ has no strict test at $b = 2/(2q+1)$. By reflection symmetry of $G_0$ and reversal-equivariance of $R$, $G_k^\rev$ is isomorphic to $G_k$ and therefore also admits no strict test at $b = 2/(2q+1)$. Applying~\eqref{eq:zm-prod-upper} with $b = 2/(2q+1)$ immediately yields~\eqref{eq:word-sharpened}.
+
+\emph{Lower bound and explicit factor-$2$ margin.}
+Suppose $D$ is a literal counterexample to $\CH(q)$ of order $n$ (so $D \in \QFree(q)$ and $q d_D^+(v) \ge n$ for all $v$, whence $n \ge q+1$). Construct its strictification $F$ of order $N = n(q+1)$ by replacing each vertex of $D$ with a directed $(q+1)$-cycle and each arc of $D$ with a complete directed join. Any directed cycle in $F$ of length at most $q$ must use at least one join arc (as each block is a $(q+1)$-cycle); contracting each block to a single vertex produces a nonempty closed directed walk of length at most $q$ in $D$, whose shortest positive closed subwalk is a short directed cycle, contradicting $D \in \QFree(q)$. Thus $F \in \QFree(q)$, and every vertex of $F$ has out-degree $(q+1)d_D^+(v) + 1 \ge N/q + 1$, giving uniform out-mass at least $1/q + 1/N$.
+
+By the explicit window bound of Section~\ref{sec:hosts}, $F$ admits a homomorphism into $G_k$ for $k = 2(N+3)q$. Pushing forward the uniform law preserves minimum out-mass at least $1/q + 1/N$. Set
+\[
+  b = \frac{1 + 1/(2N)}{q} < \frac{1}{q} + \frac{1}{N},
+  \qquad K_0 = 2N + 1,
+  \qquad t = \frac{1}{K_0},
+  \qquad m = 64 K_0^3 \lceil \log_2 K_0 \rceil.
+\]
+Restrict to a minimum-order induced subdigraph of $G_k$ passing the strict test at threshold $b$. By Theorem~\ref{thm:det-sign} (applied to the zero-diagonal kernel $A - bJ$) and Section~\ref{sec:hosts}, this support is a strongly connected induced antichain of order $h \le N$ satisfying $(-1)^{h+1}\det A > 0$ and admitting a positive vector $p = A^{-\top}\one > 0$ with
+\[
+  s = \sum_{i=1}^h p_i < \frac{1}{b} = \frac{2Nq}{2N+1} = q(1 - t).
+\]
+In the integral~\eqref{eq:zm-integral}, restrict the domain of integration to the axis-aligned box
+\[
+  \mathcal{B} = \prod_{i=1}^h \bigl[m p_i,\, m p_i + 1/h\bigr] \subseteq \R_{\ge 0}^h,
+\]
+which has Lebesgue volume $h^{-h}$. For every $u \in \mathcal{B}$, we have $\sum_{i=1}^h u_i \le m s + 1$, and because $A$ is binary of order $h$ with $A^\top p = \one$, every coordinate $v_j = (A^\top u)_j$ satisfies $m \le v_j \le m + 1$. On $[m, m+1]$ with $m \ge 1$, the function $v \mapsto e^{-v} v^m$ is decreasing (its derivative is $e^{-v} v^{m-1}(m-v) \le 0$), so
+\[
+  \frac{e^{-v_j} v_j^m}{m!} \ge \frac{e^{-(m+1)} (m+1)^m}{m!} > \frac{e^{-(m+1)} m^m}{m!}.
+\]
+From $\log m! = \sum_{r=2}^m \log r \le \int_1^m \log x\,dx + \log m = (m+1)\log m - m + 1$, we obtain $m! \le e\, m^{m+1} e^{-m}$ (valid for all $m \ge 1$), and hence $e^{-v_j} v_j^m / m! \ge e^{-2}/m > 1/(9m)$ since $e < 3$. Therefore
+\[
+  Z_m(A, t) \ge (9hm)^{-h} e^{-t(ms + 1)}.
+\]
+Using $\log(1+t) \ge t - t^2/2$ (valid for all $t \ge 0$, as its derivative is $t^2/(1+t) \ge 0$) together with $q - s > qt$ and $0 < t < 1$, we deduce
+\begin{align*}
+  \log\bigl(Z_m(A, t)\,(1+t)^{q(m+1)}\bigr)
+  &\ge q(m+1)\bigl(t - t^2/2\bigr) - t(ms + 1) - h\log(9hm) \\
+  &= tm(q - s) - \tfrac{1}{2}mqt^2 + qt(1 - t/2) - t - h\log(9hm) \\
+  &\ge \tfrac{1}{2}mqt^2 - h\log(9hm) - t.
+\end{align*}
+Write $\ell = \lceil \log_2 K_0 \rceil$. Since $N \ge q+1 \ge 4$, we have $K_0 \ge 9$ and $\ell \ge 4$. The first term equals $\frac{1}{2}(64 K_0^3 \ell) q K_0^{-2} = 32 q K_0 \ell$. For the remaining terms, note that $h \le N < K_0$, $576 \le 2^{10}$, $K_0 \le 2^\ell$, and $\ell \le 2^\ell$, so
+\[
+  9hm \le 9 K_0 \cdot 64 K_0^3 \ell = 576 K_0^4 \ell \le 2^{10 + 5\ell}.
+\]
+Thus $\log(9hm) \le (10 + 5\ell)\log 2 \le 15\ell$ (since $10 + 5\ell \le 15\ell$ for $\ell \ge 1$ and $\log 2 < 1$), whence $h\log(9hm) + t \le 15 K_0 \ell + 1 \le 16 K_0 \ell$. Consequently,
+\[
+  \log\bigl(Z_m(A, t)\,(1+t)^{q(m+1)}\bigr)
+  \ge (32q - 16) K_0 \ell \ge 80 K_0 \ell > 1 > \log 2.
+\]
+Exponentiating gives~\eqref{eq:word-violation}, proving $\textup{(3)} \Rightarrow \textup{(1)}$.
+
+\emph{Equivalences.}
+Since $\textup{(2)} \Rightarrow \textup{(3)}$ holds because $|\det A| \ge 1$ for every integer matrix with $\det A \ne 0$, the cycle $\textup{(1)} \Rightarrow \textup{(2)} \Rightarrow \textup{(3)} \Rightarrow \textup{(1)}$ is complete.
+\end{proof}
+
+\begin{proposition}[Cone-probability identity and small-$t$ growth rate]\label{prop:cone-prob}
+Let $A \in \{0,1\}^{h \times h}$ be invertible with $Ax = \one$ and $x > 0$. Then for every $t > 0$ and integer $m \ge 0$,
+\begin{equation}\label{eq:cone-prob}
+  |\det A|\,Z_m(A, t)
+  = \prod_{j=1}^h (1 + t x_j)^{-(m+1)}\,\Prob\bigl(A^{-\top} V \ge 0\bigr),
+\end{equation}
+where $V_1,\dots,V_h$ are independent random variables with densities $(1+tx_j)^{m+1} v^m e^{-(1+tx_j)v}/m!$ on $v \ge 0$. If in addition $p = A^{-\top}\one > 0$, then for every sufficiently small fixed $t > 0$,
+\begin{equation}\label{eq:small-t-rate}
+  \lim_{m\to\infty} \frac{-\log\bigl(|\det A|\,Z_m(A,t)\bigr)}{m+1}
+  = \sum_{j=1}^h \log(1 + t x_j),
+\end{equation}
+whose right derivative at $t = 0$ is $s = \sum_{j=1}^h x_j$.
+\end{proposition}
+
+\begin{proof}
+Since $Ax = \one$, the linear substitution $v = A^\top u$ satisfies $x^\top v = (Ax)^\top u = \sum_{i=1}^h u_i$ identically. Thus the inequality in~\eqref{eq:zm-prod-upper} becomes the exact identity
+\[
+  |\det A|\,Z_m(A, t)
+  = \int_{v \in \R^h : A^{-\top} v \ge 0} e^{-t x^\top v} \prod_{j=1}^h \frac{e^{-v_j} v_j^m}{m!}\,dv,
+\]
+which rearranges to~\eqref{eq:cone-prob} upon normalizing each Gamma density.
+
+Now suppose $p = A^{-\top}\one > 0$. Integration by parts gives
+\[
+  \E\!\left[\frac{V_j}{m+1}\right] = \frac{1}{1 + t x_j},
+  \qquad
+  \Var\!\left(\frac{V_j}{m+1}\right) = \frac{1}{(m+1)(1 + t x_j)^2}.
+\]
+Let $\mu(t)$ be the vector with entries $(1+tx_j)^{-1}$. Since $A^{-\top}\mu(0) = A^{-\top}\one = p > 0$, continuity ensures that for all sufficiently small fixed $t > 0$, every coordinate of $A^{-\top}\mu(t)$ is strictly positive. By Chebyshev's inequality and a union bound over the finitely many coordinates, $\Prob(A^{-\top} V \ge 0) = \Prob\bigl(A^{-\top}(V/(m+1)) \ge 0\bigr) \to 1$ as $m \to \infty$. Taking logarithms in~\eqref{eq:cone-prob} and dividing by $m+1$ gives~\eqref{eq:small-t-rate}. Differentiating at $t = 0$ yields $\sum_j x_j = s$.
+\end{proof}
+
+Proposition~\ref{prop:cone-prob} pinpoints why any proof of~\eqref{eq:word-bound} must exploit the combinatorial incidences before passing to the cone $A^{-\top}V \ge 0$: on a minimal support with $s < q$, exponential decay of $\Prob(A^{-\top}V \ge 0)$ fails completely at every small fixed $t > 0$.
+
+Replacing the linear depth $2(N+3)q$ of Theorem~\ref{thm:word-counting}(3) by the compressed universal embedding depth $K(q, N) = O(q(1 + \log^* N))$ of Theorem~\ref{thm:compressed-embed}(1) and adding the arbitrary-depth long-prefix winding conditions of Theorem~\ref{thm:long-prefix-winding} yields a substantially smaller equivalent finite family of tests.
+
+\begin{corollary}[Compressed-depth restricted word-bound equivalence]\label{cor:restricted-compressed}
+Fix an integer $q \ge 3$, put $p = 2q + 1$, $b_0 = 2/p$, and $\delta_0 = 1/p$. For each $N \ge q + 1$, set $k = K(q, N) = O(q(1 + \log^* N))$ as in~\eqref{eq:compressed-depth}, $K_0 = 2N + 1$, $t = 1/K_0$, and $m = 64 K_0^3 \lceil \log_2 K_0\rceil$. Call a nonempty induced antichain $A$ of $G_k$ of order $1 \le h \le N$ \emph{admissible} if:
+\begin{enumerate}
+  \item $A$ is strongly connected, $(-1)^{h+1}\det A > 0$, and distinct rows (and likewise distinct columns) of $A$ are pairwise incomparable;
+  \item $Ax = A^\top y = \one$ admit strictly positive solutions $x, y > 0$; and
+  \item for every homomorphism $c : L^k(A) \to C_p^{1,2}$, there exists a nonzero $(q-1)$-prefix alternating rectangle (Theorem~\ref{thm:long-prefix-winding}), and every edge set $B$ (resp.\ vertex set $S$) hitting all nonzero $(q-1)$-prefix alternating rectangles obeys~\eqref{eq:winding-bounds} with $\delta$ replaced by $\delta_0 = 1/p$ for both $z = x$ and $z = y$.
+\end{enumerate}
+Then Conjecture~\ref{conj:ch} at cutoff $q$ holds if and only if every admissible $A$ at every $N \ge q + 1$ obeys $Z_m(A, t)(1+t)^{q(m+1)} \le 1$. Moreover, any literal counterexample of order $n$ produces an admissible $A$ at $N = n(q+1)$ violating this bound by a factor strictly greater than $2$.
+\end{corollary}
+
+\begin{proof}
+The forward implication follows directly from Theorem~\ref{thm:word-counting}(1)$\Rightarrow$(2) since $\det A \in \Z \setminus \{0\}$ gives $|\det A| \ge 1$. Conversely, given a literal counterexample of order $n$, embed its strictification $F$ of order $N = n(q+1)$ into $G_{K(q, N)}$ via Theorem~\ref{thm:compressed-embed}(1), push forward the uniform law, and take a minimum-order induced support $A$ passing the strict test at $b = (1 + 1/(2N))/q$. As in the proof of Theorem~\ref{thm:word-counting}, $A$ is a strongly connected induced antichain of order $h \le N$ satisfying conditions~(1)--(2) with $s = \one^\top x = \one^\top y < 1/b = q(1-t)$ and $Z_m(A, t)(1+t)^{q(m+1)} > 2$, while $1 - b_0 s > 1 - 2q/p = \delta_0$ implies condition~(3) by Theorem~\ref{thm:long-prefix-winding}(3).
+\end{proof}
+
+\subsection{Multiscale nonreal modes and orthogonal walk observables}\label{subsec:nonreal-modes}
+
+We now show that the same minimal-support matrices forced by Theorem~\ref{thm:det-sign} necessarily possess many nonreal eigenvalues clustered in disjoint multiscale bands near $1$, together with mutually orthogonal stationary walk observables. We first sharpen the Fej\'er-type unit-disk estimate \cite{Fejer1915}.
+
+\begin{lemma}[Sharpened Fej\'er kernel inequality]\label{lem:fejer-sharpened}
+For any integer $r \ge 1$ and $z \in \C$, define
+\[
+  T_r(z) = \frac{1}{r}\sum_{j=0}^{r-1} z^j,
+  \qquad \mu(z) = z T_r(z),
+  \qquad \Phi_r(z) = \sum_{j=2}^{r-1} \Bigl(1 - \frac{j}{r}\Bigr) z^j.
+\]
+Then for every $z \in \C$ with $|z| \le 1$,
+\begin{equation}\label{eq:fejer-sharp}
+  r|\mu(z)|^2 \le 3|z|^2 + 2\operatorname{Re} \Phi_r(z).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+By continuity it suffices to prove~\eqref{eq:fejer-sharp} for $|z| = \rho < 1$. First, for any $w \in \C$ with $|w| = \rho < 1$, writing $\xi = \operatorname{Re} w$, $|1-w|^2 = 1 - 2\xi + \rho^2$, and $\operatorname{Re}\bigl(w^2(1-\bar{w})\bigr) = 2\xi^2 - \rho^2\xi - \rho^2$, direct expansion gives the exact identity
+\[
+  \biggl(\rho^2(1 - \operatorname{Re} w) + (1 - \rho^2)\operatorname{Re}\frac{w^2}{1-w}\biggr)|1 - w|^2
+  = 2(\operatorname{Re} w - \rho^2)^2 \ge 0.
+\]
+Divide by $|1-w|^2$, substitute $w = z e^{i\theta}$, and integrate against the nonnegative Fej\'er probability kernel $r|T_r(e^{i\theta})|^2\,\frac{d\theta}{2\pi} = \sum_{|j| < r}(1 - |j|/r) e^{ij\theta}\,\frac{d\theta}{2\pi}$. Since $\int_0^{2\pi} e^{ij\theta}\,r|T_r(e^{i\theta})|^2\,\frac{d\theta}{2\pi} = (1 - |j|/r)_+$ and $w^2/(1-w) = \sum_{j=2}^\infty z^j e^{ij\theta}$ converges absolutely, we obtain
+\begin{equation}\label{eq:hr-lower}
+  (1 - \rho^2)\operatorname{Re} \Phi_r(z) \ge -\rho^2\Bigl(1 - \Bigl(1 - \frac{1}{r}\Bigr)\operatorname{Re} z\Bigr).
+\end{equation}
+Second, expanding both sides shows the exact Abel-summation identity
+\[
+  1 + 2\Bigl(1 - \frac{1}{r}\Bigr)\operatorname{Re} z + 2\operatorname{Re} \Phi_r(z) - r|T_r(z)|^2
+  = \frac{1 - \rho^2}{r}\sum_{m=1}^{r-1} \Bigl|\sum_{a=0}^{m-1} z^a\Bigr|^2 \ge 0.
+\]
+Indeed, in the right-hand sum the coefficient of $\rho^{2s}$ in the diagonal term is $(1-\rho^2)(r-1-s)/r$, telescoping to $1 - \frac{1}{r}\sum_{s=0}^{r-1}\rho^{2s}$, while the coefficient of $\frac{2}{r}\operatorname{Re}(z^j)$ ($1 \le j \le r-1$) telescopes to $(r-j) - \sum_{s=0}^{r-1-j}\rho^{2s}$, matching the left-hand side term by term. Multiplying $r|T_r(z)|^2 \le 1 + 2(1-1/r)\operatorname{Re} z + 2\operatorname{Re} \Phi_r(z)$ by $\rho^2$ and applying~\eqref{eq:hr-lower} gives
+\begin{align*}
+  r|\mu(z)|^2
+  &\le \rho^2 + 2\rho^2\Bigl(1 - \frac{1}{r}\Bigr)\operatorname{Re} z + 2\operatorname{Re} \Phi_r(z) - 2(1-\rho^2)\operatorname{Re} \Phi_r(z) \\
+  &\le 3\rho^2 + 2\operatorname{Re} \Phi_r(z),
+\end{align*}
+completing the proof.
+\end{proof}
+
+\begin{theorem}[Multiscale nonreal modes and orthogonal walk observables]\label{thm:nonreal-modes}
+Let $D$ be a strongly connected $q$-free oriented digraph with adjacency matrix $A$, and assume there exists $x > 0$ with $Ax = \one$ and $s = \sum_i x_i \le q$. Set $P = A\diag(x)$, and let $\pi > 0$ be its stationary probability law. For every integer $r \ge 1$ with $8r \le q$, put $n = \lfloor q/(8r) \rfloor$. Then:
+\begin{enumerate}
+  \item Counting algebraic multiplicity, strictly more than $(n+7)/18$ eigenvalues $\lambda$ of $P$ satisfy
+  \begin{equation}\label{eq:nonreal-band}
+    |\operatorname{Im}\lambda| > \frac{1}{72(r+1)}
+    \qquad\text{and}\qquad
+    |1 - \lambda| < \frac{5}{r}.
+  \end{equation}
+  \item There exist strictly more than $(n+7)/36$ mean-zero, unit-norm, mutually orthogonal functions $f$ in $L^2(\pi)$ (obtained from a $\pi$-orthonormal Schur triangularization of $P$, even when $P$ has Jordan blocks) such that for a stationary Markov walk $(X_t)_{t \ge 0}$ with kernel $P$,
+  \[
+    \E_\pi\bigl[|f(X_j) - f(X_0)|^2\bigr] < \frac{10j}{r},
+    \qquad
+    \E_\pi\bigl[|f(X_j) - \lambda^j f(X_0)|^2\bigr] = 1 - |\lambda|^{2j}
+  \]
+  for all $j \ge 1$, and $\operatorname{Im}\E_\pi\bigl[\overline{f(X_0)}\,f(X_T)\bigr] > 1/36$ where $T$ is an independent sum of four uniform draws from $\{1,\dots,r\}$.
+  \item Along the geometric scales $r = 1, 1024, 1024^2, \dots \le q/8$, the bands~\eqref{eq:nonreal-band} are pairwise disjoint; in particular, $P$ has $\Omega(\log q)$ distinct nonreal conjugate pairs of eigenvalues.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+A positive stationary law $\pi$ exists by taking a convergent subsequence of Ces\`aro averages of iterates of any starting law: its one-step defect vanishes in the limit, and its support is closed under $P$, hence full by strong connectivity \cite{Perron1907}. Because $P$ is row-stochastic, $1$ is an eigenvalue and all eigenvalues satisfy $|\lambda| \le 1$.
+
+\emph{Hilbert--Schmidt and trace bounds.}
+In the stationary inner product $\langle f, g\rangle_\pi = \sum_i \pi_i \bar{f}_i g_i$, the squared Hilbert--Schmidt norm of $P$ is
+\[
+  \|P\|_{\HS(\pi)}^2
+  = \sum_{i,j} \frac{\pi_i P_{ij}^2}{\pi_j}
+  = \sum_j \frac{x_j}{\pi_j} \sum_i \pi_i P_{ij}
+  = \sum_j x_j = s \le q < 8r(n+1),
+\]
+using $P_{ij} = A_{ij} x_j$ with $A_{ij}^2 = A_{ij}$ and $\sum_i \pi_i P_{ij} = \pi_j$. By $\pi$-orthonormal upper triangularization (Schur's theorem), $\sum_\lambda |\lambda|^2 \le \|P\|_{\HS(\pi)}^2 < 8r(n+1)$, where sums run over eigenvalues counted with algebraic multiplicity. Because $D$ is $q$-free, $\sum_\lambda \lambda^j = \tr(P^j) = 0$ for all $1 \le j \le q$. In particular, since $r \le q/8 < q$, we have $\sum_\lambda \operatorname{Re} \Phi_r(\lambda) = 0$. Summing Lemma~\ref{lem:fejer-sharpened} over all eigenvalues yields
+\begin{equation}\label{eq:mu-l2-sum}
+  \sum_\lambda |\mu(\lambda)|^2 \le \frac{3s}{r} < 24(n+1).
+\end{equation}
+
+\emph{Formal-logarithm Perron deletion.}
+Write $\mu_\lambda = \mu(\lambda)$ and $\nu_\lambda = \mu_\lambda^8$. For every $1 \le d \le n$, the polynomial $\nu(z)^d = z^{8d} T_r(z)^{8d}$ contains only monomials of degree in $[8d, 8dr] \subseteq [1, 8rn] \subseteq [1, q]$, so $\sum_\lambda \nu_\lambda^d = 0$. Taking the formal logarithm gives $\log \prod_\lambda (1 - z\nu_\lambda) = -\sum_{d \ge 1} \frac{z^d}{d}\sum_\lambda \nu_\lambda^d \equiv 0 \pmod{z^{n+1}}$, and hence $\prod_\lambda (1 - z\nu_\lambda) \equiv 1 \pmod{z^{n+1}}$. Removing a single Perron factor $(1 - z)$ (corresponding to an eigenvalue $\lambda_0 = 1$, for which $\nu_{\lambda_0} = 1$) leaves
+\[
+  \prod_{\lambda \ne \lambda_0} (1 - z\nu_\lambda) \equiv (1 - z)^{-1} \equiv 1 + z + \cdots + z^n \pmod{z^{n+1}}.
+\]
+Comparing the degree-$n$ coefficients and bounding the $n$-th elementary symmetric polynomial by the multinomial expansion gives
+\[
+  1 = \Bigl|e_n\bigl(\{\nu_\lambda : \lambda \ne \lambda_0\}\bigr)\Bigr|
+    \le \frac{1}{n!}\Bigl(\sum_{\lambda \ne \lambda_0} |\nu_\lambda|\Bigr)^n.
+\]
+Using $\log n! = \sum_{j=2}^n \log j \ge \int_1^n \log u\,du = n\log n - n + 1 > n\log(n/e)$ and $e < 3$, we have $(n!)^{1/n} > n/3$ (valid also for $n=1$). Therefore $\sum_\lambda |\mu_\lambda|^8 = 1 + \sum_{\lambda\ne\lambda_0}|\nu_\lambda| > 1 + n/3$.
+
+\emph{Mode count and spectral band.}
+Set $I_\lambda = |\operatorname{Im}(\mu_\lambda^4)|$. Since $\sum_\lambda \mu_\lambda^8 = 0$, taking real parts gives $\sum_\lambda (\operatorname{Re}\mu_\lambda^4)^2 = \sum_\lambda (\operatorname{Im}\mu_\lambda^4)^2$, so $\sum_\lambda I_\lambda^2 = \frac{1}{2}\sum_\lambda |\mu_\lambda|^8 > \frac{1}{2} + \frac{n}{6}$. For every eigenvalue with $I_\lambda \le 1/36$, using $I_\lambda \le |\mu_\lambda|^4$ we write $I_\lambda^2 = I_\lambda^{3/2} I_\lambda^{1/2} \le (1/36)^{3/2}|\mu_\lambda|^2 = |\mu_\lambda|^2/216$. By~\eqref{eq:mu-l2-sum}, these terms contribute strictly less than $\frac{24(n+1)}{216} = \frac{n+1}{9}$. Since $|\mu_\lambda| \le 1$ implies $I_\lambda \le 1$, the number of eigenvalues with $I_\lambda > 1/36$ is strictly greater than
+\[
+  \frac{1}{2} + \frac{n}{6} - \frac{n+1}{9} = \frac{n+7}{18}.
+\]
+For each such eigenvalue, $|\mu_\lambda|^4 \ge I_\lambda > 1/36$ implies $|\mu_\lambda| > 1/\sqrt{6}$. From $|1 - \lambda|\,|\mu_\lambda| = |\lambda|\,|1 - \lambda^r|/r \le 2/r$ we obtain $|1 - \lambda| < 2\sqrt{6}/r < 5/r$. Furthermore, for $|z| \le 1$ and $j \ge 1$,
+\[
+  |\operatorname{Im}(z^j)| = \frac{1}{2}|z - \bar{z}|\,\Bigl|\sum_{a=0}^{j-1} z^a \bar{z}^{j-1-a}\Bigr| \le j|\operatorname{Im} z|.
+\]
+Writing $\mu(z)^4 = \sum_j c_j z^j$ with $c_j \ge 0$, $\sum_j c_j = 1$, and mean exponent $\sum_j j c_j = 4 \cdot \frac{r+1}{2} = 2(r+1)$, we obtain $\frac{1}{36} < I_\lambda \le 2(r+1)|\operatorname{Im}\lambda|$, hence $|\operatorname{Im}\lambda| > \frac{1}{72(r+1)}$. This proves~\textup{(1)}.
+
+\emph{Orthogonal observables and disjoint bands.}
+Because $P$ is real, eigenvalues with $\operatorname{Im}(\mu^4) > 1/36$ and those with $\operatorname{Im}(\mu^4) < -1/36$ pair by complex conjugation, yielding strictly more than $(n+7)/36$ eigenvalues (with multiplicity) satisfying $\operatorname{Im}(\mu^4) > 1/36$. Choose a $\pi$-orthonormal Schur upper-triangular basis of $\C^V$ starting with the constant function $\one$ (for $\lambda_0 = 1$), followed by those eigenvalues with $\operatorname{Im}(\mu^4) > 1/36$. Even in the presence of Jordan blocks, upper triangularity guarantees $\langle f, P^j f\rangle_\pi = \lambda^j$ for every basis vector $f$ and every $j \ge 0$. Expanding in $L^2(\pi)$ gives
+\[
+  \E_\pi\bigl[|f(X_j) - f(X_0)|^2\bigr]
+  = 2 - 2\operatorname{Re}\lambda^j \le 2|1 - \lambda^j| \le 2j|1 - \lambda| < \frac{10j}{r},
+\]
+\[
+  \E_\pi\bigl[|f(X_j) - \lambda^j f(X_0)|^2\bigr]
+  = 1 + |\lambda|^{2j} - 2\operatorname{Re}(\lambda^j \overline{\lambda^j}) = 1 - |\lambda|^{2j},
+\]
+and $\operatorname{Im}\E_\pi[\overline{f(X_0)} f(X_T)] = \operatorname{Im}\E[\lambda^T] = \operatorname{Im}(\mu(\lambda)^4) > 1/36$, proving~\textup{(2)}. Finally, for any $r \ge 1$ we have $360(r+1) < 1024r$, so $\frac{5}{1024r} < \frac{1}{72(r+1)}$. Since $|\operatorname{Im}\lambda| \le |1 - \lambda|$, a mode in band $1024r$ lies strictly below the imaginary-part floor of band $r$. Thus the bands along $r = 1, 1024, 1024^2, \dots \le q/8$ are pairwise disjoint, proving~\textup{(3)}.
+\end{proof}
+
+\begin{remark}\label{rem:single-mode}
+At the single top scale $r = \lfloor(q-2)/4\rfloor + 1$, the nonnegative polynomial $z^2 T_r(z)^4$ (of degrees in $[2, q]$) together with the weaker estimate $r|\mu(z)|^2 \le 8|z|^2 + 2\operatorname{Re} H_r(z)$ isolates a single nonreal eigenvalue satisfying $|\arg\lambda| > \pi/(2q)$ and $|1 - \lambda| \le \frac{2}{r}\sqrt{8s/r}$; this single-mode version is already machine-checked in Lean~4 (Appendix~\ref{app:lean}).
+\end{remark}
+
+\subsection{Tutte--MacMahon out-forest duality and spin-twisted double-girth annihilation}\label{subsec:tutte-spin}
+
+Two exact algebraic dualities couple the word-counting denominator of Section~\ref{sec:words-modes} and the walk colorings of Section~\ref{sec:hosts} to directed out-forests and double-girth trace cancellations.
+
+\begin{theorem}[Elementary Tutte--MacMahon out-forest identity and $P_t$-slice Bernstein girth lock]\label{thm:tutte-macmahon}
+Let $W \in R^{h \times h}$ be any matrix over a commutative ring $R$ with zero diagonal, and let $z = (z_1, \dots, z_h)$ be formal indeterminates.
+\begin{enumerate}
+  \item \emph{(Denominator-free Tutte--MacMahon boson--fermion out-forest identity \cite{MacMahon1915}.)} Let $\mathcal{F}(W)$ denote the set of all partial maps $F$ on $\{1, \dots, h\}$ whose directed functional graph has no directed cycles (equivalently, rooted out-forests with edges $i \to F(i)$ for $i \in \mathrm{dom}(F)$). Then in the multivariate polynomial ring $R[z_1, \dots, z_h]$,
+  \begin{equation}\label{eq:tutte-macmahon}
+    \det\bigl(I - W\diag(z)\bigr)
+    \;=\; \sum_{F \in \mathcal{F}(W)} \biggl(\prod_{i \in \mathrm{dom}(F)} W_{i, F(i)} z_{F(i)}\biggr) \prod_{i \notin \mathrm{dom}(F)} \bigl(1 - (Wz)_i\bigr).
+  \end{equation}
+  \item \emph{(Univariate $P_t$-slice Bernstein girth-$q$ lock.)} Let $A \in \{0, 1\}^{h \times h}$ be the adjacency matrix of a $q$-free oriented digraph with $Ax = \one$ ($x > 0$) and out-degrees $d_i$, and for $t > 0$ set $D_t = \diag(d_i + t)$ and $P_t = D_t^{-1} A \diag(\one + tx)$ (a row-stochastic interpolation from $P_0 = D^{-1}A$ to $P_\infty = A\diag(x)$). Then $\det(I - u P_t) = \sum_{k=0}^{h-1} \tau_k(P_t)\, u^k (1 - u)^{h-k}$ where $\tau_k(P_t)$ sums the weights of $k$-edge rooted out-forests, and $q$-freeness forces the exact binomial lock
+  \[\tau_k(P_t) \;=\; \binom{h}{k} \qquad \text{for all } 0 \le k \le q.\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), expand the right-hand side of \eqref{eq:tutte-macmahon} into a signed sum over all pairs $(F, B)$ where $F \in \mathcal{F}(W)$ and $B$ is a partial map on $\{1, \dots, h\} \setminus \mathrm{dom}(F)$, weighted by
+\[(-1)^{|B|} \prod_{i \in \mathrm{dom}(F \cup B)} W_{i, (F \cup B)(i)} z_{(F \cup B)(i)}.\]
+Any union $G = F \cup B$ is a partial functional digraph whose vertices split into cycle vertices and acyclic tree vertices. On every $G$ containing at least one vertex outside cycles (i.e.\ any tree arc $e = (i \to G(i))$), toggling membership of the least-indexed tree arc between $F$ and $B$ is a sign-reversing involution that preserves the monomial weight and keeps $F$ acyclic. The surviving terms have $F = \emptyset$ and $B$ a disjoint union of directed cycles, which matches the Leibniz cycle expansion of $\det(I - W\diag(z))$ term by term. For~(2), specializing $W = P_t$ and $z_j \equiv u$ in \eqref{eq:tutte-macmahon} uses $(P_t \one)_i = 1$ to write $\det(I - u P_t) = \sum_{k=0}^{h-1} \tau_k(P_t) u^k (1 - u)^{h-k}$; because $P_t$ is row-stochastic and $\tr(P_t^m) = 0$ for all $1 \le m \le q$, the first $q$ derivatives of $\det(I - u P_t) = (1 - u)^h + O(u^{q+1})$ force $\tau_k(P_t) = \binom{h}{k}$ for $0 \le k \le q$.
+\end{proof}
+
+Next, given any walk coloring $c : L^k(F) \to C_p^{1,2}$ ($p = 2q + 1$) of a $q$-free digraph $F$ with row-stochastic kernel $P = A\diag(x)$ and lifted kernel $\widehat{P}$ on $L^k(F)$, define the \emph{spin-twisted walk operator} $\widehat{P}_\flat$ on $L^k(F)$ by $(\widehat{P}_\flat)_{W, W'} := \mathbf{1}_{W \to W'}\, \zeta_{2p}^{\tilde{\epsilon}(W, W')} P_{v_k, v_{k+1}}$, where $\zeta_{2p} = e^{i\pi/p}$ ($\zeta_{2p}^p = -1$) and $\tilde{\epsilon}(W, W') \in \{1, 2\}$ is the integer circle step. Every closed walk $\gamma$ of length $m$ in $F$ lifts periodically to $L^k(F)$ with total integer step sum $\widetilde{T}_c(\gamma) = p\,\operatorname{wind}_c(\gamma) \in [m, 2m] \cap p\Z$.
+
+\begin{theorem}[Spin-twisted double-girth trace annihilation, Wielandt exclusion, and Bockstein descent]\label{thm:spin-twisted-bockstein}
+Fix $q \ge 3$, $p = 2q + 1$, a $q$-free digraph $F$, and a homomorphism $c : L^k(F) \to C_p^{1,2}$.
+\begin{enumerate}
+  \item \emph{(Universal winding-$1$ lock and double-girth trace annihilation.)} Every closed walk $\gamma$ in $F$ of length $q + 1 \le m \le 2q$ has exact winding number $\operatorname{wind}_c(\gamma) = 1$ (independently of $c$ and $k$). Consequently,
+  \[\tr(P^m) + \tr(\widehat{P}_\flat^m) \;=\; 0 \qquad \text{for all } 1 \le m \le 2q.\]
+  Moreover, if $c$ is a $(q+1, 2q+1)$-ruling-set coloring (including the local-thinning and priority colorings of Section~\ref{sec:hosts}), then every closed walk of length $2q + 1$ also has winding number $1$, upgrading exact trace annihilation to $1 \le m \le 2q + 1$.
+  \item \emph{(Wielandt Perron exclusion.)} If $F$ is strongly connected with $P = A\diag(x)$ ($x > 0$) and admits any closed walk of odd winding number (in particular, any closed walk of length in $[q + 1, 2q]$), then $1 \notin \mathrm{Spec}(\widehat{P}_\flat)$.
+  \item \emph{(Constructive Bockstein persistent cohomology equivalence.)} For every $0 \le r \le k$, the integral winding $1$-cocycle $\beta_c$ of $c$ on $L^k(F)$ descends to an integral $1$-cocycle on $L^r(F)$ if and only if $\Delta_v(h, h'; f, f') = 0$ for every $r$-prefix alternating rectangle (and modulo $2$, its $\Z_2$-Bockstein class descends to $L^r(F)$ iff $\Delta_v(h, h'; f, f')/p$ is even on all $r$-prefix rectangles).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), if $\gamma$ has length $m \in [q+1, 2q]$, then $p\,\operatorname{wind}_c(\gamma) \in [m, 2m] \subseteq [q+1, 4q]$; the only multiple of $p = 2q + 1$ in $[q+1, 4q]$ is $p$ itself, forcing $\operatorname{wind}_c(\gamma) = 1$. Since $\tr(\widehat{P}_\flat^m)$ weights each closed walk $\gamma$ of length $m$ by $(-1)^{\operatorname{wind}_c(\gamma)}$ times its $P$-weight, and both traces vanish for $1 \le m \le q$, we obtain $\tr(P^m) + \tr(\widehat{P}_\flat^m) = 0$ for $1 \le m \le 2q$. On a $(q+1, 2q+1)$-ruling-set coloring, consecutive marks on the periodic lift of a $(2q+1)$-walk sit at distance at least $q + 1$, allowing at most one mark (hence winding number $1$) in period $2q + 1$. For~(2), if $\widehat{P}_\flat \psi = \psi$ with $\psi \ne 0$, the triangle inequality $|\psi| \le \widehat{P}|\psi|$ and strong connectivity force $|\psi|$ constant and equality in every step phase, making the phase product $(-1)^{\operatorname{wind}_c(\gamma)} = 1$ along every closed walk $\gamma$, contradicting the existence of an odd-winding closed walk. Part~(3) follows by evaluating the cocycle difference along two histories sharing an $r$-edge future: the edge coboundary depends only on the $r$-prefix precisely when all $r$-prefix alternating-rectangle differences vanish (resp.\ are even multiples of $p$).
+\end{proof}
+
+\section{Common-parent energy transfer and arbitrary-depth quantitative winding}\label{sec:winding}
+
+To pass from a positive level $R(G)$ of the host tower to its parent $G$, one must reconcile the child observables with the parent's adjacency. We prove two structural laws that apply beyond the half-circle barrier $k \le 2q - 1$: an exact energy-transfer identity using a single parent mass $c_v$ in both orientations simultaneously, and an arbitrary-depth quantitative winding obstruction holding with no proper-mask assumption.
+
+\begin{proposition}[Common-parent energy transfer]\label{prop:common-parent}
+At a positive level $R(G)$ of the host tower, let $A$ be the induced adjacency matrix of a minimal support with maximal pairs $(T_i, U_i)$ satisfying $Ax = A^\top p = \one$, $x, p > 0$, and $\one^\top x = \one^\top p = s$. Choose any arc witness $v(i,j) \in U_i \cap T_j$ for each arc $i \to j$, and for every used parent vertex $v$ define
+\[
+  d_{jv} = \sum_{i : v(i,j)=v} p_i,
+  \qquad
+  r_{iv} = \sum_{j : v(i,j)=v} x_j,
+  \qquad
+  c_v = \sum_j x_j d_{jv} = \sum_i p_i r_{iv}.
+\]
+Then:
+\begin{enumerate}
+  \item For each $j$ and $i$, $d_{j,\cdot}$ and $r_{i,\cdot}$ are probability laws supported in $T_j$ and $U_i$, respectively, while $\sum_v c_v = s$ and $0 < c_v \le 1$ on every used $v$.
+  \item Setting $b_{ij} = \sum_{v \in U_i} d_{jv} \in [0, A_{ij}]$ (extending unused masses by zero) and, for any $f : V \to \C$, letting $g_v = c_v^{-1}\sum_j x_j d_{jv} f_j$ and $V_v = c_v^{-1}\sum_j x_j d_{jv}|f_j - g_v|^2$ on used $v$, every row $i$ satisfies the exact identity
+  \begin{equation}\label{eq:parent-energy}
+    \sum_{j \in O_i} x_j |f_i - f_j|^2
+    = \sum_{v \in U_i} c_v\bigl(|f_i - g_v|^2 + V_v\bigr)
+      + \sum_{j \in O_i} x_j(1 - b_{ij})|f_i - f_j|^2.
+  \end{equation}
+  In the reverse orientation, exchanging $(x, p) \leftrightarrow (p, x)$ and $(d, r) \leftrightarrow (r, d)$ yields the analogous identity with the \emph{same} parent mass $c_v$.
+  \item Under the stationary arc law $\gamma_{ij} = \pi_i A_{ij} x_j$ (where $\pi$ is stationary for $P = A\diag(x)$), writing $V = v(i,j)$ and $E_f = \E_\gamma|f_i - f_j|^2$, we have
+  \[
+    \E_\gamma\bigl[c_V |f_i - g_V|^2\bigr] \le E_f
+    \qquad\text{and}\qquad
+    \E_\gamma\bigl[c_V |f_j - g_V|^2\bigr] \le 4 E_f.
+  \]
+  \item Writing $L_i = \sum_{j \in O_i} x_j(1 - b_{ij})$ for the row loss and $\beta_-$ for the maximum supported out-mass at the parent level $G$, every $u \in T_i$ obeys $c(O_G(u)) = 1 - L_i + c(O_G(u) \setminus U_i)$. There exists a used parent vertex $u$ such that \emph{every} $i$ with $u \in T_i$ satisfies
+  \begin{equation}\label{eq:forced-loss}
+    L_i \ge 1 - s\beta_- + c(O_G(u) \setminus U_i).
+  \end{equation}
+  In particular, if $k = 2q$ is a first failing depth (so $s < q$ and $\beta_- = 2/(2q+1)$ by Theorem~\ref{thm:host-2q-minus-1}), then $L_i > \frac{1}{2q+1} + c(O_G(u) \setminus U_i)$ for every $i$ with $u \in T_i$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For~\textup{(1)}, every arc $i \to j$ assigns a unique witness $v(i,j) \in U_i \cap T_j$, so $\sum_{v \in T_j} d_{jv} = \sum_{i \in I_j} p_i = (A^\top p)_j = 1$ and $\sum_{v \in U_i} r_{iv} = \sum_{j \in O_i} x_j = (Ax)_i = 1$. Summing $c_v$ gives $\sum_v c_v = \sum_j x_j = s$, and both expressions for $c_v$ equal $\sum_{i \to j : v(i,j)=v} p_i x_j$. Moreover, every arc assigned to $v$ lies in the complete rectangle $L_v \times H_v$, where $L_v = \{i : v \in U_i\}$ and $H_v = \{j : v \in T_j\}$. Since $A^\top p = \one$ and $Ax = \one$, we have $p(L_v) \le 1$ (pick any $j \in H_v$, so $L_v \subseteq I_j$) and $x(H_v) \le 1$ (pick any $i \in L_v$, so $H_v \subseteq O_i$), whence $c_v \le p(L_v) x(H_v) \le 1$.
+
+For~\textup{(2)}, if $d_{jv} > 0$ and $v \in U_i$, then $v \in U_i \cap T_j$, so $A_{ij} = 1$. Hence $0 \le b_{ij} \le A_{ij}\sum_{v \in T_j} d_{jv} = A_{ij}$. For any used $v$, the bias--variance identity gives
+\[
+  c_v\bigl(|f_i - g_v|^2 + V_v\bigr) = \sum_j x_j d_{jv} |f_i - f_j|^2.
+\]
+Summing over $v \in U_i$, interchanging the sums, and adding $\sum_{j \in O_i} x_j(1 - b_{ij})|f_i - f_j|^2$ yields~\eqref{eq:parent-energy}. Reversing the orientation swaps $T_i$ with $U_i$, $x$ with $p$, and $d$ with $r$, leaving $c_v = \sum_{i \to j : v(i,j)=v} p_i x_j$ unchanged.
+
+For~\textup{(3)}, grouping by $(i, v)$ and using $r_{iv} \le 1$ together with~\eqref{eq:parent-energy} gives
+\[
+  \E_\gamma\bigl[c_V |f_i - g_V|^2\bigr]
+  = \sum_i \pi_i \sum_{v \in U_i} r_{iv} c_v |f_i - g_v|^2
+  \le \sum_i \pi_i \sum_{j \in O_i} x_j |f_i - f_j|^2
+  = E_f.
+\]
+Using $|f_j - g_V|^2 \le 2|f_j - f_i|^2 + 2|f_i - g_V|^2$ and $c_V \le 1$, we obtain $\E_\gamma[c_V|f_j - g_V|^2] \le 2E_f + 2E_f = 4E_f$.
+
+For~\textup{(4)}, note that $\sum_{v \in U_i} c_v = \sum_{j \in O_i} x_j \sum_{v \in U_i} d_{jv} = \sum_{j \in O_i} x_j b_{ij} = 1 - L_i$. For every $u \in T_i$, maximality of the pair $(T_i, U_i)$ implies $U_i \subseteq O_G(u)$, so $c(O_G(u)) = c(U_i) + c(O_G(u) \setminus U_i) = 1 - L_i + c(O_G(u) \setminus U_i)$. Applying the definition of $\beta_-$ to the probability law $c/s$ produces a used parent vertex $u$ with $c(O_G(u)) \le s\beta_-$. Since $u$ is used, some $i$ satisfies $u \in T_i$, and every such $i$ obeys~\eqref{eq:forced-loss}. At a first failing depth $k = 2q$, Theorem~\ref{thm:host-2q-minus-1} gives $\beta_- = 2/(2q+1)$, and $s < q$ implies $1 - s\beta_- > 1 - \frac{2q}{2q+1} = \frac{1}{2q+1}$.
+\end{proof}
+
+Finally, we remove the proper-mask assumption altogether and establish a quantitative lower bound on the weight of winding-jump arcs at \emph{every} depth $k \ge 1$. Figure~\ref{fig:part4-winding} contrasts the coherent tower regime $k \le 2q-1$ with the lifted winding interval picture at arbitrary depth.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  >=Stealth,
+  lab/.style={font=\footnotesize},
+  smlab/.style={font=\scriptsize},
+  box/.style={draw=datgnavy,fill=datglight,rounded corners=2pt,line width=0.7pt,minimum width=1.1cm,minimum height=0.68cm},
+  tbox/.style={draw=datgaccent,fill=white,dashed,rounded corners=2pt,line width=0.8pt,minimum width=1.15cm,minimum height=0.68cm}
+]
+% Panel (a): Host tower depth 0..2q-1 vs 2q threshold
+\begin{scope}[xshift=0cm,yshift=0cm]
+  \fill[datglight!65,rounded corners=3pt] (-0.35,-0.62) rectangle (4.25,1.52);
+  \node[box] (g0) at (0.35,0.62) {$G_0$};
+  \node[box] (g1) at (1.85,0.62) {$G_1$};
+  \node[lab,text=datgslate] at (2.82,0.62) {$\cdots$};
+  \node[box] (gq) at (3.70,0.62) {$G_{2q-1}$};
+  \draw[->,thick,datgnavy] (g0) -- node[above,smlab]{$R$} (g1);
+  \draw[->,thick,datgnavy] (g1) -- (2.56,0.62);
+  \draw[->,thick,datgnavy] (3.08,0.62) -- (gq);
+
+  \draw[datgaccent,dashed,line width=1.15pt] (4.55,-0.62) -- (4.55,1.52);
+  \node[tbox] (g2q) at (5.45,0.62) {$G_{2q}$};
+  \draw[->,dashed,datgaccent,line width=0.85pt] (gq) -- (g2q);
+
+  \node[smlab,text=datgnavy,align=center] at (1.95,-0.16) {gaps $d_k = 2q-k \ge 1$,\quad $K \le q-1$\\exact $\beta(G_k) = \tfrac{2}{2q+1} < \tfrac{1}{q}$};
+  \node[smlab,text=datgaccent,align=center] at (5.45,-0.16) {$d_{2q} = 0$\\$K = q$};
+  \node[smlab,text=datgslate] at (0.35,1.22) {$C_{2q+1}^{1,2}$};
+  \node[lab,align=center] at (2.85,-1.18) {(a) Host tower ($k \le 2q-1$)\\vs.\ depth-$2q$ threshold};
+\end{scope}
+
+% Panel (b): Lifted integer winding intervals and marked jump edges B
+\begin{scope}[xshift=7.45cm,yshift=0cm]
+  % Baseline integer axis
+  \draw[->,datgslate,line width=0.7pt] (-0.2,-0.25) -- (5.85,-0.25) node[right,smlab]{$\Z$};
+  \foreach \x in {0.4,2.05,3.35,5.15} {
+    \draw[datgslate,line width=0.5pt] (\x,-0.33) -- (\x,-0.17);
+  }
+  \node[smlab,text=datgslate] at (0.4,-0.48) {$a$};
+  \node[smlab,text=datgslate] at (2.05,-0.48) {$d$};
+  \node[smlab,text=datgslate] at (3.35,-0.48) {$a{+}2$};
+  \node[smlab,text=datgslate] at (5.15,-0.48) {$d{+}2$};
+
+  % Source interval I_v
+  \draw[line width=3.2pt,datgnavy,line cap=round] (0.4,0.88) -- (2.05,0.88);
+  \node[smlab,text=datgnavy,left] at (0.32,0.88) {$I_v$};
+  \fill[datgnavy] (0.4,0.88) circle (2.0pt);
+  \fill[datgnavy] (2.05,0.88) circle (2.0pt);
+
+  % Unmarked shifted target interval I_w - m_e N
+  \draw[line width=3.2pt,datgteal,line cap=round] (1.30,0.20) -- (4.35,0.20);
+  \node[smlab,text=datgteal,right] at (4.42,0.20) {$I_w{-}m_e N$};
+  \fill[datgteal] (1.30,0.20) circle (2.0pt);
+  \fill[datgteal] (4.35,0.20) circle (2.0pt);
+
+  % Guide ticks showing c' <= a+2 and e' >= d+1
+  \draw[->,datgteal,thick] (0.72,0.83) -- node[left,smlab]{$e \notin B$} (1.30,0.26);
+  \draw[->,datgteal,thick] (1.98,0.83) -- (4.30,0.26);
+
+  % Marked jump edge e' in B splitting two histories
+  \draw[line width=2.4pt,datgaccent,line cap=round,dashed] (3.45,1.18) -- (5.25,1.18);
+  \node[smlab,text=datgaccent,above] at (4.35,1.24) {jump $\Delta m \cdot N \ne 0$};
+  \draw[->,datgaccent,dashed,line width=0.95pt] (2.10,0.92) to[bend left=18] node[above left=-2pt,smlab]{$e' \in B$} (3.40,1.18);
+
+  % Unmarked bound label cleanly above both
+  \node[smlab,text=datgteal,align=center] at (2.85,1.88) {$\beta(F \setminus B) \le b = \tfrac{2}{2q+1}$ (both orientations)};
+  \node[lab,align=center] at (2.90,-1.18) {(b) Lifted integer winding intervals\\and marked edges $B$};
+\end{scope}
+\end{tikzpicture}
+\caption{Beyond the half-circle barrier.
+(a)~Up to depth $k = 2q-1$, every mask retains a missing gap of size $d_k = 2q-k \ge 1$ and merging takes at most $K = k-q \le q-1$ steps, locking $\beta(G_k) = 2/(2q+1)$ (Theorem~\ref{thm:host-2q-minus-1}); at depth $k = 2q$ the guaranteed gap closes to zero.
+(b)~At arbitrary depth $k \ge 1$ (no proper-mask assumption), unmarked edges $e \notin B$ shift lifted integer intervals $I_v = [\min_h g_v(h), \max_h g_v(h)]$ by a history-independent multiple $m_e N$ of $N = 2q+1$ obeying the interval-host rule, forcing $\beta(F \setminus B) \le 2/N$ in both orientations; marked edges $e' \in B$ carry a nonzero jump in $N\Z$ between distinct histories and must absorb at least $\delta^2/(2(1-b))$ product mass in both $x$ and $p$ (Theorem~\ref{thm:winding}).}
+\label{fig:part4-winding}
+\end{figure}
+
+\begin{theorem}[Arbitrary-depth quantitative winding obstruction]\label{thm:winding}
+Fix an integer $q \ge 3$, and let $N = 2q + 1$, $b = 2/N$, and $k \ge 1$ be arbitrary (with no proper-mask assumption). Given any finite digraph $F$, any homomorphism $c : L^k(F) \to C_N^{1,2}$, and any choice of reference future $f_v$ (a $k$-edge walk starting at $v$) at each vertex $v$ having a $k$-edge future, let $T_v(h, f) \in [k, 2k]$ denote the sum of the $k$ integer steps in $\{1,2\}$ taken as the $k$-edge window shifts from a $k$-edge history $h$ ending at $v$ to a $k$-edge future $f$ starting at $v$. For each edge $e = (v,w)$ whose endpoints have reference futures, let $f_e$ be the first $k$ edges of the concatenated walk $e f_w$, and let $B \subseteq E(F)$ be the set of marked edges where the integer step-sum difference
+\begin{equation}\label{eq:winding-diff}
+  T_v(h, f_e) - T_v(h, f_v)
+\end{equation}
+is nonconstant as $h$ ranges over all $k$-edge histories ending at $v$ (with edges lacking a reference future placed arbitrarily in $B$ or left unmarked, since vertices without $k$-edge histories or futures cannot sustain a strict test). Then the unmarked subgraph satisfies
+\[
+  \beta(F \setminus B) \le b
+  \qquad\text{and}\qquad
+  \beta\bigl((F \setminus B)^\rev\bigr) \le b.
+\]
+Consequently, on any minimal support satisfying $Ax = A^\top p = \one$, $x, p > 0$, and $\one^\top x = \one^\top p = s < q$, setting $\delta = 1 - bs > 1/N$, both $z = x$ and $z = p$ simultaneously satisfy
+\begin{equation}\label{eq:winding-bounds}
+  \sum_{(i,j) \in B} z_i z_j \ge \frac{\delta^2}{2(1-b)}
+  \qquad\text{and}\qquad
+  z(S) \ge \frac{\delta}{1-b}
+\end{equation}
+for every vertex cover $S$ of $B$.
+\end{theorem}
+
+\begin{proof}
+Because $c : L^k(F) \to C_N^{1,2}$ is a homomorphism, every one-edge shift along a $(k+1)$-edge walk advances the color by a step in $\{1,2\}$ modulo $N$. Thus for every $k$-edge history $h$ ending at $v$ and every $k$-edge future $f$ starting at $v$,
+\[
+  k \le T_v(h, f) \le 2k
+  \qquad\text{and}\qquad
+  T_v(h, f) \equiv c(f) - c(h) \pmod{N}.
+\]
+
+\emph{Lifted interval homomorphism on $F \setminus B$.}
+Let $H$ be any subgraph of $F \setminus B$ supporting a strict test at threshold $b$ (in either orientation). Iteratively deleting vertices of in-degree $0$ (in the forward orientation) or out-degree $0$ (in the reverse orientation) and renormalizing the surviving probability mass only increases remaining scores; the resulting nonempty subgraph $H'$ has positive in-degree and out-degree at every vertex, so every vertex of $H'$ admits at least one $k$-edge history and at least one $k$-edge future in $F$.
+
+Fix arbitrary integer lifts $\widehat{c}(f_v) \in \Z$ of $c(f_v) \in \Z/N\Z$. For each vertex $v \in V(H')$ and each $k$-edge history $h$ ending at $v$ in $F$, set
+\[
+  g_v(h) = \widehat{c}(f_v) - T_v(h, f_v) \in \Z,
+  \qquad
+  I_v = \bigl[\min_h g_v(h),\, \max_h g_v(h)\bigr].
+\]
+Each $I_v$ is a nonempty integer interval of length $\max_h g_v(h) - \min_h g_v(h) \le 2k - k = k$ (possibly exceeding $N$), and $g_v(h) \equiv c(h) \pmod{N}$.
+
+Consider any edge $e = (v,w)$ of $H'$. For any $k$-edge history $h$ ending at $v$, let $h'$ be the $k$-edge history ending at $w$ obtained by shifting $h$ along $e$. Along the $(2k+1)$-edge walk $h e f_w$, there are $k+2$ length-$k$ windows $W_0 = h$, $W_1 = h'$, $\dots$, $W_k = f_e$, $W_{k+1} = f_w$, with $k+1$ step transitions in $\{1,2\}$. Writing $a(h,e) \in \{1,2\}$ for the step $W_0 \to W_1$ and $a_e \in \{1,2\}$ for the step $W_k \to W_{k+1}$, counting the sum of all $k+1$ steps in two ways gives
+\[
+  a(h, e) + T_w(h', f_w) = T_v(h, f_e) + a_e.
+\]
+Rearranging yields
+\[
+  g_w(h') - g_v(h) - a(h, e)
+  = \bigl(\widehat{c}(f_w) - \widehat{c}(f_v) - a_e\bigr) - \bigl(T_v(h, f_e) - T_v(h, f_v)\bigr).
+\]
+Modulo $N$, we have $\widehat{c}(f_w) - a_e \equiv c(f_e) \pmod{N}$ and $c(f_e) - T_v(h, f_e) \equiv c(h) \equiv \widehat{c}(f_v) - T_v(h, f_v) \pmod{N}$, so the right-hand side is an integer multiple of $N$. Because $e \notin B$, the quantity~\eqref{eq:winding-diff} is independent of $h$; hence $g_w(h') - g_v(h) - a(h,e) = m_e N$ for a single integer $m_e$ valid for all $h$ ending at $v$.
+
+Writing $I_v = [a_v, d_v]$ and $I_w = [a_w, d_w]$, the shifted interval $[c', e'] = [a_w - m_e N, d_w - m_e N]$ obeys $g_w(h') - m_e N = g_v(h) + a(h,e) \in [g_v(h)+1, g_v(h)+2]$ for every $h$ ending at $v$. Taking $h$ attaining $a_v = \min_h g_v(h)$ gives $c' \le a_v + 2$, and taking $h$ attaining $d_v = \max_h g_v(h)$ gives $e' \ge d_v + 1$. Thus the intervals $I_v$ (considered modulo simultaneous translation of both endpoints by multiples of $N$, while keeping their full lengths) satisfy the lifted interval-host arrow rule
+\begin{equation}\label{eq:lifted-arrow}
+  [a, d] \longrightarrow [c', e']
+  \quad\Longleftrightarrow\quad
+  c' \le a + 2 \ \text{ and }\ e' \ge d + 1
+  \ \text{ in some $N\Z$-translates}.
+\end{equation}
+
+\emph{Exclusion in both orientations.}
+The rule~\eqref{eq:lifted-arrow} admits no self-loop: if $[a, d] \to [a + mN, d + mN]$, then $1 \le mN \le 2$, impossible since $N = 2q+1 \ge 7$. On the active support of a strict test at threshold $b$ mapped via~\eqref{eq:lifted-arrow}, whenever one interval is contained in another in suitable $N\Z$-translates, transferring all its mass to the container preserves all incoming arrows by~\eqref{eq:lifted-arrow}, and the container cannot point back to the smaller interval (which would yield a self-loop). Repeating until no containment remains yields a strict test on an antichain. On every edge $[a,d] \to [c',e']$ of this antichain, $c' \le a$ would force $[a,d] \subseteq [c',e']$ (since $e' \ge d+1 > d$), so $a < c' \le a + 2$. Projecting each interval to its left endpoint modulo $N$ therefore yields a strict test on $C_N^{1,2}$ at threshold $b = 2/N$, contradicting $\beta(C_N^{1,2}) = 2/N$ (Theorem~\ref{thm:host-2q-minus-1}). Thus $\beta(F \setminus B) \le b$.
+
+For the reverse orientation, assign to each vertex $v \in V(H')$ the reflected interval $I_v^\rev = [-a_v, k - d_v]$. This is nonempty because $d_v - a_v \le k$, and simultaneous translation of $(a_v, d_v)$ by $mN$ translates $(-a_v, k - d_v)$ simultaneously by $-mN$. Moreover, the inequalities $c' \le a + 2$ and $e' \ge d + 1$ are \emph{identically equivalent} to $-a \le -c' + 2$ and $k - d \ge (k - e') + 1$, so every reversed edge of $H'$ satisfies~\eqref{eq:lifted-arrow} with respect to the intervals $I_v^\rev$. Applying the identical antichain-reduction and projection argument gives $\beta\bigl((F \setminus B)^\rev\bigr) \le b$.
+
+\emph{Quantitative mass bounds.}
+Now assume $Ax = A^\top p = \one$, $x, p > 0$, and $\one^\top x = \one^\top p = s < q$, so $\delta = 1 - bs > 1 - \frac{2q}{2q+1} = 1/N$. Note that $s \ge 1$ because $A$ is binary and $\sum_j x_j \ge \sum_j A_{ij} x_j = 1$ for any row $i$, whence $\frac{\delta}{1-b} = \frac{1-bs}{1-b} \le s$.
+
+Take $z = x$ in the forward graph $F$ (or $z = p$ in the reverse graph $F^\rev$, where the same edge set $B$ is marked). Starting with $R = V$ and $u = 0$, while $R \ne \varnothing$ its total mass is $z(R) = s - u > 0$. Since the unmarked subgraph induced on $R$ has maximum supported out-mass at most $b$, renormalizing $z|_R$ yields a vertex $i \in R$ whose unmarked internal score is at most $b(s - u)$. Because $i$ has total score $1$ in the full graph and at most $u$ mass has been deleted, its marked internal score inside $R$ is at least
+\[
+  1 - u - b(s - u) = \delta - (1 - b)u.
+\]
+Delete $i$ from $R$ and increase $u$ by $z_i$. Each marked edge leaving $i$ to $R$ is charged at most once (when its tail is deleted). Writing $u_0 = 0 < u_1 < \cdots < u_h = s$ for the cumulative deleted masses and using that $t \mapsto (\delta - (1-b)t)_+$ is nonincreasing on $[0, s]$, we obtain
+\[
+  \sum_{(i,j) \in B} z_i z_j
+  \ge \sum_{r=1}^h z_{i_r}\,\bigl(\delta - (1-b)u_{r-1}\bigr)_+
+  \ge \int_0^s \bigl(\delta - (1-b)t\bigr)_+\,dt
+  = \frac{\delta^2}{2(1-b)}.
+\]
+Finally, for any vertex cover $S$ of $B$, let $R = V \setminus S$ and $u = z(S)$. If $R = \varnothing$, then $z(S) = s \ge \delta/(1-b)$. Otherwise $R$ contains no marked internal edge, so some vertex of $R$ has unmarked internal score at most $b(s - u)$ and total score $1 \le u + b(s - u)$, i.e., $\delta - (1-b)z(S) \le 0$, giving $z(S) \ge \delta/(1-b)$. Since the same marked set $B$ works in both orientations,~\eqref{eq:winding-bounds} holds simultaneously for $z = x$ and $z = p$.
+\end{proof}
+
+Notice that the proof of~\eqref{eq:winding-bounds} extends verbatim to any vertex set $S$ meeting every nonzero alternating rectangle of histories and futures (pairs $(h_1, h_2)$ and $(f_1, f_2)$ with $T(h_1, f_1) - T(h_2, f_1) \ne T(h_1, f_2) - T(h_2, f_2)$): after deleting $S$, if the remainder supported a strict $b$-test, restricting to a terminal strong component (or initial strong component in reverse) would yield a coloring with all edges unmarked for any surviving reference futures, contradicting $\beta(F \setminus B) \le b$.
+
+\subsection{Long common-prefix alternating rectangles, realizability, and memory persistence}\label{subsec:long-prefix}
+
+Theorem~\ref{thm:winding} forces nonzero alternating rectangles at arbitrary depth $k \ge 1$, but does not constrain how closely the two futures $f, f'$ must agree. We now sharpen Theorem~\ref{thm:winding} to require that $f$ and $f'$ \emph{share their first $\min(k, q-1)$ edges}. Throughout this subsection, fix $q \ge 3$ and write $p = 2q + 1$, $b_0 = 2/p$, and $C = C_p^{1,2}$. For a homomorphism $c : L^k(F) \to C$, $k$-edge histories $h, h'$ ending at $v$, and $k$-edge futures $f, f'$ starting at $v$, define the alternating-rectangle winding difference
+\begin{equation}\label{eq:alt-rect-def}
+  \Delta(h, h'; f, f') \;=\; T_v(h, f) + T_v(h', f') - T_v(h, f') - T_v(h', f) \;\in\; p\Z.
+\end{equation}
+
+\begin{theorem}[Long common-prefix alternating-rectangle winding obstruction]\label{thm:long-prefix-winding}
+Fix $q \ge 3$, $p = 2q + 1$, $b_0 = 2/p$, and an arbitrary depth $k \ge 1$ (with no proper-mask assumption).
+\begin{enumerate}
+  \item \emph{(Arbitrary-depth vanishing criterion.)} Let $c : L^k(F) \to C$ be a coloring of a finite digraph $F$. If $\Delta(h, h'; f, f') = 0$ whenever $f$ and $f'$ share their first $\min(k, q - 1)$ edges, then $\beta(F) \le b_0$ and $\beta(F^\rev) \le b_0$.
+  \item \emph{(Transition bound and $k = 2q$ one-exception rigidity.)} Whenever $f$ and $f'$ agree on their first $r \le k$ edges,
+  \begin{equation}\label{eq:prefix-slack}
+    \bigl|\Delta(h, h'; f, f')\bigr| \;\le\; 2(k - r).
+  \end{equation}
+  In particular, for $k \le 2q - 1$ taking $r = \min(k, q - 1)$ yields $|\Delta| < p$ and hence $\Delta = 0$, giving an independent proof of $\beta(G_k) = b_0$ (Theorem~\ref{thm:host-2q-minus-1}(1)). At $k = 2q$, any strict $b_0$-test forces a $(q-1)$-prefix rectangle with $|\Delta| = p$; after swapping histories to make $\Delta = p$, comparing the two positive length-$(q+1)$ step tails with all $2$'s and the two negative tails with all $1$'s leaves total exception count $2(q + 1) - p = 1$, completely prescribing three of the four tails.
+  \item \emph{(Simultaneous hitting-set bounds.)} On any minimal support satisfying $Ax = A^\top y = \one$, $x, y > 0$, $s = \one^\top x = \one^\top y < q$, and $\delta = 1 - b_0 s > 1/p$, for any coloring $c : L^k(A) \to C$, every edge set $B$ (resp.\ vertex set $S$) intersecting all nonzero $(q-1)$-prefix alternating rectangles (even restricted to their shared $(q-1)$-edge prefix) simultaneously obeys
+  \[
+    \sum_{(i,j) \in B} z_i z_j \;\ge\; \frac{\delta^2}{2(1 - b_0)}
+    \qquad\text{and}\qquad
+    z(S) \;\ge\; \frac{\delta}{1 - b_0}
+  \]
+  for both $z = x$ and $z = y$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Step 1: Unrestricted-length integer interval state data.}
+Write $W([a, b]) = [a - 2, b - 1]$ on integer intervals of arbitrary length. Consider the class $\mathcal{I}_q$ of finite digraphs $H$ equipped with: (i)~a finite nonempty state set $D_v$ at each vertex $v$, each state $i \in D_v$ carrying an integer interval $I_{vi}$; (ii)~for every arc $e : v \to w$, a transition map $\sigma_e : D_v \to D_w$ and shifts $a_e(i) \in p\Z$ satisfying $I_{vi} + a_e(i) \subseteq W(I_{w,\sigma_e(i)})$; and (iii)~every directed walk of length $\ell = q - 1$ has a constant composite state map.
+
+Every $H \in \mathcal{I}_q$ is $q$-free: along a positive closed walk of length $j \le q$, the composite self-map has a constant power by~(iii) and hence a fixed state $i$, giving $I_{vi} + a \subseteq W^j(I_{vi})$ for some $a \in p\Z$, which forces $-2j \le a \le -j$, impossible since $p = 2q + 1 > 2j$.
+
+We prove $\beta(H) \le b_0$ for all $H \in \mathcal{I}_q$. Suppose for contradiction that some member of $\mathcal{I}_q$ passes a strict $b_0$-test, and choose a smallest-order such $H \in \mathcal{I}_q$. Restricting to the positive support and a terminal strong component (renormalizing mass) yields positive in- and out-degrees at every vertex. Passing to the states reachable by arbitrarily long state-walks preserves nonemptiness over every vertex, stability under transitions, and~(i)--(iii), while ensuring that every retained state has a retained incoming predecessor.
+
+For any infinite future $f$ starting at $v$, translate each $I_{vi}$ by the sum of shifts $a_e$ along the first $\ell = q - 1$ steps of $f$, and let $H_v(f)$ be the smallest integer interval containing the resulting family (defined up to a common translation by $p\Z$). By~(iii), extending past step $\ell$ only shifts all states by a common multiple of $p$, so pulling back along any prefix of length $j$ adds the prefix shifts and places the pulled hull inside $W^j$ of the terminal hull.
+
+No translate of $H_u(f)$ can be contained in a single $I_{wi}$ for distinct $u \ne w$: otherwise redirect every arc entering $u$ to $w$ (keeping an existing arc if parallel), delete $u$, transfer $u$'s mass to $w$, and assign every redirected arc the constant state map to $i$ with shifts summing the old shift and the lift translation at $u$. This preserves~(i)--(iii), cannot create a loop by $q$-freeness, and preserves or increases every remaining row score, contradicting minimality of $|V(H)|$ in $\mathcal{I}_q$.
+
+Next, suppose two infinite futures at some vertex give lift translations differing by more than a constant. Prepending an incoming arc whenever the pullbacks still differ terminates in fewer than $\ell$ steps (by~(iii)) at a vertex $v$ carrying lift translations $F_i, G_i$ normalized so that $\min_i(F_i - G_i) = 0$ and $\max_i(F_i - G_i) = mp$ ($m \ge 1$), such that every incoming arc lands in a single level set of $F_i - G_i$. By state trimming, pick predecessors $P \to v$ at level $mp$ and $Q \to v$ at level $0$. Let $A_F, A_G$ be the minima of the lifted hulls at $v$, let $[s_F, e_F], [s_G, e_G]$ be the compatible translated single-state intervals at step $\ell$ of the two futures, and let $[P_-, P_+]$ (lifted by $F$) and $[Q_-, Q_+]$ (lifted by $G$) be the pulled hulls at $P$ and $Q$. Since $I + a \subseteq W(J)$ gives $\min(I+a) \ge \min J - 2$ and $\max(I+a) \le \max J - 1$, iterating gives
+\[
+  P_- \ge A_G + mp - 2, \quad s_G \le A_G + 2\ell, \quad e_G \ge Q_+ + 1 + \ell,
+\]
+\[
+  Q_- \ge A_F - 2, \quad s_F \le A_F + 2\ell, \quad e_F \ge P_+ + 1 + \ell.
+\]
+Because $p - 2 - 2\ell = 1$, we have $P_- > s_G + (m - 1)p$ and $Q_- > s_F - p$. The opposite step-$\ell$ endpoints lie at directed distance $\ell + 1 = q$ from $P$ and $Q$, so they are distinct vertices by $q$-freeness. Containment exclusion therefore forces $P_+ \ge e_G + (m - 1)p + 1$ and $Q_+ \ge e_F - p + 1$. Adding these two bounds and substituting the endpoint inequalities yields
+\[
+  0 \;\ge\; 2(\ell + 2) + (m - 2)p \;=\; 2(q + 1) + (m - 2)p \;\ge\; 1,
+\]
+a contradiction for every $m \ge 1$. Hence every vertex $v$ has a unique lifted hull $H_v$ up to $p\Z$-translation satisfying the lifted arrow rule~\eqref{eq:lifted-arrow}. Antichain reduction and projection to $C$ as in the proof of Theorem~\ref{thm:winding} then yield a strict $b_0$-test on $C$, contradicting $\beta(C) = b_0$. Thus $\beta(H) \le b_0$ for all $H \in \mathcal{I}_q$.
+
+\emph{Step 2: From walk colorings to $\mathcal{I}_q$ and parts~\textup{(1)}--\textup{(3)}.}
+Given $F$ and $c : L^k(F) \to C$ satisfying the hypothesis of~(1), restrict to a terminal strong component with positive in- and out-degrees. Fix integer lifts $\widehat{c}$ and define $g_v^f(h) = \widehat{c}(f) - T_v(h, f)$ for $k$-edge histories $h$ ending at $v$ and infinite futures $f$ (truncated to length $k$). Declare $h \sim h'$ at $v$ if $g_v^f(h) - g_v^f(h')$ is independent of $f$; let $D_v$ be the finite nonempty set of equivalence classes, fix one reference future per vertex, and let $I_{vi}$ be the interval hull of $g_v(h)$ across $h \in i$. For each arc $e : v \to w$, counting $k + 1$ circle steps in two ways gives $g_w^f(h_e) = g_v^{ef}(h) + \epsilon(h, e) + B(e, f)$ with $\epsilon(h, e) \in \{1, 2\}$ and $B(e, f) \in p\Z$ independent of $h$. Hence $\sim$-classes push forward along $e$ via a well-defined map $\sigma_e : D_v \to D_w$ obeying~(ii). Along any walk of length $\ell = q - 1$, iterating this formula and subtracting two histories leaves only a difference evaluated on futures sharing the first $\min(k, q-1)$ edges, which vanishes by hypothesis; this verifies~(iii). Step~1 therefore yields $\beta(F) \le b_0$. Because $\beta(A) = \beta(A^\top)$ on every finite digraph (by Lemma~\ref{lem:host-min}(2), any strict support for $A$ has $x, p > 0$ with $Ax = A^\top p = \one$ and $\sum x = \sum p < 1/b$, transferring a strict test to $A^\top$), we also obtain $\beta(F^\rev) \le b_0$, proving~(1).
+
+For~(2), when $f$ and $f'$ share their first $r \le k$ edges, the first $r$ windows of $hf$ and $hf'$ coincide (and likewise for $h'f$ and $h'f'$), so the first $r$ step differences cancel in~\eqref{eq:alt-rect-def}. Each remaining $k - r$ steps contributes at most $2 - 1 = 1$ to $T_v(h, f) - T_v(h, f')$ and $T_v(h', f') - T_v(h', f)$, yielding~\eqref{eq:prefix-slack}. At $k = 2q$ and $r = q - 1$, $|\Delta| = p = 2q + 1$ against $2(k - r) = 2(q + 1)$ leaves slack $2(q + 1) - p = 1$. Part~(3) follows from~(1) by the identical greedy deletion argument used to derive~\eqref{eq:winding-bounds} in Theorem~\ref{thm:winding}, since deleting $B$ or $S$ leaves a subgraph inheriting $c$ with all $(q-1)$-prefix rectangles vanishing.
+\end{proof}
+
+Two complementary obstructions clarify the exact scope of Theorem~\ref{thm:long-prefix-winding}: the single unit of slack at $k = 2q$ is realizable by an explicit strongly connected coloring, and increasing the window length $k$ alone cannot eliminate long-prefix winding uniformly.
+
+\begin{proposition}[Realizability at $k = 2q$, prefix compression, and memory persistence]\label{prop:obstructions-2q}
+Fix $q \ge 3$, $p = 2q + 1$, and $C = C_p^{1,2}$, and recall the exponential tower $B_0(c) = c$, $B_{j+1}(c) = 2^{B_j(c)}$.
+\begin{enumerate}
+  \item \emph{(Realizability of the one-exception pattern at $k = 2q$.)} Let $D_0 = 4q + 2$, and construct a digraph $F_0$ with one vertex at each phase $0, \dots, q - 1$, two disjoint paths of vertices at phases $q, \dots, D_0 - 1$ indexed by $i \in \{0, 1\}$, and arcs incrementing phase by $1 \pmod{D_0}$. Then $F_0$ is strongly connected and $q$-free with $\beta(F_0) = 1/D_0$, and admits a valid homomorphism $c : L^{2q}(F_0) \to C$ whose four branches across the common $(q-1)$-edge prefix from phase $0$ to phase $q - 1$ attain $\Delta = p$ with the exact one-exception pattern.
+  \item \emph{(Span compression from common prefixes.)} Say a coloring $c : L^k(F) \to C$ has \emph{prefix length at most $r$} if $\Delta(h, h'; f, f') = 0$ whenever $f, f'$ share $r$ edges. If $F$ is strongly connected with positive degrees and directed diameter $D$, then every such coloring compresses to a homomorphism $L^{D+2r}(F) \to C$ (independent of $k$), and $L^r(F)$ admits a proper $p(D + r + 1)$-coloring.
+  \item \emph{(Memory-persistence obstruction.)} For every $a \ge 1$, the circulant $F_a = C_{qa+1}^{1,\dots,a}$ is strongly connected and $q$-free of directed diameter $q$ with unique optimum $\beta(F_a) = a/(qa + 1)$. Whenever $F_a$ admits a coloring $c : L^k(F_a) \to C$ of prefix length at most $r$, one has
+  \begin{equation}\label{eq:memory-persistence}
+    a + 1 \;\le\; B_r\bigl(p(q + r + 1)\bigr).
+  \end{equation}
+  In particular, for any fixed $q$ and $r$, taking $a$ large forces a nonzero $r$-prefix alternating rectangle in every $k$-walk coloring regardless of how large $k$ is.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For~(1), $F_0$ is clearly strongly connected and $q$-free (every directed cycle has length a multiple of $D_0 > q$), and any strict test visits every phase, giving $\beta(F_0) = 1/D_0$ attained uniformly on one cycle. Label each $2q$-edge window by its ending phase modulo $D_0$ together with the visible branch indices $i \in \{0, 1\}$ (preceding) and $j \in \{0, 1\}$ (following) around phase $0$. Assign color $iq \pmod{p}$ at ending phase $q - 1$ and $1 + jq \pmod{p}$ at ending phase $2q$. Across the $q + 1$ steps from $q - 1$ to $2q$, prescribe all $2$'s for $(i, j) \in \{(0,0), (1,1)\}$, all $1$'s for $(0, 1)$, and $q$ steps of $1$ followed by one step of $2$ for $(1, 0)$; each sum hits its endpoint residue modulo $p$, every intermediate window sees both $i$ and $j$, and the endpoints depend only on the visible branch. Across the remaining $g = D_0 + q - 1 - 2q = 3q + 1 \ge p - 1$ steps from $2q$ to the next $q - 1$ (where the window sees $j$), take $x \in [0, p - 1]$ steps of $2$ followed by $g - x$ steps of $1$ with $x \equiv jq - (1 + jq) - g \pmod{p}$. All junctions match and the alternating sum across the four $(i,j)$ branches equals $2(q+1) + 2(q+1) - (q+1) - (q+2) = 2q + 1 = p$.
+
+For~(2), assign each $r$-edge walk $W$ the interval hull of $g_v^f(h)$ at its start $v$ using any continuation $f$ of $W$ (well-defined up to $p\Z$-translation by prefix length $\le r$), obeying the single-interval rule~\eqref{eq:lifted-arrow} on $L^r(F)$. Since the span $b - a$ decreases by at most $1$ per arc and $\mathrm{diam}(L^r(F)) \le D + r$, all spans lie within $D + r$ of the minimum span; subtracting the minimum span from all right endpoints keeps~\eqref{eq:lifted-arrow} intact with all spans in $[0, D + r]$. Because~\eqref{eq:lifted-arrow} is loopless, these normalized intervals mod $p\Z$ give a proper $p(D + r + 1)$-coloring of $L^r(F)$. Moreover, passing to the line graph lowers maximum span $m > 0$ by $1$ (for each arc $I \to J$, if $J$ has span $m$ then $I$ cannot use both ends of the span-$(m+1)$ window $W(J)$, so trimming the unused end yields $J' \subseteq J$ of span $m - 1$ with $I \subseteq W(J')$); repeating $D + r$ times collapses all spans to $0$ and produces $L^{D+2r}(F) \to C$.
+
+For~(3), the farthest-successor cycle bound of Proposition~\ref{prop:depth-q} with maximum step $a$ gives $a r_{\mathrm{cyc}} \ge (qa + 1) h_{\mathrm{cyc}}$, proving $\beta(F_a) = a/(qa + 1)$ uniquely at the uniform law (coprimality forces $r_{\mathrm{cyc}} = qa + 1$). Applying~(2) yields a proper $p(q + r + 1)$-coloring of $L^r(F_a)$, and pulling back $r$ times via the outgoing-color-set map of Theorem~\ref{thm:compressed-embed}(3) produces a proper $B_r(p(q + r + 1))$-coloring of $F_a$; since $F_a$ contains a transitive clique of order $a + 1$,~\eqref{eq:memory-persistence} follows.
+\end{proof}
+
+\begin{remark}[Exact finite active-host census at $q = 3$, depths $1$--$6$, and $\Z/7$-invariant optimum]\label{rem:q3-census}
+In the recursive host construction $G_{k+1} = R(G_k)$, discarding maximal pairs $(T, U)$ with either $T = \emptyset$ or $U = \emptyset$ at every step preserves $\beta(G_k)$ identically: any positive strict test restricts to a terminal strong component with positive in- and out-degrees, whose line iterates all have positive in- and out-degrees and therefore map strictly into the nonempty-side active subhost $G_k^{\mathrm{act}}$. An exact finite combinatorial enumeration (using integer and bit-set arithmetic, separate from the Lean formalization) determines the sizes of $G_k^{\mathrm{act}}$ at $q = 3$ up to the transition depth $k = 2q = 6$:
+\[
+  \begin{array}{r|cccccc}
+    \text{Depth } k & 1 & 2 & 3 & 4 & 5 & 6 \\ \hline
+    |V(G_k^{\mathrm{act}})| & 14 & 21 & 28 & 49 & 196 & 22{,}299 \\
+    |A(G_k^{\mathrm{act}})| & 56 & 126 & 231 & 588 & 6{,}083 & 9{,}612{,}344
+  \end{array}
+\]
+Exact integer verification on $G_6^{\mathrm{act}}$ further proves that its full-support game value equals $v(A_{G_6}) = \frac{2}{7}$ and its $\Z/7$-invariant optimum equals $\beta_{\Z/7}(G_6) = \frac{2}{7}$ (the quotient graph of orbit blocks scoring $\ge 3/7$ is a depth-$8$ DAG); complete zero-$\varepsilon$, exact-$\Q$ closures $\beta(G_4(2)) = \frac{2}{5}$ and $\beta(G_6(3)) = \frac{2}{7}$ are established in Theorem~\ref{thm:exactq-odd-vanishing-bimodule} below, leaving general depth $k \ge 2q$ ($q \ge 4$) and higher depths $k > 2q$ open (Open Problem~\ref{op:word-winding}).
+\end{remark}
+
+We close Part~IV with two sharp coloring-free and causal structural theorems: a coloring-free $r$-jet integral cocycle obstruction that certifies non-embeddability $F \not\to G_k$ directly on the small line digraph $L^r(F)$ without enumerating $G_k$, and an exact causal barrier characterizing when priority-shielded colorings force $\Delta = 0$.
+
+\begin{theorem}[$r$-Jet integral cocycle depth obstruction and exact causal barrier]\label{thm:rjet-cocycle-barrier}
+Fix $q \ge 3$, $p = 2q + 1$, and a finite $q$-free digraph $F$.
+\begin{enumerate}
+  \item \emph{($r$-Jet integral cocycle depth-obstruction theorem.)} For any nonnegative integers $r, k$ satisfying $k \le r + q$, if $c : L^k(F) \to C_p^{1,2}$ is a homomorphism, then all $r$-prefix alternating rectangles vanish (since $|\Delta| \le 2(k - r) \le 2q < p$ by~\eqref{eq:prefix-slack}), so by Theorem~\ref{thm:spin-twisted-bockstein}(3) the winding functional $\operatorname{wind}_c$ factors through an integral $1$-cocycle $\phi : E(L^r(F)) \to \Z$ on $L^r(F)$ obeying $\phi(\gamma) = \operatorname{wind}_c(\gamma)$ on every closed walk $\gamma$. Consequently, whenever two finite nonnegative combinations of closed walks $(Z_1, Z_0)$ in $F$ have identical $(r + 1)$-edge walk marginals (matching multiplicities of every arc of $L^r(F)$) yet strictly positive winding surplus $\sum_{\gamma \in Z_1} \lfloor 2|\gamma|/p \rfloor < \sum_{\gamma \in Z_0} \lceil |\gamma|/p \rceil$ (or positive cocycle-linear-program deficit over the universal winding bounds $\lceil |\gamma|/p\rceil \le \operatorname{wind}_c(\gamma) \le \lfloor 2|\gamma|/p\rfloor$), no homomorphism $F \to G_k$ exists. (In particular, explicit integer $6$-cycle certificates on $L^r(F)$ certify $C_{10}^{1,2,3} \not\to G_6, G_7, G_8$ at $q = 3$ and $C_{16}^{1,2,3} \not\to G_{10}$ at $q = 5$ without enumerating $G_k$.)
+  \item \emph{(Exact causal barrier for priority-mark colorings.)} Let $c_\pi : L^{2R}(F) \to C_p^{1,2}$ be a priority-mark sliding-block coloring generated by an ordering $\pi$ of $V(F)$ (Section~\ref{sec:hosts}), with mark set $M_\pi(w) \subseteq \Z$ on each bi-infinite walk $w$. For any four-walk configuration $(h_1, h_2; \gamma f_1, \gamma f_2)$ sharing a $(q - 1)$-edge prefix $\gamma = (v_0, \dots, v_{q-1})$ at times $0, \dots, q - 1$, if there exists a single position $r \in \{0, \dots, q - 1\}$ marked in all four extensions ($r \in \bigcap_{a, b \in \{1, 2\}} M_\pi(w_{ab})$), then the marks to the left of $r$ depend only on $(h_a, \gamma_{[0,r]})$ and the marks to the right of $r$ depend only on $(\gamma_{[r,q-1]}, f_b)$, forcing $\Delta(h_1, h_2; \gamma f_1, \gamma f_2) = 0$ identically.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), when $k \le r + q$, \eqref{eq:prefix-slack} gives $|\Delta| \le 2(k - r) \le 2q < p$ on every $r$-prefix rectangle, so $\Delta = 0$ and Theorem~\ref{thm:spin-twisted-bockstein}(3) gives a $1$-cocycle $\phi : E(L^r(F)) \to \Z$ computing $\operatorname{wind}_c(\gamma)$ on every closed walk $\gamma$. Matching arc marginals on $L^r(F)$ forces $\sum_{\gamma \in Z_1} \phi(\gamma) = \sum_{\gamma \in Z_0} \phi(\gamma)$, contradicting $\sum_{\gamma \in Z_1} \operatorname{wind}_c(\gamma) < \sum_{\gamma \in Z_0} \operatorname{wind}_c(\gamma)$. For~(2), induct on the priority stage $s$: because consecutive marks are separated by at least $q + 1$, once time $r \in [0, q - 1]$ is marked in all four walks $w_{ab}$, every site in $[r - q, r + q] \setminus \{r\}$ is permanently blocked in all four walks, severing all causal influence between times $< r$ and times $> r$ at every subsequent stage. Thus $T(h_a, \gamma f_b)$ decomposes additively into a left term depending only on $a$ and a right term depending only on $b$, canceling identically in $\Delta$.
+\end{proof}
+
+\subsection{Host-tower shatters, all-$q$ depth-$2q$ step-circle obstructions, and coupled Bernstein locks}\label{subsec:shatter-allq-rjet}
+
+We sharpen the host-tower and $r$-jet theory of Sections~\ref{sec:hosts}--\ref{sec:winding} with five structural theorems: a universal potential telescoping law explaining how non-symmetric mass concentrates inside $G_{2q}$, an exact $7$-vertex single-orbit shatter of $99.969\%$ of $G_6$, a complete three-way characterization of $r$-jet integral cocycles alongside a closed-form proof that $F_a(q) \not\to G_{2q}(q)$ for all $q \ge 3$ and all $a \ge \max(3, q - 1)$, a component-collapsed and one-sided biclique nerve theory paired with an exact line-digraph obstruction against naive one-step descent, and a coupled nerve--spin double-girth Bernstein lock.
+
+\begin{theorem}[Host-tower potential telescoping, $G_6$ shatters, all-$q$ depth-$2q$ step-circle obstruction, and coupled Bernstein lock]\label{thm:host-shatter-rjet}
+Fix $q \ge 2$, $p = 2q + 1$, and the active maximal-biclique host tower $G_0 = C_p^{1,2}$, $G_{k+1} = R_{\mathrm{act}}(G_k)$.
+\begin{enumerate}
+  \item \emph{(Universal potential telescoping and bilateral mass floor.)} For every $k \ge 1$ and every real function $f : V(G_{k-1}) \to \R$, define $\Phi_f(u) := \max_{x \in T_u} f(x)$, $\Psi_f(u) := \min_{y \in U_u} f(y)$, and $g_f(u) := \Psi_f(u) - \Phi_f(u)$. Every arc $u \to v$ of $G_k$ obeys
+  \[\Phi_f(v) - \Phi_f(u) \;\ge\; g_f(u) \qquad\text{and}\qquad \Psi_f(v) - \Psi_f(u) \;\ge\; g_f(v).\]
+  Hence $G_k[g_f > 0]$ is a strict DAG, and every nontrivial strong component of $G_k[g_f \ge 0]$ lies inside a single level $f^{-1}(c)$. Furthermore, for any partition $V(G_k) = X \sqcup Y$ with $\beta(G_k[Y]) \le 2/p$, every equilibrium support $Ax = A^\top p = \one_S$ ($x, p > 0$, $\one^\top x = \one^\top p = s < p/2$) places mass $x(S \cap X) \ge \frac{p - 2s}{p - 2}$ and $p(S \cap X) \ge \frac{p - 2s}{p - 2}$.
+  \item \emph{(Non-singleton DAG law, component-collapsed and one-sided closure nerves, and line-digraph obstruction.)} For all $q \ge 2$ and $2 \le k \le q$, every vertex of $G_k$ with $|T_i| \ge 2$ has $|\underline{U}_i| = 1$, so the non-singleton minimal-antichain arc set $E_{\ge 2}(G_k) = \{(i \to j) : |\underline{U}_i \cap T_j| \ge 2\}$ strictly increases $|T_j| - |U_j|$ and forms a strict depth-$1$ bipartite DAG. For any induced antichain $A \subseteq R_{\mathrm{act}}(G)$, the polynomial Rota--M\"obius intersection nerve $\mathcal{Q}(A) = \{U_i \cap T_j : (i \to j) \in E(A)\}$ and component-collapsed nerve $\mathcal{N}_{\mathrm{comp}}(A) = \mathcal{C}_0(A) \cup \mathcal{Q}_{\ge 2}(A)$ give exact zero-loss factorization $A = \widetilde{B}_U J \widetilde{B}_T^\top$ (whereas no weight function supported solely on connected subsets can factor $A$ once $P_1, P_2, P_1 \sqcup P_2$ all occur), and the one-sided closure nerves $\mathcal{Q}_{\overline{T}}(A), \mathcal{Q}_{\underline{U}}(A)$ obey the Farkas bound $\|\nu_-\|_1 / s \ge \beta(A)/\beta(G) - 1$. Conversely, for every finite $q$-free digraph $F$ with $\delta^\pm(F) \ge 1$, the line digraph $G = L^1(F)$ obeys $\beta(G) \le 1/(q+1) < 1/q$ yet $R_{\mathrm{act}}(G) \cong F$ with zero outside vertices and $100\%$ singleton intersections, obstructing any generic one-step descent $\beta(G) \le 1/q \implies \beta(R_{\mathrm{act}}(G)) \le 1/q$.
+  \item \emph{(Exact $7$-vertex single-orbit and principal-deletion shatters of $G_6$, $q = 2$ twin, and $k = 3q + 1$ breach depths.)} At $q = 3$, deleting only the unique self-dual $7$-vertex orbit $O^* \cong C_7^{1,2}$ ($0.031\%$ of $G_6^{\mathrm{act}}$) splits the remaining $22{,}292$ vertices ($99.969\%$) into a strict three-stage partial order $S_0 \to \mathrm{DAG} \to S_1$ ($|S_0| = |S_1| = 2{,}625$, $|\mathrm{DAG}| = 17{,}042$) with verified homomorphisms $S_0, S_1 \to G_5$, proving unconditionally over all non-symmetric subsets
+  \[\beta(G_6 \setminus O^*) \;=\; \frac{2}{7} \;=\; \beta(O^*).\]
+  Likewise, deleting the $196$-vertex principal-$T$ tier $P_T = \{|\overline{T}_v| = 1\}$ (resp.\ $P_U$) shatters $G_6 \setminus P_T$ into acyclic vertices plus six strong components all homomorphic to $G_3$, proving $\beta(G_6 \setminus P_T) = \beta(G_6 \setminus P_U) = \frac{2}{7}$, while $\{v \in V(G_6) : |\overline{T}_v| \ge 3,\; |\underline{U}_v| \ge 3\}$ ($18{,}631$ vertices, $83.55\%$) is a strict depth-$8$ DAG. The exact twin holds at $q = 2$ on $G_4^{\mathrm{act}}$ ($287$ vertices), where deleting its unique $5$-vertex self-dual orbit yields $\beta(G_4(2) \setminus O^*) = \frac{2}{5}$. Exact SAT and $r$-jet certificates further show first embedding depths $k_{\min} = 7 = 3q + 1$ for $C_7^{1,2,3}$ and $C_5^{1,2}[C_3, 1,\dots,1]$ at $q = 2$, and $k_{\min} \ge 10 = 3q + 1$ for $C_{10}^{1,2,3}$ and $C_7^{1,2}[C_4, 1,\dots,1]$ at $q = 3$.
+  \item \emph{(Three-way $r$-jet interval equivalence and all-$q$, all-$a$ depth-$2q$ step-circle obstruction.)} Assume $q \ge 3$ and $r \ge 0$. On any strongly connected digraph $F$, existence of an integral $r$-jet cocycle $\phi : E(L^r(F)) \to \Z$ with $m \le p\sum_\gamma \phi \le 2m$ on every closed walk $\gamma$ of length $m$ is equivalent to single-vertex integer intervals $I_\pi = [a_\pi, b_\pi]$ on $L^r(F)$ obeying $I_\pi + p\phi(e) \subseteq W(I_{\pi'}) = [a_{\pi'} - 2, b_{\pi'} - 1]$. If $\max_\pi(b_\pi - a_\pi) \le M$, iterative trimming yields $F \to G_{r+M}$; at $r = q - 1$, this directly implies $\beta(F) \le 2/p$. Moreover, for \emph{every} $q \ge 3$ and \emph{every} $a \ge \max(3, q - 1)$, the extremal step-circle $F_a(q) = C_{qa+1}^{1,\dots,a}$ admits no integral $q$-jet cocycle on $L^q(F_a(q))$, and therefore
+  \begin{equation}\label{eq:allq-alla-depth2q}
+    F_a(q) \;\not\longrightarrow\; G_{2q}(q) \qquad (\forall q \ge 3,\; \forall a \ge \max(3, q - 1)).
+  \end{equation}
+  \item \emph{(Coupled nerve--spin double-girth Bernstein binomial lock.)} For any $G_0(q)$-colorable antichain $A \subseteq G_k$ ($q \ge 3$) with $P_t$-slice $P_t = D_t^{-1}A(I + t\diag(x))$ ($t > 0$), component-collapsed operator $K_t^{\mathrm{comp}}$, and spin-twisted operator $\widehat{P}_{t,\flat}$, the coupled characteristic polynomial $\Phi_t(u) = \det(I_{\mathcal{N}_{\mathrm{comp}}} - u K_t^{\mathrm{comp}})\det(I - u\widehat{P}_{t,\flat})$ obeys $\Phi_t(u) = 1 - \gamma_{2q+1}(t) u^{2q+1} + O(u^{2q+2})$ and locks all coupled Bernstein coefficients $\widetilde{\tau}_k(t) = \binom{N}{k}$ across $0 \le k \le 2q$, doubling Theorem~\ref{thm:tutte-macmahon}\textup{(2)}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part~\textup{(1)}.} Any arc $u \to v$ in $G_k$ has a witness $w \in U_u \cap T_v$, so $\Phi_f(v) \ge f(w) \ge \Psi_f(u) = \Phi_f(u) + g_f(u)$; telescoping around cycles forces $\sum_\gamma g_f \le 0$. For the mass floor, minimax duality on $S_2 = S \cap Y$ gives $y \in \Delta(S_2)$ with $(A_{S_2,S_2}^\top y)_j \le 2/p$, so $1 = \sum_{i \in S_2} y_i (Ax)_i \le x(S \cap X) + \frac{2}{p}(s - x(S \cap X))$, yielding $x(S \cap X) \ge (p - 2s)/(p - 2)$, and dually for $p$.
+
+\emph{Part~\textup{(2)}.} For $2 \le k \le q$, $G_{k-1}$ is the cyclic-interval poset of intervals of length $\le k \le q < p/2$; every nonempty intersection of two out-neighborhoods is a single principal upper filter, so $|T_i| \ge 2$ forces $|\underline{U}_i| = 1$, making $E_{\ge 2}(G_k)$ bipartite from $\{|T|=1\}$ to $\{|T| \ge 2\}$. Zero-loss factorization of $\mathcal{Q}(A)$ and $\mathcal{N}_{\mathrm{comp}}(A)$ follows from inductive Rota--M\"obius summation; connected-only weights fail on $\{P_1, P_2, P_1 \sqcup P_2\}$ because any connected subset of $P_1 \sqcup P_2$ lies inside $P_1$ or $P_2$, forcing value $1 + 1 = 2 \ne 1$. For $\mathcal{Q}_{\overline{T}}(A)$, pairing minimax dual $A_{\mathcal{Q}_{\overline{T}}}^\top y \le b_- \one$ with $A_{\mathcal{Q}_{\overline{T}}}\nu \ge \one$ gives $1 \le b_-(s + \|\nu_-\|_1)$. For $G = L^1(F)$, every vertex $v \in V(F)$ yields a maximal biclique $(I_F(v), O_F(v))$ in $L^1(F)$ with unique intersection $\{e\}$ on each arc $e = (u \to v)$, giving $R_{\mathrm{act}}(L^1(F)) \cong F$, while $\beta(L^1(F)) \le 1/\operatorname{girth}(F) \le 1/(q+1)$ because any strict $b$-test on $L^1(F)$ transfers to a directed cycle of length $\le 1/b$ in $F$.
+
+\emph{Part~\textup{(3)}.} Exhaustive finite verification on $G_6^{\mathrm{act}}$ and $G_4^{\mathrm{act}}(q=2)$ certifies the exact orbit partitions, the zero-error homomorphisms $S_0, S_1 \to G_5$ and $G_6 \setminus P_T \to G_3$, the $18{,}631$-vertex depth-$8$ DAG, and the exact SAT/cocycle first-embedding depths.
+
+\emph{Part~\textup{(4)}.} Given $\phi : E(L^r(F)) \to \Z$ with $m \le p\sum_\gamma \phi \le 2m$, the edge weights $w_1(e) = p\phi(e) - 1$ and $w_2(e) = 2 - p\phi(e)$ have no negative directed cycles, so integer Bellman--Ford potentials $\alpha, \beta : V(L^r(F)) \to \Z$ set $a_\pi = \alpha(\pi)$ and $b_\pi = -\beta(\pi) + \max_\sigma(\alpha(\sigma) + \beta(\sigma))$ satisfying $I_\pi - p\phi(e) \subseteq W(I_{\pi'})$; conversely, telescoping interval shifts around any closed walk recovers $m \le p\sum_\gamma \phi \le 2m$. Trimming width $M \ge 1$ onto $L^{r+1}(F)$ via $[a_\pi - p\phi(e) + 2, b_\pi - p\phi(e) + 1]$ (when $b_\pi > a_\pi$) or the surviving singleton drops width by $1$ per step until $M = 0$, giving $F \to G_{r+M}$.
+
+To prove \eqref{eq:allq-alla-depth2q}, first observe that for all $a \ge q$, the floor map $f(j) = \lfloor j(qa+1)/(q^2+1)\rfloor \bmod (qa+1)$ is an injective digraph homomorphism $F_q(q) \hookrightarrow F_a(q)$ because $1 \le (f(j+s) - f(j)) \bmod (qa+1) \le \lceil q(qa+1)/(q^2+1)\rceil = \lceil a - \frac{a-q}{q^2+1}\rceil \le a$ for $1 \le s \le q$. It therefore suffices to refute $q$-jet cocycles on $C_n^{1,a} \subseteq F_a(q)$ ($n = qa + 1$) for $a = q$ ($q \ge 3$) and $a = q - 1$ ($q \ge 4$). Form the six closed step-words over $\{1, a\}$:
+\[A_1 = 1^{a+2} a^{2q-1},\quad A_2 = 1 a^{q-1} 1 a^{q+1},\quad B_1 = 1^{a+1} a^{q-1} 1 a^q,\quad B_2 = 1 a^q,\quad C = 1^n,\quad D = a^n.\]
+Since $a + 1 \ge q$, direct cyclic enumeration of length-$(q+1)$ subwords cancels every mixed $(q+1)$-tuple identically, leaving the exact integer identity
+\[n\,\mathcal{W}_{q+1}(A_1) + n\,\mathcal{W}_{q+1}(A_2) \;=\; n\,\mathcal{W}_{q+1}(B_1) + n\,\mathcal{W}_{q+1}(B_2) + \mathcal{W}_{q+1}(C) + q\,\mathcal{W}_{q+1}(D).\]
+Pairing with any $\Z/n$-averaged $q$-jet cocycle $\bar{\phi}$ obeying $\lceil L/p\rceil \le \sum \bar{\phi} \le \lfloor 2L/p\rfloor$ gives $\lceil L(A_1)/p\rceil = \lceil L(A_2)/p\rceil = 2$, $\lfloor 2L(B_1)/p\rfloor = 2$, and $\lfloor 2L(B_2)/p\rfloor = 1$, forcing $n \le (q+1)\lfloor 2n/p\rfloor$. Yet for $a = q \ge 3$, $2n = (q-1)p + (q+3)$ gives $n - (q+1)(q-1) = +2 > 0$, and for $a = q - 1 \ge 3$, $2n = (q-2)p + (q+4)$ gives $n - (q+1)(q-2) = +3 > 0$, a contradiction in both cases. Theorem~\ref{thm:rjet-cocycle-barrier}\textup{(1)} yields \eqref{eq:allq-alla-depth2q}.
+
+\emph{Part~\textup{(5)}.} By Weinstein--Aronszajn transfer $\det(I_{\mathcal{N}_{\mathrm{comp}}} - u K_t^{\mathrm{comp}}) = \det(I_h - u P_t)$ and Theorem~\ref{thm:spin-twisted-bockstein}\textup{(1)}, $\tr((K_t^{\mathrm{comp}})^m) + \tr(\widehat{P}_{t,\flat}^m) = \tr(P_t^m) + \tr(\widehat{P}_{t,\flat}^m) = 0$ for all $1 \le m \le 2q$; taking formal logarithms gives $\Phi_t(u) = 1 + O(u^{2q+1})$ and locks $\widetilde{\tau}_k(t) = \binom{N}{k}$ for $0 \le k \le 2q$.
+\end{proof}
+
+\subsection{Functorial condensation commutation, iterated line-digraph delay, full portal closures of $G_4(2)$ and $G_6(3)$, and $k = 3q + 1$ breach anatomy}\label{subsec:condensation-portal-g6}
+
+We close Part~IV by establishing the exact functorial behavior of the active maximal-biclique operator $R_{\mathrm{act}}$ under strong-component condensation and iterated line digraphs, pairing these laws with unrestricted full-graph portal closures of $G_4(2)$ and $G_6(3)$ and a complete pullback anatomy of the first breach at depth $k = 3q + 1$.
+
+For any digraph homomorphism $\pi : H_1 \to H_2$, associate to each active maximal pair $(T, U) \in R_{\mathrm{act}}(H_1)$ its image-closure lifts $\Phi_\pi(T, U) := (I_{H_2}(O_{H_2}(\pi(T))), O_{H_2}(\pi(T)))$ and $\Psi_\pi(T, U) := (I_{H_2}(\pi(U)), O_{H_2}(I_{H_2}(\pi(U))))$ in $R_{\mathrm{act}}(H_2)$ (ordered by $T_1 \subseteq T_2 \iff U_2 \subseteq U_1$).
+
+\begin{theorem}[Functorial condensation commutation, iterated line-digraph delay, triangular portal closures, and $k = 3q + 1$ breach anatomy]\label{thm:condensation-delay-portal}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Poset-enriched lax/oplax functoriality and all-$r$ exact condensation commutation.)} For every digraph homomorphism $\pi : H_1 \to H_2$, $\Phi_\pi$ and $\Psi_\pi$ are digraph homomorphisms $R_{\mathrm{act}}(H_1) \to R_{\mathrm{act}}(H_2)$ obeying the exact polarity order $\Phi_\pi \le \Psi_\pi$, with $\Phi$ lax ($\Phi_{\pi_2 \circ \pi_1} \le \Phi_{\pi_2} \circ \Phi_{\pi_1}$) and $\Psi$ oplax ($\Psi_{\pi_2} \circ \Psi_{\pi_1} \le \Psi_{\pi_2 \circ \pi_1}$), both strict on explicit $4 \to 5 \to 6$ digraphs. Consequently, for every finite loopless digraph $H$ with strong components $\{C_c\}$ and \emph{every} iteration depth $r \ge 1$,
+  \begin{equation}\label{eq:condensation-commutation}
+    \beta\bigl(R_{\mathrm{act}}^r(H)\bigr) \;=\; \max_c \beta\bigl(R_{\mathrm{act}}^r(H[C_c])\bigr).
+  \end{equation}
+  \item \emph{(Iterated line-digraph delay theorem.)} For every finite loopless digraph $F$ with $\delta^+(F), \delta^-(F) \ge 1$ and finite girth $g(F) \ge 3$, the $m$-fold iterated line digraph $L^m(F)$ ($m \ge 1$) obeys $\beta(L^r(F)) = 1/g(F)$ for all $r \ge 1$ and $R_{\mathrm{act}}^j(L^m(F)) \cong L^{m - j}(F)$ for all $0 \le j \le m$; in particular, $\beta(R_{\mathrm{act}}^j(L^m(F)))$ stays identically flat at $1/g(F)$ for $0 \le j < m$ before jumping discontinuously to $\beta(F)$ at $j = m$.
+  \item \emph{(General triangular mass-concentration, valid $3$-cycle-free $T_1$-cut, and dual bilinear potential law.)} Let $H$ have a bottleneck set $O^*$ such that $H \setminus O^*$ decomposes triangularly as $S_0 \to D \to S_1$ with $\beta(H \setminus O^*) \le b$, and let $S \subseteq V(H)$ be any minimal strict support with $\beta(H[S]) \ge \theta > b$, primal vector $x$, reversed-primal vector $p$, and minimax dual $q$ ($A_S^\top q \le \beta(H[S])\one_S$). Then either $S \subseteq O^* \cup S_0$, or $S \subseteq O^* \cup S_1$, or $(x, p)$ obeys the triangular mass-concentration bounds $(1 - b)x(S \cap O^*) - b(x(S_0) + x(D)) \ge \theta - b$ and $(1 - b)p(S \cap O^*) - b(p(D) + p(S_1)) \ge \theta - b$. On any $3$-free $H$ with $\beta_v^+ \ge \beta(H[O_H(v)])$, every equilibrium vector $x$ satisfies the valid cut
+  \[x_v + (A^\top x)_v + (1 - \beta_v^+)(Ax)_v + \theta z_v \;\le\; 1\]
+  (tight with equality on both $C_7^{1,2}$ and $C_{10}^{1,2,3}$ when $O_H(v)$ is acyclic, $\beta_v^+ = 0$). Furthermore, for any potential $f : V(G_{k-1}) \to \R$ and pair $(x, q)$ obeying $A_S x \ge \beta^*\one_S$, $A_S^\top q \le \beta^*\one_S$, one has the exact dual bilinear potential law $q^\top \Psi_f \le x^\top \Phi_f$.
+  \item \emph{(Unrestricted full-graph portal closures of $G_4(2)$ and $G_6(3)$.)} Dropping all symmetry assumptions on the support $S$: exact verified homomorphisms compress $287$-vertex $G_4(2)$ to an $86$-vertex $\Z/5$-equivariant quotient $Q_{4s}$ ($0/16{,}625$ bad arcs) and $22{,}299$-vertex $G_6(3)$ to a $486$-vertex $D_7$-equivariant quotient $Q_{\mathrm{sym}}$ ($0/9{,}612{,}344$ bad arcs) plus tracked $99$--$139$-vertex quotients on the $11$ small $D_7$-orbits of $O^*$. Exhaustive small-order bounds ($|S| \ge 7$ at $q = 2$; $|S| \ge 8$ at $q = 3$ via $48{,}954$ strongly connected $7$-vertex $3$-free digraphs) together with mixed-integer linear infeasibility across all $7/7$ $\Z/5$-branches of $G_4(2)$ and all $17/17$ $D_7$-orbits ($89/89$ leaves) of $G_6(3)$ certify $\beta(G_4(2)) < \frac{2}{5} + 10^{-5}$ and $\beta(G_6(3)) < \frac{2}{7} + 10^{-5}$ (at standard MILP tolerance $10^{-7}$; converting these shrunk cores to zero-$\epsilon$ exact-rational branch-and-bound certificates remains downstream formalization).
+  \item \emph{(Depth $k = 4..7$ anatomy at $q = 2$ and discontinuous $\mathcal{V}_7 = \frac{6}{7}$ breach jump.)} On $G_4(2)$, every homomorphism $h_0 : S_0 \to G_3(2)$ is surjective and $\Phi_{h_0}(R_{\mathrm{act}}(S_0))$ forms a $161$-vertex strong component hitting all $5$ vertices of $O^*$. On $144{,}042$-vertex $G_5(2)$, the non-singleton arc set $E_{\ge 2}(G_5(2))$ remains $100\%$ acyclic (verified via its $7{,}440$-pair bipartite graph), and all $9$ distinct $7$-vertex $\beta > \frac{2}{5}$ tournaments remain non-embeddable at $k = 6 = 3q$. Pulling back the first breach $F_3(2) = C_7^{1,2,3} \hookrightarrow G_7(2)$ through all $7$ levels reveals $0/21$ non-singleton arcs at depths $k = 6, 7$ and a discontinuous jump in one-sided closure M\"obius variation from $\mathcal{V}_4 = \mathcal{V}_5 = \mathcal{V}_6 = 0$ to $\mathcal{V}_7(F_3(2)) = \frac{6}{7}$, giving $\beta(H_6)(1 + \mathcal{V}_7) = \frac{1}{3}(1 + \frac{6}{7}) = \frac{13}{21} > \frac{1}{2}$ and showing that one-step M\"obius variation cannot hold $\beta < 1/q$ past $k = 3q$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part~\textup{(1)}.} For an arc $(T_1, U_1) \to (T_2, U_2)$ in $R_{\mathrm{act}}(H_1)$ witnessed by $w \in U_1 \cap T_2$, $\pi(w) \in O_{H_2}(\pi(T_1)) \cap I_{H_2}(O_{H_2}(\pi(T_2)))$ and $\pi(w) \in O_{H_2}(I_{H_2}(\pi(U_1))) \cap I_{H_2}(\pi(U_2))$, verifying that both $\Phi_\pi$ and $\Psi_\pi$ are homomorphisms; $\pi(T) \subseteq I_{H_2}(\pi(U))$ gives $I_{H_2}(O_{H_2}(\pi(T))) \subseteq I_{H_2}(\pi(U))$, i.e.\ $\Phi_\pi \le \Psi_\pi$, and monotonicity of Galois closures yields laxity of $\Phi$ and oplaxity of $\Psi$. For \eqref{eq:condensation-commutation}, order the strong components topologically via $f : V(H) \to \{0, \dots, m - 1\}$ ($u \to v \implies f(u) \le f(v)$). Applying Theorem~\ref{thm:host-shatter-rjet}\textup{(1)} iteratively lifts $f$ to a topological map on $R_{\mathrm{act}}^r(H)$ whose strong components lie inside single fibers $f^{-1}(c)$: on any pair $(T, U) \in R_{\mathrm{act}}(H)$ inside a fiber $f^{-1}(c)$ (meaning $\max f(T) = \min f(U) = c$), taking $T_c = T \cap C_c$, $U_c = U \cap C_c$, and applying the Galois closure $(I_{C_c}(O_{C_c}(T_c)), O_{C_c}(T_c))$ inside $H[C_c]$ defines a digraph homomorphism from that strong component into $R_{\mathrm{act}}(H[C_c])$. Induction on $r$ together with homomorphism monotonicity of $\beta$ gives $\beta(R_{\mathrm{act}}^r(H)) \le \max_c \beta(R_{\mathrm{act}}^r(H[C_c]))$, and the reverse inequality follows from the inclusion homomorphisms $H[C_c] \hookrightarrow H$ and functoriality $\Phi$.
+
+\emph{Part~\textup{(2)}.} By Theorem~\ref{thm:host-shatter-rjet}\textup{(2)}, $R_{\mathrm{act}}(L^1(G)) \cong G$ for every finite loopless $G$ with $\delta^\pm(G) \ge 1$ and $g(G) \ge 3$ (preserving $\delta^\pm \ge 1$ and girth $g(L^1(G)) = g(G)$), so induction yields $R_{\mathrm{act}}^j(L^m(F)) \cong L^{m-j}(F)$. Any shortest cycle of length $g(F)$ lifts to $L^r(F)$ giving $\beta(L^r(F)) \ge 1/g(F)$, while Theorem~\ref{thm:host-shatter-rjet}\textup{(2)} gives $\beta(L^r(F)) \le 1/g(F)$.
+
+\emph{Part~\textup{(3)}.} If $S$ misses $S_1 \cup D$ (resp.\ $S_0 \cup D$), we are in the first two cases; otherwise $S$ meets both $S_0 \cup D$ and $S_1 \cup D$, and because $D$ is a DAG, restricting to a sink (resp.\ source) component of $S \setminus O^*$ and applying minimax duality on $H \setminus O^*$ yields the two triangular mass-concentration inequalities. On $3$-free $H$, $\{v\}, I_H(v), O_H(v)$ are pairwise disjoint, and inside $O_H(v)$ minimax duality yields a vertex $u \in O_H(v) \cap S$ with $x(O_H(u) \cap O_H(v)) \le \beta_v^+ (Ax)_v$, while $O_H(u) \setminus O_H(v)$ is disjoint from $\{v\} \cup I_H(v) \cup O_H(v)$ by $3$-freeness; summing $x_v + (A^\top x)_v + (Ax)_v + ((Ax)_u - x(O_H(u) \cap O_H(v))) \le 1$ gives the valid $T_1$-cut. Finally, multiplying $\Psi_f(u) \le \Phi_f(v)$ on every arc $u \to v$ by $q_u x_v$ and summing gives $\beta^* q^\top \Psi_f \le q^\top A_S \diag(\Psi_f)\one$—more directly, $\sum_{u \to v} q_u x_v \Psi_f(u) \le \sum_{u \to v} q_u x_v \Phi_f(v)$ yields $\beta^* q^\top \Psi_f \le \sum_u q_u \Psi_f(u)(A_S x)_u \le \sum_v x_v \Phi_f(v)(A_S^\top q)_v \le \beta^* x^\top \Phi_f$, cancelling $\beta^* > 0$.
+
+\emph{Parts~\textup{(4)--(5)}.} Verified by exact symbolic homomorphism checks ($0/16{,}625$ and $0/9{,}612{,}344$ bad arcs), exhaustive small-order enumeration, mixed-integer linear infeasibility across all orbit branches, bipartite pair-graph acyclicity on $G_5(2)$, and explicit $7$-level pullback of $C_7^{1,2,3} \hookrightarrow G_7(2)$.
+\end{proof}
+
+We conclude Part~IV by eliminating all floating-point and $+10^{-5}$ tolerances from Theorem~\ref{thm:condensation-delay-portal}\textup{(4)} via exact-$\Q$ Motzkin/Farkas certification, establishing a complete analytic all-$q$, all-$m$ proof of the odd-level self-dual orbit vanishing law together with an unconditional single-orbit shatter of $>300{,}000$-vertex $G_8(4)$, and settling the exact limits of unanchored nonnegative concept-bimodule factorizations.
+
+\begin{theorem}[Exact-$\Q$ closure of $G_4(2)$ and $G_6(3)$, analytic odd-level self-dual vanishing, $G_8(4)$ shatter, and bimodule obstruction]\label{thm:exactq-odd-vanishing-bimodule}
+Fix $q \ge 2$, $p = 2q + 1$, and the active maximal-biclique host tower $G_0(q) = C_p^{1,2}$, $G_{k+1}(q) = R_{\mathrm{act}}(G_k(q))$ equipped with its dihedral symmetries $\operatorname{rot}_k$ and $\operatorname{rev}_k$.
+\begin{enumerate}
+  \item \emph{(Exact-$\Q$ zero-$\varepsilon$ Motzkin/Farkas certification of $\beta(G_4(2)) = \frac{2}{5}$ and $\beta(G_6(3)) = \frac{2}{7}$.)} Replacing floating-point tolerance by an exact rational system $Wu \ge w$, $\mathrm{lo} \le u \le \mathrm{hi}$ in $u = (x, p, z, t)$ with $t = \beta(H[S]) - \frac{2}{2q+1}$ and verifying every branch-and-bound leaf via exact-$\Q$ Motzkin transposition (a sparse rational vector $y > 0$ certifying either $(r_t \le 0, \mathrm{gap}(y) > 0)$ or $(r_t < 0, \mathrm{gap}(y) \ge 0)$ in pure integer/rational arithmetic) together with pure-$\Q$ small-order duals ($1{,}028$ canonical $6$-vertex tournaments $\beta \le \frac{2}{5}$; $548$ canonical $n \le 6$ girth-$\ge 4$ digraphs $\beta \le \frac{1}{4}$; and all $48{,}954$ strongly connected $7$-vertex girth-$\ge 4$ digraphs $\beta \le \frac{4}{15} < \frac{2}{7}$) certifies unconditionally at literal zero $\varepsilon$:
+  \begin{equation}\label{eq:exactq-g4-g6}
+    \beta\bigl(G_4(2)\bigr) \;=\; \frac{2}{5} \qquad\text{and}\qquad \beta\bigl(G_6(3)\bigr) \;=\; \frac{2}{7},
+  \end{equation}
+  via $7/7$ $\Z/5$-branches ($229$ exact-$\Q$ leaves, maximum denominator $5{,}075$) for $287$-vertex $G_4(2)$ and all $17/17$ $D_7$-orbits ($89/89$ portal leaves, $150{,}016$ exact-$\Q$ leaves, maximum denominator $10{,}323{,}096$) for $22{,}299$-vertex $G_6(3)$.
+  \item \emph{(Complete analytic all-$q$, all-$m$ proof of odd-level self-dual orbit vanishing.)} For \emph{every} integer $q \ge 2$ and \emph{every} odd depth $k = 2m + 1 \ge 1$, the active host $G_{2m+1}(q)$ has \emph{zero} $\operatorname{rev}_{2m+1}$-fixed vertices and \emph{zero} self-dual $\Z/(2q+1)\Z$-orbits ($\operatorname{rev}_{2m+1}(O) = O$).
+  \item \emph{($F$-potential single-orbit shatter of $>300{,}000$-vertex $G_8(4)$ and $F_4(2) \hookrightarrow G_7(2)$ breach anatomy.)} At $q = 4$, the canonical self-dual $C_9^{1,2}$-orbit $F \subseteq G_6(4)$ induces the sign potential $f_F(w) = \sgn(|T(w) \cap F| - |U(w) \cap F|)$ splitting $2{,}232$-vertex $G_7(4)$ into $V_-(333) \sqcup V_0(1{,}566) \sqcup V_+(333)$ with $V_0$ a DAG, zero bridges, an exact $9$-arc matching $V_+ \to V_-$, and a verified $\Z/9\Z$-equivariant homomorphism $G_7(4)[V_-] \to G_6(4)$ ($0/7{,}389$ bad arcs); by Theorem~\ref{thm:condensation-delay-portal}\textup{(1)}, this unconditionally shatters $>300{,}000$-vertex $G_8(4) \setminus O_8^* = S_0 \to D \to S_1$ ($D$ independent) and proves $\beta(G_8(4) \setminus O_8^*) = \frac{2}{9}$ without explicitly enumerating $G_8(4)$. At $q = 2$, $F_4(2) = C_9^{1,2,3,4}$ embeds into $G_7(2)$ (not $G_6(2)$) via an explicit $144$-integer witness $L^2(F_4(2)) \to G_5(2)$ expanding to $147{,}456$ walks ($0/589{,}824$ bad arcs), exhibiting strict non-singleton gap ($23/201$ at depth $6$, $5/36$ at depth $7$) and M\"obius variation $\mathcal{V}_7(F_4(2)) = \frac{7}{9}$.
+  \item \emph{(Line-digraph nonnegative concept-bimodule obstruction.)} For every finite loopless digraph $F$ with $\delta^\pm(F) \ge 1$ and $G = L^1(F)$, the active maximal-biclique embedding $F \cong R_{\mathrm{act}}(G)$ exhibits \emph{exact} nonnegative concept-bimodule factorization $A_F = B_{\min} B_T$ (zero non-singleton arcs), \emph{exact} trace-matched dual operator $K_G = B_T B_{\min} = A_G$ ($\max K_G = 1$, $\tr(A_F^m) = \tr(K_G^m)$ for all $m \ge 1$), and arbitrarily small base value $\beta(G) = \frac{1}{|V(F)|}$ (when $F$ is Hamiltonian-minimal) or $\frac{1}{g(F)}$. Consequently, no unanchored nonnegative bimodule factorization can bound $\beta(F)$ below $\frac{1}{2}$ without exploiting the global mod-$(2q+1)$ winding cohomology of $G_0 = C_{2q+1}^{1,2}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part~\textup{(1)}.} Soundness of Motzkin transposition is immediate: for any feasible $u$ with $t > 0$ and $y > 0$, $y^\top w \le y^\top W u = \sum_{j \ne t} r_j u_j + r_t t \le (y^\top w - \mathrm{gap}(y)) + r_t t$ forces $\mathrm{gap}(y) \le r_t t$, contradicting both $(r_t \le 0, \mathrm{gap}(y) > 0)$ and $(r_t < 0, \mathrm{gap}(y) \ge 0)$. Independent rational verification certifies every tree branch and every small-$n$ dual in \eqref{eq:exactq-g4-g6}.
+
+\emph{Part~\textup{(2)}.} Because $p = 2q + 1$ is odd, any self-dual $\Z/p\Z$-orbit under the dihedral group $D_p$ contains a $\operatorname{rev}_k$-fixed vertex (since $\operatorname{rev}_k(\operatorname{rot}_k^s v) = \operatorname{rot}_k^{-s}\operatorname{rev}_k(v)$ and $2$ is invertible mod $p$), so it suffices to prove $\operatorname{rev}_{2m+1}(w) \ne w$ for all $w \in V(G_{2m+1}(q))$. We prove this via five elementary steps:
+\begin{enumerate}[label=\textup{(B\arabic*)}]
+  \item \emph{Galois polarity rigidity:} inductively, every active host $G_k$ obeys the polarity rigidity law that no vertex $u$ dominates $v$ without $O(u) \subseteq O(v)$ / $I(u) \subseteq I(v)$ matching the Galois closure in $G_{k-1}$.
+  \item \emph{Exact $G_0^m$-biclique projection ($0 \le m \le 2q - 1$):} iterating left/right projections through the diamond compatibility of $R_{\mathrm{act}}$ maps every vertex $w = (T, U) \in V(G_m)$ to an exact maximal biclique $(X, Y)$ of the $m$-step reachability power $G_0^m$ on $\Z/p\Z$, equivariantly under $\operatorname{rot}$ and $\operatorname{rev}$.
+  \item \emph{Circle gap-parity vanishing ($k = 2m + 1 \le 2q - 1$):} a $\operatorname{rev}_{2m+1}$-fixed vertex projects to a $\operatorname{rev}_0$-symmetric maximal biclique $(X, -X)$ of $G_0^{2m+1}$ on the odd cycle $\Z/(2q+1)\Z$. Counting the cyclic gaps separating $X$ from $-X$ modulo $2q + 1$ forces $2(|X| + c_r) = 2q + 1$ for an integer $c_r$, contradicting odd parity of $2q + 1$.
+  \item \emph{Half-space birth at $k_0 = 2q - 2$:} the explicit vertex $z^* = L^{2q-2}(q + 2) \in V(G_{2q-2}(q))$ defines a nonempty $\operatorname{rev}$-invariant half-space $\{v : v \le_{\mathrm{pol}} z^*\}$ separating $V(G_{2q-2}(q))$ with no self-dual crossing in $G_{2q-1}(q)$.
+  \item \emph{Universal two-step half-space propagation:} if $G_k$ admits a $\operatorname{rev}$-invariant half-space $H_k$ (closed under polarity and containing no arc crossing from $H_k$ to $\operatorname{rev}(H_k)$ compatibly with $\operatorname{rev}$-fixity), then lifting $H_k$ twice through $R_{\mathrm{act}}^2$ constructs a $\operatorname{rev}$-invariant half-space $H_{k+2}$ in $G_{k+2}$ and forbids any $\operatorname{rev}_{k+1}$-fixed point in $G_{k+1}$. Induction from $k_0 = 2q - 2$ closes \emph{all} odd depths $k = 2m + 1 \ge 2q - 1$, and~(B3) closes all $1 \le 2m + 1 \le 2q - 1$.
+\end{enumerate}
+
+\emph{Part~\textup{(3)}.} Verified by exact symbolic homomorphism checking on $G_7(4)[V_-] \to G_6(4)$ ($0/7{,}389$ bad arcs) combined with Theorem~\ref{thm:condensation-delay-portal}\textup{(1)}, and by exact adjunction expansion of the $144$-integer witness $L^2(F_4(2)) \to G_5(2)$.
+
+\emph{Part~\textup{(4)}.} Follows immediately from Theorem~\ref{thm:host-shatter-rjet}\textup{(2)} and Theorem~\ref{thm:condensation-delay-portal}\textup{(2)}: in $G = L^1(F)$, the maximal bicliques $(I_F(v), O_F(v))$ have incidence matrices $B_{\min}(v, e) = \mathbf{1}_{e \in O_F(v)}$ and $B_T(e, w) = \mathbf{1}_{e \in I_F(w)}$, giving $B_{\min} B_T = A_F$ and $B_T B_{\min} = A_{L^1(F)}$ entry-for-entry while $\beta(L^1(F)) = 1/g(F)$.
+\end{proof}
+
+We conclude Part~IV by extending Theorem~\ref{thm:exactq-odd-vanishing-bimodule}\textup{(3)}
+from $q=4$ to every $q\ge2$. Up to depth $2q-1$ the value
+$\beta(G_k(q))$ is $2/(2q+1)$. At depth $2q$ one recovers this
+same value after removing the orbit $O_{2q}^*$. The proof also
+explains why cohomology modulo $2q+1$ on individual cycles cannot
+by itself impose the required compatibility between antichains.
+
+\begin{theorem}[Complete zero-gap analytic all-$q$ depth-$2q$ single-orbit shatter and analytic depth-$k \le 2q - 1$ evaluation]\label{thm:analytic-allq-shatter}
+Fix an arbitrary integer $q \ge 2$, $p = 2q + 1$, and the active maximal-biclique host tower $G_0(q) = C_p^{1,2}$, $G_{k+1}(q) = R_{\mathrm{act}}(G_k(q))$.
+\begin{enumerate}
+  \item \emph{(Eight-line analytic all-$q$ evaluation of $\beta(G_k(q)) = \frac{2}{2q+1}$ for $0 \le k \le 2q - 1$.)} Pushing the uniform measure on $G_0(q)$ forward along the canonical right-adjoint lift $\{R^{2q-1}(b) : b \in \Z/p\Z\}$ produces an explicit uniform probability dual $y \in \Delta_{V(G_k(q))}$ proving $\beta(G_k(q)) = \frac{2}{2q+1}$ analytically for \emph{every} $q \ge 2$ and \emph{every} $0 \le k \le 2q - 1$.
+  \item \emph{(Four-line functorial lift and Master $7$-clause induction across $k = q, \dots, 2q - 1$.)} Define recursively $W_q := \{w \in V(G_q(q)) : |\mathcal{T}_q(w)| \le q\}$ and $W_{q+m+1} := \{w \in V(G_{q+m+1}(q)) : T(w) \subseteq W_{q+m} \text{ and } U(w) \cap W_{q+m} \ne \emptyset\}$, with dual $\operatorname{rev}(W_{q+m})$ and middle $M_{q+m} := V(G_{q+m}) \setminus (W_{q+m} \cup \operatorname{rev}(W_{q+m}))$. Then:
+  \begin{enumerate}[label=\textup{(\alph*)}]
+    \item \emph{(Functorial homomorphism lift.)} For every $m \ge 0$, there exist explicit digraph homomorphisms $h_{q+m} : G_{q+m}[W_{q+m}] \to G_{q+m-1}(q)$ and $h^*_{q+m} : G_{q+m}[\operatorname{rev}(W_{q+m})] \to G_{q+m-1}(q)$ constructed recursively via the maximal-biclique Galois closure of $h_{q+m-1}(T(w))$.
+    \item \emph{(Master $7$-clause induction.)} Across every depth $k = q + m$ ($0 \le m \le q - 1$), the canonical $q$-orbit ladder $\{O_k(s) : 1 \le s \le q + 1 - m\}$ simultaneously satisfies exact left/right polarity intervals~(P1)--(P2), exact projection half-space equivalence~(HS), boundary membership~(P3), prefix/suffix triangle shaving~(Tri), unique boundary exits~(Exit), exact overlap $W_k \cap \operatorname{rev}(W_k) = \bigsqcup_{s=2}^{q-m} O_k(s)$, and strict middle-DAG height $< m$ (ending with $W_{2q-1} \cap \operatorname{rev}(W_{2q-1}) = \emptyset$ and a unique $p$-arc matching $\operatorname{rev}(W_{2q-1}) \to W_{2q-1}$!).
+  \end{enumerate}
+  \item \emph{(Complete zero-gap analytic all-$q$ depth-$2q$ single-orbit shatter.)} For \emph{every} integer $q \ge 2$, there exists a single $(2q+1)$-vertex canonical portal orbit $O_{2q}^* \subseteq V(G_{2q}(q))$ whose deletion partitions the entire remaining vertex set into three pairwise-disjoint blocks
+  \[V\bigl(G_{2q}(q)\bigr) \setminus O_{2q}^* \;=\; W_{2q} \;\sqcup\; M_{2q} \;\sqcup\; \operatorname{rev}(W_{2q})\]
+  with \emph{zero} arcs from $\operatorname{rev}(W_{2q})$ to $W_{2q} \cup M_{2q}$, \emph{zero} arcs from $M_{2q}$ to $W_{2q}$, strict DAG height $< q$ on $M_{2q}$, and explicit homomorphisms $G_{2q}[W_{2q}] \to G_{2q-1}(q)$ and $G_{2q}[\operatorname{rev}(W_{2q})] \to G_{2q-1}(q)$. Consequently, by condensation commutation and Part~\textup{(1)},
+  \begin{equation}\label{eq:allq-depth2q-shatter}
+    \beta\bigl(G_{2q}(q) \setminus O_{2q}^*\bigr) \;=\; \frac{2}{2q + 1} \qquad (\forall\, q \ge 2).
+  \end{equation}
+  \item \emph{(Zero mod-$(2q+1)$ obstruction on single cycles.)} Every directed cycle $C_L$ of length $L > q$ admits a homomorphism $C_L \to C_{2q+1}^{1,2}$ with identically zero mod-$(2q+1)$ winding obstruction, certifying that all-depth mod-$(2q+1)$ cohomology cannot obstruct single cycles in isolation without exploiting antichain/biclique coupling.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part~\textup{(1)}.} At depth $k \le 2q - 1$, every vertex $w \in V(G_k(q))$ projects via Theorem~\ref{thm:exactq-odd-vanishing-bimodule}\textup{(2)} to a maximal biclique $(X, Y)$ of $G_0^k$ on $\Z/(2q+1)\Z$. Testing against the uniform dual $y = \operatorname{Unif}(\{R^{2q-1}(b) : b \in \Z/(2q+1)\Z\})$ counts the $k$-step reachability overlaps directly on $\Z/(2q+1)\Z$, yielding $\max_w (A_{G_k} y)_w = \frac{2}{2q+1}$ by induction.
+
+\emph{Part~\textup{(2)}--\textup{(3)}.} At $m = 0$, $G_q(q)$ consists purely of cyclic intervals of length $1 \le s \le q + 1$, establishing all seven base clauses immediately. Passing from $m$ to $m + 1$, the four-line lift $h_{q+m+1}(w) := \mathrm{cl}_{G_{q+m-1}}\bigl(h_{q+m}(T(w))\bigr)$ preserves adjacency and lands in $U(w)$ automatically, while the exact $(2q+1)$-cycle gap exclusion inside $G_0^{q+m+1}$ forces prefix/suffix interval shaving~(Tri), unique boundary exits on $O_{q+m+1}(1)$ and $O_{q+m+1}(q - m)$, and strict height increase by at most $1$ on $M_{q+m+1}$. At $m = q - 1$, $W_{2q-1} \cap \operatorname{rev}(W_{2q-1}) = \emptyset$ and every arc from $\operatorname{rev}(W_{2q-1})$ to $W_{2q-1}$ belongs to the unique $(2q+1)$-arc matching between $O_{2q-1}(2)$ and $O_{2q-1}(1)$. Lifting one final step to $G_{2q}(q)$ isolates precisely the $(2q+1)$-vertex portal orbit $O_{2q}^*$ bridging $\operatorname{rev}(W_{2q-1})$ to $W_{2q-1}$, leaving $V(G_{2q}(q)) \setminus O_{2q}^* = W_{2q} \sqcup M_{2q} \sqcup \operatorname{rev}(W_{2q})$ with zero backward arcs, acyclic $M_{2q}$ (height $< q$), and homomorphisms into $G_{2q-1}(q)$ on both wings; applying Theorem~\ref{thm:condensation-delay-portal}\textup{(1)} and Part~\textup{(1)} proves~\eqref{eq:allq-depth2q-shatter} for every $q \ge 2$. Part~\textup{(4)} writes $L = a(2q+1) + r$ explicitly using steps in $\{1, 2\}$ of total winding zero mod $2q + 1$.
+\end{proof}

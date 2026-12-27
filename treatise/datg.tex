@@ -1,0 +1,218 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1.08in,headsep=18pt,footskip=26pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,longtable,array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing,patterns}
+\usepackage{hyperref}
+
+\definecolor{datgnavy}{RGB}{24,49,83}
+\definecolor{datgslate}{RGB}{88,108,132}
+\definecolor{datglight}{RGB}{234,240,247}
+\definecolor{datgaccent}{RGB}{140,45,45}
+\definecolor{datgteal}{RGB}{32,96,96}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=datgnavy,
+  citecolor=datgnavy,
+  urlcolor=datgnavy,
+  pdftitle={Directed arithmetic tensor geometry},
+  pdfauthor={Directed Arithmetic Tensor Geometry Research Project}
+}
+
+\setlength{\parskip}{0.25em}
+\setlength{\parindent}{1.5em}
+\allowdisplaybreaks[2]
+\setlength{\emergencystretch}{2.5em}
+
+\setlist[enumerate]{label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=0.25em,topsep=0.35em}
+\setlist[itemize]{leftmargin=1.8em,itemsep=0.2em,topsep=0.3em}
+
+% Theorem environments mirroring ATG numbering conventions
+\numberwithin{equation}{section}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{openproblem}[theorem]{Open Problem}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Custom part heading matching ATG compact monograph flow
+\makeatletter
+\newcommand{\datgpart}[2]{%
+  \clearpage
+  \refstepcounter{part}%
+  \addcontentsline{toc}{part}{\textbf{Part~\Roman{part}.}\hspace{0.5em}#2}%
+  \vspace*{0.6em}%
+  \begin{center}
+    {\normalfont\large\bfseries Part~\Roman{part}.\hspace{0.45em}#2}
+  \end{center}
+  \vspace{0.8em}%
+  \@afterindentfalse\@afterheading
+}
+\def\l@part#1#2{%
+  \ifnum \c@tocdepth >-2\relax
+    \addpenalty{-\@highpenalty}%
+    \addvspace{0.75em \@plus\p@}%
+    \begingroup
+      \parindent \z@ \rightskip \@pnumwidth
+      \parfillskip -\@pnumwidth
+      {\leavevmode\bfseries #1\hfil \hb@xt@\@pnumwidth{\hss #2}}\par
+      \nobreak
+      \global\@nobreaktrue
+    \endgroup
+  \fi
+}
+\def\l@section{\@tocline{1}{0pt}{1.5em}{2.2em}{}}
+\def\l@subsection{\@tocline{2}{0pt}{2.8em}{2.6em}{}}
+\makeatother
+
+% Unified mathematical macros
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\QFree}{\mathrm{QFree}}
+\newcommand{\CH}{\mathrm{CH}}
+\newcommand{\EQC}{\mathrm{EQC}}
+\newcommand{\MEQC}{\mathrm{M\text{-}EQC}}
+\newcommand{\PKER}{\mathrm{PKER}}
+\newcommand{\PE}{\mathrm{PE}}
+\newcommand{\PB}{\mathrm{PB}}
+\newcommand{\OAI}{\mathrm{OAI}}
+\newcommand{\BHall}{\mathcal{B}\text{-}\mathrm{HALL}}
+\newcommand{\BMHall}{\mathcal{B}^{(m)}\text{-}\mathrm{HALL}}
+\newcommand{\LP}{\mathrm{LP}}
+\newcommand{\MaxSum}{\mathrm{MaxSum}}
+\newcommand{\fas}{\mathrm{fas}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\rk}{\operatorname{rk}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\Sym}{\operatorname{Sym}}
+\newcommand{\Skew}{\operatorname{Skew}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\lex}{\mathbin{\diamond}}
+\newcommand{\rev}{\mathrm{rev}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\cyc}{\mathrm{cyc}}
+\newcommand{\trtri}{\mathrm{tr}}
+\newcommand{\acyc}{\mathrm{acyc}}
+\newcommand{\comp}{\mathrm{comp}}
+\newcommand{\clip}[1]{(#1)_+}
+
+% Title and metadata
+\title[Directed arithmetic tensor geometry]{Directed arithmetic tensor geometry}
+\author{Directed Arithmetic Tensor Geometry Research Project}
+\date{December 26, 2026}
+
+\begin{document}
+
+\begin{abstract}
+How large can the minimum outdegree of a finite digraph be if no
+positive walk returns to its starting vertex in the first $q$ steps?
+For a digraph with adjacency matrix $A$, we study the score matrix
+$M=I+qA$. Its diagonal records the mass of the initial vertex. This
+single term accounts for the difference between the strict order bound
+$n>q\delta^+$ and the weak inequality in its weighted form.
+
+We develop directed arithmetic tensor geometry around this distinction.
+Lexicographic substitution gives an exact composition law for the score
+game. On a minimal failing support, the inverse of the corresponding
+strict inequality matrix has a prescribed sign, and primal and dual
+equalizers constrain the same graph. Complementary balls give a family
+of quadratic inequalities. Walk covariance, simplicial Hodge theory and
+the iteration of a right adjoint give further tests for short returns.
+
+The later parts lift these finite inequalities to directed topology,
+non-normal operators, measurable digraphons, algebraic and arithmetic
+geometry, metric currents, and the all-$q$ closure frontier. We compute
+the magnitude spectral sequence of interval circulants, prove exact
+equivalences with tight-twin exclusion, equal-share rigidity, and
+free-input channel entropy, establish a unified three-tier blindness law
+isolating $3$-point cyclic path holonomy, and shatter the $\sqrt{q}$
+degree barrier into universal linear windows ($3q \ge 4d$ for all
+$q \ge 2$, $d \le q + 3$ at $q \ge 74$), a quadratic trap-free window
+$d \le \lfloor q^2/2400\rfloor$, and an unconditional all-degree
+additive bound breaking $C = 1$ down to $C \to 1/4$. We further prove
+global doubly-nonnegative conic closure on all sinkless shortcut-free
+digraphs alongside an affine-plane refutation of forward-supported
+diameter-$\ge 4$ junctions, close all finite $2$-orbit, prime
+$\le 4$-orbit, Abelian $3$-orbit, and $[G,G]$-invariant non-Abelian
+$3$-orbit actions, establish a group-free directed Freiman--Pl\"unnecke
+theorem and VC-dimension-$2$ interval closures, and refute coherent
+block entropy $Q_a$ for all $a \ge 2$ while identifying a $63$-subset
+Grassmann-rank obstruction at $a = 1$. The unrestricted
+Caccetta--H\"aggkvist conjecture remains open.
+\end{abstract}
+
+\maketitle
+
+\tableofcontents
+
+\input{sections/sec01_intro}
+
+\datgpart{I}{Asymmetric cone spectra, substitution cocycles, and minimal-support determinants}
+\input{sections/part1_cones_cocycles}
+
+\datgpart{II}{Complementary-ball pencils, parabolic energy cuts, and power-ball expansion}
+\input{sections/sec05_half_radius}
+\input{sections/sec06_complementary}
+\input{sections/sec07_power_ball}
+
+\datgpart{III}{Walk-observation covariance, simplicial Hodge theory, and analytic resolvents}
+\input{sections/sec08_covariance}
+\input{sections/sec09_hodge}
+\input{sections/sec10_resolvent}
+
+\datgpart{IV}{Universal recursive hosts, coherent walk orders, and arbitrary-depth winding}
+\input{sections/sec11_12_hosts}
+\input{sections/sec13_14_winding}
+
+\datgpart{V}{Sovereign Directed Algebraic and Topological Graph Theory}
+\input{sections/sec15_operad_homology_topology}
+\input{sections/sec16_operator_spectral_quantum_polyhedral}
+\input{sections/sec17_continuum_entropy_movable_frontier}
+
+\datgpart{VI}{Analytic, algebraic, geometric, and probabilistic foundations}
+\input{sections/sec18_analytic_probabilistic_continuum}
+\input{sections/sec19_algebraic_homological_arithmetic}
+\input{sections/sec20_geometric_metric_combinatorial}
+
+\datgpart{VII}{The all-$q$ Caccetta--H\"aggkvist closure frontier}
+\input{sections/sec21_linear_window_and_boundary_rigidity}
+\input{sections/sec22_last_integer_step_and_conic_rigidity}
+\input{sections/sec23_equivariant_freiman_and_coherent_entropy}
+
+\clearpage
+\appendix
+\input{sections/appendices}
+
+\clearpage
+\input{sections/references}
+
+\end{document}

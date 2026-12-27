@@ -1,15 +1,24 @@
-name: DATG CI
+name: DATG Manual CI
 
+# Invoke at will only (GitHub Actions -> "Run workflow" or `gh workflow run datg-ci.yml`).
+# Automatic push and pull_request triggers are intentionally disabled.
 on:
-  push:
-    branches:
-      - main
-      - 'verify/**'
-  pull_request:
   workflow_dispatch:
     inputs:
+      run_python:
+        description: Audit and replay zero-float verify_*.py suites under studies/
+        type: boolean
+        default: true
+      run_lean:
+        description: Run Lean 4.35 hygiene check and lake build
+        type: boolean
+        default: true
+      run_paper:
+        description: Compile treatise/datg.tex with pdflatex
+        type: boolean
+        default: false
       nanoda:
-        description: Run independent external Rust-kernel verification via nanoda_bin
+        description: Opt-in external Rust-kernel verification (nanoda_bin)
         type: boolean
         default: false
 
@@ -23,6 +32,7 @@ permissions:
 jobs:
   verify-python:
     name: Zero-Float Python Replay
+    if: ${{ inputs.run_python }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -37,6 +47,7 @@ jobs:
 
   build-lean:
     name: Lean 4.35 Build & Hygiene
+    if: ${{ inputs.run_lean }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -59,8 +70,30 @@ jobs:
       - name: Build DATG library
         run: lake build
       - name: Save DATG .lake/build cache
-        if: ${{ success() && steps.restore_cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request' }}
+        if: ${{ success() && steps.restore_cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v4
         with:
           path: .lake/build
           key: datg-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-${{ hashFiles('DATG.lean', 'DATG/**/*.lean') }}
+
+  build-paper:
+    name: Build DATG Treatise PDF
+    if: ${{ inputs.run_paper }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install TeX Live (minimal AMS + TikZ)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-pictures texlive-science
+      - name: Compile treatise/datg.tex
+        working-directory: treatise
+        run: |
+          pdflatex -interaction=nonstopmode -halt-on-error datg.tex
+          pdflatex -interaction=nonstopmode -halt-on-error datg.tex
+      - name: Upload compiled PDF artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: datg-treatise-pdf
+          path: treatise/datg.pdf

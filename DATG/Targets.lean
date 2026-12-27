@@ -1,0 +1,17 @@
+import DATG.Targets.CH
+import DATG.Targets.ES
+import DATG.Targets.Woodall
+import DATG.Targets.NL
+import DATG.Targets.Tuza
+
+/-!
+# DATG.Targets — Extensible Registry of Target Problems & Domains
+
+Every conjecture, theorem family, or combinatorial domain attacked by
+Directed Arithmetic Tensor Geometry plugs in here as a modular submodule
+`DATG.Targets.<Name>`. To add a new target:
+
+1. Create `DATG/Targets/<Name>.lean` (and optional `DATG/Targets/<Name>/` submodules).
+2. Import it below and expose curated master theorems in `DATG/Capstone.lean`.
+3. Add matching directories under `studies/targets/<name>/` and (optionally) `papers/<name>/`.
+-/
