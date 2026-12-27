@@ -1,40 +1,55 @@
 \section{Formalization in Lean~4.35}\label{app:lean}
 
-The formalization uses Mathlib and the namespace \texttt{DATG.Capstone}.
-The 67 numbered monograph modules comprise 231{,}167 lines of Lean
-(Modules~1--59 totaling 214{,}528 lines, plus the eight-module
-Part~VI--VII extension Modules~60--67 totaling 16{,}639 lines). Each
-compiles without warnings. The 1{,}314-line file \texttt{Capstone.lean}
-imports Modules~1--59 (bringing the numbered library plus capstone to
-232{,}481 lines across 68 files) and separates proved statements from
-open questions. In \S6A the two main theorems
-\texttt{DATG\_MasterUnconditional\_AllQ} and
-\texttt{DATG\_MasterUnconditional\_CH3\_and\_CH4}
-collect the conclusions with their hypotheses. Three auxiliary theorems
-give the rooted return packing criterion, the open out-twin equivalence
-and the simultaneous reduction of a minimal failure.
-The axiom dependencies of these five theorems and of the 504 public
-theorems and lemmas in Modules~56--67 (149 in Modules~56--59 and 355 in
-Modules~60--67) are contained in
+The machine-checked Lean~4.35.0 formalization of Directed Arithmetic
+Tensor Geometry consists of two zero-warning libraries built on Mathlib:
+\begin{enumerate}
+  \item \textbf{The $69$-module Caccetta--H\"aggkvist library (\texttt{LeanCH.DATG}):}
+    $69$ zero-warning library modules totaling $238{,}768$ lines of Lean
+    (Modules~1--59 totaling $214{,}528$ lines, Modules~60--67 totaling
+    $16{,}639$ lines, and frontier Modules~68--69 totaling $7{,}601$
+    lines), bundled into the $1{,}662$-line file \texttt{Capstone.lean}
+    ($240{,}430$ lines across $70$ files). In \S6A, three master
+    unconditional showcase theorems
+    (\texttt{DATG\_Master\allowbreak Unconditional\_\allowbreak AllQ},
+    \texttt{DATG\_Master\allowbreak Unconditional\_\allowbreak CH3\_and\_CH4}, and
+    \texttt{DATG\_Master\allowbreak Unconditional\_\allowbreak Stage537\_AllQ}) together with
+    three auxiliary theorems collect the unconditional conclusions;
+    Section~6B isolates $18$ open goals (each marked by \texttt{done},
+    unused in \S6A).
+  \item \textbf{The $4$-module sovereign multi-target core (\texttt{DATG.Core}):}
+    four kernel-verified engines---\texttt{DATG.Core.DPCG} ($4{,}077$ LoC,
+    $204$ theorems), \texttt{DATG.Core.HoleRotation} ($5{,}839$ LoC,
+    $131$ theorems), \texttt{DATG.Core.Coverage} ($5{,}765$ LoC, $115$
+    theorems), and \texttt{DATG.Core.CutFlow} ($5{,}759$ LoC, $171$
+    theorems)---totaling $21{,}440$ lines of Lean and $621$ verified
+    theorems, bundled in \texttt{DATG.Capstone.datg\_core\_master\_showcase}
+    (see Table~\ref{tab:p9-formal-architecture} in
+    Section~\ref{sec:p9-formal-core}) and feeding the extensible
+    \texttt{DATG.Targets.\{CH,ES,Woodall,NL,Tuza\}} registry.
+\end{enumerate}
+Every verified theorem across both libraries compiles with zero
+warnings, zero \texttt{sorry}, zero \texttt{native\_decide}, and axiom
+dependencies strictly contained in
 \[
- \{\texttt{propext},\ \texttt{Classical.choice},\ \texttt{Quot.sound}\}.
+  \{\texttt{propext},\ \texttt{Classical.choice},\ \texttt{Quot.sound}\}.
 \]
-Section~6B contains 17 open goals, each marked by \texttt{done}.
-These are the only errors in the full file. None is used in \S6A.
-Table~\ref{tab:open-summary} gives the corresponding mathematical
-questions.
+Table~\ref{tab:open-summary} summarizes the $18$ Caccetta--H\"aggkvist
+open goals of \S6B alongside the companion multi-conjecture frontiers of
+Open Problem~\ref{op:multi-conjecture}.
 
 The distinction between a conditional theorem and its premise matters
 here. Module~57 proves that a protected maximum with allowance $1/n$
 in at least one orientation of every graph satisfying the stated
 hypotheses would imply the order bound. Theorem~\ref{thm:one-missing-arc}
 disproves the premise for every $q\ge2$. The implication remains valid.
-The premise does not occur among the 17 open goals.
+The premise does not occur among the $18$ open goals.
 
-\subsection{Organization of the library}
+\subsection{Organization of the Caccetta--H\"aggkvist library}
 
 {\sloppy\raggedright\renewcommand{\_}{\textunderscore\allowbreak}
-We group the 67 modules across the parts of the monograph.
+We group the $69$ Caccetta--H\"aggkvist modules across the parts of the
+monograph (the four multi-target \texttt{DATG.Core} modules are indexed
+in Table~\ref{tab:p9-formal-architecture}).
 \begin{itemize}
   \item \textbf{Foundations, cones, and minimal supports} (7 modules): \texttt{Core.lean}, \texttt{HodgeAndFredholm.lean}, \texttt{OAIAndMinimalCE.lean} (importing the vendored proof of Seymour's second-neighborhood conjecture), \texttt{GapComplex.lean}, \texttt{AllQTower.lean}, \texttt{AllQOAIAndL02.lean}, and \texttt{CayleyPBAndL03.lean}.
   \item \textbf{Half-radius matrices, complementary-ball games, power-ball expansion, strong-connectivity thresholds, far-set Menger, cycle-flower packing, Snell stopping, $\mathrm{BIP\text{-}ESC\text{-}2}$, unconditional two-step clipping $\PE$, and continuous Bernstein / RMS cut barriers} (24 modules): \texttt{HalfRadius.lean}, \texttt{AutoReversalL02.lean}, \texttt{MEQC2AndLinialShoshani.lean}, \texttt{SkewPencilAndDeletion.lean}, \texttt{MultiRootBounds.lean}, \texttt{ClosureReductions.lean}, \texttt{AllQComplementaryGames.lean}, \texttt{AllQPowerBall.lean}, \texttt{SylvesterKonigHall.lean}, \texttt{ParabolicAndPKER.lean}, \texttt{BHallAndDetuning.lean}, \texttt{InRegularPKERAndIsotonePE.lean}, \texttt{SixRegularCH4AndBHall.lean}, \texttt{IrregularPKERAndStrongPE.lean}, \texttt{VertexTransitiveBHallAndCommutant.lean}, \texttt{ThreeRegAllKPBAndIntervalPE.lean}, \texttt{FourRegPBAndSharpWindowDAG.lean}, \texttt{MengerCycleFlowerAndRegularPB.lean}, \texttt{StrongConnThresholdAndFourRegAllQ.lean}, \texttt{PerronMetricSnellAndShannonSub.lean}, \texttt{DoublyRegMengerAndCutFlux.lean}, \texttt{BipEscDualityAndOddCyclePE.lean}, Module~52 (two-step clipping), and \texttt{DoublyRegCutBernsteinAndRMS.lean}.
@@ -57,12 +72,16 @@ We group the 67 modules across the parts of the monograph.
   \texttt{ReverseGeodesicWidthAndQuiverCH.lean} (2{,}801 lines, 61 decls),
   \texttt{ShearerLLLRootedAcyclicAndBraceRackCH.lean} (3{,}383 lines, 57 decls), and
   \texttt{CutMetricQuiverMutationAndOverlapCH.lean} (2{,}875 lines, 62 decls).
+  \item \textbf{Group-free Freiman expansion, cascaded prefix cuts, global conic closure, and equal-share rigidity}
+  (Modules~68--69; 7{,}601 lines, 21 public theorems and lemmas). The two files are
+  \texttt{GroupFreeFreimanAndCascadedPrefix.lean} (3{,}626 lines, 12 decls) and
+  \texttt{UnrestrictedGate2AndB1Rigidity.lean} (3{,}975 lines, 9 decls).
 \end{itemize}
 }
 
 \subsection{Formal statements and their mathematical counterparts}
 
-Table~\ref{tab:lean-index} identifies selected formal results in Parts~I--VII.
+Table~\ref{tab:lean-index} identifies selected formal results in Parts~I--IX.
 A mixed entry distinguishes the theorem in Lean from additional assertions
 proved in the text. In particular the formal double-cover theorem does
 not include the triple-cover theorem, and the entropy implication gives
@@ -478,14 +497,72 @@ strong, prime, irregular, antichain and equalizer conditions
     \texttt{Orbital.exceptional\_rows},
     \texttt{Overlap.fractional\_cover\_weightedCH}
   & Lean~4.35 \\
+68. Group-free zero-excess directed Freiman--Pl\"unnecke, Fiber-SOS, $101$-free $\CH(q)$, $q=2$ bilateral stopping modularity, geometric cascaded prefix cuts, terminal-sample reuse, and sharp trap excess (Thms.~\ref{thm:p7-cascade}, \ref{thm:p7-freiman}, \ref{thm:p7-vc2})
+  & \texttt{GroupFreeFreimanAnd\allowbreak CascadedPrefix.lean}
+  & \texttt{groupFree\_zeroExcess\_directed\_freiman\_plunnecke},
+    \texttt{groupFree\_sinkChain\_quadIdentity\_and\_fiberSOS},
+    \texttt{is101Free\_weightedBinaryCH},
+    \texttt{q2\_positiveTight\_isTournament\_and\_bilateralStopping\_isModule},
+    \texttt{geometric\_cascaded\_prefix\_cut\_identities\_and\_row\_bill},
+    \texttt{strong\_qfree\_trap\_excess\_sharp\_r0\_r1\_r2\_and\_general}
+  & Lean~4.35 \\
+69. Global $\mathrm{MASTER}\text{-}\mathrm{DNN}$ closure on all sinkless shortcut-free digraphs, equal-share rigidity equivalence, $J_q$ rim cancellation, and mode-locking quotient homomorphism (Thms.~\ref{thm:p7-conic-dnn}, \ref{thm:p7-inverse-pos}, \ref{thm:p7-jq-opconvex})
+  & \texttt{UnrestrictedGate2And\allowbreak B1Rigidity.lean}
+  & \texttt{masterDNN\_constructionA\_sinkless\_shortcutFree\_allQ},
+    \texttt{literalAllQCH\_iff\_no\_unsaturated\_B1\_exception},
+    \texttt{jq\_exact\_rim\_cancellation\_allQ},
+    \texttt{modeLockQuotient\_homomorphism\_qfree\_and\_deletion}
+  & Lean~4.35 \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Parts~VIII--IX. Sovereign multi-target core (\texttt{DATG.Core}, $21{,}440$ LoC, $621$ theorems)}} \\
+\midrule
+DPCG minimax, bypass operad, minimal-failure primality, weighted-Lorentzian = $\ell_\infty$--Burg minimax (Thms.~\ref{thm:p8-operad-master}, \ref{thm:p8-lor-burg}, \ref{thm:p8-lbw-rml})
+  & \texttt{DATG.Core.DPCG}
+  & \texttt{vonNeumann\_minimax},
+    \texttt{tauStar\_eq\_nuStar},
+    \texttt{minimal\_counterexample\_module\_prime},
+    \texttt{weighted\_lorentzian\_burg\_minimax},
+    \texttt{iInf\_gammaLor\_eq\_vPrimal},
+    \texttt{vPrimal\_le\_inv\_sum\_burgOp}
+  & Lean~4.35 \\
+All-$k$ hole-rotation, $\frac{4}{5}$-Brooks, $(2,2)$-cactus, all-$t \ge 3$ ES-QK, $\Delta^- \le 4$ / $\Delta^- \le 3$, NL $\Rightarrow$ ES-QK (Thms.~\ref{thm:p8-hole-rotation}, \ref{thm:p8-slot-burning}, \ref{thm:p9-nl-cactus})
+  & \texttt{DATG.Core.HoleRotation}
+  & \texttt{kp\_partition\_of\_inDegOn\_le},
+    \texttt{lovasz\_four\_fifths\_brooks\_ceil},
+    \texttt{two\_two\_directed\_cactus},
+    \texttt{higher\_horizon\_es\_qk\_card},
+    \texttt{deltaIn\_le\_four\_es\_qk},
+    \texttt{deltaIn\_le\_three\_es\_qk\_weighted},
+    \texttt{nl\_le\_two\_implies\_es\_qk}
+  & Lean~4.35 \\
+Bilinear polarization, Landau's King theorem, round $\pi$-cycle closure, blow-up renormalization, Quadruple Equivalence (Thms.~\ref{thm:p9-es-quadruple}, \ref{thm:p9-es-closures})
+  & \texttt{DATG.Core.Coverage}
+  & \texttt{chvatal\_lovasz\_exists\_qk},
+    \texttt{landau\_king\_theorem},
+    \texttt{haqt\_greedy\_king\_halfCov},
+    \texttt{round\_hasHalfCovGe\_half},
+    \texttt{hereditary\_renormalization\_bridge},
+    \texttt{quadruple\_universal\_strong\_prime\_equivalence}
+  & Lean~4.35 \\
+Edmonds arborescences, Robbins orientation, modular peeling, circular $r$-flow $\lceil \tau/r \rceil$, Period-$Q$ Ehrhart dilation (Thms.~\ref{thm:p8-ehrhart}, \ref{thm:p9-woodall})
+  & \texttt{DATG.Core.CutFlow}
+  & \texttt{edmonds\_arborescence\_packing},
+    \texttt{woodall\_of\_nonDivCount\_le\_three},
+    \texttt{master\_circular\_flow\_packing},
+    \texttt{eulerian\_half\_packing},
+    \texttt{dilationLoss\_eventually\_periodic},
+    \texttt{frobenius\_period\_collapse}
+  & Lean~4.35 \\
 \end{longtable}
 }
 
 \section{Open problems and exact remaining thresholds}\label{app:open}
 
-We group the 17 open goals by their mathematical content. The first
-question gives an exact reformulation of Conjecture~\ref{conj:ch}.
-Some of the other questions concern only the regular or Eulerian case.
+We group the $18$ Caccetta--H\"aggkvist open goals of \texttt{LeanCH.DATG.Capstone}
+into seven mathematical problem families (Open Problems~\ref{op:tight-twins}--\ref{op:sinkhorn}),
+and then record in Open Problem~\ref{op:multi-conjecture} the exact
+remaining open thresholds across the four companion flagship conjectures
+of Parts~VIII--IX.
 
 \begin{openproblem}[Twins at tight order, one-arc exclusion, and equal-share rigidity]\label{op:tight-twins}
 For $q\ge3$ and $D\ge1$, let $D_0$ be a strong prime $q$-free digraph of
@@ -547,14 +624,63 @@ Because Nyquist--Fourier sawtooth blowups $\mathcal{S}_q$ refute both unrestrict
 \end{enumerate}
 \end{openproblem}
 
-Table~\ref{tab:open-summary} groups the goals of \S6B into seven questions.
-Nine goals concern arbitrary cutoffs,
-five concern the cutoffs three and four, and three concern the
-weighted Eulerian case at cutoff four.
+\begin{openproblem}[The four companion flagship conjectures of Directed Arithmetic Tensor Geometry]\label{op:multi-conjecture}
+Calibrated to late~2026 (with Seymour's second neighborhood conjecture \cite{SeymourSNC2026} and large-$k$ Bermond--Thomassen \cite{AiEtAl2026BT} resolved), four companion flagship open conjectures stand alongside Conjecture~\ref{conj:ch} inside the \textup{DPCG} architecture of Parts~VIII--IX:
+\begin{enumerate}
+  \item \emph{(Erd\H{o}s--Sz\'ekely small quasi-kernels \cite{ErdosSzekely1976}.)}
+    Prove $\gamma_{\mathrm{cov}}^{(1/2)}(D) \ge \frac{1}{2}$ on every
+    finite strongly connected module-prime digraph $D$ (equivalently,
+    $q_2(D) \le n/2$ on every sink-free digraph,
+    Theorem~\ref{thm:p9-es-quadruple}). Exact intermediate thresholds:
+    close $\Delta^-(D) \le 5$ from $\frac{9}{16}n$ (oriented
+    $\frac{179}{320}n$) down to $\frac{1}{2}n$; close weighted
+    $\Delta^-(D) \le 4$ from $\frac{41}{63}$ (oriented) / $\frac{2}{3}$
+    (with digons) down to $\frac{1}{2}$; establish
+    $\gamma_{\mathrm{cov}}^{(1/2)} \ge \frac{1}{2}$ on planar,
+    $4$-colorable, and general regular strong primes; or establish any
+    universal linear bound $q_2(D) \le cn$ ($c < 1$) past Rutschmann's
+    $n - c\, n^{2/3}/\ln^{2/3} n$ \cite{Rutschmann2026}.
+  \item \emph{(Neumann-Lara planar dichromatic conjecture \cite{NeumannLara1985}.)}
+    Prove $\vchi(D) \le 2$ (or fractional $\vchi_f(D) \le 2$) for every
+    planar oriented graph $D$. Exact remaining fronts: eliminate
+    $(4,4,4)$-directed-triangle bowties in planar $C_4$-free oriented
+    graphs beyond Theorem~\ref{thm:p9-nl-cactus}\textup{(2)}; push
+    orientation-aware fractional covers strictly below Borodin's
+    $\frac{5}{2}$ globally on all planar oriented graphs (toward the
+    exact planar $3$-tree supremum $2$ of
+    Theorem~\ref{thm:p9-nl-frac-singer}\textup{(3)}); and settle
+    $\vchi \le 2$ vs.\ $3$ on non-round general circular-arc oriented
+    graphs.
+  \item \emph{(Tuza's triangle packing--covering conjecture \cite{Tuza1981}.)}
+    Prove $\tau_\triangle(G) \le 2\nu_\triangle(G)$ for arbitrary
+    undirected graphs $G$ (beyond Haxell's $\frac{66}{23}\nu$
+    \cite{Haxell1999} and our zero-4CT weighted planar proof of
+    Theorem~\ref{thm:p9-tuza-tu}\textup{(3)}), and determine the true
+    global supremum of $\tau_{\vec{C}_3}(D)/\nu_{\vec{C}_3}(D)$ on
+    oriented graphs $D \in \QFree(2)$ for $\nu_{\vec{C}_3} \ge 3$ (the
+    maximum observed ratio is $\frac{3}{2}$ on $I(5,2)$ and random
+    tournaments, versus $1$ on all planar oriented graphs).
+  \item \emph{(Woodall's dicut--dijoin packing conjecture \cite{Woodall1978}.)}
+    Prove $\nu_{\dijoin}(D) = \tau_{\dicut}(D)$ for every unweighted
+    weakly connected digraph $D$ at $k = \tau_{\dicut}(D) \ge 3$ (even
+    for planar digraphs with dual feedback-vertex number
+    $\tau_{\mathrm{fv}}(D^*) = 2$, and simple bipartite source--sink
+    digraphs of order $|V| \ge 20$ and $\min(\rho, \rho^\rev) \ge 4$).
+    Equivalently in the fractional-dilation lens, settle Seymour's
+    dyadic conjecture \cite{Seymour1975} for dicut clutters, or push
+    universal linear packing past Peng--Wu's $\lceil \tau_{\dicut}/4 \rceil$
+    \cite{PengWu2026}.
+\end{enumerate}
+\end{openproblem}
+
+Table~\ref{tab:open-summary} groups the $18$ Caccetta--H\"aggkvist open
+goals of \S6B into seven questions. Ten goals concern arbitrary cutoffs,
+five concern the cutoffs three and four, and three concern the weighted
+Eulerian case at cutoff four.
 
 {\footnotesize\sloppy\renewcommand{\_}{\textunderscore\allowbreak}\let\origtt\texttt\renewcommand{\texttt}[1]{\origtt{\scriptsize #1}}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.28\textwidth}@{}}
-\caption{Seven questions and the 17 open goals of \S6B.}\label{tab:open-summary}\\
+\caption{Seven Caccetta--H\"aggkvist questions and the $18$ open goals of \S6B.}\label{tab:open-summary}\\
 \toprule
 Question & Target & Established bounds & Declaration in \texttt{Capstone.lean} \\
 \midrule
@@ -567,8 +693,8 @@ Question & Target & Established bounds & Declaration in \texttt{Capstone.lean} \
 \endfoot
 Open Prob.~\ref{op:tight-twins}\newline (Tight twins / windows / $C\to 1/4$)
   & One-arc exclusion at $n=qD+1$; equal-share rigidity; additive step $C\to 0$
-  & Excluded for $3q \ge 4D$, $D \le q+2$ ($q\ge 74$), $D = q+3$ at weighted min $qD$; CH closed for $d \le q+3$ ($q\ge 74$) \& trap-free $d \le \lfloor q^2/2400\rfloor$; all-deg $C \to 1/4$ ($q \ge 4.096\times 10^{13}$); fragments $> 2q+2$
-  & \texttt{LiteralAllQCH\_via\_TightTwinFree} \\[4pt]
+  & Excluded for $3q \ge 4D$, $D \le q+2$ ($q\ge 74$), $D = q+3$ at weighted min $qD$; CH closed for $d \le q+3$ ($q\ge 74$) \& trap-free $d \le \lfloor q^2/2400\rfloor$; all-deg $C \to 1/4$ ($q \ge 4.096\times 10^{13}$); sharp $\frac{1}{2}d$ target-shell cloning \& all-$d$ $K_{d+1,d+1}-M$ bypass-induction
+  & \texttt{LiteralAllQCH\_via\_TightTwinFree}, \texttt{LiteralAllQCH\_via\_B1EqualShareRigidity} \\[4pt]
 Open Prob.~\ref{op:word-winding}\newline (Word bound / host depth / winding)
   & $Z_m(A,t)(1+t)^{q(m+1)} \le 1$; host depth $k \ge 2q$
   & Analytic $\beta(G_k) = \tfrac{2}{2q+1}$ ($k \le 2q-1$) \& complete analytic all-$q$ shatter $\beta(G_{2q}\setminus O_{2q}^*) = \tfrac{2}{2q+1}$ ($\forall q \ge 2$); all-$r$ condensation commutation; exact-$\Q$ $\beta(G_4(2)) = \tfrac{2}{5}$, $\beta(G_6(3)) = \tfrac{2}{7}$; analytic odd-level self-dual vanishing; $F_a(q) \not\to G_{2q}(q)$
@@ -591,16 +717,19 @@ Open Prob.~\ref{op:pbk}\newline (Unweighted $\PB(k)$ / $\neg\mathrm{SSG}_k$ / Fr
   & \texttt{LiteralAllQCH\_via\_UnweightedPBK}, \texttt{LiteralAllQCH\_via\_StrictSubset\allowbreak GrowthK}, \texttt{LiteralAllQCH\_via\_FredholmBinomial}, \texttt{LiteralCH3\_via\_BipEsc2}, \texttt{LiteralCH3\_via\_MinimalWeightedCE} \\[4pt]
 Open Prob.~\ref{op:sinkhorn}\newline ($\mathrm{MASTER}\text{-}\mathrm{DNN}$ / $\Omega_q^{\mathrm{twin}}$ / reg.\ $\max \tau^*$ / orbits / $Q_1^{\C}$)
   & $c_D \ge 1$ \emph{($c_F$ false for $q \ge 5, d \ge 4$)}; $\one^\top\Omega_q^{\mathrm{twin}}\one$; $\max_v \tau^* = d$; $Q_1^{\C}(J_q)$ \emph{($Q_a$ false for $a \ge 2$)}
-  & Unconditional $c_D \ge 1$ on all sinkless shortcut-free digraphs; all finite $2$-orbit, prime $\le 4$-orbit, Abelian $3$-orbit, $[G,G]$-inv.\ non-Abelian $3$-orbit; group-free Freiman \& VC-dim-$2$ intervals; $Q_1^{\C}$ for $n \le 2q+1$, $D_{q+1}+z$, \& operator-convex caps; $k=2$ zero-gap vs.\ $k \ge 3$ sub-optimal $\tau^*$ gap
+  & Global $c_D \ge 1$ on all sinkless shortcut-free digraphs \& cyclic-first-layer $\mathcal{M}_{\mathrm{cyc}}(q)$; all finite $2$-orbit, prime $\le 4$-orbit, Abelian $3$-orbit, $[G,G]$-inv.\ non-Abelian $3$-orbit; indefinite $x^4$ SOS \& block-diagonal Fenchel $Q_a^{\C}(J_q)$; all-$k$ Level-1 root gap (with deep-pool $\nu = \tau^* = d$ intact)
   & \texttt{LiteralAllQCH\_via\_MasterDNN}, \texttt{LiteralAllQCH\_via\_UnifTwinQ}, \texttt{RegularAllQCH\_via\_MaxTauStar} \\
 \end{longtable}
 }
 
 \begin{remark}
-The numbering of the open goals preserves the order of the first
-sixteen reductions. The group for arbitrary cutoffs consists of
-goals~1--8 and~17. Goals~9--13 concern the two small cutoffs, and
-goals~14--16 concern the Eulerian problem. Goal~17,
-\texttt{LiteralAllQCH\_via\_TightTwinFree}, uses the reverse implication
-in the formal tight-twin equivalence.
+The numbering of the $18$ Caccetta--H\"aggkvist open goals preserves
+the order of the first sixteen reductions. The group for arbitrary
+cutoffs consists of goals~1--8, 17, and~18 (with goal~17,
+\texttt{LiteralAllQCH\_via\_TightTwinFree}, using the reverse
+implication in the formal tight-twin equivalence, and goal~18,
+\texttt{LiteralAllQCH\_via\_B1EqualShareRigidity}, encoding the
+equal-share rigidity equivalence of Module~69). Goals~9--13 concern the
+two small cutoffs, and goals~14--16 concern the weighted-Eulerian
+problem at cutoff four.
 \end{remark}

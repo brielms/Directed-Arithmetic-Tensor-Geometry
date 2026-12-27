@@ -4,9 +4,9 @@ In \emph{Arithmetic tensor geometry} \cite{ATG}, a tensor of shared indices is p
 
 What survives when the underlying relation is \emph{oriented}? Fix a finite loopless oriented digraph $D = (V, A)$ on $n = |V|$ vertices with binary adjacency matrix $A \in \{0,1\}^{V \times V}$, so that $A_{uu} = 0$ and $A \circ A^\top = 0$ (where $\circ$ denotes the entrywise Hadamard product). For an integer $q \ge 3$, say that $D$ is \emph{$q$-free}, written $D \in \QFree(q)$, if it contains no directed cycle (equivalently, no positive closed directed walk) of length at most $q$. Orientation breaks symmetry at every level. Row and column measures no longer agree; the trace $\tr(A^3)$ counts rooted directed triangles while the inner product $\langle A, A^2\rangle_F$ counts transitive triangles; and exact polynomial identities valid for every oriented $q$-free adjacency matrix hold over $\Z$, hence modulo every prime power, without distinguishing low out-degree from high out-degree.
 
-This monograph develops \emph{directed arithmetic tensor geometry} (DATG) as a self-contained follow-up to \cite{ATG}. Rather than forcing orientation into symmetric Euclidean distances and mod-$2^q$ congruences, we build the asymmetric geometry dictated by directed composition: ordered cone inequalities compatible with lexicographic substitution, minimal-support determinant signs from signed orthant-cone covers, complementary-ball pencils and parabolic energy cuts, conditional covariance of directed walks observed only at their endpoints, simplicial Hodge Laplacians on directed flag complexes, analytic resolvents, and recursive maximal-biclique hosts.
+This monograph develops \emph{Directed Arithmetic Tensor Geometry} (\textup{DATG}) as a sovereign, self-contained mathematical framework extending \cite{ATG} into oriented and asymmetric combinatorics. Rather than forcing orientation into symmetric Euclidean distances and mod-$2^q$ congruences, we build the asymmetric geometry dictated by directed composition: directed packing--covering game operads and lexicographic substitution cocycles, minimal-support determinant signs, complementary-ball pencils and parabolic energy cuts, asymmetric hole-rotation dynamics, weighted-Lorentzian--Burg zero-gap minimax duality, submodular cut--flow integrality and periodic Ehrhart clutter dilation, walk-observation covariance, simplicial Hodge theory, analytic resolvents, and recursive maximal-biclique hosts.
 
-Throughout the paper, our motivating test problem is the classical all-$q$ Caccetta--H\"aggkvist conjecture \cite{CH1978}, which asserts that every nonempty finite $q$-free oriented digraph on $n$ vertices has a vertex of out-degree strictly less than $n/q$. Extensive partial progress over four decades has established constant-factor bounds and structural reductions for $q = 3$ and general $q$ (see, e.g., \cite{Shen1998,Shen2000,Shen2002,HHK2007,CSS2008,Razborov2013,HKN2017}), yet the conjecture remains \emph{open} for every $q \ge 3$ (and even weighted-Eulerian $\CH(4)$ remains open). The distinction between an equivalence valid at every cutoff and a sufficient condition on a particular graph will be important throughout.
+In Parts~I--VII, our founding motivating testbed is the classical all-$q$ Caccetta--H\"aggkvist conjecture \cite{CH1978}, which asserts that every nonempty finite $q$-free oriented digraph on $n$ vertices has a vertex of out-degree strictly less than $n/q$. Extensive partial progress over four decades has established constant-factor bounds and structural reductions for $q = 3$ and general $q$ (see, e.g., \cite{Shen1998,Shen2000,Shen2002,HHK2007,CSS2008,Razborov2013,HKN2017}), yet the conjecture remains \emph{open} for every $q \ge 3$ (and even weighted-Eulerian $\CH(4)$ remains open). Parts~VIII and~IX elevate the same directed calculus into a universal multi-conjecture architecture simultaneously attacking four companion flagship open problems---Erd\H{o}s--Sz\'ekely small quasi-kernels \cite{ErdosSzekely1976}, Woodall's dicut--dijoin packing conjecture \cite{Woodall1978}, Neumann-Lara's planar dichromatic conjecture \cite{NeumannLara1985}, and Tuza's triangle packing--covering conjecture \cite{Tuza1981}---backed by a two-tier machine-checked Lean~4.35 formal library. The distinction between an equivalence valid at every cutoff and a sufficient condition on a particular graph will be important throughout.
 
 \subsection{A motivating miniature example}\label{subsec:miniature}
 
@@ -181,17 +181,17 @@ Grassmann-rank obstruction at $a = 1$ and an operator-convex
 shared-trace cap
 (Theorems~\ref{thm:p7-coherent-refute}--\ref{thm:p7-jq-opconvex}).
 
-The unifying open conjecture motivating this theory is the following.
+The founding open conjecture motivating Parts~I--VII is the following, joined in Parts~VIII--IX by the four companion flagship open conjectures of Section~\ref{sec:p8-dpcg-operad}.
 
 \begin{conjecture}[Caccetta--H\"aggkvist \cite{CH1978}]\label{conj:ch}
 For every integer $q \ge 3$ and every nonempty finite $q$-free oriented digraph $D = (V, A)$ on $n$ vertices, there exists $v \in V$ with $q\, d^+(v) < n$.
 \end{conjecture}
 
-\subsection{Notation and outline of the paper}\label{subsec:outline}
+\subsection{Notation and outline of the monograph}\label{subsec:outline}
 
 Unless otherwise specified, a \emph{digraph} $D = (V, A)$ is a finite loopless oriented graph on $n = |V|$ vertices with $m = |A|$ arcs, adjacency matrix $A \in \{0,1\}^{V \times V}$ satisfying $A_{uu} = 0$ and $A \circ A^\top = 0$, out-neighborhoods $O_D(u) = \{v : (u,v) \in A\}$, in-neighborhoods $I_D(u) = \{v : (v,u) \in A\}$, degrees $d_D^+(u) = |O_D(u)|$ and $d_D^-(u) = |I_D(u)|$, and skew-adjacency $U = A - A^\top$. We write $J = \one\one^\top$ for the all-ones matrix, $\Delta_V = \{w \in \R_{\ge 0}^V : \sum_{v \in V} w_v = 1\}$ for the probability simplex, $r_+ = \max(r, 0)$, and $D^\rev$ for the reversed digraph with adjacency $A^\top$. For $r \ge 1$, $H_r$ denotes the zero-diagonal Boolean matrix of pairs connected by a directed walk of length in $\{1, \dots, r\}$ (with $H_1 = A$), $N_r = H_r - A$, and $D_r = H_r \setminus (I \cup H_{r-1})$ is the exact shortest-path distance stratum. On $D \in \QFree(q)$, we have $H_r \circ H_{q-r}^\top = 0$ for all $1 \le r < q$, and we write $B_r^+(u) = \{v : H_r(u,v) = 1\}$ and $B_r^-(u) = \{v : H_r(v,u) = 1\}$ for the open out- and in-balls of radius $r$. A digraph is \emph{Eulerian} if $d_D^+(u) = d_D^-(u)$ for all $u \in V$, and a pair $(D, w)$ with $w \in \R_{\ge 0}^V$ is \emph{weighted-Eulerian} if $Aw = A^\top w$. For a matrix $M$ we write $v(M) = \min_{y \in \Delta_V} \max_{x \in \Delta_V} y^\top M x$ for the zero-sum matrix game value, so $v(M) \le 0$ means $\exists y \in \Delta_V$ with $M^\top y \le 0$, and $v(M) > 0$ means $\exists x \in \Delta_V$ with $Mx > 0$. By convention, walks follow the row-to-column direction of $A$, so $(A^k)_{uv} > 0$ means a directed walk of length $k$ from $u$ to $v$.
 
-The remainder of the monograph is organized into seven parts and two appendices.
+The remainder of the monograph is organized into nine parts and two appendices.
 
 \medskip
 \noindent\textbf{Part~I} (Sections~\ref{sec:barriers}--\ref{sec:det-sign}) establishes why naive transfers of ATG's Frobenius-divisibility and symmetric Hermitian phase bounds collapse on oriented expanders, constructs the exact lexicographic block-substitution cocycle and bilateral equalizer / coupling-cone machinery, proves the minimal-support determinant sign theorem via signed orthant-cone Laplace transforms, and derives simultaneous outside-column Schur duality with the exact $\rho(HD) < 1$ deletion test.
@@ -278,4 +278,42 @@ operator-convex shared-trace cap alongside minimal $4 \times 4$
 counterexamples).
 
 \medskip
-\noindent\textbf{Appendices~A and~B} catalog the partial machine-checked Lean~4.35 formalization and state the exact open problems and quantitative thresholds remaining between the results proved here and Conjecture~\ref{conj:ch}.
+\noindent\textbf{Part~VIII} (Sections~\ref{sec:p8-dpcg-operad}--\ref{sec:p8-ehrhart-sos-blindness})
+develops the unified \textup{DATG} meta-calculus across all five
+flagship open conjectures: the Directed Packing--Covering Game operad
+and support-dependent bypass substitution laws; zero-exception all-$k$
+asymmetric hole-rotation $k$-coloring, Lov\'asz $\frac{4}{5}$-Brooks,
+and generalized $r$-slot-burning; exact weighted-Lorentzian =
+$\ell_\infty$--Burg zero-gap minimax duality, Boolean Walsh
+Lorentzianity classification, and the unified exact-rational
+certificates $\mathrm{LBW}$ and $O(n^3)$ $\mathrm{RML}$; general clutter
+period-$Q$ Ehrhart dilation and Frobenius collapse; indefinite-Hermitian
+quartic $x^4$ tracial SOS, block-diagonal dual Fenchel splitting, sharp
+$\frac{1}{2}d$ target-shell cloning, and all-$d$ bypass-induction; and
+the simultaneous triple-identity multi-domain blindness pair.
+
+\medskip
+\noindent\textbf{Part~IX} (Sections~\ref{sec:p9-erdos-szekely}--\ref{sec:p9-formal-core})
+executes the multi-conjecture applications and documents the complete
+two-tier Lean~4.35 formal core: Erd\H{o}s--Sz\'ekely strong-prime
+renormalization, bilinear energy polarization, round back-jump and
+Singer $\mathrm{Sin}(q)$ closures, zero-entering coupled coloring,
+all-$d$ telescoping $1 - (C_* - o(1))/d$, and bipartite-forest
+KP-covering; Neumann-Lara $(2,2)$-directed-cactus rigidity, planar
+$C_4$-free vertex-disjoint directed-triangle closure, exact planar
+$3$-tree supremum $\sup \vec{\chi}_f = 2$, and the Singer $2$-stable
+refutation; planar oriented $\vec{C}_3$-total unimodularity, unified
+$\phi$-rounding, and a zero-4CT proof of weighted planar undirected
+Tuza; Woodall modular peeling ($\min(\rho, \rho^\rev) \le 2$), planar
+dual FAS-partitioning, exact-ceiling circular $r$-flow packing
+$\lceil \tau/r \rceil$, and the complete all-$k$ resolution of the
+Caccetta--H\"aggkvist backward-walk Level-1 root-gap question; and the
+complete Lean~4.35 formal architecture table.
+
+\medskip
+\noindent\textbf{Appendices~A and~B} catalog both tiers of the
+machine-checked Lean~4.35 formalization (the $69$-module
+Caccetta--H\"aggkvist library and the $4$-module sovereign
+\texttt{DATG.Core} multi-target core) and record the exact open problems
+and quantitative thresholds remaining across Conjecture~\ref{conj:ch}
+and its four companion flagship conjectures.

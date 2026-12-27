@@ -3,6 +3,7 @@ import DATG.Targets.ES
 import DATG.Targets.Woodall
 import DATG.Targets.NL
 import DATG.Targets.Tuza
+import DATG.Targets.SNC
 
 /-!
 # DATG.Targets — Extensible Registry of Target Problems & Domains

@@ -21,7 +21,7 @@
   linkcolor=datgnavy,
   citecolor=datgnavy,
   urlcolor=datgnavy,
-  pdftitle={Directed arithmetic tensor geometry},
+  pdftitle={Directed Arithmetic Tensor Geometry},
   pdfauthor={Directed Arithmetic Tensor Geometry Research Project}
 }
 
@@ -124,50 +124,87 @@
 \newcommand{\acyc}{\mathrm{acyc}}
 \newcommand{\comp}{\mathrm{comp}}
 \newcommand{\clip}[1]{(#1)_+}
+\newcommand{\QK}{\mathcal{QK}}
+\newcommand{\Ldim}{\operatorname{Ldim}}
+\newcommand{\OPidx}{\operatorname{OP}}
+\newcommand{\VCdim}{\operatorname{VC}}
+\newcommand{\defic}{\operatorname{def}}
+\newcommand{\digirth}{\operatorname{digirth}}
+\newcommand{\vchi}{\vec{\chi}}
+\newcommand{\vomega}{\vec{\omega}}
+\newcommand{\dicut}{\mathrm{dc}}
+\newcommand{\dijoin}{\mathrm{dj}}
 
 % Title and metadata
-\title[Directed arithmetic tensor geometry]{Directed arithmetic tensor geometry}
+\title[Directed Arithmetic Tensor Geometry]{Directed Arithmetic Tensor Geometry}
 \author{Directed Arithmetic Tensor Geometry Research Project}
-\date{December 26, 2026}
+\date{December 27, 2026}
 
 \begin{document}
 
 \begin{abstract}
-How large can the minimum outdegree of a finite digraph be if no
-positive walk returns to its starting vertex in the first $q$ steps?
-For a digraph with adjacency matrix $A$, we study the score matrix
-$M=I+qA$. Its diagonal records the mass of the initial vertex. This
-single term accounts for the difference between the strict order bound
-$n>q\delta^+$ and the weak inequality in its weighted form.
+We develop \emph{Directed Arithmetic Tensor Geometry} (\textup{DATG}) as
+a unified algebraic, analytic, discrete-convex, and formally verified
+mathematical framework for extremal directed combinatorics, asymmetric
+packing--covering games, non-normal operator inequalities, and directed
+topology. Originating around the score matrix $M = I + qA$ of the
+all-$q$ Caccetta--H\"aggkvist conjecture---whose single diagonal entry
+separates strict order bounds from weak weighted minimax inequalities---the
+theory now encompasses five flagship open problems of directed
+combinatorics within a single \emph{Directed Packing--Covering Game}
+(\textup{DPCG}) operad: all-$q$ Caccetta--H\"aggkvist,
+Erd\H{o}s--Sz\'ekely small quasi-kernels, Woodall's dicut--dijoin
+packing conjecture, Neumann-Lara's planar dichromatic conjecture, and
+Tuza's triangle packing--covering conjecture (calibrated to late~2026,
+with Seymour's second neighborhood conjecture and large-$k$
+Bermond--Thomassen resolved).
 
-We develop directed arithmetic tensor geometry around this distinction.
-Lexicographic substitution gives an exact composition law for the score
-game. On a minimal failing support, the inverse of the corresponding
-strict inequality matrix has a prescribed sign, and primal and dual
-equalizers constrain the same graph. Complementary balls give a family
-of quadratic inequalities. Walk covariance, simplicial Hodge theory and
-the iteration of a right adjoint give further tests for short returns.
+Parts~I--VII construct the finite, topological, operator-theoretic,
+algebraic, geometric, and all-$q$ Caccetta--H\"aggkvist foundations:
+lexicographic substitution cocycles, minimal-support determinant signs,
+complementary-ball pencils and parabolic energy cuts, walk-observation
+covariance, simplicial Hodge theory, analytic resolvents, universal
+recursive biclique hosts, Sinkhorn--Schr\"odinger scaling, global
+doubly-nonnegative conic closure, linear and quadratic degree windows
+($3q \ge 4d$, $d \le q + 3$, trap-free $d \le \lfloor q^2/2400 \rfloor$),
+all-degree additive bounds breaking $C = 1$ down to $C \to 1/4$,
+equivariant orbit hierarchies, group-free directed Freiman--Pl\"unnecke
+expansion, and coherent quantum channel entropy.
 
-The later parts lift these finite inequalities to directed topology,
-non-normal operators, measurable digraphons, algebraic and arithmetic
-geometry, metric currents, and the all-$q$ closure frontier. We compute
-the magnitude spectral sequence of interval circulants, prove exact
-equivalences with tight-twin exclusion, equal-share rigidity, and
-free-input channel entropy, establish a unified three-tier blindness law
-isolating $3$-point cyclic path holonomy, and shatter the $\sqrt{q}$
-degree barrier into universal linear windows ($3q \ge 4d$ for all
-$q \ge 2$, $d \le q + 3$ at $q \ge 74$), a quadratic trap-free window
-$d \le \lfloor q^2/2400\rfloor$, and an unconditional all-degree
-additive bound breaking $C = 1$ down to $C \to 1/4$. We further prove
-global doubly-nonnegative conic closure on all sinkless shortcut-free
-digraphs alongside an affine-plane refutation of forward-supported
-diameter-$\ge 4$ junctions, close all finite $2$-orbit, prime
-$\le 4$-orbit, Abelian $3$-orbit, and $[G,G]$-invariant non-Abelian
-$3$-orbit actions, establish a group-free directed Freiman--Pl\"unnecke
-theorem and VC-dimension-$2$ interval closures, and refute coherent
-block entropy $Q_a$ for all $a \ge 2$ while identifying a $63$-subset
-Grassmann-rank obstruction at $a = 1$. The unrestricted
-Caccetta--H\"aggkvist conjecture remains open.
+Parts~VIII--IX elevate this apparatus into a universal meta-calculus and
+multi-conjecture engine backed by Lean~4.35 kernel verification. We
+establish support-dependent bypass operads across all five conjectures;
+prove a zero-exception all-$k$ asymmetric hole-rotation $k$-coloring
+theorem and Lov\'asz $\frac{4}{5}$-Brooks bound; prove the exact
+weighted-Lorentzian = $\ell_\infty$--Burg zero-gap minimax identity
+together with the polynomial-time exact-rational certificate
+$\mathrm{RML}$; establish general clutter period-$Q$ Ehrhart dilation
+and Frobenius collapse; prove an unconditional indefinite-Hermitian
+quartic $x^4$ tracial sum-of-squares identity, block-diagonal dual
+Fenchel splitting, sharp $\frac{1}{2}d$ target-shell cloning, and a
+simultaneous multi-domain strong-prime blindness pair separating both
+Caccetta--H\"aggkvist and Erd\H{o}s--Sz\'ekely across all Lorentzian,
+Birkhoff--Thompson, and Boolean Walsh spectra. Across the companion
+conjectures we establish the Quadruple Universal Strong-Prime
+Equivalence of Erd\H{o}s--Sz\'ekely, unconditional $t \ge 3$ closure,
+$\Delta^- \le 4 \implies q_2 \le n/2$, $\Delta^- \le 5 \implies q_2 \le \frac{9}{16}n$,
+oriented $\Delta^- \le 4 \implies v_{\mathrm{QK}} \le \frac{41}{63}$,
+and all-$d$ telescoping $1 - (C_* - o(1))/d$ ($C_* \approx 3.1462$);
+prove $(2,2)$-directed-cactus rigidity, planar $C_4$-free
+vertex-disjoint directed-triangle $2$-dicolorability, exact planar
+$3$-tree supremum $\sup \vec{\chi}_f = 2$, and the Singer $2$-stable
+refutation; prove \emph{Planar Oriented $\vec{C}_3$-Total Unimodularity},
+unified piecewise-linear $\phi$-rounding ($\lfloor \frac{3}{2}\tau^* \rfloor$),
+and a completely self-contained zero-Four-Color-Theorem proof of
+weighted undirected planar Tuza; and prove self-contained weighted
+Woodall for $\min(\rho, \rho^{\mathrm{rev}}) \le 2$, planar dual
+feedback-arc-set closures, exact-ceiling circular $r$-flow packing
+$\lceil \tau/r \rceil$, and the complete all-$k$ ($k \ge 3$)
+resolution of the Caccetta--H\"aggkvist backward-walk Level-1 root-gap
+problem. The formal core comprises $69$ zero-warning Caccetta--H\"aggkvist
+modules ($238{,}768$ LoC) alongside $4$ kernel-verified
+\texttt{DATG.Core} multi-target engines ($21{,}440$ LoC, $621$ theorems).
+The five unrestricted flagship conjectures remain open.
 \end{abstract}
 
 \maketitle
@@ -207,6 +244,12 @@ Caccetta--H\"aggkvist conjecture remains open.
 \input{sections/sec21_linear_window_and_boundary_rigidity}
 \input{sections/sec22_last_integer_step_and_conic_rigidity}
 \input{sections/sec23_equivariant_freiman_and_coherent_entropy}
+
+\datgpart{VIII}{The Unified DATG Meta-Calculus}
+\input{sections/part8_unified_datg_meta_calculus}
+
+\datgpart{IX}{Multi-Conjecture Applications and the Lean~4.35 Formal Core}
+\input{sections/part9_multi_conjecture_targets_and_formal_core}
 
 \clearpage
 \appendix

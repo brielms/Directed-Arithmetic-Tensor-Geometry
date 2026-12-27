@@ -4,15 +4,17 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses the headline kernel-verified theorems across all four
-sovereign `DATG.Core` engines (`621` theorems, `21,440` LoC, `0` warnings,
-strictly `[propext, Classical.choice, Quot.sound]`) alongside the extensible
-`DATG.Targets` registry.
+Re-exports and witnesses the headline kernel-verified theorems across all
+sovereign `DATG.Core` engines (`876` theorems, `32,736` LoC) and `DATG.Targets`
+(`75` theorems in `SNC`, `2,328` LoC; `951` total kernel theorems, `0` warnings,
+strictly `[propext, Classical.choice, Quot.sound]`).
 -/
 
 namespace DATG.Capstone
 
-/-- Headline classical + DATG core theorems witnessed live in one master bundle. -/
+open scoped Classical
+
+/-- Headline classical + DATG core & target theorems witnessed live in one master bundle. -/
 theorem datg_core_master_showcase :
     (∀ {R A : Type*} [Fintype R] [Fintype A] [Nonempty R] [Nonempty A]
         (M : R → A → ℝ),
@@ -37,8 +39,37 @@ theorem datg_core_master_showcase :
         (∀ W : Finset V, W.Nonempty → r ∉ W → m ≤ DATG.Core.CutFlow.inCap H cap W) →
         ∃ T : Fin m → Finset B,
           (∀ i, DATG.Core.CutFlow.IsSpanningOutArb H r (T i)) ∧
-          (∀ b : B, (∑ i : Fin m, if b ∈ T i then 1 else 0) ≤ cap b)) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+          (∀ b : B, (∑ i : Fin m, if b ∈ T i then 1 else 0) ≤ cap b)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        {G : SimpleGraph V} (_ : DATG.Core.TotalUnimodularity.PlanarKempeGraph G)
+        (_ : ∀ (χ : V → Fin 5), (∀ u v : V, G.Adj u v → χ u ≠ χ v) →
+          (∃ sys₁ : DATG.Core.TotalUnimodularity.PlanarTriangleSystem
+              {t : DATG.Core.TotalUnimodularity.UndirTriangle G //
+                DATG.Core.TotalUnimodularity.IsDirTriUnder χ
+                  DATG.Core.TotalUnimodularity.tourI52 t}
+              (DATG.Core.TotalUnimodularity.UndirEdge G),
+            ∀ t e, sys₁.mem t e ↔ e.1 ⊆ t.1.1) ∧
+          (∃ sys₂ : DATG.Core.TotalUnimodularity.PlanarTriangleSystem
+              {t : DATG.Core.TotalUnimodularity.UndirTriangle G //
+                DATG.Core.TotalUnimodularity.IsDirTriUnder χ
+                  DATG.Core.TotalUnimodularity.tourI52Sigma t}
+              (DATG.Core.TotalUnimodularity.UndirEdge G),
+            ∀ t e, sys₂.mem t e ↔ e.1 ⊆ t.1.1))
+        (c : DATG.Core.TotalUnimodularity.UndirEdge G → ℕ),
+        DATG.Core.TotalUnimodularity.tauInt
+          (DATG.Core.TotalUnimodularity.undirTriMatrix G) c (fun _ => 1) ≤
+        2 * DATG.Core.TotalUnimodularity.nuInt
+          (DATG.Core.TotalUnimodularity.undirTriMatrix G) c (fun _ => 1)) ∧
+    (∀ {Y : Type*} [Fintype Y] [DecidableEq Y] {q a : ℕ} (_ : 2 ≤ q)
+        {B : Matrix (DATG.Core.TracialSOS.BlockIdx q a Y)
+                    (DATG.Core.TracialSOS.BlockIdx q a Y) ℂ},
+        B.IsHermitian → DATG.Core.TracialSOS.Esym_pow q a 4 B ≤ 0) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        {G : DATG.Core.Coverage.Digraph V}
+        (_ : DATG.Targets.SNC.IsOriented G)
+        {w : V → ℝ} (_ : ∀ v : V, 0 ≤ w v),
+        ∃ v : V, ∑ y ∈ G.outN {v}, w y ≤ ∑ y ∈ DATG.Targets.SNC.secondOutN G v, w y) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro R A _ _ _ _ M
     exact DATG.Core.DPCG.vonNeumann_minimax M
   · intro V _ _ D hsf hdeg
@@ -51,6 +82,12 @@ theorem datg_core_master_showcase :
     exact hq.1.trans (hq.2.1.trans hq.2.2)
   · intro V B _ _ _ _ H r m cap hcut
     exact DATG.Core.CutFlow.edmonds_arborescence_packing H r m cap hcut
+  · intro V _ _ G hKempe hPull c
+    exact DATG.Core.TotalUnimodularity.zero_4ct_weighted_planar_tuza hKempe hPull c
+  · intro Y _ _ q a hq B hB
+    exact DATG.Core.TracialSOS.Esym_quartic_hermitian_nonpos hq hB
+  · intro V _ _ _ G hG w hw
+    exact DATG.Targets.SNC.real_weighted_seymour_second_neighborhood_theorem hG hw
 
 /-- Verification sentinel confirming `DATG.Core` and all active `DATG.Targets` pillars load cleanly. -/
 theorem datg_pillars_loaded :

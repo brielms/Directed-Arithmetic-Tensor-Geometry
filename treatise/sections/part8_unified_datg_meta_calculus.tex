@@ -1,0 +1,888 @@
+\section{Directed packing--covering operads and support-dependent bypass substitution}\label{sec:p8-dpcg-operad}
+
+Parts~I--VII developed directed arithmetic tensor geometry around the
+score matrix $M_D = I + qA_D$ of the all-$q$ Caccetta--H\"aggkvist
+conjecture. Part~VIII abstracts the underlying asymmetric
+packing--covering calculus into a universal algebraic and analytic
+framework governing five flagship open conjectures of directed and
+extremal combinatorics simultaneously:
+\begin{enumerate}
+  \item \emph{All-$q$ Caccetta--H\"aggkvist} \cite{CH1978}:
+    $v_q(D) \le 1$ (and literal $\delta^+(D) < n/q$) on every nonempty
+    $D \in \QFree(q)$ ($q \ge 2$).
+  \item \emph{Erd\H{o}s--Sz\'ekely Small Quasi-Kernels}
+    \cite{ErdosSzekely1976}: in the absorbing convention, a $t$-step
+    quasi-kernel ($t$-QK, $t \ge 1$) of a finite loopless digraph $D$
+    (digons permitted) is an independent set $Q \subseteq V$ satisfying
+    $B_D^t(Q) = V$, where $B_D(X) := X \cup I_D(X)$, $B_D^0(X) := X$,
+    and $B_D^{r+1}(X) := B_D(B_D^r(X))$ ($t = 1$: kernel; $t = 2$:
+    classical quasi-kernel). Writing $\QK_t(D)$ for all $t$-QKs,
+    $q_t(D) := \min_{Q \in \QK_t(D)} |Q|$,
+    $v_{\mathrm{QK}, t}(D) := \min_{\mu \in \Delta(\QK_t)} \max_{v \in V} \Prob_\mu(v \in Q)$,
+    and
+    $\gamma_{\mathrm{cov}, t}(D) := \max_{\mu \in \Delta(\QK_t)} \min_{v \in V} \Prob_\mu(v \in B_D^{t-1}(Q))$,
+    the conjecture asks whether $q_2(D) \le n/2$ (and weighted
+    $v_{\mathrm{QK}, 2}(D) \le 1/2$) holds on every finite sink-free
+    digraph $D$.
+  \item \emph{Woodall's Dicut--Dijoin Packing Conjecture}
+    \cite{Woodall1978}: on every weakly connected directed multigraph
+    $D = (V, A)$ possessing a directed cut (dicut: $\delta_D^+(U)$ for
+    nonempty proper $U \subsetneq V$ with $\delta_D^-(U) = \emptyset$),
+    does the maximum number $\nu_{\dijoin}(D)$ of pairwise arc-disjoint
+    dijoins equal the minimum dicut cardinality $\tau_{\dicut}(D)$?
+  \item \emph{Neumann-Lara's Planar Dichromatic Conjecture}
+    \cite{NeumannLara1982,NeumannLara1985}: letting $\mathcal{A}(D)$
+    denote the nonempty induced acyclic vertex subsets, $\vchi(D)$ the
+    minimum cover of $V$ by members of $\mathcal{A}(D)$, and
+    $\vchi_f(D)$ its linear-programming relaxation, does $\vchi(D) \le 2$
+    hold for every planar oriented graph $D \in \QFree(2)$?
+  \item \emph{Tuza's Triangle Packing--Covering Conjecture}
+    \cite{Tuza1981,Tuza1990}: does $\tau_\triangle(G) \le 2\nu_\triangle(G)$
+    hold for undirected graphs $G$ (embedded as symmetric digraphs
+    $G^\leftrightarrow$), and analogously
+    $\tau_{\vec{C}_3}(D) \le 2\nu_{\vec{C}_3}(D)$ for directed triangles
+    on oriented graphs $D \in \QFree(2)$?
+\end{enumerate}
+\noindent\emph{Late-2026 landscape calibration.} Two classical
+directed-graph conjectures historically grouped with these five were
+resolved in late~2026---Seymour's second neighborhood conjecture
+\cite{SeymourSNC2026} and Bermond--Thomassen's disjoint directed-cycle
+conjecture for large $k$ \cite{AiEtAl2026BT}---and are therefore not
+treated as open targets. The five flagship problems above remain
+genuinely open.
+
+\subsection{Directed packing--covering games and five-conjecture instantiation}\label{subsec:p8-dpcg-def}
+
+\begin{definition}[Directed packing--covering game]\label{def:p8-dpcg}
+A \emph{directed packing--covering game} (\textup{DPCG}) is an
+assignment $\mathcal{G} = (\mathfrak{D}, \mathcal{R}, \mathcal{A}, M)$
+attaching to each digraph $D$ in an admissible class $\mathfrak{D}$ a
+finite nonnegative payoff matrix
+$M_D \in \R_{\ge 0}^{\mathcal{R}_D \times \mathcal{A}_D}$ with no zero
+rows and nonempty active column set
+$\mathcal{A}_D^+ := \{a \in \mathcal{A}_D : M_{D, :, a} \ne 0\}$. Its
+fundamental minimax and discrete invariants are:
+\begin{align}
+  v_{\mathcal{G}}(D)
+  &:= \max_{x \in \Delta(\mathcal{A}_D^+)} \min_{r \in \mathcal{R}_D} (M_D x)_r
+   = \min_{y \in \Delta(\mathcal{R}_D)} \max_{a \in \mathcal{A}_D^+} (M_D^\top y)_a > 0, \label{eq:p8-dpcg-val} \\
+  \tau_{\mathcal{G}}^*(D)
+  &= \nu_{\mathcal{G}}^*(D) = \frac{1}{v_{\mathcal{G}}(D)}
+   = \min_{\substack{x \ge 0 \\ M_D x \ge \one}} \one^\top x
+   = \max_{\substack{y \ge 0 \\ M_D^\top y \le \one}} \one^\top y, \label{eq:p8-dpcg-recip}
+\end{align}
+together with the integral covering number
+$\tau_{\mathcal{G}}(D) := \min\{\one^\top x : x \in \Z_{\ge 0}^{\mathcal{A}_D},\ M_D x \ge \one\}$,
+the integral packing number
+$\nu_{\mathcal{G}}(D) := \max\{\one^\top y : y \in \Z_{\ge 0}^{\mathcal{R}_D},\ M_D^\top y \le \one\}$,
+and the uniform-primal extremal ratio
+$\kappa_{\mathcal{G}}(D) := |\mathcal{A}_D|^{-1}\min_{r \in \mathcal{R}_D}\|M_{D, r:}\|_1 \le v_{\mathcal{G}}(D)$.
+\end{definition}
+
+Dropping any strictly dominated row ($M_{r':} \ge M_{r:}$ for $r \ne r'$)
+reduces $\mathcal{R}_D$ to its inclusion-minimal row set
+$\mathcal{R}_D^{\min}$ without altering $v_{\mathcal{G}}$,
+$\tau_{\mathcal{G}}^*$, or $\kappa_{\mathcal{G}}$ (and without altering
+$\tau_{\mathcal{G}}, \nu_{\mathcal{G}}$ on $\{0, 1\}$-matrices).
+Table~\ref{tab:p8-five-dpcg} instantiates all five flagship conjectures
+inside Definition~\ref{def:p8-dpcg}. For Woodall's conjecture, the
+Lucchesi--Younger theorem \cite{LucchesiYounger1978} ensures that the
+dicut-covering polyhedron is totally dual integral, so by Fulkerson's
+blocking duality \cite{Fulkerson1971} the blocking polyhedron of minimal
+dijoins $\mathcal{J}(D)$ is the dominant of minimal dicuts
+$\mathcal{K}(D)$, giving $\tau_{\mathcal{G}}^*(D) = \nu_{\dijoin}^*(D) = \tau_{\dicut}(D)$
+and $\nu_{\mathcal{G}}(D) = \nu_{\dijoin}(D)$.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Exact DPCG instantiation of the five flagship open conjectures.}\label{tab:p8-five-dpcg}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}@{}}
+\toprule
+Conjecture & Class $\mathfrak{D}$ & $\mathcal{R}_D$ / $\mathcal{A}_D$ & Payoff $(M_D)_{r,a}$ & $v_{\mathcal{G}}, \tau_{\mathcal{G}}^*$ & Target \\
+\midrule
+Caccetta--H\"aggkvist ($q \ge 2$) & $\QFree(q)$ & $V$ / $V$ & $(I + qA_D)_{i,j}$ & $v_q,\ v_q^{-1}$ & $v_q \le 1$, $\kappa \le 1$ \\
+Erd\H{o}s--Sz\'ekely membership ($t \ge 1$) & Sink-free digraphs & $\QK_t^{\min}(D)$ / $V$ & $\one[v \in Q]$ & $v_{\mathrm{QK}, t},\ v_{\mathrm{QK}, t}^{-1}$ & $v_{\mathrm{QK}, 2} \le \tfrac{1}{2}$, $\kappa = \tfrac{q_2}{n} \le \tfrac{1}{2}$ \\
+Erd\H{o}s--Sz\'ekely coverage ($t \ge 2$) & Sink-free digraphs & $V$ / $\QK_t(D)$ & $\one[v \in B_D^{t-1}(Q)]$ & $\gamma_{\mathrm{cov}, t},\ \gamma_{\mathrm{cov}, t}^{-1}$ & $\gamma_{\mathrm{cov}, 2} \ge \tfrac{1}{2}$ \\
+Woodall (1978) & Digraphs with a dicut & Minimal dijoins $\mathcal{J}$ / $E$ & $\one[e \in J]$ & $\tau_{\dicut}^{-1},\ \nu_{\dijoin}^* = \tau_{\dicut}$ & $\nu_{\dijoin} = \tau_{\dicut}$ \\
+Neumann-Lara (1985) & Planar $\QFree(2)$ & $V$ / $\mathcal{A}_{\max}(D)$ & $\one[v \in U]$ & $\vchi_f^{-1},\ \vchi_f$ & $\vchi = \tau_{\mathcal{G}} \le 2$ \\
+Tuza (1981) & $G^\leftrightarrow$ or $\QFree(2)$ & Triangles $\mathcal{T}$ / $E_\triangle$ & $\one[e \in T]$ & $(\tau_\triangle^*)^{-1},\ \tau_\triangle^*$ & $\tau_\triangle \le 2\nu_\triangle$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Support-dependent bypass substitution and minimal-failure primality}\label{subsec:p8-operad-bypass}
+
+Let $D = B[H_1, \dots, H_k]$ denote the heterogeneous lexicographic
+substitution of nonempty children $H_1, \dots, H_k$ (orders
+$n_a = |V(H_a)|$) into a loopless base digraph $B$ on $[k]$, with fiber
+projection $\pi : V(D) \to V(B)$. While Caccetta--H\"aggkvist and
+Neumann-Lara compose cleanly across substitution without cross-fiber
+relaxation, quasi-kernels exhibit a \emph{support-dependent bypass}
+phenomenon: an internal fiber $H_i$ selected inside $A \in \QK_t(B)$
+need only supply an arbitrary nonempty independent set whenever an
+external path of length in $\{2, \dots, t\}$ exits $i$ to another
+selected fiber.
+
+\begin{definition}[Axiom \textup{(OB)}: operadic support-dependent bypass lifting]\label{def:p8-axiom-ob}
+A combinatorial family $\mathcal{S}(D) \subseteq 2^{V(D)} \setminus \{\emptyset\}$
+satisfies \emph{Axiom~\textup{(OB)}} with relaxed internal family
+$\mathcal{S}^{\mathrm{byp}}(H) \supseteq \mathcal{S}(H)$ and base bypass
+selector $\mathcal{E}_B : \mathcal{S}(B) \to 2^{V(B)}$
+($\mathcal{E}_B(A) \subseteq A$) if for every admissible substitution
+$D = B[H_1, \dots, H_k]$,
+\begin{equation}\label{eq:p8-axiom-ob}
+\begin{aligned}
+  \mathcal{S}\bigl(B[H_1, \dots, H_k]\bigr)
+  = \Bigl\{\bigsqcup_{a \in A} Q_a :\; &A \in \mathcal{S}(B),\
+    Q_a \in \mathcal{S}(H_a)\ (\forall a \in A \setminus \mathcal{E}_B(A)), \\
+    &Q_a \in \mathcal{S}^{\mathrm{byp}}(H_a)\ (\forall a \in \mathcal{E}_B(A))\Bigr\}.
+\end{aligned}
+\end{equation}
+\end{definition}
+
+\begin{theorem}[Universal bypass-composition, all-$t$ trimming equivalence, and minimal-failure primality]\label{thm:p8-operad-master}
+Let $D = B[H_1, \dots, H_k]$ with $n_a = |V(H_a)| \ge 1$.
+\begin{enumerate}
+  \item \emph{(Unified support-dependent bypass laws.)}
+    \begin{enumerate}[label=\textup{(\alph*)}]
+      \item Whenever $\mathcal{S}$ satisfies Axiom~\textup{(OB)} with
+        incidence hulls
+        $P_i := \operatorname{conv}\{\one_{Q_i} : Q_i \in \mathcal{S}(H_i)\}$
+        and
+        $P_i^{\mathrm{byp}} := \operatorname{conv}\{\one_{Q_i} : Q_i \in \mathcal{S}^{\mathrm{byp}}(H_i)\}$,
+        setting $a_i(\mu) := \Prob_\mu(i \in A \setminus \mathcal{E}_B(A))$
+        and $b_i(\mu) := \Prob_\mu(i \in \mathcal{E}_B(A))$ for
+        $\mu \in \Delta(\mathcal{S}(B))$ yields exact cardinality and
+        minimax laws:
+        \begin{align}
+          \min_{Q \in \mathcal{S}(D)} |Q|
+          &= \min_{A \in \mathcal{S}(B)} \left(\sum_{i \in \mathcal{E}_B(A)} \min_{Q_i \in \mathcal{S}^{\mathrm{byp}}(H_i)} |Q_i| + \sum_{i \in A \setminus \mathcal{E}_B(A)} \min_{Q_i \in \mathcal{S}(H_i)} |Q_i|\right), \label{eq:p8-ob-card} \\
+          v_{\mathcal{S}}(D)
+          &= \min_{\substack{\mu \in \Delta(\mathcal{S}(B)) \\ p_i \in P_i,\; q_i \in P_i^{\mathrm{byp}}}}
+             \max_{1 \le i \le k} \bigl\|a_i(\mu)\,p_i + b_i(\mu)\,q_i\bigr\|_\infty. \label{eq:p8-ob-val}
+        \end{align}
+        When $\mathcal{E}_B \equiv \emptyset$ (such as Neumann-Lara and
+        $t = 1$ kernels),~\eqref{eq:p8-ob-val} decouples to
+        $v_{\mathcal{S}}(D) = \min_{\mu} \max_i a_i(\mu) v_{\mathcal{S}}(H_i)$.
+      \item For every horizon $t \ge 1$, the $t$-step quasi-kernel family
+        $\QK_t$ satisfies Axiom~\textup{(OB)} with
+        $\mathcal{S}^{\mathrm{byp}}(H) = \mathcal{I}^+(H)$ (nonempty
+        independent sets) and exact external bypass selector
+        \begin{equation}\label{eq:p8-qk-bypass}
+          \mathcal{E}_B^{(t)}(A) := \left\{i \in A : \Bigl(\bigcup_{\ell=2}^t O_B^\ell(i)\Bigr) \cap A \ne \emptyset\right\}.
+        \end{equation}
+        Consequently,
+        $q_t(D) = \min_{A \in \QK_t(B)} \bigl(|\mathcal{E}_B^{(t)}(A)| + \sum_{i \in A \setminus \mathcal{E}_B^{(t)}(A)} q_t(H_i)\bigr)$
+        and
+        \begin{equation}\label{eq:p8-qk-val-subst}
+          v_{\mathrm{QK}, t}(D) = \min_{\mu \in \Delta(\QK_t(B)),\; p_i \in P_i^{(t)}}
+          \max_{1 \le i \le k} \max\left\{a_i(\mu)\|p_i\|_\infty,\; \frac{a_i(\mu)\|p_i\|_1 + b_i(\mu)}{n_i}\right\}.
+        \end{equation}
+      \item \emph{(Woodall dicut-splitting substitution.)} Let
+        $\mathcal{P}_3(B)$ be the ordered $3$-partitions
+        $(S_+, S_0, S_-)$ of $V(B)$ with $S_+ \cup S_0 \ne \emptyset$,
+        $S_- \cup S_0 \ne \emptyset$,
+        $\delta_B^-(S_+) = \delta_B^-(S_+ \cup S_0) = \emptyset$, and
+        $S_0$ independent in $B$ with no arcs $S_0 \to S_+$. Put
+        $\alpha_a := \sum_{c \in O_B(a)} n_c$,
+        $\beta_a := \sum_{b \in I_B(a)} n_b$, and
+        $\tau_{\dicut}(H_a; \alpha_a, \beta_a) := \min\{|\delta_{H_a}^+(U_a)| + \alpha_a|U_a| + \beta_a(n_a - |U_a|) : \emptyset \ne U_a \subsetneq V(H_a),\ \delta_{H_a}^-(U_a) = \emptyset\}$
+        ($+\infty$ if $H_a$ is strong). Then
+        \begin{equation}\label{eq:p8-woodall-subst}
+          \nu_{\dijoin}^*(D) = \tau_{\dicut}(D)
+          = \min_{(S_+, S_0, S_-) \in \mathcal{P}_3(B)}
+            \left(\sum_{\substack{b \to_B c \\ b \in S_+,\, c \in S_-}} n_b n_c
+              + \sum_{a \in S_0} \tau_{\dicut}(H_a; \alpha_a, \beta_a)\right).
+        \end{equation}
+        Every strongly connected fiber $H_a$ is dicut-bypassed
+        ($a \notin S_0$) and acts purely as a parallel-arc vertex weight
+        $n_a$.
+      \item \emph{(Oriented $\vec{C}_3$-Tuza additivity.)} Whenever
+        $B \in \QFree(2)$ is digon-free, $D = B[H_1, \dots, H_k]$
+        contains zero mixed directed triangles meeting exactly two
+        fibers, so for every
+        $\phi \in \{\tau_{\vec{C}_3}, \tau_{\vec{C}_3}^*, \nu_{\vec{C}_3}^*, \nu_{\vec{C}_3}\}$,
+        \begin{equation}\label{eq:p8-tuza-subst}
+          \phi\bigl(B[H_1, \dots, H_k]\bigr)
+          = \sum_{a=1}^k \phi(H_a) + \phi\bigl(B[\overline{K}_{n_1}, \dots, \overline{K}_{n_k}]\bigr).
+        \end{equation}
+    \end{enumerate}
+  \item \emph{(All-$t$ localized trimming inequality and universal coverage equivalence.)}
+    Let $D = (V, A)$ be any finite sink-free digraph (digons allowed).
+    Choose an independent set $S \subseteq V$ maximizing $|S| - |N(S)|$,
+    set $C := N(S)$, $H := V \setminus (S \cup C)$, and choose a
+    saturating matching $m : C \hookrightarrow S$ maximizing $|G|$,
+    where $G := \{c \in C : m(c) \to c\}$, $L := C \setminus G$, and
+    $J := S \setminus m(C)$. For every horizon $t \ge 2$ and every
+    $Q \in \QK_t(D)$, there exists $P \in \QK_t(D)$ with $P \subseteq Q$
+    satisfying
+    \begin{equation}\label{eq:p8-all-t-trimming}
+      |P| \;\le\; |Q \cap H| + |S| - \bigl|\{j \in J : O(j) \cap B_D^{t-1}(Q) \ne \emptyset\}\bigr|
+            - |L \setminus B_D(Q)| - \bigl|G \cap \bigl(B_D^{t-1}(Q) \setminus B_D(Q)\bigr)\bigr|.
+    \end{equation}
+    Consequently, for every integer $t \ge 2$,
+    \begin{equation}\label{eq:p8-all-t-cov-equiv}
+      \bigl(\forall\text{ finite sink-free } D,\ q_t(D) \le |V(D)|/2\bigr)
+      \;\Longleftrightarrow\;
+      \bigl(\forall\text{ finite sink-free } D,\ \gamma_{\mathrm{cov}, t}(D) \ge 1/2\bigr).
+    \end{equation}
+  \item \emph{(Unified minimal-failure primality metatheorem.)}
+    Let $P(D)$ be a target property on a class $\mathfrak{D}$. If $P$
+    descends to strong components \textup{(A1)}, is closed under
+    lexicographic substitution \textup{(A2)}, and admits proper module
+    contraction \textup{(A3)}, then every minimum-order counterexample
+    is strongly connected and module-prime. Across the five flagship
+    problems: $\CH(q)$ satisfies \textup{(A1)}--\textup{(A3)}
+    unconditionally; weighted $v_{\mathrm{QK}, t} \le \frac{1}{2}$
+    eliminates all nonterminal modules and all terminal modules of order
+    $\ge 3$ (leaving only terminal digon pairs and source layers);
+    Neumann-Lara eliminates non-strong components and edgeless twin
+    modules; Woodall satisfies the reverse of \textup{(A1)} (forcing
+    acyclic DAG minimal counterexamples); and oriented $\vec{C}_3$-Tuza
+    reduces to strongly connected digraphs whose every proper module is
+    edgeless.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~\textup{(1)(a)} pushes any law $\nu \in \Delta(\mathcal{S}(D))$
+forward along $\pi$ to $\mu \in \Delta(\mathcal{S}(B))$ and averages the
+conditional fiber marginals into $P_i$ on $A \setminus \mathcal{E}_B(A)$
+and $P_i^{\mathrm{byp}}$ on $\mathcal{E}_B(A)$; independent conditional
+sampling realizes the converse. For~\textup{(1)(b)}, a fiber-nonempty
+subset $Q = \bigsqcup_{i \in A} Q_i$ is independent iff $A$ and all
+$Q_i$ are independent; absent fibers reach $Q$ in $\le t$ steps iff
+$A \in \QK_t(B)$; and vertices in a selected fiber $i \in A$ escape
+externally to $Q$ in $\le t$ steps iff $i \in \mathcal{E}_B^{(t)}(A)$
+(length $1$ is barred by independence of $A$). Since
+$\Delta(V(H_i)) \subseteq P_i^{\mathrm{byp}}$ via singletons, minimizing
+$\|a_i p_i + b_i q_i\|_\infty$ over $q_i \in \Delta(V(H_i))$ fills
+coordinate slack up to $\max(a_i\|p_i\|_\infty, (a_i\|p_i\|_1 + b_i)/n_i)$,
+giving~\eqref{eq:p8-qk-val-subst}. Part~\textup{(1)(c)} partitions any
+dicut shore $U$ of $D$ into full fibers $S_+$, partial fibers $S_0$, and
+empty fibers $S_-$, matching the four disjoint crossing-arc classes
+verbatim. Part~\textup{(1)(d)} holds because digon-freeness of $B$
+forbids $2$-fiber directed triangles, decoupling the internal and
+inter-fiber incidence blocks.
+
+For Part~\textup{(2)}, retain $Q \setminus S$, $X := Q \cap m(L)$, and an
+inclusion-minimal subset $Y \subseteq Q \cap (S \setminus m(L))$ so that
+$R := (Q \setminus S) \cup X \cup Y$ satisfies $I_D(R) = I_D(Q)$. Each
+$y \in Y$ has a private predecessor in $C \cap B_D(Q)$ disjoint from
+$Q \cap C$ and $m^{-1}(X)$, so $|R| \le |Q \cap H| + |C \cap B_D(Q)|$.
+Every $v \in V \setminus Q$ still reaches $R$ in $\le t$ steps along any
+shortest path to $Q$ (since $I_D(R) = I_D(Q)$), so restoring only
+$Q \setminus (R \cup B_D^t(R))$ yields $P \in \QK_t(D)$ avoiding the
+three disjoint sets $m(L)$, $m(G \cap B_D^{t-1}(Q))$, and
+$\{j \in J : O(j) \cap B_D^{t-1}(Q) \ne \emptyset\}$,
+giving~\eqref{eq:p8-all-t-trimming}. By maximality of $|S| - |N(S)|$,
+$|Q \cap H| \le |H|/2$, and $|H|/2 + |S| - |J|/2 = n/2$; thus
+$q_t(D) > n/2$ forces $\gamma_{\mathrm{cov}, t}(D) < 1/2$, while
+attaching $K m_x$ private sources to each $x \in V$ for a rational
+violating weight $f(x) = m_x/M$ proves the converse
+in~\eqref{eq:p8-all-t-cov-equiv}. Part~\textup{(3)} is immediate from
+minimality and Part~\textup{(1)}.
+\end{proof}
+
+\section{All-$k$ asymmetric hole-rotation, Lov\'asz $\frac{4}{5}$-Brooks, and generalized $r$-slot-burning}\label{sec:p8-hole-rotation}
+
+A central combinatorial engine shared by Erd\H{o}s--Sz\'ekely,
+Neumann-Lara, and Caccetta--H\"aggkvist is \emph{asymmetric
+hole-rotation}: walking a single uncolored vertex around a shortest
+undirected cycle joining two out-neighbors rotates the cycle word
+cyclically while pinning external neighbors, eliminating all Brooks-type
+exceptions on oriented graphs across every color count $k \ge 2$.
+
+\begin{theorem}[All-$k$ asymmetric hole-rotation $k$-coloring — zero exceptions]\label{thm:p8-hole-rotation}
+Let $k \ge 2$ be any integer and let $D = (V, A)$ be any finite digraph
+(digons allowed) with asymmetric arc subgraph $H := D_{\mathrm{asym}}$
+(obtained by deleting both directions of every digon). Suppose every
+nonempty induced subdigraph $H' \subseteq H$ satisfies at least one of
+\begin{enumerate}
+  \item $\min_{v \in V(H')} \min\bigl(d_{H'}^-(v), d_{H'}^+(v)\bigr) \le k - 1$, or
+  \item $\Delta^-(H') \le k$, or $\Delta^+(H') \le k$, or $\Delta(U(H')) \le 2k$.
+\end{enumerate}
+Then $V(D)$ partitions into $k$ asymmetric-acyclic (hence $k$
+kernel-perfect) subsets of $D$, and $\vchi(D_{\mathrm{asym}}) \le k$,
+with \emph{zero} Brooks exceptions for all $k \ge 2$. Conversely, when
+digons are retained in $\vchi(D)$, the bidirected cliques
+$K_{k+1}^\leftrightarrow$ ($k \ge 2$) and odd cycles
+$C_{2m+1}^\leftrightarrow$ ($k = 2$) have $\Delta^\pm = k$ and
+$\vchi = k + 1$.
+\end{theorem}
+
+\begin{proof}
+Suppose $H = D_{\mathrm{asym}}$ is an induced-minimal oriented
+obstruction with $\vchi(H) > k$. Every vertex $v \in V(H)$ must satisfy
+$d_H^-(v), d_H^+(v) \ge k$ (else extend a $k$-coloring of $H - v$ using
+a color absent from the smaller side). Condition~(1) fails on $H$, so
+(reversing arcs if necessary) $\Delta^-(H) \le k$ or $\Delta(U(H)) \le 2k$;
+in either case arc-counting $\sum d^+ = \sum d^-$ forces
+$d_H^+(v) = d_H^-(v) = k$ identically. Moreover, $U(H)$ is $2$-connected
+since colorings across a cut-vertex permute to match.
+
+In any \emph{hole-coloring} $\varphi : V(H) \setminus \{v\} \to [k]$,
+both $\varphi|_{O_H(v)}$ and $\varphi|_{I_H(v)}$ are bijections onto
+$[k]$. Moving the hole to any neighbor $u \in O_H(v) \cup I_H(v)$ by
+setting $\varphi'(v) := \varphi(u)$ and uncoloring $u$ leaves $v$ with
+zero same-color neighbors on that side, preserving acyclicity
+unconditionally.
+
+Fix $v_0 \in V(H)$ and pick distinct $u, w \in O_H(v_0)$ minimizing
+$\operatorname{dist}_{U(H) - v_0}(u, w)$ along a shortest path
+$P = (v_1, \dots, v_{\ell-1})$ ($\ell \ge 3$), forming the cycle
+$C = (v_0, v_1, \dots, v_{\ell-1}, v_0)$. By minimality and
+digon-freeness: $P$ is induced, $v_1$ and $v_{\ell-1}$ have no chords on
+$C$, and any chord from $v_0$ to an interior $v_i$ ($2 \le i \le \ell-2$)
+is oriented $v_i \to v_0$, so interior vertices receive on $C$ only from
+$\{v_{i-1}, v_{i+1}\}$. Starting at a hole-coloring $\varphi_0$ at $v_0$
+with circular word $W = (c_1, \dots, c_{\ell-1})$ ($c_1 \ne c_{\ell-1}$,
+so $W$ is non-constant), each full lap of the hole around $C$ cyclically
+shifts $W$ by one place while fixing all vertices outside $V(C)$. This
+enforces two rotation rules:
+\begin{itemize}
+  \item \emph{\textup{(R1)} Single-side prohibition:} no $v_i \in V(C)$
+    has exactly one out-neighbor (or one in-neighbor) on $C$; else its
+    $k - 1$ fixed external neighbors on that side force that cycle
+    neighbor to hold the single missing color on all $\ell - 1$ laps,
+    making $W$ constant.
+  \item \emph{\textup{(R2)} Two-side prohibition:} if $v_i \in V(C)$ has
+    exactly two in-neighbors on $C$ (namely $v_{i-1}, v_{i+1}$), then
+    its $k - 2$ fixed external in-neighbors confine consecutive letters
+    of $W$ to a distinct $2$-letter alphabet across all laps, forcing
+    $\ell - 1$ even, hence $\ell$ odd.
+\end{itemize}
+If $\ell = 3$, say $v_1 \to v_2$, then $v_1$ has unique out-neighbor
+$v_2$ on $C$, violating~\textup{(R1)}. If $\ell \ge 4$,~\textup{(R1)}
+forbids $v_1 \to v_2$ and $v_{\ell-1} \to v_{\ell-2}$, forcing
+$v_2 \to v_1$ and $v_{\ell-2} \to v_{\ell-1}$. Then $v_1$ has exact
+in-neighbors $\{v_0, v_2\}$ on $C$, so~\textup{(R2)} forces $\ell$ odd.
+Yet~\textup{(R1)} forbids every interior $v_i$ from having exactly one
+in-neighbor on $P$, so $P$ must strictly alternate directions from the
+sink $v_1$ to the sink $v_{\ell-1}$, forcing $\ell - 1$ odd, i.e.,
+$\ell$ even---contradiction. Finally, every asymmetric-acyclic set is
+kernel-perfect in $D$ by Richardson's induction on sinks of $D_{\mathrm{asym}}$.
+\end{proof}
+
+\begin{theorem}[Lov\'asz $\frac{4}{5}$-Brooks bound and generalized $r$-slot-burning corollaries]\label{thm:p8-slot-burning}
+Let $D = (V, A)$ be any finite digraph (digons allowed) of order $n$.
+\begin{enumerate}
+  \item \emph{(Lov\'asz--Hole-Rotation $\frac{4}{5}$-Brooks bound.)}
+    For every finite digraph $D$,
+    \begin{equation}\label{eq:p8-four-fifths-brooks}
+      \vchi(D_{\mathrm{asym}}) \;\le\; \left\lceil \frac{2\bigl(\Delta(U(D_{\mathrm{asym}})) + 1\bigr)}{5} \right\rceil,
+    \end{equation}
+    sharp on the Paley tournament $QR_7$ ($\Delta = 6, \vchi = 3$) and
+    strictly beating directed Brooks \cite{HarutyunyanMohar2011} for
+    every $k \ge 4$.
+  \item \emph{(Unconditional $t \ge 3$ Erd\H{o}s--Sz\'ekely resolution.)}
+    If $D$ is sink-free with independence deficiency
+    $\defic(D) := \max_{I \text{ indep.}}(|I| - |N(I)|)$, then for
+    every independent set $S \subseteq V$ there exists
+    $Q \in \QK_3(D)$ with $Q \cap S = \emptyset$, and for every horizon
+    $t \ge 3$ (with zero degree restriction and arbitrary digons),
+    \begin{equation}\label{eq:p8-t-ge-3}
+      q_t(D) \le q_3(D) \le \frac{n - \defic(D)}{2} \le \frac{n}{2}, \qquad
+      v_{\mathrm{QK}, t}(D) \le \frac{1}{2}, \qquad
+      \gamma_{\mathrm{cov}, t}(D) = 1.
+    \end{equation}
+  \item \emph{(All-$\Delta^-$ $r$-slot-burning bounds at $t = 2$, unbounded $\Delta^+$.)}
+    If $D$ is sink-free with $\Delta := \Delta^-(D)$, then setting
+    $k := \Delta - 2$,
+    \begin{equation}\label{eq:p8-slot-burning}
+      q_2(D) \;\le\; \frac{k^2 + k - 1}{k(k + 3)}\,n \quad (\forall \Delta \ge 4),
+      \qquad
+      v_{\mathrm{QK}, 2}(D) \;\le\; 1 - \frac{1}{\Delta - 1} \quad (\forall \Delta \ge 3),
+    \end{equation}
+    yielding $q_2(D) \le n/2$ at $\Delta^- \le 4$ and
+    $v_{\mathrm{QK}, 2}(D) \le 1/2$ at $\Delta^- \le 3$.
+  \item \emph{(Neumann-Lara $\Rightarrow$ Erd\H{o}s--Sz\'ekely and Caccetta--H\"aggkvist bridges.)}
+    For every sink-free digraph $D$,
+    \begin{equation}\label{eq:p8-nl-es-bridge}
+      \gamma_{\mathrm{cov}, 2}(D) \;\ge\; \frac{1}{\vchi_f(D_{\mathrm{asym}})},
+      \qquad
+      v_{\mathrm{QK}, 2}(D) \;\le\; \max\!\left(\frac{1}{2},\; 1 - \frac{1}{\vchi_f(D_{\mathrm{asym}})}\right),
+    \end{equation}
+    with equality $\gamma_{\mathrm{cov}, 2} = \vchi_f^{-1}$ on every odd
+    cycle $C_{2m+1}$. In particular, $\vchi_f(D_{\mathrm{asym}}) \le 2$
+    (hence Neumann-Lara's conjecture $\vchi \le 2$) implies all three
+    Erd\H{o}s--Sz\'ekely half-bounds ($q_2 \le n/2$,
+    $v_{\mathrm{QK}, 2} \le 1/2$, $\gamma_{\mathrm{cov}, 2} \ge 1/2$).
+    Moreover, on $D \in \QFree(q)$ ($q \ge 2$),
+    $\vchi_f(D) \le (q + 1)/q$ simultaneously certifies weighted $\CH(q)$
+    ($v_q \le 1$) and all three Erd\H{o}s--Sz\'ekely half-bounds, while
+    $\vchi_f(D) \le q/(q - 1)$ certifies literal $\CH(q)$ and all three
+    half-bounds.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~\textup{(1)}, set $k := \lceil 2(\Delta + 1)/5 \rceil$,
+$m := \lfloor k/2 \rfloor$, $s := k \bmod 2$, and partition $V$ into
+$m$ blocks of capacity $r_a = 4$ plus $s$ block of capacity $r_{m+1} = 1$
+minimizing $\Phi := \sum_{a} |E(U(D_{\mathrm{asym}})[V_a])|/(r_a + 1)$;
+local optimality gives internal total degree $\le r_a$ on each block, so
+Theorem~\ref{thm:p8-hole-rotation} $2$-colors each capacity-$4$ block
+and $1$-colors the matching block.
+
+For~\textup{(2)}, Chv\'atal--Lov\'asz \cite{ChvatalLovasz1974} gives
+$Q \in \QK_2(D)$, hence $\gamma_{\mathrm{cov}, 3} = 1$. Given any
+independent set $S$, set $T := O(S) \subseteq V \setminus S$, take
+$R \in \QK_2(D - B_D(T))$ and $K \in \QK_2(D[T \setminus I_D(R)])$; then
+$Q := K \cup R \in \QK_3(D)$ avoids $S$ completely, forcing
+$v_{\mathrm{QK}, 3} \le 1/2$ via the independent-support principle
+(any optimal weight witnessing $v_{\mathrm{QK}, t} > 1/2$ is supported
+on an independent set since adjacent marginals sum to at most $1$).
+Retaining $Q \setminus S$ and a minimal $Y \subseteq Q \cap S$ with
+$I_D(R) = I_D(Q)$ yields $R \in \QK_3(D)$ with $|R| \le |H|/2 + |C| = (n - \defic(D))/2$.
+
+For~\textup{(3)}, in the forward-optimized matching $m : C \hookrightarrow S$
+of Theorem~\ref{thm:p8-operad-master}\textup{(2)}, every exit
+$y \in T := O(J) \subseteq G$ spends two incoming slots in $S$
+(from $J$ and from $m(y)$), leaving $\Delta^-(D[T]_{\mathrm{asym}}) \le \Delta - 2 = k$;
+Theorem~\ref{thm:p8-hole-rotation} splits $T$ into $k$ kernel-perfect
+parts, and the target lemma (taking $R \in \QK_2(D - B_D(T_a))$ and a
+kernel $K$ of $T_a \setminus I_D(R)$) paired
+with~\eqref{eq:p8-all-t-trimming} and $|J| \le (k + 1)|C|$ yields the
+first bound of~\eqref{eq:p8-slot-burning}. For the second bound, $1$
+incoming slot is burned on a one-exit transversal of an independent
+support $S$. Part~\textup{(4)} pushes an optimal fractional acyclic
+coloring through the target lemma and combines with Part~VI's
+dichromatic $\CH(q)$ bound.
+\end{proof}
+
+\section{Weighted-Lorentzian--Burg minimax, Walsh Lorentzianity, and polynomial-time certificate $\mathrm{RML}$}\label{sec:p8-lorentzian-burg}
+
+For any finite nonnegative matrix $M \in \R_{\ge 0}^{m \times n}$ with
+no zero rows or columns and any positive weight $w \in \Delta_m^\circ$,
+define the \emph{weighted Lorentzian geometric-mean functional}
+\begin{equation}\label{eq:p8-gamma-lor}
+  \mathcal{P}_{M, w}(x) := \prod_{i=1}^m (Mx)_i^{w_i},
+  \qquad
+  \gamma_{\mathrm{Lor}}(M; w) := \max_{x \in \Delta_n} \mathcal{P}_{M, w}(x).
+\end{equation}
+When $w = a/N \in \Delta_m^\circ \cap \Q_{>0}^m$ ($a \in \Z_{\ge 1}^m$,
+$N = \sum_i a_i$), $F_{M, a}(x) := \prod_{i=1}^m (Mx)_i^{a_i}$ is a
+homogeneous degree-$N$ real-stable and Lorentzian polynomial
+\cite{BrandenHuh}.
+
+\begin{theorem}[Weighted-Lorentzian = $\ell_\infty$--Burg zero-gap minimax]\label{thm:p8-lor-burg}
+For every $M \in \R_{\ge 0}^{m \times n}$ with no zero rows or columns:
+\begin{enumerate}
+  \item \emph{(Exact duality identity.)} For every $w \in \Delta_m^\circ$,
+    \begin{equation}\label{eq:p8-lor-burg-id}
+      \gamma_{\mathrm{Lor}}(M; w)
+      = \min_{p \in \Delta_m^\circ} e^{D_{\mathrm{KL}}(w \| p)} \max_{j \in [n]} (M^\top p)_j
+      = \min_{p \in \Delta_m^\circ} \frac{\max_{j \in [n]} (M^\top p)_j}{\prod_{i=1}^m (p_i / w_i)^{w_i}}.
+    \end{equation}
+  \item \emph{(Zero-root rational certification.)} For
+    $w = a/N \in \Delta_m^\circ \cap \Q_{>0}^m$ and $\theta > 0$,
+    $\gamma_{\mathrm{Lor}}(M; w) \le \theta$ holds iff there exists
+    $u \in \R_{>0}^m$ satisfying
+    $(\max_j (M^\top u)_j)^N \le \theta^N \prod_{i=1}^m (N u_i / a_i)^{a_i}$,
+    certifying $v(M) \le \theta$.
+  \item \emph{(Zero duality gap over pure rational polarizations.)}
+    \begin{equation}\label{eq:p8-zero-gap}
+      \inf_{w \in \Delta_m^\circ \cap \Q_{>0}^m} \gamma_{\mathrm{Lor}}(M; w)
+      = \inf_{w \in \Delta_m^\circ} \gamma_{\mathrm{Lor}}(M; w)
+      = v(M).
+    \end{equation}
+    Whenever $M$ admits a strictly positive optimal dual
+    $p^* \in \Delta_m^\circ \cap \Q_{>0}^m$, setting $w = p^*$ attains
+    $\gamma_{\mathrm{Lor}}(M; p^*) = v(M)$ identically (in particular,
+    resolving the unequal tight-tower obstruction
+    $D_{\mathrm{het}, 3} = C_3[C_3, I(5,2), I(7,3)]$ at $q = 2$, where
+    uniform polarization fails, via rational weights
+    $(35\one_3, 21\one_5, 15\one_7)/315$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Minimize $\max_j (M^\top q)_j - \sum_i w_i \log q_i$ over
+$q = t p \in \R_{>0}^m$ ($t > 0, p \in \Delta_m^\circ$). Minimizing in
+$t$ uniquely yields $t_* = 1/\max_j (M^\top p)_j$, giving
+$1 - \sum_i w_i \log w_i + \min_{p \in \Delta_m^\circ}(\log\max_j (M^\top p)_j + D_{\mathrm{KL}}(w \| p))$.
+Writing $\max_j (M^\top q)_j = \max_{x \in \Delta_n} q^\top M x$ and
+applying Sion's minimax theorem \cite{Sion1958} on
+$\R_{>0}^m \times \Delta_n$ yields
+$1 - \sum_i w_i \log w_i + \max_{x \in \Delta_n} \sum_i w_i \log (Mx)_i$;
+canceling $1 - \sum_i w_i \log w_i$ and exponentiating
+proves~\eqref{eq:p8-lor-burg-id}. Part~\textup{(2)} follows by
+scale invariance and weighted AM--GM, and~\textup{(3)} follows by
+approximating an optimal dual $p^*$ with interior rational
+$w_\varepsilon \in \Delta_m^\circ \cap \Q_{>0}^m$ satisfying
+$D_{\mathrm{KL}}(w_\varepsilon \| p_\varepsilon) < \varepsilon$.
+\end{proof}
+
+Attach to any digraph $D = (V, A)$ the homogenized Boolean
+Caccetta--H\"aggkvist transversal polynomial
+$\mathcal{F}_D(t; u, v) := \sum_{F_D(\one - U, \one - V) = 1} t^{2n - |U| - |V|} u^U v^V$
+and the homogenized directed-cycle-avoidance polynomial
+$\mathcal{C}_D(t; x) := \sum_{U \in \mathcal{A}(D)} t^{n - |U|} x^U$.
+
+\begin{theorem}[Exact Lorentzianity and real-stability classification on $\QFree(q)$]\label{thm:p8-walsh-lor}
+For every finite digraph $D$ and every $q \ge 2$:
+\begin{enumerate}
+  \item $\mathcal{F}_D(t; u, v)$ is Lorentzian $\iff$
+    $\supp(\mathcal{F}_D)$ is $M$-convex $\iff$ $\Delta^-(D) \le 1$; it
+    is real-stable $\iff$ $\Delta^-(D) \le 1$ and $\Delta^+(D) \le 1$.
+  \item $\mathcal{C}_D(t; x)$ is real-stable on $D \in \QFree(q)$ $\iff$
+    $D$ is acyclic, and $\supp(\mathcal{C}_D)$ is $M$-convex $\iff$
+    $\mathcal{A}(D)$ is a matroid. For every cycle $C_g$ ($g \ge 3$),
+    $\mathcal{C}_{C_g}(t; x) = \prod_{r=0}^{g-1}(t + x_r) - \prod_{r=0}^{g-1} x_r$
+    is Lorentzian (with degree-$(g-2)$ Hessian inertia $(1, k-1, 1)$ or
+    $(1, 1, 1)$) yet non-real-stable; Lorentzianity also holds on
+    non-disjoint matroidal oriented graphs (such as the $5$-vertex
+    strong graph $D_5^{\mathrm{mat}}$ with circuits
+    $\{0,2,4\}, \{1,2,3\}, \{0,1,3,4\}$).
+  \item The explicit strong, module-prime, two-sided irregular,
+    nonnormal family $H_{\mathrm{obs}}(q) := C_{q+3} + \{0 \to 2, 1 \to 4\} \in \QFree(q)$
+    ($n = q + 3$, $\forall q \ge 2$) simultaneously violates
+    $M$-convexity and Lorentzianity of both $\mathcal{F}_D$ and
+    $\mathcal{C}_D$.
+\end{enumerate}
+\end{theorem}
+
+To turn Theorem~\ref{thm:p8-lor-burg} into parameter-free exact-rational
+certificates without solving an LP, define the \emph{Burg--Thompson
+projective packing operator} $\mathcal{B}_M : \R_{>0}^m \to \R_{>0}^m$
+by
+\begin{equation}\label{eq:p8-burg-op}
+  \overline{\Lambda}_i^M(p) := \max_{j : M_{ij} > 0} (M^\top p)_j,
+  \qquad
+  \bigl(\mathcal{B}_M(p)\bigr)_i := \frac{p_i}{\overline{\Lambda}_i^M(p)}.
+\end{equation}
+Every $p \in \R_{>0}^m$ satisfies $M^\top \mathcal{B}_M(p) \le \one_n$
+and monotone ascent $\mathcal{B}_M(p) \le \mathcal{B}_M^2(p) \le \dots$
+with supremum $\sup_{p > 0} \one_m^\top \mathcal{B}_M(p) = v(M)^{-1}$.
+Applying $\mathcal{B}_M^2$ to two canonical positive seeds yields:
+\begin{itemize}
+  \item \textbf{Certificate $\mathrm{LBW}$:} initialized at the
+    canonical $p = 1/(q+1)$ Boolean Walsh pivotal vector $p_{\mathrm{W}}$
+    on $\CH(q)$ (or $2^{-\|M_{i:}\|_1}$ on $\{0, 1\}$-DPCG matrices),
+    outputting
+    $\Lambda_{\mathrm{LBW}}(M) := \max_j (M^\top b^{\mathrm{LBW}})_j / (\one^\top b^{\mathrm{LBW}})$
+    with $b^{\mathrm{LBW}} = \mathcal{B}_M^2(p_{\mathrm{W}})$.
+  \item \textbf{Polynomial-time Certificate $\mathrm{RML}$ ($O(n^3)$ exact rational):}
+    avoiding the $\#\mathrm{P}$-hard Boolean Walsh sum on $\CH(q)$,
+    compute the bilateral twin-Gram ridge-leverage PSD matrices
+    $R_{\mathrm{out}} := I - (I + J + AA^\top)^{-1} \succeq 0$ and
+    $R_{\mathrm{in}} := I - (I + J + A^\top A)^{-1} \succeq 0$ with
+    normalized diagonals $p^{\mathrm{out}}, p^{\mathrm{in}}$, form the
+    local-Walsh bilateral ridge seed
+    \begin{equation}\label{eq:p8-rml-seed}
+      p_i^{\mathrm{seed}}(D) := \frac{p_i^{\mathrm{out}} + p_i^{\mathrm{in}}}{2}\,(q + 1)^{-d_D^+(i)},
+    \end{equation}
+    and define $b^{\mathrm{RML}} := \mathcal{B}_M^2(p^{\mathrm{seed}})$,
+    $w^{\mathrm{RML}} := (\one^\top b^{\mathrm{RML}})^{-1} b^{\mathrm{RML}}$,
+    and $\Lambda_{\mathrm{RML}}(D) := \max_j (M_D^\top w^{\mathrm{RML}})_j$.
+\end{itemize}
+
+\begin{theorem}[Soundness, positive-equality rigidity, and 9-way strong-prime separation]\label{thm:p8-lbw-rml}
+For every nonnegative $M$ without zero rows or columns (and every
+sinkless $D \in \QFree(q)$, $q \ge 2$):
+\begin{enumerate}
+  \item Both $\mathrm{LBW}$ and $\mathrm{RML}$ obey the universal
+    dominance chain
+    $v(M) \le \gamma_{\mathrm{Lor}}(M; w^{\bullet}) \le \Lambda_{\bullet}(M) \le (\one^\top b^{\bullet})^{-1}$
+    and exhibit exact positive-equality rigidity: at $v_q(D) = 1$,
+    $\Lambda_{\bullet}(D) \le 1$ holds iff $M_D^{-1}\one > 0$ and
+    $w^{\bullet} = M_D^{-\top}\one$ (attained on $C_{q+1}$, all
+    $I(qd + 1, d)$, and all homogeneous cyclic towers).
+  \item On the strong, module-prime, two-sided irregular, nonnormal
+    family $\mathcal{G}_A(q) \in \QFree(q)$ of order $n = 22q + 35$
+    ($\forall q \ge 2$), the uniform dual, unweighted Lorentzian
+    $\gamma_{\mathrm{Lor}}(M; \tfrac{1}{n}\one)$, walk-length
+    Lorentzian $\Lambda_q$, deterministic and uniform-walk Freiman
+    certificates, one-sided ridge-leverage laws $\mathcal{C}_{\mathrm{out}}$
+    and $\mathcal{C}_{\mathrm{in}}$, one-step Burg packing, and raw
+    Boolean Walsh weights all \emph{fail}, whereas both $\mathrm{LBW}$
+    and $O(n^3)$ $\mathrm{RML}$ \emph{strictly pass} with
+    $\Lambda < (q + 1)/(q + 2) < 1$ for every $q \ge 2$. Furthermore,
+    $\mathrm{RML}$ simultaneously passes both bidirectional dense-TT
+    strong-prime families $\mathcal{G}_{\mathrm{out}}(q, m)$ and
+    $\mathcal{G}_{\mathrm{in}}(q, m)$, while $\mathrm{LBW}$ natively
+    certifies $v_{\mathrm{QK}, 2}(QR_7 + 7\text{ leaves}) \le 3/7$ and
+    $\vchi_f(QR_7) \le 7/3$.
+\end{enumerate}
+\end{theorem}
+
+\section{Periodic Ehrhart clutter dilation, quartic tracial SOS, and simultaneous multi-domain blindness}\label{sec:p8-ehrhart-sos-blindness}
+
+We close Part~VIII with three unifying pillars that bridge discrete
+convexity, noncommutative operator inequalities, and universal
+strong-prime obstructions across the entire DATG program.
+
+\subsection{Periodic Ehrhart clutter dilation and submodular cut--flow integrality}\label{subsec:p8-ehrhart}
+
+For any finite clutter $\mathcal{H} = (E, \mathcal{E})$ with integer
+capacities $w \in \Z_{\ge 0}^E$ and finite LP packing optimum
+$\nu^* := \nu^*(\mathcal{H}, w) \in \Q_{\ge 0}$, let
+$\nu^{(c)}(\mathcal{H}, w)$ denote the maximum integral packing into
+$c w$ ($c \in \Z_{\ge 1}$) and define the \emph{dilation rounding loss}
+$\Delta_{\mathcal{H}, w}(c) := c\,\nu^* - \nu^{(c)}(\mathcal{H}, w) \ge 0$.
+
+\begin{theorem}[Universal period-$Q$ Ehrhart clutter dilation and Frobenius collapse]\label{thm:p8-ehrhart}
+Let $Q \in \Z_{\ge 1}$ be the minimum positive integer for which
+$(\mathcal{H}, w)$ admits an optimal fractional packing
+$y^* \in (\frac{1}{Q}\Z_{\ge 0})^{\mathcal{E}}$. Then:
+\begin{enumerate}
+  \item \emph{(Subadditivity and $Q$-multiple vanishing.)}
+    $\Delta(c_1 + c_2) \le \Delta(c_1) + \Delta(c_2)$ for all
+    $c_1, c_2 \ge 1$, and $\Delta(mQ) = 0$ for all $m \ge 1$.
+  \item \emph{(Monotone stabilization and eventual periodicity.)}
+    For each residue $r \in \{0, \dots, Q - 1\}$, the sequence
+    $m \mapsto Q\,\Delta(mQ + r) \in \Z_{\ge 0}$ is nonincreasing and
+    stabilizes to a constant $Q\,\delta(r)$. Hence there exists
+    $C_0 \ge 1$ such that $\Delta(c) = \delta(c \bmod Q)$ for all
+    $c \ge C_0$, with exact asymptotic period $P_{\mathrm{asym}} \mid Q$
+    and Carath\'eodory bound $\Delta(c) < |E|$.
+  \item \emph{(Dual-face congruence certificate.)} If a dual-optimal
+    fractional transversal forces $\Delta(c) \ge \delta_0(c \bmod Q)$
+    for all $c \ge 1$ matching $\Delta(r)$ on $1 \le r \le Q$, then
+    $C_0 = 1$ (zero pre-periodic transient).
+  \item \emph{(Frobenius period-collapse law.)} If $(\mathcal{H}, w)$
+    admits optimal fractional packings of coprime denominators
+    $Q_1, Q_2 \ge 2$ ($\gcd(Q_1, Q_2) = 1$), then $\Delta(c) = 0$ for
+    all $c \ge (Q_1 - 1)(Q_2 - 1)$ (so $P_{\mathrm{asym}} = 1$, forcing
+    a strict transient $C_0 \ge 2$ whenever $\Delta(1) > 0$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Superposition of packings gives $\nu^{(c_1+c_2)} \ge \nu^{(c_1)} + \nu^{(c_2)}$,
+whence subadditivity; scaling $y^*$ by $mQ$ gives $\Delta(mQ) = 0$.
+Consequently $Q\,\Delta((m+1)Q + r) \le Q\,\Delta(mQ + r)$ is a
+nonincreasing sequence in $\Z_{\ge 0}$ and stabilizes; rounding an
+optimal basic feasible solution $y^{\mathrm{bfs}}$ (having at most $|E|$
+positive coordinates) gives $\Delta(c) < |E|$. Part~\textup{(3)} follows
+from $\delta_0(r) \le \Delta(mQ + r) \le \Delta(mQ) + \Delta(r) = \delta_0(r)$,
+and~\textup{(4)} applies Sylvester's coin theorem $c = aQ_1 + bQ_2$ for
+all $c \ge (Q_1 - 1)(Q_2 - 1)$.
+\end{proof}
+
+Theorem~\ref{thm:p8-ehrhart} organizes the integrality gaps of Woodall's
+conjecture, Tuza's conjecture, and Caccetta--H\"aggkvist backward
+$k$-walks into one three-level polyhedral hierarchy: \emph{Level~$0$}
+(network-matrix TU zero-gap $\nu = \tau^* = \tau$, governing cross-free
+dicuts, laminar cuts, and layer-disjoint $k$-balls), \emph{Level~$1$}
+(ideal covering with non-Mengerian packing gap $\nu < \nu^* = \tau^* = \tau$,
+realized by Schrijver's capacitated digraph and our all-$k$ backward-walk
+root-gap family of Section~\ref{sec:p9-woodall-rootgap}), and
+\emph{Level~$2$} (simultaneous non-ideal covering and packing gaps
+$\nu < \tau^* < \tau$, realized by shared-hub CH roots). Within this
+same cut--flow architecture, exact Birkhoff dicut indicator modularity
+$\one_{\delta^+(U_1)} + \one_{\delta^+(U_2)} = \one_{\delta^+(U_1 \cup U_2)} + \one_{\delta^+(U_1 \cap U_2)}$
+places the dijoin divergence set $\mathcal{Z}_{\dijoin}(D) = B_1(D) \cap B_2(D)$
+inside Murota's $M_2$-convex discrete convex analysis \cite{Murota2003}
+(strictly non-$M$-convex even on minimum dijoins at $7$ vertices), while
+bivariate dijoin-size polynomials $F_{\dijoin}(D; s, t)$ exhibit an exact
+three-tier Lorentzianity classification even inside series--parallel
+digraphs: Lorentzian on $P_1 \parallel P_L$ iff $L \le 3$, log-concave
+non-Lorentzian for $L \ge 4$, and non-log-concave on
+$(K_2^{(k)} \circ K_2^{(k)} \circ K_2^{(k)}) \parallel P_1$ iff $k \ge 5$
+($c_2^2 - c_1 c_3 = k(3 + 9k - 2k^2)/2 < 0$).
+
+\subsection{Indefinite quartic tracial SOS, block-diagonal Fenchel splitting, and sharp $\frac{1}{2}d$ target-shell cloning}\label{subsec:p8-ch-throats}
+
+Returning to the all-$q$ Caccetta--H\"aggkvist frontiers of Part~VII,
+four sharp structural theorems close major analytic bottlenecks across
+all $q \ge 2$. First, on the coherent-successor entropy testbed
+$\widehat{J}_q / J_q$ of Section~\ref{sec:p7-equivariant-entropy}, recall
+the symmetrized trace error for a real function $f$ on a Hermitian matrix
+$B = B^*$ partitioned over $\mathcal{H}_U \oplus \mathcal{H}_Y$
+($\mathcal{H}_U = \bigoplus_{i=0}^q \mathcal{H}_i$, $\dim \mathcal{H}_i = a$,
+$E_j := (U \setminus \{j\}) \cup Y$, $g := q + 1$):
+\begin{equation}\label{eq:p8-esym}
+  -\mathcal{E}_{\mathrm{sym}}^{(f)}(B)
+  := -\frac{q}{g}\sum_{i=0}^q \tr\bigl(f(B[i \cup Y])\bigr)
+     + \frac{1}{g}\sum_{j=0}^q \tr\bigl(f(B[E_j])\bigr)
+     + (q - 1)\Bigl(\tr\bigl(f(B)\bigr) - \tr\bigl(f(B[U])\bigr)\Bigr).
+\end{equation}
+
+\begin{theorem}[Indefinite quartic $x^4$ tracial SOS and block-diagonal Fenchel splitting]\label{thm:p8-quartic-fenchel}
+Let $q \ge 2$ ($g = q + 1$), $a \ge 1$, $|Y| \ge 1$, and let $B = B^*$
+be \emph{any} complex Hermitian matrix on $\mathcal{H}_U \oplus \mathcal{H}_Y$
+(arbitrary signature and rank, with no positive-semidefiniteness
+assumption).
+\begin{enumerate}
+  \item \emph{(Exact five-block indefinite quartic Frobenius SOS.)}
+    Setting $U_i := B_{ii} B_{iY}$, $V_i := B_{iY} B_{YY}$,
+    $W_{i,k} := B_{ik} B_{kY}$, and $S_i := \sum_{k \ne i} W_{i,k}$,
+    one has the exact identity
+    \begin{align}
+      -\mathcal{E}_{\mathrm{sym}}^{(x^4)}(B)
+      &= \frac{1}{g}\sum_{j=0}^q \left(\sum_{i \ne j}\Bigl\|\sum_{k \notin \{i,j\}} B_{ik} B_{ik}^*\Bigr\|_F^2
+         + \sum_{\substack{i, k \ne j \\ i \ne k}} \bigl\|(B[U \setminus \{j\}]^2)_{ik}\bigr\|_F^2\right) \nonumber \\
+      &\quad + \frac{2(q-1)}{g}\sum_{i \ne k}\|B_{ii} B_{ik} + 2 B_{iY} B_{Yk}\|_F^2
+         + 2(q-1)\sum_{i=0}^q \|B_{Yi} B_{iY}\|_F^2 \nonumber \\
+      &\quad + \frac{2(q-2)(q-1)}{g}\sum_{i \ne k}\|B_{iY} B_{Yk}\|_F^2 \nonumber \\
+      &\quad + \sum_{i=0}^q \biggl(4(q-1)\Bigl\|U_i + \tfrac{1}{2}V_i + S_i\Bigr\|_F^2
+         + 3(q-1)\Bigl\|V_i + \tfrac{2}{3g}S_i\Bigr\|_F^2 \nonumber \\
+      &\qquad\qquad + \frac{4(q-1)(3q^2 - q - 3)}{3 q g^2}\|S_i\|_F^2\biggr) \nonumber \\
+      &\quad + \frac{4}{q g}\sum_{i=0}^q \sum_{\substack{0 \le k < k' \le q \\ k, k' \ne i}} \|W_{i,k} - W_{i,k'}\|_F^2 \;\ge\; 0, \label{eq:p8-x4-sos}
+    \end{align}
+    with equality iff $B = \bigoplus_{i=0}^q B_{ii} \oplus B_{YY}$ is
+    completely block-diagonal. Consequently, on shifted PSD
+    $A = B - \mu I \succeq 0$, $\mathcal{E}_{\mathrm{sym}}^{(\exp)}(B) \le 0$
+    holds whenever the local spread $\Delta_{\mathrm{loc}}(B)$ satisfies
+    $e^{\Delta_{\mathrm{loc}}} - 1 - \Delta_{\mathrm{loc}} - \Delta_{\mathrm{loc}}^2/2 \le q - 1/q$
+    (raising the guaranteed spread thresholds past $7/4$ at $q = 2$, $2$
+    at $q = 3$, and $9/4$ at $q = 4$).
+  \item \emph{(Unconditional block-diagonal-core Fenchel splitting.)}
+    For every PSD tuple $Z_i = \bigl(\begin{smallmatrix} A_i & B_i \\ B_i^* & C_i \end{smallmatrix}\bigr) \succeq 0$
+    supported on $\{i\} \cup Y$ and every block-diagonal
+    $Z_U = \bigoplus_{i=0}^q U_i \succeq 0$, setting
+    $W_j := \sum_{i \ne j}(\frac{1}{q} Z_i + \frac{q-1}{q} U_i) \succeq 0$
+    and $W := \sum_{i=0}^q (\frac{1}{g} Z_i + \frac{q}{g} U_i) \succeq 0$
+    satisfies $\sum_j W_j + (q^2 - 1)W = q\sum_i Z_i + (q^2 - 1)Z_U$
+    and the exact variance identity
+    \begin{equation}\label{eq:p8-fenchel-var}
+    \begin{aligned}
+      &\Bigl(q\sum_{i=0}^q \|Z_i\|_F^2 + (q^2 - 1)\|Z_U\|_F^2\Bigr)
+      - \Bigl(\sum_{j=0}^q \|W_j\|_F^2 + (q^2 - 1)\|W\|_F^2\Bigr) \\
+      &\qquad = \frac{q^3 - 1}{q g}\left[\sum_{i=0}^q\bigl(\|A_i - U_i\|_F^2 + 2\|B_i\|_F^2\bigr)
+        + \frac{1}{q}\sum_{i < k}\|C_i - C_k\|_F^2\right] \ge 0.
+    \end{aligned}
+    \end{equation}
+    By Fenchel--Rockafellar duality, every complex Hermitian $B$ with
+    block-diagonal $B[U]$ (unbounded spread, arbitrary rank, arbitrary
+    $a \ge 1$) satisfies $\mathcal{E}_{\mathrm{sym}}^{((x-t)_+^2)}(B) \le 0$
+    for all $t \in \R$ and hence $\mathcal{E}_{\mathrm{sym}}^{(\exp)}(B) \le 0$,
+    closing $Q_a^{\C}(\widehat{J}_q)$ and $Q_a^{\C}(J_q)$ on this entire
+    sector (and closing $\mathcal{E}_{\mathrm{sym}}^{((x)_+^2)}(B) \le 0$
+    for arbitrary dense $B[U] \preceq 0$). By contrast, naive universal
+    fixed-$\theta = \frac{1}{qg}$ Schur-complement splitting fails
+    for every $q \ge 2$ with $\Theta(q)$ blow-up; general off-diagonal
+    $Z_U \succeq 0$ remains open.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Sharp $\frac{1}{2}d$ target-shell cloning, $q = 5$ squeeze overlap, cyclic-layer conic closure, and all-$d$ bypass-induction]\label{thm:p8-ch-elevations}
+Let $q \ge 2$ and let $D = (V, A) \in \QFree(q)$ be a finite digraph.
+\begin{enumerate}
+  \item \emph{(Target-shell cloning up to the sharp $\frac{1}{2}d$ Freiman threshold.)}
+    If $D$ ($q \ge 4$) has $\delta^+(D) \ge d$, acyclic first layers
+    $D[O_x]$, and $|H_2(x)| \le 2d + t$ everywhere, cloning the bounded
+    target hull $S := H_2^{D'}(x_b) \cap U$ ($|S| \le 2d + t$) of a
+    minimal absorbing tube $c \ge 1$ times yields a $\QFree(q)$ partial
+    blow-up $G^{(c)}$ with $\delta^+(G^{(c)}) \ge \min(d - t, (c+1)(d - 2t))$.
+    Choosing $c = \Theta(\sqrt{q})$ doubles the linear-in-$d$ Freiman
+    closure threshold to the sharp asymptotic collapse barrier
+    $t \le (\frac{1}{2} - O(q^{-1/2}))d$ (matching
+    $\operatorname{Cay}(\Z_{3q-1}, \{1, 3\})[E_t]$).
+  \item \emph{(Complete $q = 5$ two-ended squeeze overlap and $d = q + 2$ dichotomy.)}
+    On acyclic-first-layer $\QFree(5)$ digraphs, upgraded cubic linear
+    tangents force $n \ge 5d + 2$ whenever average $2$-step excess
+    satisfies $\bar\tau \ge \frac{51}{280}d$, while non-uniform
+    shell-weighted absorbing tubes force $n \ge 5d + 1$ whenever
+    $\max_x e(x) \le \frac{7}{33}d$ (strict overlap
+    $\frac{7}{33} - \frac{51}{280} = +\frac{277}{9240} > 0$, closing all
+    bounded-dispersion models $\max_x e(x) \le \frac{1960}{1683}\bar\tau$
+    for arbitrary $d, n$, and shrinking the $q = 6$ band to
+    $[\frac{1}{4}d, \frac{29}{75}d]$). Moreover, for every $q \ge 8$,
+    every strongly connected $D \in \QFree(q)$ with $\delta^+(D) \ge q + 2$
+    and $|H_2(x)| \le 2(q + 2)$ either has acyclic first layers or is
+    isomorphic to $C_m[C_{q+1}]$ ($m \ge q + 1$), giving
+    $n \ge (q + 1)^2$ unconditionally.
+  \item \emph{(Mask-clique conic bridge past horizon-sinks and bipartite-support CP barrier.)}
+    For every sinkless $G \in \QFree(q)$, the global doubly-nonnegative
+    conic level satisfies
+    $c_D(G) \ge \bigl(\chi_f(\overline{S_G})\,v_q(G)\bigr)^{-1}$,
+    certifying exact $c_D \ge 1$ on an explicit strong, prime,
+    period-$1$, irregular all-$q$ family $\mathcal{M}_{\mathrm{cyc}}(q)$
+    of order $q^2 + 4q + 3$ whose first layers contain $(q+1)$-cycles
+    (zero horizon-sinks). Every $Y \in \mathrm{DNN}_n$ with bipartite
+    support graph lies in $\mathrm{CP}_n$, pushing any hypothetical
+    non-CP conic separator to $q \ge 3$, $\rk(Y) \ge 3$,
+    $n \ge \max(6, q + 3)$, non-bipartite $\supp(Y)$, and
+    $v_q(G) > 1/\chi_f(\overline{S_G})$.
+  \item \emph{(All-$d$ constructive bypass-induction without $\VCdim \le 2$.)}
+    For every $d \ge 3$ and every $q \ge 2$, every strongly connected,
+    doubly $d$-regular, out-twin-free $D \in \QFree(q)$ in which every
+    $(d-1)$-subset of every $O_D(u)$ lies inside some $O_D(v)$ ($v \ne u$)
+    decomposes into $t \ge q + 1$ blocks $K_{d+1, d+1} - M$ with
+    $\operatorname{girth}(D) \le t$ (via constructive all-$m$
+    partial-injection Hamiltonian-cycle avoidance for $m = d + 1 \ge 4$)
+    and satisfies $v_q(D) \le \frac{qd + 1}{(d + 1)(q + 1)} < 1$, with
+    zero $\VCdim \le 2$ assumption. Alongside this, bilateral
+    $2$-equitable $(k, j)$ cross-separation ($k + j \le q - 2$) and the
+    $c + e = t$ boundary collapse law eliminate constant-indegree
+    equal-share exceptions across all-$h$ regimes.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Simultaneous multi-domain strong-prime blindness}\label{subsec:p8-blindness}
+
+Finally, we lift the three-tier blindness law of Part~VI
+(Theorem~\ref{thm:p6-blindness}) into a simultaneous multi-domain
+obstruction separating \emph{both} Caccetta--H\"aggkvist and
+Erd\H{o}s--Sz\'ekely coverage across every symmetric spectral,
+Lorentzian, Birkhoff--Thompson, and Boolean Walsh invariant at once.
+
+For every $q \ge 2$, set the even integer $m := 2\lceil q/2 \rceil \ge q$
+and define $D_-^{\mathrm{uni}}(q)$ on $n = 3m + 15$ vertices by joining
+a $4$-vertex independent switching block $S = \{0, 1, 2, 3\}$ to
+$U_A = \{4, 5, 6\}$ along triangle pairs $\{(0,1),(1,2),(0,2)\}$ and to
+$U_B = \{7, 8, 9\}$ along complementary star pairs
+$\{(2,3),(0,3),(1,3)\}$, returning from $W_A = \{10, 11, 12\}$ along
+star pairs and $W_B = \{13, 14, 15\}$ along triangle pairs, and linking
+$U_A \to a_0 \to \dots \to a_{m-2} \to W_A$ (length $m - 1$, odd),
+$U_B \to b_0 \to \dots \to b_{m-1} \to W_B$ (length $m$, even), and
+$S \to c_0 \to \dots \to c_{m-1} \to S$ (length $m$, even). Put
+$D_+^{\mathrm{uni}}(q) := (D_-^{\mathrm{uni}}(q))^\op$.
+
+\begin{theorem}[Simultaneous multi-domain strong-prime blindness]\label{thm:p8-multi-blindness}
+For every integer $q \ge 2$ ($m = 2\lceil q/2 \rceil$, $n = 3m + 15$),
+$D_+^{\mathrm{uni}}(q)$ and $D_-^{\mathrm{uni}}(q)$ are non-isomorphic,
+strongly connected, module-prime, two-sided irregular, nonnormal
+digraphs in $\QFree(q)$ obeying the exact triple algebraic identity
+\begin{equation}\label{eq:p8-triple-id}
+  A_{D_-^{\mathrm{uni}}(q)}
+  = A_{D_+^{\mathrm{uni}}(q)}^\top
+  = P_1 A_{D_+^{\mathrm{uni}}(q)} P_2^\top
+  = \widetilde{Q} A_{D_+^{\mathrm{uni}}(q)} \widetilde{Q}^\top,
+  \qquad
+  \widetilde{Q}(M_+ \one) = M_- \one,
+\end{equation}
+for explicit permutation matrices $P_1, P_2$ and an orthogonal matrix
+$\widetilde{Q} = R^\top((\frac{1}{2}J_4 - I_4) \oplus I_{n-4})$ fixing
+$\one$. Consequently, $(D_+^{\mathrm{uni}}(q), D_-^{\mathrm{uni}}(q))$
+match identically across:
+\begin{enumerate}
+  \item every polarized Lorentzian Hessian spectrum
+    $\operatorname{spec}(\nabla^2 \mathcal{E}_{D, k}(\one))$
+    ($2 \le k \le n$), both spanning-arborescence polynomials, and the
+    signed unit mass $B(D_+) = B(D_-)$;
+  \item every Birkhoff--Thompson projective cross-ratio $\Phi(M^k)$ and
+    Hilbert diameter ($k \ge 1$), and all singular spectra of $A$ and $M$;
+  \item the entire $4^n$ Boolean Fourier--Walsh spectrum $W^k[F_D]$,
+    noise stabilities, pivotal multisets at every $\theta \in (0, 1/q)$,
+    all stability dimensions $(\VCdim, \Ldim, \OPidx)$, and both
+    dichromatic numbers $\vchi, \vchi_f$.
+\end{enumerate}
+Yet they strictly separate \emph{both} all-$q$ Caccetta--H\"aggkvist
+and Erd\H{o}s--Sz\'ekely coverage for every $q \ge 2$:
+\begin{equation}\label{eq:p8-blindness-sep}
+  \frac{1}{v_q\bigl(D_+^{\mathrm{uni}}(q)\bigr)} - \frac{1}{v_q\bigl(D_-^{\mathrm{uni}}(q)\bigr)}
+  = \frac{q^m - 1}{6(q + 1) q^{2m + 2}} > 0,
+\end{equation}
+while $D_+^{\mathrm{uni}}(q)$ has a unique kernel
+($\gamma_{\mathrm{cov}, 2}(D_+^{\mathrm{uni}}(q)) = 1$) and
+$D_-^{\mathrm{uni}}(q)$ has zero kernels
+($\gamma_{\mathrm{cov}, 2}(D_-^{\mathrm{uni}}(q)) < 1$).
+\end{theorem}
+
+\begin{remark}[Cross-problem quantitative bridge]\label{rem:p8-qk-ch-bridge}
+Complementing Theorem~\ref{thm:p8-multi-blindness}, every $t$-step
+quasi-kernel $Q \in \QK_t(D)$ ($t \ge 2$) with absorption layers
+$L_r(Q) = B_D^r(Q) \setminus B_D^{r-1}(Q)$ bounds the weighted CH value
+from below via
+$v_q(D)^{-1} \le |Q| + \sum_{r=1}^{t-1}\frac{1 - (-1/q)^{t-r}}{q + 1}|L_r(Q)|$,
+while the strong prime $\QFree(q)$ families $I(3q + 1, 3)$ and
+$\mathrm{Prime}T_2(q, L)$ ($L \ge q + 2$) strictly separate
+$(v_q, \vchi_f, v_{\mathrm{QK}, 2})$ in opposite directions for every
+$q \ge 2$.
+\end{remark}
