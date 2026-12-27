@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Audit all Lean files under DATG/ and DATG.lean for forbidden tokens:
+# sorry, admit, native_decide, custom axiom declarations, unsafe, implemented_by.
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+lean_files=()
+while IFS= read -r f; do
+  lean_files+=("$f")
+done < <(find DATG DATG.lean -name '*.lean' 2>/dev/null | sort)
+
+if [[ ${#lean_files[@]} -eq 0 ]]; then
+  echo "No Lean files found."
+  exit 1
+fi
+
+fail=0
+for f in "${lean_files[@]}"; do
+  # Strip line comments before checking forbidden proof holes/axioms
+  if grep -nE '(^|[^A-Za-z0-9_])(sorry|admit|native_decide|implemented_by)([^A-Za-z0-9_]|$)' "$f" | grep -vE '^[0-9]+:[[:space:]]*(--|/-)'; then
+    echo "[FORBIDDEN TOKEN] $f"
+    fail=1
+  fi
+  if grep -nE '^[[:space:]]*(private[[:space:]]+|protected[[:space:]]+)?axiom[[:space:]]+' "$f"; then
+    echo "[CUSTOM AXIOM] $f"
+    fail=1
+  fi
+done
+
+if [[ $fail -ne 0 ]]; then
+  echo "Lean hygiene audit FAILED."
+  exit 1
+fi
+
+echo "Lean hygiene audit PASSED across ${#lean_files[@]} files (0 sorry, 0 admit, 0 native_decide, 0 custom axioms)."

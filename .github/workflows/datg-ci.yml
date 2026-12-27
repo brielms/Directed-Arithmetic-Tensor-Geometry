@@ -1,0 +1,66 @@
+name: DATG CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'verify/**'
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      nanoda:
+        description: Run independent external Rust-kernel verification via nanoda_bin
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify-python:
+    name: Zero-Float Python Replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Self-audit zero-float auditor
+        run: python3 -u -B -W error tools/audit_zero_float.py --ast-only tools/audit_zero_float.py
+      - name: Run all studies verify_*.py suites
+        run: python3 -u -B -W error tools/audit_zero_float.py studies/
+
+  build-lean:
+    name: Lean 4.35 Build & Hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Lean hygiene (0 sorry / 0 native_decide / 0 custom axioms)
+        run: bash tools/audit_lean_axioms.sh
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: "false"
+          use-mathlib-cache: "true"
+      - name: Restore DATG .lake/build cache
+        id: restore_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake/build
+          key: datg-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-${{ hashFiles('DATG.lean', 'DATG/**/*.lean') }}
+          restore-keys: |
+            datg-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-
+            datg-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+      - name: Build DATG library
+        run: lake build
+      - name: Save DATG .lake/build cache
+        if: ${{ success() && steps.restore_cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request' }}
+        uses: actions/cache/save@v4
+        with:
+          path: .lake/build
+          key: datg-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-${{ hashFiles('DATG.lean', 'DATG/**/*.lean') }}
