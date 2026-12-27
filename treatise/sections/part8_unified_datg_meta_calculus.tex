@@ -46,10 +46,24 @@ extremal combinatorics simultaneously:
 \noindent\emph{Late-2026 landscape calibration.} Two classical
 directed-graph conjectures historically grouped with these five were
 resolved in late~2026---Seymour's second neighborhood conjecture
-\cite{SeymourSNC2026} and Bermond--Thomassen's disjoint directed-cycle
-conjecture for large $k$ \cite{AiEtAl2026BT}---and are therefore not
-treated as open targets. The five flagship problems above remain
-genuinely open.
+\cite{SeymourSNC2026} (with a short saturation-contraction proof by
+Bourneuf--Charbit--Coulomb--Thomass\'e
+\cite{BourneufCharbitCoulombThomasse2026}) and Bermond--Thomassen's
+disjoint directed-cycle conjecture for large $k$ \cite{AiYi2026BT}---and
+are therefore treated as settled benchmarks rather than open targets.
+On Erd\H{o}s--Sz\'ekely, the unrestricted general upper bound stands at
+$q_2(D) \le n - c_2 n^{4/5}$ by Wang--Chen \cite{WangChen2026}
+(superseding Rutschmann's $n - c\, n^{2/3}/\ln^{2/3} n$
+\cite{Rutschmann2026}), while Ai--Gutin--Liu--Meng
+\cite{AiGutinLiuMeng2026} and Spiro \cite{Spiro2026} established the
+equivalence of the small and large quasi-kernel conjectures. On
+Neumann-Lara, planar $C_4$-free oriented graphs already satisfy
+$\vchi(D) \le a(U(D)) \le 2$ by Raspaud--Wang \cite{RaspaudWang2008};
+on directed Tuza, McDonald--Puleo--Tennenhouse
+\cite{McDonaldPuleoTennenhouse2020} proved
+$\tau_{\vec{C}_3}(D) \le 2\nu_{\vec{C}_3}(D) - 1$ ($\nu \ge 1$) and
+conjectured $\tau_{\vec{C}_3}(D) \le \frac{3}{2}\nu_{\vec{C}_3}(D)$.
+The five unrestricted flagship problems above remain genuinely open.
 
 \subsection{Directed packing--covering games and five-conjecture instantiation}\label{subsec:p8-dpcg-def}
 
@@ -375,8 +389,11 @@ Let $D = (V, A)$ be any finite digraph (digons allowed) of order $n$.
       \vchi(D_{\mathrm{asym}}) \;\le\; \left\lceil \frac{2\bigl(\Delta(U(D_{\mathrm{asym}})) + 1\bigr)}{5} \right\rceil,
     \end{equation}
     sharp on the Paley tournament $QR_7$ ($\Delta = 6, \vchi = 3$) and
-    strictly beating directed Brooks \cite{HarutyunyanMohar2011} for
-    every $k \ge 4$.
+    strictly beating directed Brooks \cite{Mohar2010,HarutyunyanMohar2011}
+    for every $k \ge 4$ (note that Theorem~\ref{thm:p8-hole-rotation}
+    itself provides a self-contained proof and Lean~4.35 formalization
+    of the oriented $\Delta^- \le k$ corollary of
+    \cite{Mohar2010,HarutyunyanMohar2011}).
   \item \emph{(Unconditional $t \ge 3$ Erd\H{o}s--Sz\'ekely resolution.)}
     If $D$ is sink-free with independence deficiency
     $\defic(D) := \max_{I \text{ indep.}}(|I| - |N(I)|)$, then for
@@ -576,6 +593,7 @@ Applying $\mathcal{B}_M^2$ to two canonical positive seeds yields:
       p_i^{\mathrm{seed}}(D) := \frac{p_i^{\mathrm{out}} + p_i^{\mathrm{in}}}{2}\,(q + 1)^{-d_D^+(i)},
     \end{equation}
     and define $b^{\mathrm{RML}} := \mathcal{B}_M^2(p^{\mathrm{seed}})$,
+    normalized weight
     $w^{\mathrm{RML}} := (\one^\top b^{\mathrm{RML}})^{-1} b^{\mathrm{RML}}$,
     and $\Lambda_{\mathrm{RML}}(D) := \max_j (M_D^\top w^{\mathrm{RML}})_j$.
 \end{itemize}
@@ -886,3 +904,426 @@ $\mathrm{Prime}T_2(q, L)$ ($L \ge q + 2$) strictly separate
 $(v_q, \vchi_f, v_{\mathrm{QK}, 2})$ in opposite directions for every
 $q \ge 2$.
 \end{remark}
+
+\section{The nine sovereign v2.0 core engines of \textup{DATG.Core}}\label{sec:p8-v2-core-engines}
+
+To support all five flagship open conjectures and the weighted
+Seymour--SNC benchmark without duplicating foundations or leaking
+conjecture-specific assumptions into the core library, the purified
+\texttt{DATG.Core} layer expands the four engines of
+Sections~\ref{sec:p8-dpcg-operad}--\ref{sec:p8-ehrhart-sos-blindness}
+(plus \texttt{TotalUnimodularity} and \texttt{TracialSOS}) with nine
+additional maximum-generality, kernel-verified Lean~4.35 engines,
+summarized rigorously below.
+
+\subsection{All-$q$ Left-Galois residuals and saturation (\texttt{GaloisResidual})}\label{subsec:p8-galois-residual}
+
+For a finite loopless digraph $G = (V, A)$ and nonnegative integer
+vertex weights $w : V \to \N$ (explicitly permitting zeros), define the
+closed out-neighborhood $X^+ := X \cup O_G(X)$, the weighted
+out-boundary $b_w(X) := w(X^+ \setminus X)$, and for any oriented
+supergraph $H \supseteq G$ the $k$-step expanded Left-Galois residual
+$R_k(G, H) := (G^k \setminus H)^{+k}$. At $k = 1$, writing
+$H_v := \{v\} \cup O_H(v)$ and
+$R_v := \bigcap_{u \in I_G(v)} H_u \setminus H_v$, one has
+$R(G, H) := (G \setminus H)^+$; calling $H \supseteq G$ locally
+$b_w$-saturated when no arc can be added without decreasing some
+$b_w(H_v)$ or breaking orientation, define the symmetric pair-energy
+potential $\Phi_w(H) := \sum_{v \in V} w(v)\, b_w(H_v)$.
+
+\begin{theorem}[All-$q$ Left-Galois residuals, weighted saturation-contraction, and shell contraction]\label{thm:p8-galois-residual}
+Let $G = (V, A)$ be a finite loopless digraph and $w : V \to \N$ any
+vertex weight function (zeros allowed).
+\begin{enumerate}
+  \item \emph{(Closure-boundary submodularity.)} For all
+    $X, Y \subseteq V$,
+    $b_w(X \cap Y) + b_w(X \cup Y) \le b_w(X) + b_w(Y)$, and analogously
+    for $k$-step out-boundaries $b_{w, 1..k}$.
+  \item \emph{(All-$q$ $k$-step Left-Galois residual preservation.)}
+    For all integers $q \ge 2$ and $k \ge 1$ with $k + 1 \le q$, and
+    every $H \supseteq G$ in $\QFree(q)$, the $k$-step expanded
+    residual $(G^k \setminus H)^{+k}$ lies unconditionally in
+    $\QFree(q)$. In particular, at $k = 1$, $H \mapsto (G \setminus H)^+$
+    is a universal endomorphism of the $\QFree(q)$ extension poset
+    $\mathrm{Ext}_q(G)$ for every $q \ge 2$.
+  \item \emph{(Zero-blowup weighted saturation-contraction.)}
+    If $H \supseteq G$ is a locally $b_w$-saturated oriented extension,
+    then
+    \begin{equation}\label{eq:p8-weighted-sat}
+      \Phi_w(G \setminus H) \;\le\; \Phi_w(H),
+    \end{equation}
+    proved directly on $V$ (zero transitive-tournament blowups) from
+    the weighted-tournament pair-energy injection and downward
+    submodular-Hall induction via multiplicity lifting, extending
+    \cite{BourneufCharbitCoulombThomasse2026} to arbitrary $w : V \to \N$.
+  \item \emph{(All-$q$ weighted Seacrest--DATG shell contraction.)}
+    For every $q \ge 2$, any finite nonempty $G_0 \in \QFree(q)$ and
+    weight $w_0 : V \to \N$ violating weighted $q$-step shell expansion
+    $w_0(O_{G_0}^{(q)}(v)) \ge (q - 1)\, w_0(O_{G_0}(v))$ yields a
+    nonempty $G \in \QFree(q)$ with positive in-degrees and weight
+    $w : V(G) \to \N$ satisfying
+    \begin{equation}\label{eq:p8-allq-deficit}
+      w\bigl(B_G^q(S) \setminus S^+\bigr) \;<\; (q - 1)\, b_w(S)
+      \qquad (\forall\, \emptyset \ne S \subsetneq V(G)),
+    \end{equation}
+    generalizing \cite{Seacrest2019} from $q = 2$ to all $q \ge 2$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Cross-free uncrossing, Edmonds--Giles submodular flows, and Lucchesi--Younger (\texttt{LucchesiYounger})}\label{subsec:p8-lucchesi-younger}
+
+Two subsets $U, W \subseteq V$ \emph{cross} if all four Venn regions
+$U \cap W$, $U \setminus W$, $W \setminus U$, and $V \setminus (U \cup W)$
+are nonempty; a family $\mathcal{F}$ is \emph{cross-free} if no two
+members cross, and a function $f : \mathcal{F} \to \Z$ is
+\emph{crossing-submodular} (resp.\ \emph{crossing-supermodular}) if
+$f(U \cap W) + f(U \cup W) \le f(U) + f(W)$ (resp.\ $\ge$) for every
+crossing pair $U, W \in \mathcal{F}$.
+
+\begin{theorem}[Uncrossing, Edmonds--Giles, Frank rounding, and capacitated Lucchesi--Younger]\label{thm:p8-lucchesi-younger}
+Let $D = (V, A)$ be a finite directed multigraph with nonnegative
+capacities $w : A \to \N$.
+\begin{enumerate}
+  \item \emph{(Uncrossing and cross-free signed-cut TU.)}
+    Using the exact quadratic potential identity
+    $|U \cap W|^2 + |U \cup W|^2 = |U|^2 + |W|^2 + 2|U \setminus W||W \setminus U|$,
+    both integer and real uncrossing terminate at cross-free packings
+    preserving total mass, vertex marginals, and crossing-submodular /
+    supermodular objectives. Moreover, every crossing-closed family
+    with a crossing-modular row map admits a cross-free spanning basis,
+    and the signed cut incidence matrix of any cross-free family on $D$
+    is totally unimodular.
+  \item \emph{(Edmonds--Giles submodular-flow integrality and Frank dual rounding.)}
+    The box-constrained Edmonds--Giles submodular and supermodular flow
+    polyhedra \cite{EdmondsGiles1977} admit integral optimal solutions,
+    and crossing-supermodular duals admit exact cross-free rounding.
+  \item \emph{(Capacitated Lucchesi--Younger minimax and non-tight peeling.)}
+    If every dicut shore $U$ has nonempty dicut $\delta_D^+(U)$, then
+    \begin{equation}\label{eq:p8-lucchesi-younger}
+      \tau_{\dijoin}(D, w) = \tau_{\dijoin}^*(D, w)
+      = \nu_{\dicut}^*(D, w) = \nu_{\dicut}(D, w)
+    \end{equation}
+    with a cross-free optimal dicut packing (full capacitated and
+    unweighted Lucchesi--Younger theorem \cite{LucchesiYounger1978}).
+    Dually, fractional Woodall satisfies
+    $\nu_{\dijoin}^*(D, w) = \tau_{\dicut}(D, w)$ unconditionally, and
+    whenever the strictly non-tight dicut family
+    $\{U : k < w(\delta_D^+(U))\}$ is cross-free, exact integral
+    equality $\nu_{\dijoin}(D, w) = \tau_{\dicut}(D, w)$ holds.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Combinatorial Nullstellensatz and Alon--Tarsi (\texttt{Combinatorial\allowbreak Nullstellensatz})}\label{subsec:p8-cn-alon-tarsi}
+
+Over any commutative integral domain $R$, attach to a finite grid
+$S = \prod_{i \in \sigma} S_i \subseteq R^\sigma$ the vanishing
+polynomials $g_i(X) := \prod_{s \in S_i}(X_i - s)$, and to a finite
+loopless digraph $D = (V, A)$ (digons permitted) the graph polynomial
+$P_D(X) := \prod_{(u, v) \in A}(X_u - X_v)$ and the sets
+$\mathrm{EE}(D)$, $\mathrm{EO}(D)$ of even and odd spanning Eulerian
+subdigraphs.
+
+\begin{theorem}[Alon's Nullstellensatz, permanent lemma, and Alon--Tarsi theorem]\label{thm:p8-cn-alon-tarsi}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Combinatorial Nullstellensatz I \& II \cite{Alon1999}.)}
+    If $f \in R[X_i]_{i \in \sigma}$ vanishes on $\prod_i S_i$ with all
+    $S_i \ne \emptyset$, then $f = \sum_i h_i g_i$ with
+    $\deg(h_i) + |S_i| \le \deg(f)$ whenever $h_i \ne 0$. Hence if
+    $\deg(f) \le \sum_i t_i$, $[X^t]f \ne 0$, and $t_i < |S_i|$ for all
+    $i$, there exists $x \in \prod_i S_i$ with $f(x) \ne 0$. Immediate
+    corollaries include the Permanent Nonvanishing Lemma and
+    Cauchy--Davenport in $\Z/p\Z$.
+  \item \emph{(Alon--Tarsi list coloring \cite{AlonTarsi1992}.)}
+    Over every commutative ring $R$, the coefficient of
+    $\prod_{v \in V} X_v^{d_D^+(v)}$ in $P_D(X)$ equals
+    $|\mathrm{EE}(D)| - |\mathrm{EO}(D)|$ identically. Whenever
+    $|\mathrm{EE}(D)| \ne |\mathrm{EO}(D)|$, every list assignment $L$
+    with $|L(v)| \ge d_D^+(v) + 1$ admits a proper $L$-coloring of $D$
+    (and symmetrically for $d_D^- + 1$ by arc reversal); in particular,
+    every digraph with no odd directed cycle (including all acyclic and
+    bipartite orientations) has $\mathrm{EO}(D) = \emptyset$ and is
+    $(d_D^+ + 1)$-choosable.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Cycle packing: directed Menger, Karp tropical duality, Gallai--Milgram, and Ai--Yi Lemma~4.1 (\texttt{CyclePacking})}\label{subsec:p8-cycle-packing}
+
+Engine~\texttt{CyclePacking} consolidates four pillars of directed
+connectivity, tropical spectral theory, path covering, and fractional
+cycle pricing on finite loopless digraphs $D = (V, A)$.
+
+\begin{theorem}[Menger, Ai--Yi cycle packing and Lemma~4.1, Karp duality, and Gallai--Milgram]\label{thm:p8-cycle-packing}
+Let $D = (V, A)$ be a finite nonempty loopless digraph.
+\begin{enumerate}
+  \item \emph{(Directed vertex Menger \cite{Goring2000}.)}
+    For all $S, T \subseteq V$, the maximum number of vertex-disjoint
+    directed $S$--$T$ paths equals the minimum cardinality of an
+    $S$--$T$ vertex separator (proved via G\"oring's arc-deletion
+    induction).
+  \item \emph{(Ai--Yi sharp fractional cycle packing and Lemma~4.1 \cite{AiYi2026BT}.)}
+    If $\delta^+(D) \ge r \ge 1$, then every feasible fractional
+    cycle-price vector $z : V \to \R_{\ge 0}$ (with $\sum_{v \in C} z_v \ge 2$
+    on every directed cycle $C$) satisfies $\sum_{v \in V} z_v \ge r + 1$,
+    so \textup{DPCG} minimax yields exact fractional duality
+    \begin{equation}\label{eq:p8-ai-yi-pack}
+      \nu_{\cyc}^*(D) = \tau_{\mathrm{fvs}}^*(D) \ge \frac{r + 1}{2}
+    \end{equation}
+    (forcing $\vchi_f(D) \ge \frac{2n}{2n - r - 1}$ and
+    $\operatorname{digirth}(D)(r + 1) \le 2n$). Moreover, whenever
+    $0 \le z_v \le 1$ for all $v \in V$, directed-ball integration
+    yields the quantitative price-variance inequality
+    \begin{equation}\label{eq:p8-ai-yi-lem41}
+      \frac{1}{2000}\sum_{v \in V} z_v(1 - z_v)
+      \;\le\; \sum_{v \in V} z_v - r,
+    \end{equation}
+    which implies
+    $r \le \bigl(\frac{2}{q+1} - \frac{q-1}{1000(q+1)^2}\bigr) n$
+    for every $D \in \QFree(q)$ ($q \ge 2$).
+  \item \emph{(Karp's minimum cycle mean tropical duality \cite{Karp1978}.)}
+    For any arc-weight matrix $w : V \times V \to \R$ on a digraph
+    containing a directed cycle, the minimum cycle mean $\mu^*(D, w)$
+    is attained, satisfies Karp's dynamic-programming formula, equals
+    $\sup\{\mu \in \R : \exists \pi : V \to \R,\ \forall (u, v) \in A,\ \pi_v + \mu \le \pi_u + w_{uv}\}$,
+    and admits an exact tropical Perron--Frobenius eigenvector $\pi$
+    whenever $D$ is strongly connected.
+  \item \emph{(Gallai--Milgram \cite{GallaiMilgram1960}, R\'edei \cite{Redei1934}, and Dilworth \cite{Dilworth1950}.)}
+    Every finite digraph $D$ admits a vertex-disjoint directed path
+    partition $\mathcal{P}$ and an independent set $S$ with
+    $|\mathcal{P}| = |S| \le \alpha(D)$ meeting each path of
+    $\mathcal{P}$ once; immediate corollaries yield R\'edei's
+    Hamiltonian directed path theorem on semicomplete digraphs and
+    Dilworth's chain-partition theorem on finite posets.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Additive and isoperimetric structure: Hamidoune atoms, Petridis--Pl\"unnecke--Ruzsa, and Kneser (\texttt{AdditiveStructure})}\label{subsec:p8-additive-structure}
+
+Using the submodularity of $b(X) = |X^+ \setminus X|$ from
+Theorem~\ref{thm:p8-galois-residual}, define the $1$-connectivity
+$\kappa_1(G) := \min\{b(X) : X \ne \emptyset,\ X^+ \ne V\}$ (when $G$
+is $1$-separable), a $1$-\emph{fragment} as a minimizer, and a
+$1$-\emph{atom} as an inclusion-minimal $1$-fragment.
+
+\begin{theorem}[Hamidoune atoms, Petridis--Pl\"unnecke--Ruzsa, and Kneser's theorem]\label{thm:p8-additive-structure}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Hamidoune's isoperimetric atom method \cite{Hamidoune1981}.)}
+    For every finite digraph $G$, either all distinct $1$-atoms of $G$
+    are pairwise disjoint, or all distinct $1$-atoms of $G^\op$ are
+    pairwise disjoint. On any vertex-transitive $G$, the $1$-atoms
+    form an equal-size imprimitivity partition ($|A| \mid |V|$) of
+    vertex-transitive induced subdigraphs with internal out-degree
+    $\ge d - \kappa_1(G)$. On any finite (possibly non-Abelian) Cayley
+    digraph $\operatorname{Cay}(\Gamma, S)$ that is $1$-separable, the
+    unique $1$-atom containing $1_\Gamma$ is a subgroup $H \le \Gamma$
+    whose left cosets are all $1$-atoms, with $|H| \mid \kappa_1$.
+    Consequently, every finite nonempty $d$-out-regular
+    vertex-transitive or Cayley digraph in $\QFree(q)$ ($q \ge 2$)
+    satisfies $|V| \ge q d + 1$ unconditionally (and every
+    $\kappa_1$-connected $D \in \QFree(q)$ obeys the shell-expansion
+    girth--out-degree bound).
+  \item \emph{(Petridis--Pl\"unnecke--Ruzsa \cite{Petridis2012}.)}
+    For any finite nonempty $A$ and finite $B$ in an Abelian group $G$,
+    and all integers $m, n \ge 0$,
+    \begin{equation}\label{eq:p8-ppr}
+      |mB - nB| \;\le\; \left(\frac{|A + B|}{|A|}\right)^{m + n} |A|,
+    \end{equation}
+    alongside Ruzsa's triangle inequality and direct reach-ball growth
+    bounds on Abelian Cayley digraphs.
+  \item \emph{(Kneser's addition theorem \cite{Kneser1953}.)}
+    For all finite nonempty subsets $A, B$ of an arbitrary Abelian
+    group $G$, letting $H := \operatorname{Stab}(A + B)$,
+    \begin{equation}\label{eq:p8-kneser}
+      |A + H| + |B + H| \;\le\; |A + B| + |H|,
+    \end{equation}
+    yielding $h$-fold iterated Kneser, Cauchy--Davenport over $\Z/p\Z$,
+    and a direct additive proof of Abelian Cayley $\CH(q)$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Nonnegative operator theory: Perron--Frobenius, Collatz--Wielandt, Birkhoff--von Neumann, and Sinkhorn--Knopp (\texttt{SpectralPerron})}\label{subsec:p8-spectral-perron}
+
+For any finite nonnegative square matrix $A \in \R_{\ge 0}^{V \times V}$,
+$A$ is \emph{irreducible} iff the support digraph is strongly connected
+($|V| \ge 2$), \emph{primitive} iff $A^k > 0$ entrywise for some
+$k \ge 1$, and has \emph{total support} iff every positive entry lies on
+the support of a permutation with positive diagonal product.
+
+\begin{theorem}[Perron--Frobenius, Birkhoff--von Neumann, and Sinkhorn--Knopp]\label{thm:p8-spectral-perron}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Perron--Frobenius and Collatz--Wielandt.)}
+    By \cite{Perron1907,Wielandt1950}, every irreducible
+    $A \in \R_{\ge 0}^{V \times V}$ admits a unique
+    positive Perron root $\rho(A) > 0$ with unique strictly positive
+    normalized right and left eigenvectors $A v = \rho(A) v$,
+    $A^\top u = \rho(A) u$, complex eigenvalue dominance
+    $|\lambda| \le \rho(A)$, strict entrywise monotonicity
+    ($0 \le B \le A$, $B \ne A \implies \rho(B) < \rho(A)$), and exact
+    Collatz--Wielandt minimax:
+    \begin{equation}\label{eq:p8-cw}
+      \rho(A)
+      = \sup_{x > 0} \min_i \frac{(Ax)_i}{x_i}
+      = \inf_{x > 0} \max_i \frac{(Ax)_i}{x_i}
+      = \sup_{x \ge 0,\, x \ne 0} \min_{x_i > 0} \frac{(Ax)_i}{x_i}.
+    \end{equation}
+    If $A$ is primitive, $|\lambda| < \rho(A)$ for every other
+    eigenvalue, and $(\rho(A)^{-1} A)^k$ converges geometrically to
+    $v u^\top / (u^\top v)$ via Dobrushin contraction.
+  \item \emph{(Birkhoff--von Neumann \cite{Birkhoff1946}.)}
+    Every doubly stochastic matrix $P \in \R_{\ge 0}^{V \times V}$ is a
+    strict convex combination of permutation matrices, with extreme
+    points exactly the permutation matrices and $\operatorname{per}(P) > 0$.
+  \item \emph{(Sinkhorn--Knopp scaling and Schr\"odinger-bridge optimality \cite{SinkhornKnopp1967}.)}
+    Every nonnegative matrix $A$ with total support admits strictly
+    positive vectors $d_1, d_2$ such that
+    $P := \operatorname{diag}(d_1)\, A\, \operatorname{diag}(d_2)$ is
+    doubly stochastic; moreover, $P$ is \emph{unique} and uniquely
+    minimizes relative entropy $D_{\mathrm{KL}}(\cdot \| A)$ over all
+    doubly stochastic matrices.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Matroid and polymatroid intersection and union (\texttt{Matroid\allowbreak Intersection})}\label{subsec:p8-matroid-intersection}
+
+The engine \texttt{MatroidIntersection} constructs finite matroids
+$(E, \mathcal{I})$ (rank submodularity, Mac Lane--Steinitz closure,
+circuits, fundamental circuits, dual, partition, direct-sum, and
+graphic matroids) and integral/real polymatroids
+$f : 2^E \to \R_{\ge 0}$ with polyhedra
+$P(f) := \{x \ge 0 : \forall S \subseteq E,\ x(S) \le f(S)\}$.
+
+\begin{theorem}[Edmonds matroid intersection, union, covering, base packing, and polymatroids]\label{thm:p8-matroid-intersection}
+Let $M, M_1, M_2$ be finite matroids and $f, f_1, f_2$ finite integer
+polymatroids on a finite ground set $E$.
+\begin{enumerate}
+  \item \emph{(Matroid intersection \cite{Edmonds1970}.)}
+    \begin{equation}\label{eq:p8-matroid-inter}
+      \max\{|I| : I \in \mathcal{I}(M_1) \cap \mathcal{I}(M_2)\}
+      = \min_{A \subseteq E}\bigl(r_{M_1}(A) + r_{M_2}(E \setminus A)\bigr),
+    \end{equation}
+    yielding K\H{o}nig bipartite matching, spanning out-arborescence
+    characterization, and Rado's transversal theorem.
+  \item \emph{(Matroid union, covering, and base packing \cite{Edmonds1965}.)}
+    For any finite family $\{M_i\}_{i \in \iota}$, the union matroid
+    $\bigvee_{i \in \iota} M_i$ has rank
+    $r(S) = \min_{A \subseteq S}(|S \setminus A| + \sum_i r_{M_i}(A))$.
+    In particular, $E$ is covered by $k$ independent sets of $M$ iff
+    $|A| \le k\, r_M(A)$ for all $A \subseteq E$, and $M$ has $k$
+    pairwise disjoint bases iff $k(r_M(E) - r_M(A)) \le |E \setminus A|$
+    for all $A \subseteq E$ (yielding Tutte--Nash-Williams spanning-tree
+    packing).
+  \item \emph{(Polymatroid greedy and intersection \cite{Edmonds1970}.)}
+    For every cost vector $c : E \to \R$, $\max_{y \in P(f)} c^\top y$
+    is attained at an integer vector $x \in P(f) \cap \N^E$ via the
+    greedy algorithm; and
+    $\max\{x(E) : x \in P(f_1) \cap P(f_2) \cap \N^E\}
+     = \min_{A \subseteq E}(f_1(A) + f_2(E \setminus A))$,
+    bridging directly to the closed-out-neighborhood polymatroid of
+    \texttt{GaloisResidual} and crossing submodularity in
+    \texttt{LucchesiYounger}.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Probabilistic and information-theoretic thresholds: lopsided LLL, Shearer's iff criterion, and entropy (\texttt{EntropicLLL})}\label{subsec:p8-entropic-lll}
+
+On a finite probability space $(\Omega, \mu)$ with bad events
+$\{A_i\}_{i \in I}$ and symmetric irreflexive dependency graph
+$G = (I, E)$, define the alternating independence polynomial
+$q_G(p; S) := \sum_{J \subseteq S\text{ indep.}} (-1)^{|J|} \prod_{j \in J} p_j$.
+A family satisfies \emph{lopsided dependency} with probabilities $p_i$
+if $\mu(A_i \cap \bigcap_{j \in T} A_j^c) \le p_i\, \mu(\bigcap_{j \in T} A_j^c)$
+for all $T \subseteq I \setminus N_G[i]$.
+
+\begin{theorem}[Lopsided LLL, Shearer's iff criterion, entropy, and Loomis--Whitney]\label{thm:p8-entropic-lll}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Asymmetric lopsided LLL and Shearer's criterion \cite{Shearer1985}.)}
+    If there exist $x_i \in [0, 1)$ with
+    $p_i \le x_i \prod_{j \in N_G(i)}(1 - x_j)$ for all $i \in I$, then
+    $\mu(\bigcap_{i \in I} A_i^c) \ge \prod_{i \in I}(1 - x_i) > 0$
+    (including sharp and $e p (d + 1) \le 1$ symmetric LLL). More
+    sharply, $\mu(\bigcap_{i \in I} A_i^c) > 0$ holds for every
+    lopsided (or mutually independent) event system with marginal
+    bounds $p$ \emph{if and only if} $q_G(p; S) > 0$ for every
+    $S \subseteq I$---sufficiency yielding
+    $\mu(\bigcap_{i \in S} A_i^c) \ge q_G(p; S)$ and necessity proved
+    explicitly via hard-core M\"obius inversion on $2^I$ with edgewise
+    disjoint events.
+  \item \emph{(Shannon entropy, Shearer's entropy lemma \cite{Shearer1986}, and Loomis--Whitney \cite{LoomisWhitney1949}.)}
+    For any finite random tuple $X = (X_i)_{i \in \iota}$ on
+    $(\Omega, \mu)$, Shannon entropy $H(X_S)$ satisfies strong
+    subadditivity (defining a real polymatroid) and links mutual
+    information to the \textup{DPCG} relative entropy $D_{\mathrm{KL}}$.
+    Whenever a family $\mathcal{F} \subseteq 2^\iota$ with weights
+    $w_S \ge 0$ covers every $i \in \iota$ to weight at least $k > 0$,
+    \begin{equation}\label{eq:p8-shearer-entropy}
+      k\, H(X_\iota) \;\le\; \sum_{S \in \mathcal{F}} w_S\, H(X_S).
+    \end{equation}
+    Applying~\eqref{eq:p8-shearer-entropy} to the uniform law on any
+    nonempty finite set $\mathcal{A} \subseteq \prod_{i \in \iota} \alpha_i$
+    gives $|\mathcal{A}|^k \le \prod_{S \in \mathcal{F}} |\pi_S(\mathcal{A})|^{w_S}$,
+    specializing for $|\iota| \ge 2$ to the Loomis--Whitney inequality
+    $|\mathcal{A}|^{|\iota| - 1} \le \prod_{i \in \iota} |\pi_{\iota \setminus \{i\}}(\mathcal{A})|$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Zero-diagonal sextic $x^6$ complex Frobenius-SOS and off-diagonal \textup{FENCHEL-EXACT} (\texttt{TracialSOSSextic})}\label{subsec:p8-tracial-sextic}
+
+Extending Theorem~\ref{thm:p8-quartic-fenchel} on
+$\mathcal{H}_U \oplus \mathcal{H}_Y$ ($g = q + 1$, $q \ge 2$), write
+$A_I := B[I]$ and $X_I := B_{I, Y}$ for any $I \subseteq \{0, \dots, q\}$,
+$M_i := B_{Yi} B_{iY} \succeq 0$, $M_I := \sum_{i \in I} M_i$
+($M_U := M_{\{0,\dots,q\}}$), and
+\[
+  \Psi_6(B; I) := 6\|A_I^2 X_I\|_F^2 + \|X_I^* A_I X_I\|_F^2
+    + \|A_I X_I X_I^* + X_I X_I^* A_I\|_F^2 + 4\|A_I X_I X_I^*\|_F^2 \ge 0.
+\]
+
+\begin{theorem}[Zero-diagonal sextic $x^6$ Frobenius-SOS and off-diagonal \textup{FENCHEL-EXACT}]\label{thm:p8-sextic-fenchel}
+Let $q \ge 2$ ($g = q + 1$), $a \ge 1$, and $Y$ finite.
+\begin{enumerate}
+  \item \emph{(Five-term indefinite sextic $x^6$ Frobenius-SOS.)}
+    For \emph{every} complex Hermitian matrix $B = B^*$ (arbitrary
+    signature, zero PSD assumption) with zero diagonal blocks
+    $B_{ii} = 0$ ($\forall i$) and $B_{YY} = 0$, letting
+    $E_j := \{0, \dots, q\} \setminus \{j\}$,
+    \begin{equation}\label{eq:p8-x6-sos}
+    \begin{aligned}
+      -\mathcal{E}_{\mathrm{sym}}^{(x^6)}(B)
+      &= \frac{1}{g}\sum_{j=0}^q \bigl(\|A_{E_j}^3\|_F^2 + \Psi_6(B; E_j)\bigr)
+         + (q - 1)\,\Psi_6(B; U) \\
+      &\quad + \frac{2}{g}\sum_{j=0}^q \left(
+           \sum_{i \ne j} \bigl\|B_{iY}(M_{E_j} - M_i)\bigr\|_F^2
+           + 2\sum_{\substack{i, k \ne j \\ i \ne k}} \|B_{kY} M_i\|_F^2
+         \right) \\
+      &\quad + 2(q - 1)\sum_{i=0}^q \|B_{iY} M_U\|_F^2 \;\ge\; 0,
+    \end{aligned}
+    \end{equation}
+    hence $\mathcal{E}_{\mathrm{sym}}^{(x^6)}(B) \le 0$ unconditionally,
+    with exact equality $\mathcal{E}_{\mathrm{sym}}^{(x^6)}(B) = 0$
+    \emph{if and only if} $B = 0$.
+  \item \emph{(Complex off-diagonal \textup{FENCHEL-EXACT} extensions.)}
+    Beyond block-diagonal $Z_U = \bigoplus_{i=0}^q U_i$
+    (Theorem~\ref{thm:p8-quartic-fenchel}\textup{(2)}), two exact
+    Frobenius-defect identities govern dense off-diagonal
+    $Z_U \succeq 0$:
+    \begin{enumerate}[label=\textup{(\alph*)}]
+      \item \emph{Loewner-extractable decomposition:} writing
+        $Z_U = \bigoplus_i U_i + R$ with $R \succeq 0$ adds exactly
+        $-2(q - 1)\sum_i \langle A_i - U_i, R_{ii}\rangle_F$ to the
+        variance deficit~\eqref{eq:p8-fenchel-var}, unconditionally
+        closing the Loewner-dominant sector
+        ($Z_U \succeq \bigoplus_i A_i$), the bounded-core-ratio sector,
+        and the rank-$1$ sector $Z_U = u u^*$ with
+        $\|u_i\|_2^2 \le \frac{q^2 + q + 1}{2q(q + 1)}\|A_i\|_F$.
+      \item \emph{Schur-decoupled sector:} factoring out PSD local
+        Schur pieces leaves a pure $\mathcal{H}_Y$-block variance
+        identity cancelling $100\%$ of arbitrary unbounded dense
+        off-diagonal $Z_U \succeq 0$, unconditionally closing the
+        zero-coupling ($B_i = 0$), empty-core ($Y = \emptyset$), and
+        pairwise-$Y$-orthogonal Schur-decoupled sectors.
+    \end{enumerate}
+\end{enumerate}
+\end{theorem}

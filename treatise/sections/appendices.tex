@@ -16,16 +16,20 @@ Tensor Geometry consists of two zero-warning libraries built on Mathlib:
     three auxiliary theorems collect the unconditional conclusions;
     Section~6B isolates $18$ open goals (each marked by \texttt{done},
     unused in \S6A).
-  \item \textbf{The $4$-module sovereign multi-target core (\texttt{DATG.Core}):}
-    four kernel-verified engines---\texttt{DATG.Core.DPCG} ($4{,}077$ LoC,
-    $204$ theorems), \texttt{DATG.Core.HoleRotation} ($5{,}839$ LoC,
-    $131$ theorems), \texttt{DATG.Core.Coverage} ($5{,}765$ LoC, $115$
-    theorems), and \texttt{DATG.Core.CutFlow} ($5{,}759$ LoC, $171$
-    theorems)---totaling $21{,}440$ lines of Lean and $621$ verified
-    theorems, bundled in \texttt{DATG.Capstone.datg\_core\_master\_showcase}
-    (see Table~\ref{tab:p9-formal-architecture} in
-    Section~\ref{sec:p9-formal-core}) and feeding the extensible
-    \texttt{DATG.Targets.\{CH,ES,Woodall,NL,Tuza\}} registry.
+  \item \textbf{The sovereign fourteen-engine multi-target library (\texttt{DATG}):}
+    fourteen purified, maximum-generality \texttt{DATG.Core} engines plus
+    \texttt{Bridges} ($51{,}048$ LoC, $1{,}421$ module theorems plus the
+    root sentinel), six populated \texttt{DATG.Targets.*} pillars
+    (\texttt{CH}, \texttt{ES}, \texttt{Woodall}, \texttt{NL},
+    \texttt{Tuza}, \texttt{SNC}; $19{,}608$ LoC, $200$ theorems), and
+    \texttt{DATG.Capstone} ($422$ LoC, $47$ master conjuncts in
+    \texttt{datg\_core\_master\_showcase} plus
+    \texttt{datg\_pillars\_loaded})---totaling $71{,}078$ proof-module
+    LoC and $1{,}624$ kernel-verified theorems across $29$ Lean files
+    ($3{,}418/3{,}418$ build jobs, $0$ warnings under
+    \texttt{-DwarningAsError=true}, $\mathrm{bad} = 0$; see
+    Table~\ref{tab:p9-formal-architecture} in
+    Section~\ref{sec:p9-formal-core}).
 \end{enumerate}
 Every verified theorem across both libraries compiles with zero
 warnings, zero \texttt{sorry}, zero \texttt{native\_decide}, and axiom
@@ -48,7 +52,7 @@ The premise does not occur among the $18$ open goals.
 
 {\sloppy\raggedright\renewcommand{\_}{\textunderscore\allowbreak}
 We group the $69$ Caccetta--H\"aggkvist modules across the parts of the
-monograph (the four multi-target \texttt{DATG.Core} modules are indexed
+monograph (all $29$ sovereign \texttt{DATG} v2.0 files are indexed
 in Table~\ref{tab:p9-formal-architecture}).
 \begin{itemize}
   \item \textbf{Foundations, cones, and minimal supports} (7 modules): \texttt{Core.lean}, \texttt{HodgeAndFredholm.lean}, \texttt{OAIAndMinimalCE.lean} (importing the vendored proof of Seymour's second-neighborhood conjecture), \texttt{GapComplex.lean}, \texttt{AllQTower.lean}, \texttt{AllQOAIAndL02.lean}, and \texttt{CayleyPBAndL03.lean}.
@@ -514,9 +518,9 @@ strong, prime, irregular, antichain and equalizer conditions
     \texttt{modeLockQuotient\_homomorphism\_qfree\_and\_deletion}
   & Lean~4.35 \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{Parts~VIII--IX. Sovereign multi-target core (\texttt{DATG.Core}, $21{,}440$ LoC, $621$ theorems)}} \\
+\multicolumn{4}{@{}l}{\emph{Parts~VIII--IX. Sovereign fourteen-engine multi-target library (\texttt{DATG}, $71{,}078$ LoC, $1{,}624$ theorems)}} \\
 \midrule
-DPCG minimax, bypass operad, minimal-failure primality, weighted-Lorentzian = $\ell_\infty$--Burg minimax (Thms.~\ref{thm:p8-operad-master}, \ref{thm:p8-lor-burg}, \ref{thm:p8-lbw-rml})
+DPCG minimax, bypass operad, primality, Lorentzian--Burg minimax (Thms.~\ref{thm:p8-operad-master}, \ref{thm:p8-lor-burg}, \ref{thm:p8-lbw-rml})
   & \texttt{DATG.Core.DPCG}
   & \texttt{vonNeumann\_minimax},
     \texttt{tauStar\_eq\_nuStar},
@@ -525,33 +529,61 @@ DPCG minimax, bypass operad, minimal-failure primality, weighted-Lorentzian = $\
     \texttt{iInf\_gammaLor\_eq\_vPrimal},
     \texttt{vPrimal\_le\_inv\_sum\_burgOp}
   & Lean~4.35 \\
-All-$k$ hole-rotation, $\frac{4}{5}$-Brooks, $(2,2)$-cactus, all-$t \ge 3$ ES-QK, $\Delta^- \le 4$ / $\Delta^- \le 3$, NL $\Rightarrow$ ES-QK (Thms.~\ref{thm:p8-hole-rotation}, \ref{thm:p8-slot-burning}, \ref{thm:p9-nl-cactus})
-  & \texttt{DATG.Core.HoleRotation}
+All-$k$ hole-rotation, $\frac{4}{5}$-Brooks, $(2,2)$-cactus, all-$t \ge 3$ ES-QK, $\Delta^- \le 4, 5$, $v_{\mathrm{QK}} \le \frac{19}{30}$, $\mathrm{TB}_{2k+1}$, all-$c$ prime, subcubic savings (Thms.~\ref{thm:p8-hole-rotation}, \ref{thm:p8-slot-burning}, \ref{thm:p9-es-telescoping}, \ref{thm:p9-nl-cactus})
+  & \texttt{DATG.Core.\allowbreak HoleRotation}, \texttt{Targets.ES.*}, \texttt{Targets.NL}
   & \texttt{kp\_partition\_of\_inDegOn\_le},
     \texttt{lovasz\_four\_fifths\_brooks\_ceil},
     \texttt{two\_two\_directed\_cactus},
-    \texttt{higher\_horizon\_es\_qk\_card},
-    \texttt{deltaIn\_le\_four\_es\_qk},
-    \texttt{deltaIn\_le\_three\_es\_qk\_weighted},
-    \texttt{nl\_le\_two\_implies\_es\_qk}
+    \texttt{deltaIn\_le\_five\_q2\_le\_half},
+    \texttt{deltaIn\_le\_four\_vQK\_le\_19\_30},
+    \texttt{universal\_nonasymptotic\_es\_qk\_tb},
+    \texttt{strong\_prime\_reduction\_all\_c},
+    \texttt{all\_degree\_es\_qk\_subcubic\_savings}
   & Lean~4.35 \\
-Bilinear polarization, Landau's King theorem, round $\pi$-cycle closure, blow-up renormalization, Quadruple Equivalence (Thms.~\ref{thm:p9-es-quadruple}, \ref{thm:p9-es-closures})
-  & \texttt{DATG.Core.Coverage}
+Bilinear polarization, Landau King, round $\pi$-cycle, semicomplete multipartite, blow-up sandwich, Quadruple Equiv.\ (Thms.~\ref{thm:p9-es-quadruple}, \ref{thm:p9-es-closures})
+  & \texttt{DATG.Core.Coverage}, \texttt{Targets.ES.\allowbreak TotalBipartite}
   & \texttt{chvatal\_lovasz\_exists\_qk},
     \texttt{landau\_king\_theorem},
-    \texttt{haqt\_greedy\_king\_halfCov},
     \texttt{round\_hasHalfCovGe\_half},
-    \texttt{hereditary\_renormalization\_bridge},
+    \texttt{semicomplete\_multipartite\_hasHalfCovGe\_half},
     \texttt{quadruple\_universal\_strong\_prime\_equivalence}
   & Lean~4.35 \\
-Edmonds arborescences, Robbins orientation, modular peeling, circular $r$-flow $\lceil \tau/r \rceil$, Period-$Q$ Ehrhart dilation (Thms.~\ref{thm:p8-ehrhart}, \ref{thm:p9-woodall})
-  & \texttt{DATG.Core.CutFlow}
+Edmonds arborescences, Robbins, circular $r$-flow, Ehrhart, TU, Lucchesi--Younger, planar $\vec{C}_3$-TU, zero-4CT Tuza, $\phi$-rounding (Thms.~\ref{thm:p8-ehrhart}, \ref{thm:p8-lucchesi-younger}, \ref{thm:p9-tuza-tu}, \ref{thm:p9-woodall})
+  & \texttt{Core.CutFlow}, \texttt{Core.TotalUnimodularity}, \texttt{Core.LucchesiYounger}, \texttt{Targets.Woodall}, \texttt{Targets.Tuza}
   & \texttt{edmonds\_arborescence\_packing},
-    \texttt{woodall\_of\_nonDivCount\_le\_three},
-    \texttt{master\_circular\_flow\_packing},
-    \texttt{eulerian\_half\_packing},
-    \texttt{dilationLoss\_eventually\_periodic},
-    \texttt{frobenius\_period\_collapse}
+    \texttt{lucchesi\_younger\_weighted},
+    \texttt{woodall\_eq\_of\_crossFree\_nontight},
+    \texttt{planar\_oriented\_c3\_totally\_unimodular},
+    \texttt{zero\_4ct\_weighted\_planar\_tuza},
+    \texttt{oriented\_phi\_rounding},
+    \texttt{undirected\_phi\_rounding}
+  & Lean~4.35 \\
+All-$q$ Left-Galois residuals, zero-blowup real-weighted SNC, Alon CN / Alon--Tarsi, Menger, Ai--Yi, Karp, Gallai--Milgram (Thms.~\ref{thm:p8-galois-residual}, \ref{thm:p8-cn-alon-tarsi}, \ref{thm:p8-cycle-packing}, \ref{thm:p9-zero-blowup-snc}, \ref{thm:p9-ch-exports})
+  & \texttt{Core.GaloisResidual}, \texttt{Core.Combinatorial\allowbreak Nullstellensatz}, \texttt{Core.CyclePacking}, \texttt{Targets.SNC}, \texttt{Targets.CH}
+  & \texttt{galoisResidualK\_expandK\_qfree},
+    \texttt{weighted\_residual\_le\_of\_saturated},
+    \texttt{real\_weighted\_seymour\_second\_neighborhood\_theorem},
+    \texttt{alon\_tarsi\_list\_coloring},
+    \texttt{ai\_yi\_fractional\_cycle\_packing\_ge},
+    \texttt{ai\_yi\_quantitative\_price\_inequality},
+    \texttt{karp\_min\_cycle\_mean\_duality},
+    \texttt{gallai\_milgram\_path\_partition}
+  & Lean~4.35 \\
+Hamidoune atoms, PPR, Kneser, Perron--Frobenius, Birkhoff, Sinkhorn, Matroid/Polymatroid Intersection \& Union, Lopsided LLL, Shearer iff/entropy, Loomis--Whitney, sextic $x^6$ SOS (Thms.~\ref{thm:p8-additive-structure}--\ref{thm:p8-sextic-fenchel})
+  & \texttt{Core.AdditiveStructure}, \texttt{Core.SpectralPerron}, \texttt{Core.MatroidIntersection}, \texttt{Core.EntropicLLL}, \texttt{Core.TracialSOS}, \texttt{Core.TracialSOSSextic}
+  & \texttt{ch\_vertexTransitive\_allQ},
+    \texttt{ch\_cayley\_allQ},
+    \texttt{kneser\_add},
+    \texttt{perron\_frobenius\_exists\_right\_and\_left},
+    \texttt{birkhoff\_von\_neumann},
+    \texttt{exists\_sinkhorn\_scaling\_of\_hasTotalSupport},
+    \texttt{edmonds\_matroid\_intersection},
+    \texttt{edmonds\_polymatroid\_intersection},
+    \texttt{shearer\_lll\_sufficiency},
+    \texttt{shearer\_lll\_necessity},
+    \texttt{shearer\_entropy\_lemma},
+    \texttt{loomis\_whitney},
+    \texttt{Esym\_sextic\_zeroDiag\_nonpos}
   & Lean~4.35 \\
 \end{longtable}
 }
@@ -625,29 +657,31 @@ Because Nyquist--Fourier sawtooth blowups $\mathcal{S}_q$ refute both unrestrict
 \end{openproblem}
 
 \begin{openproblem}[The four companion flagship conjectures of Directed Arithmetic Tensor Geometry]\label{op:multi-conjecture}
-Calibrated to late~2026 (with Seymour's second neighborhood conjecture \cite{SeymourSNC2026} and large-$k$ Bermond--Thomassen \cite{AiEtAl2026BT} resolved), four companion flagship open conjectures stand alongside Conjecture~\ref{conj:ch} inside the \textup{DPCG} architecture of Parts~VIII--IX:
+Calibrated to late~2026 (with Seymour's second neighborhood conjecture \cite{SeymourSNC2026,BourneufCharbitCoulombThomasse2026} and large-$k$ Bermond--Thomassen \cite{AiYi2026BT} resolved), four companion flagship open conjectures stand alongside Conjecture~\ref{conj:ch} inside the \textup{DPCG} architecture of Parts~VIII--IX:
 \begin{enumerate}
   \item \emph{(Erd\H{o}s--Sz\'ekely small quasi-kernels \cite{ErdosSzekely1976}.)}
     Prove $\gamma_{\mathrm{cov}}^{(1/2)}(D) \ge \frac{1}{2}$ on every
     finite strongly connected module-prime digraph $D$ (equivalently,
     $q_2(D) \le n/2$ on every sink-free digraph,
     Theorem~\ref{thm:p9-es-quadruple}). Exact intermediate thresholds:
-    close $\Delta^-(D) \le 5$ from $\frac{9}{16}n$ (oriented
-    $\frac{179}{320}n$) down to $\frac{1}{2}n$; close weighted
-    $\Delta^-(D) \le 4$ from $\frac{41}{63}$ (oriented) / $\frac{2}{3}$
-    (with digons) down to $\frac{1}{2}$; establish
-    $\gamma_{\mathrm{cov}}^{(1/2)} \ge \frac{1}{2}$ on planar,
+    close weighted $\Delta^-(D) \le 4$ from $v_{\mathrm{QK},2} \le \frac{19}{30}$
+    down to $\frac{1}{2}$; close unweighted $\Delta^-(D) \le 6$ from
+    $q_2(D) \le \frac{9}{13}n$ (from~\eqref{eq:p9-es-tb-alld}) down to
+    $\frac{1}{2}n$ (with $\Delta^- \le 5$ now closed at $\lfloor n/2 \rfloor$!);
+    establish $\gamma_{\mathrm{cov}}^{(1/2)} \ge \frac{1}{2}$ on planar,
     $4$-colorable, and general regular strong primes; or establish any
-    universal linear bound $q_2(D) \le cn$ ($c < 1$) past Rutschmann's
-    $n - c\, n^{2/3}/\ln^{2/3} n$ \cite{Rutschmann2026}.
+    universal linear bound $q_2(D) \le cn$ ($c < 1$) past Wang--Chen's
+    $n - c_2 n^{4/5}$ \cite{WangChen2026}.
   \item \emph{(Neumann-Lara planar dichromatic conjecture \cite{NeumannLara1985}.)}
     Prove $\vchi(D) \le 2$ (or fractional $\vchi_f(D) \le 2$) for every
-    planar oriented graph $D$. Exact remaining fronts: eliminate
-    $(4,4,4)$-directed-triangle bowties in planar $C_4$-free oriented
-    graphs beyond Theorem~\ref{thm:p9-nl-cactus}\textup{(2)}; push
+    planar oriented graph $D$ (noting that planar $C_4$-free
+    $\vchi \le 2$ is already settled by Raspaud--Wang
+    \cite{RaspaudWang2008}). Exact remaining fronts: push
     orientation-aware fractional covers strictly below Borodin's
-    $\frac{5}{2}$ globally on all planar oriented graphs (toward the
-    exact planar $3$-tree supremum $2$ of
+    $\frac{5}{2}$ globally on all planar oriented graphs (past our
+    partial $4$-tree $\frac{7}{3}$, planar $3$-apex $K_4$-minor-free
+    $\frac{39}{16}$, and $\nu_{\vec{C}_3} \le 3$ $\frac{119}{48}$
+    bounds, toward the exact planar $3$-tree supremum $2$ of
     Theorem~\ref{thm:p9-nl-frac-singer}\textup{(3)}); and settle
     $\vchi \le 2$ vs.\ $3$ on non-round general circular-arc oriented
     graphs.
@@ -655,11 +689,13 @@ Calibrated to late~2026 (with Seymour's second neighborhood conjecture \cite{Sey
     Prove $\tau_\triangle(G) \le 2\nu_\triangle(G)$ for arbitrary
     undirected graphs $G$ (beyond Haxell's $\frac{66}{23}\nu$
     \cite{Haxell1999} and our zero-4CT weighted planar proof of
-    Theorem~\ref{thm:p9-tuza-tu}\textup{(3)}), and determine the true
-    global supremum of $\tau_{\vec{C}_3}(D)/\nu_{\vec{C}_3}(D)$ on
-    oriented graphs $D \in \QFree(2)$ for $\nu_{\vec{C}_3} \ge 3$ (the
-    maximum observed ratio is $\frac{3}{2}$ on $I(5,2)$ and random
-    tournaments, versus $1$ on all planar oriented graphs).
+    Theorem~\ref{thm:p9-tuza-tu}\textup{(3)}), and resolve the
+    directed-triangle $\frac{3}{2}$-conjecture
+    $\tau_{\vec{C}_3}(D) \le \frac{3}{2}\nu_{\vec{C}_3}(D)$ of
+    McDonald--Puleo--Tennenhouse \cite{McDonaldPuleoTennenhouse2020}
+    (beyond their global $2\nu_{\vec{C}_3} - 1$ bound, our private-arc
+    weighted $\frac{3}{2}\nu_{\vec{C}_3}$ theorem, and exact planar
+    $\tau_{\vec{C}_3} = \nu_{\vec{C}_3}$).
   \item \emph{(Woodall's dicut--dijoin packing conjecture \cite{Woodall1978}.)}
     Prove $\nu_{\dijoin}(D) = \tau_{\dicut}(D)$ for every unweighted
     weakly connected digraph $D$ at $k = \tau_{\dicut}(D) \ge 3$ (even
@@ -717,7 +753,7 @@ Open Prob.~\ref{op:pbk}\newline (Unweighted $\PB(k)$ / $\neg\mathrm{SSG}_k$ / Fr
   & \texttt{LiteralAllQCH\_via\_UnweightedPBK}, \texttt{LiteralAllQCH\_via\_StrictSubset\allowbreak GrowthK}, \texttt{LiteralAllQCH\_via\_FredholmBinomial}, \texttt{LiteralCH3\_via\_BipEsc2}, \texttt{LiteralCH3\_via\_MinimalWeightedCE} \\[4pt]
 Open Prob.~\ref{op:sinkhorn}\newline ($\mathrm{MASTER}\text{-}\mathrm{DNN}$ / $\Omega_q^{\mathrm{twin}}$ / reg.\ $\max \tau^*$ / orbits / $Q_1^{\C}$)
   & $c_D \ge 1$ \emph{($c_F$ false for $q \ge 5, d \ge 4$)}; $\one^\top\Omega_q^{\mathrm{twin}}\one$; $\max_v \tau^* = d$; $Q_1^{\C}(J_q)$ \emph{($Q_a$ false for $a \ge 2$)}
-  & Global $c_D \ge 1$ on all sinkless shortcut-free digraphs \& cyclic-first-layer $\mathcal{M}_{\mathrm{cyc}}(q)$; all finite $2$-orbit, prime $\le 4$-orbit, Abelian $3$-orbit, $[G,G]$-inv.\ non-Abelian $3$-orbit; indefinite $x^4$ SOS \& block-diagonal Fenchel $Q_a^{\C}(J_q)$; all-$k$ Level-1 root gap (with deep-pool $\nu = \tau^* = d$ intact)
+  & Global $c_D \ge 1$ on all sinkless shortcut-free digraphs \& cyclic-first-layer $\mathcal{M}_{\mathrm{cyc}}(q)$; all finite $2$-orbit, prime $\le 4$-orbit, Abelian $3$-orbit, $[G,G]$-inv.\ non-Abelian $3$-orbit; indefinite $x^4$ \& zero-diag.\ $x^6$ SOS, block-diag.\ \& Loewner/Schur \textup{FENCHEL-EXACT}; all-$k$ Level-1 root gap (deep-pool $\nu = \tau^* = d$ intact)
   & \texttt{LiteralAllQCH\_via\_MasterDNN}, \texttt{LiteralAllQCH\_via\_UnifTwinQ}, \texttt{RegularAllQCH\_via\_MaxTauStar} \\
 \end{longtable}
 }

@@ -278,7 +278,7 @@ operator-convex shared-trace cap alongside minimal $4 \times 4$
 counterexamples).
 
 \medskip
-\noindent\textbf{Part~VIII} (Sections~\ref{sec:p8-dpcg-operad}--\ref{sec:p8-ehrhart-sos-blindness})
+\noindent\textbf{Part~VIII} (Sections~\ref{sec:p8-dpcg-operad}--\ref{sec:p8-v2-core-engines})
 develops the unified \textup{DATG} meta-calculus across all five
 flagship open conjectures: the Directed Packing--Covering Game operad
 and support-dependent bypass substitution laws; zero-exception all-$k$
@@ -289,31 +289,48 @@ Lorentzianity classification, and the unified exact-rational
 certificates $\mathrm{LBW}$ and $O(n^3)$ $\mathrm{RML}$; general clutter
 period-$Q$ Ehrhart dilation and Frobenius collapse; indefinite-Hermitian
 quartic $x^4$ tracial SOS, block-diagonal dual Fenchel splitting, sharp
-$\frac{1}{2}d$ target-shell cloning, and all-$d$ bypass-induction; and
-the simultaneous triple-identity multi-domain blindness pair.
+$\frac{1}{2}d$ target-shell cloning, and all-$d$ bypass-induction; the
+simultaneous triple-identity multi-domain blindness pair; and the nine
+sovereign v2.0 \texttt{DATG.Core} engines (\texttt{GaloisResidual},
+\texttt{LucchesiYounger}, \texttt{CombinatorialNullstellensatz},
+\texttt{CyclePacking}, \texttt{AdditiveStructure},
+\texttt{SpectralPerron}, \texttt{MatroidIntersection},
+\texttt{EntropicLLL}, and \texttt{TracialSOSSextic}).
 
 \medskip
 \noindent\textbf{Part~IX} (Sections~\ref{sec:p9-erdos-szekely}--\ref{sec:p9-formal-core})
 executes the multi-conjecture applications and documents the complete
-two-tier Lean~4.35 formal core: Erd\H{o}s--Sz\'ekely strong-prime
-renormalization, bilinear energy polarization, round back-jump and
-Singer $\mathrm{Sin}(q)$ closures, zero-entering coupled coloring,
-all-$d$ telescoping $1 - (C_* - o(1))/d$, and bipartite-forest
-KP-covering; Neumann-Lara $(2,2)$-directed-cactus rigidity, planar
-$C_4$-free vertex-disjoint directed-triangle closure, exact planar
-$3$-tree supremum $\sup \vec{\chi}_f = 2$, and the Singer $2$-stable
-refutation; planar oriented $\vec{C}_3$-total unimodularity, unified
-$\phi$-rounding, and a zero-4CT proof of weighted planar undirected
-Tuza; Woodall modular peeling ($\min(\rho, \rho^\rev) \le 2$), planar
-dual FAS-partitioning, exact-ceiling circular $r$-flow packing
-$\lceil \tau/r \rceil$, and the complete all-$k$ resolution of the
-Caccetta--H\"aggkvist backward-walk Level-1 root-gap question; and the
-complete Lean~4.35 formal architecture table.
+fourteen-engine Lean~4.35 formal architecture: Erd\H{o}s--Sz\'ekely
+strong-prime renormalization, all-$c \in (0, \frac{1}{2}]$ prime
+extension, bilinear energy polarization, round back-jump, semicomplete
+multipartite, and Singer $\mathrm{Sin}(q)$ closures, exact
+$\Delta^- \le 5 \implies q_2 \le \lfloor n/2 \rfloor$ and
+$\Delta^- \le 4 \implies v_{\mathrm{QK},2} \le \frac{19}{30}$,
+total-bipartite $\mathrm{TB}_{2k+1}$ universal
+$(d+7)\,q_2 \le (d+3)\,n$, and explicit all-degree subcubic savings
+$n - q_2 \ge 2^{-601} n / (d^{1/3}\ln(2d))$; Neumann-Lara
+$(2,2)$-directed-cactus rigidity (citing Harutyunyan--Mohar),
+orientation-aware fractional covers including exact planar $3$-tree
+supremum $\sup \vchi_f = 2$, oriented partial $4$-trees
+$\vchi_f \le \frac{7}{3}$, all planar $3$-apex $K_4$-minor-free
+$\vchi_f \le \frac{39}{16}$, planar $\nu_{\vec{C}_3} \le 2$ yielding
+$\frac{7}{3}$ ($\nu_{\vec{C}_3} \le 3 \implies \frac{119}{48}$), and
+the Singer $2$-stable refutation; planar oriented $\vec{C}_3$-total
+unimodularity (laminar-tree network matrix), unified $\phi$-rounding,
+and a zero-4CT proof of weighted planar undirected Tuza; Woodall
+modular peeling ($\min(\rho, \rho^\rev) \le 2$), non-tight cross-free
+peeling, planar dual FAS-partitioning, exact-ceiling circular $r$-flow
+packing $\lceil \tau/r \rceil$, and the all-$k$ resolution of the
+Caccetta--H\"aggkvist backward-walk Level-1 root-gap question; zero-blowup
+real-weighted Seymour's second neighborhood theorem and Hamidoune /
+Ai--Yi all-$q$ Caccetta--H\"aggkvist exports; and the complete
+$29$-file, $1{,}624$-theorem Lean~4.35 formal catalog together with
+the three submission-ready standalone manuscripts.
 
 \medskip
-\noindent\textbf{Appendices~A and~B} catalog both tiers of the
-machine-checked Lean~4.35 formalization (the $69$-module
-Caccetta--H\"aggkvist library and the $4$-module sovereign
-\texttt{DATG.Core} multi-target core) and record the exact open problems
-and quantitative thresholds remaining across Conjecture~\ref{conj:ch}
-and its four companion flagship conjectures.
+\noindent\textbf{Appendices~A and~B} catalog both the sovereign
+fourteen-engine \texttt{DATG.Core} + six-pillar \texttt{DATG.Targets.*}
+library ($71{,}078$ LoC, $1{,}624$ kernel theorems) and the $69$-module
+legacy Caccetta--H\"aggkvist library ($238{,}768$ LoC), and record the
+exact open problems and quantitative thresholds remaining across
+Conjecture~\ref{conj:ch} and its four companion flagship conjectures.

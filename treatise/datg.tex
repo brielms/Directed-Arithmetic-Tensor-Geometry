@@ -145,66 +145,79 @@
 \begin{abstract}
 We develop \emph{Directed Arithmetic Tensor Geometry} (\textup{DATG}) as
 a unified algebraic, analytic, discrete-convex, and formally verified
-mathematical framework for extremal directed combinatorics, asymmetric
+framework for extremal directed combinatorics, asymmetric
 packing--covering games, non-normal operator inequalities, and directed
-topology. Originating around the score matrix $M = I + qA$ of the
-all-$q$ Caccetta--H\"aggkvist conjecture---whose single diagonal entry
-separates strict order bounds from weak weighted minimax inequalities---the
-theory now encompasses five flagship open problems of directed
-combinatorics within a single \emph{Directed Packing--Covering Game}
-(\textup{DPCG}) operad: all-$q$ Caccetta--H\"aggkvist,
+topology. Built around a single \emph{Directed Packing--Covering Game}
+(\textup{DPCG}) operad, the theory unifies five flagship open problems
+(calibrated to late~2026, with Seymour's second neighborhood conjecture
+resolved \cite{SeymourSNC2026,BourneufCharbitCoulombThomasse2026},
+large-$k$ Bermond--Thomassen settled by Ai--Yi \cite{AiYi2026BT}, and
+the general small quasi-kernel record at $q_2(D) \le n - c_2 n^{4/5}$
+due to Wang--Chen \cite{WangChen2026}): all-$q$ Caccetta--H\"aggkvist,
 Erd\H{o}s--Sz\'ekely small quasi-kernels, Woodall's dicut--dijoin
-packing conjecture, Neumann-Lara's planar dichromatic conjecture, and
-Tuza's triangle packing--covering conjecture (calibrated to late~2026,
-with Seymour's second neighborhood conjecture and large-$k$
-Bermond--Thomassen resolved).
+conjecture, Neumann-Lara's planar dichromatic conjecture, and Tuza's
+triangle packing--covering conjecture.
 
-Parts~I--VII construct the finite, topological, operator-theoretic,
-algebraic, geometric, and all-$q$ Caccetta--H\"aggkvist foundations:
-lexicographic substitution cocycles, minimal-support determinant signs,
-complementary-ball pencils and parabolic energy cuts, walk-observation
-covariance, simplicial Hodge theory, analytic resolvents, universal
-recursive biclique hosts, Sinkhorn--Schr\"odinger scaling, global
-doubly-nonnegative conic closure, linear and quadratic degree windows
-($3q \ge 4d$, $d \le q + 3$, trap-free $d \le \lfloor q^2/2400 \rfloor$),
-all-degree additive bounds breaking $C = 1$ down to $C \to 1/4$,
-equivariant orbit hierarchies, group-free directed Freiman--Pl\"unnecke
-expansion, and coherent quantum channel entropy.
+Parts~I--VII build the all-$q$ Caccetta--H\"aggkvist foundations:
+substitution cocycles, minimal-support determinant signs,
+complementary-ball pencils and parabolic cuts, walk covariance,
+simplicial Hodge theory, analytic resolvents, universal recursive hosts,
+Sinkhorn--Schr\"odinger scaling, global doubly-nonnegative conic
+closure, linear and quadratic windows ($3q \ge 4d$, $d \le q + 3$,
+trap-free $d \le \lfloor q^2/2400 \rfloor$), all-degree bounds breaking
+$C = 1$ down to $C \to 1/4$, equivariant orbits, group-free directed
+Freiman--Pl\"unnecke expansion, and coherent quantum channel entropy.
 
-Parts~VIII--IX elevate this apparatus into a universal meta-calculus and
-multi-conjecture engine backed by Lean~4.35 kernel verification. We
-establish support-dependent bypass operads across all five conjectures;
-prove a zero-exception all-$k$ asymmetric hole-rotation $k$-coloring
-theorem and Lov\'asz $\frac{4}{5}$-Brooks bound; prove the exact
-weighted-Lorentzian = $\ell_\infty$--Burg zero-gap minimax identity
-together with the polynomial-time exact-rational certificate
-$\mathrm{RML}$; establish general clutter period-$Q$ Ehrhart dilation
-and Frobenius collapse; prove an unconditional indefinite-Hermitian
-quartic $x^4$ tracial sum-of-squares identity, block-diagonal dual
-Fenchel splitting, sharp $\frac{1}{2}d$ target-shell cloning, and a
-simultaneous multi-domain strong-prime blindness pair separating both
-Caccetta--H\"aggkvist and Erd\H{o}s--Sz\'ekely across all Lorentzian,
-Birkhoff--Thompson, and Boolean Walsh spectra. Across the companion
-conjectures we establish the Quadruple Universal Strong-Prime
-Equivalence of Erd\H{o}s--Sz\'ekely, unconditional $t \ge 3$ closure,
-$\Delta^- \le 4 \implies q_2 \le n/2$, $\Delta^- \le 5 \implies q_2 \le \frac{9}{16}n$,
-oriented $\Delta^- \le 4 \implies v_{\mathrm{QK}} \le \frac{41}{63}$,
-and all-$d$ telescoping $1 - (C_* - o(1))/d$ ($C_* \approx 3.1462$);
-prove $(2,2)$-directed-cactus rigidity, planar $C_4$-free
-vertex-disjoint directed-triangle $2$-dicolorability, exact planar
-$3$-tree supremum $\sup \vec{\chi}_f = 2$, and the Singer $2$-stable
-refutation; prove \emph{Planar Oriented $\vec{C}_3$-Total Unimodularity},
-unified piecewise-linear $\phi$-rounding ($\lfloor \frac{3}{2}\tau^* \rfloor$),
-and a completely self-contained zero-Four-Color-Theorem proof of
-weighted undirected planar Tuza; and prove self-contained weighted
-Woodall for $\min(\rho, \rho^{\mathrm{rev}}) \le 2$, planar dual
-feedback-arc-set closures, exact-ceiling circular $r$-flow packing
-$\lceil \tau/r \rceil$, and the complete all-$k$ ($k \ge 3$)
-resolution of the Caccetta--H\"aggkvist backward-walk Level-1 root-gap
-problem. The formal core comprises $69$ zero-warning Caccetta--H\"aggkvist
-modules ($238{,}768$ LoC) alongside $4$ kernel-verified
-\texttt{DATG.Core} multi-target engines ($21{,}440$ LoC, $621$ theorems).
-The five unrestricted flagship conjectures remain open.
+Parts~VIII--IX erect the sovereign fourteen-engine \texttt{DATG.Core}
+meta-calculus in Lean~4.35: \texttt{DPCG} (bypass operads,
+weighted-Lorentzian = $\ell_\infty$--Burg minimax, $\mathrm{LBW}$ and
+$\mathrm{RML}$), \texttt{GaloisResidual} (all-$q$ Left-Galois residuals
+and zero-blowup weighted submodular-Hall saturation),
+\texttt{HoleRotation} (all-$k$ hole-rotation, $\frac{4}{5}$-Brooks),
+\texttt{Coverage} (Landau King, blow-up renormalization),
+\texttt{CutFlow} (Robbins, Edmonds arborescences, period-$Q$ Ehrhart
+dilation), \texttt{TotalUnimodularity} (Ghouila-Houri iff, network TU),
+\texttt{LucchesiYounger} (Edmonds--Giles, Frank rounding, capacitated
+$\tau_{\dijoin} = \nu_{\dicut}$), \texttt{CombinatorialNullstellensatz}
+(Alon CN~I--II, Alon--Tarsi), \texttt{CyclePacking} (Menger, Ai--Yi
+Lemma~4.1, Karp tropical duality, Gallai--Milgram),
+\texttt{AdditiveStructure} (Hamidoune atoms, Petridis--Pl\"unnecke--Ruzsa,
+Kneser), \texttt{SpectralPerron} (Perron--Frobenius, Collatz--Wielandt,
+Birkhoff--von Neumann, Sinkhorn--Knopp), \texttt{MatroidIntersection}
+(Edmonds intersection, union, covering, base packing, polymatroids),
+\texttt{EntropicLLL} (lopsided LLL, Shearer iff, Shannon/Shearer
+entropy, Loomis--Whitney), and \texttt{TracialSOS} /
+\texttt{TracialSOSSextic} (indefinite $x^4$ and zero-diagonal $x^6$
+complex Frobenius-SOS, block-diagonal and off-diagonal
+\textup{FENCHEL-EXACT}).
+
+Across the six target pillars we prove: zero-blowup real-weighted SNC;
+for Erd\H{o}s--Sz\'ekely, the Quadruple Universal Strong-Prime
+Equivalence, all-$c \in (0, \frac{1}{2}]$ prime reduction, unconditional
+$t \ge 3$, exact $\Delta^- \le 5 \implies q_2 \le \lfloor n/2 \rfloor$
+and $\Delta^- \le 4 \implies v_{\mathrm{QK},2} \le \frac{19}{30}$,
+$\mathrm{TB}_{2k+1}$ universal $(d+7)\,q_2 \le (d+3)\,n$
+($\forall d \ge 5$), $n - q_2 \ge 2^{-601} n / (d^{1/3}\ln(2d))$, and
+semicomplete multipartite $\gamma_{\mathrm{cov}}^{(1/2)} \ge \frac{1}{2}$;
+for Tuza and Neumann-Lara, \emph{Planar Oriented $\vec{C}_3$-Total
+Unimodularity}, exact $3$-colorable planar $\tau_\triangle = \nu_\triangle$,
+zero-4CT weighted planar Tuza, sharp $\phi$-rounding
+($\lfloor \frac{3}{2}\tau^* \rfloor$), exact planar $3$-tree
+$\sup \vchi_f = 2$, oriented partial $4$-trees $\vchi_f \le \frac{7}{3}$,
+planar $3$-apex $K_4$-minor-free $\vchi_f \le \frac{39}{16}$, planar
+$\nu_{\vec{C}_3} \le 2 \implies \frac{7}{3}$ ($\nu_{\vec{C}_3} \le 3
+\implies \frac{119}{48}$), and the Singer $2$-stable refutation (planar
+$C_4$-free $\vchi \le 2$ being classical via Raspaud--Wang
+\cite{RaspaudWang2008}); for Woodall, $\min(\rho, \rho^\rev) \le 2$,
+non-tight cross-free peeling, planar dual FAS-partitioning, and
+$\lceil \tau/r \rceil$ circular-flow packing; and for
+Caccetta--H\"aggkvist, Hamidoune VT/Cayley/$\kappa_1$ and Ai--Yi
+quantitative all-$q$ exports plus the all-$k$ backward-walk Level-1
+root-gap theorem. The sovereign Lean~4.35 library totals $29$ files,
+$71{,}078$ LoC, and $1{,}624$ kernel-verified theorems ($3{,}418/3{,}418$
+jobs, $0$ warnings, standard axioms only), alongside the $69$-module
+legacy archive ($238{,}768$ LoC) and three submission-ready standalone
+manuscripts. The five unrestricted flagship conjectures remain open.
 \end{abstract}
 
 \maketitle
