@@ -1,4 +1,5 @@
 import DATG.Core.DPCG
+import DATG.Core.GaloisResidual
 import DATG.Core.HoleRotation
 import DATG.Core.Coverage
 import DATG.Core.CutFlow
@@ -7,52 +8,51 @@ import DATG.Core.TracialSOS
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (7 Purified Engines + Bridges)
 
-Unified root aggregator importing the kernel-verified `DATG.Core` engines
-(`32,736` LoC, `876` kernel theorems across `7` core modules, `0` warnings,
-zero proof holes, axioms strictly in `[propext, Classical.choice, Quot.sound]`):
+Unified root aggregator importing all seven maximum-generality `DATG.Core` engines plus the
+canonical `Bridges` unification layer (`0` warnings under `-DwarningAsError=true`, zero proof
+holes, `Lean.collectAxioms` strictly in `[propext, Classical.choice, Quot.sound]`).
 
-- `DATG.Core.DPCG` (`4,077` LoC, `204` theorems): Finite von Neumann minimax,
-  Fulkerson/reciprocal packing–covering duality, canonical 5-conjecture DPCG
-  instantiations, universal support-dependent bypass operadic substitution,
-  minimal-failure primality metatheorem, & Weighted-Lorentzian = `ℓ_∞`–Burg
-  zero-gap minimax + `Test LBW`.
-- `DATG.Core.HoleRotation` (`5,839` LoC, `131` theorems): Richardson asymmetric
-  DAG kernel theorem, zero-exception all-`k` hole-rotation `k`-coloring
-  (subsuming Harutyunyan–Mohar Directed Brooks), Lovász `4/5`-Brooks,
-  `(2,2)`-directed-cactus structure theorem, unconditional all-`t ≥ 3` `ES-QK`
-  closure, `Δ⁻ ≤ 4 ⇒ q₂ ≤ n/2`, `Δ⁻ ≤ 3 ⇒ v_QK ≤ 1/2`, & `NL ⇒ ES-QK` bridge.
-- `DATG.Core.Coverage` (`5,765` LoC, `115` theorems): Chvátal–Lovász quasi-kernel
-  existence, Landau's King theorem via Bilinear Energy Polarization, HAQT /
-  semicomplete `r`-partite / 4-colorable / all-round closures, blow-up
-  renormalization sandwich, localized trimming, hereditary renormalization
-  bridge, & the Quadruple Universal Strong-Prime Equivalence of Erdős–Székely.
-- `DATG.Core.CutFlow` (`5,759` LoC, `171` theorems): Birkhoff dicut indicator
-  modularity, self-contained unconditional Edmonds (1973) disjoint spanning
-  arborescence packing & Robbins (1939) strong orientation theorem, Woodall `k=2`,
-  integral flow rounding, Gupta bipartite cover-index, `st`-series–parallel
-  Woodall, `min(ρ, ρ^rev) ≤ 1` modular peeling, exact-ceiling circular `r`-flow
-  `⌈τ/r⌉` packer, & general clutter Period-`Q` Ehrhart dilation + Frobenius
-  period-collapse.
-- `DATG.Core.TotalUnimodularity` (`3,705` LoC, `80` theorems): Full Ghouila–Houri
-  equitable-row-signing iff, TU integral box-polytope & Hahn–Banach quadruple
-  minimax (`τ = τ* = ν* = ν`), Planar Oriented `C₃`-TU, Kempe 5-Color + Zero-4CT
-  Weighted Undirected Planar Tuza, unified sharp `φ`-rounding (`⌊(3/2)τ*⌋`), and
-  laminar/cross-free/directed-tree network-matrix TU.
-- `DATG.Core.TracialSOS` (`6,811` LoC, `136` theorems): Jensen/pinching compression,
-  exact symmetric cancellation, rank-2 Grassmann-angle Loewner inequality,
-  unconditional cubic PSD (`x³`) and indefinite-Hermitian quartic (`x⁴`) tracial
-  SOS (equality iff block-diagonal), exact block-diagonal `FENCHEL-EXACT` convex
-  splitting + `(x)_+²` closure, and absorbing-tube + target-shell cloning to `d/2`.
-- `DATG.Core.Bridges` (`780` LoC, `39` theorems): Lossless canonical bijections
-  and cross-engine unification theorems linking `DPCG`, `HoleRotation`, and
-  `Coverage`.
+All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `SNC`) live in
+`DATG.Targets.*`, keeping `DATG.Core` strictly at its widest natural level of abstraction:
+
+1. `DATG.Core.DPCG`: Finite von Neumann minimax, complementary slackness, Fulkerson/reciprocal
+   packing–covering duality, universal support-dependent bypass operadic substitution,
+   minimal-failure strong-connectivity & primality metatheorem, & Weighted-Lorentzian =
+   `ℓ_∞`–Burg zero-gap minimax + `Test LBW`.
+2. `DATG.Core.GaloisResidual`: Weighted closure-boundary submodularity, all-`q` `k`-step
+   Left-Galois Residual `QFree(q)` preservation (`H ↦ (G \ H)^+` universal `Ext_q(G)`
+   endomorphism), full weighted saturation-contraction `Φ_w(G \ H) ≤ Φ_w(H)`, & all-`q`
+   weighted Seacrest–DATG `SubsetDeficit` + shell-contraction reduction.
+3. `DATG.Core.HoleRotation`: Richardson asymmetric-DAG kernel theorem, universal hole-rotation &
+   cyclic lap-rotation dynamics, zero-exception all-`k` asymmetric hole-rotation `k`-coloring,
+   Lovász `4/5`-Brooks, Independent Support Principle, deficiency matching & all-`t` localized
+   trimming, and `HasFracAcyclicCover`.
+4. `DATG.Core.Coverage`: Chvátal–Lovász quasi-kernel existence, Bilinear Energy Polarization &
+   universal independent-set floor, Landau's King theorem, blow-up renormalization sandwich,
+   localized trimming, hereditary renormalization bridge, & Quadruple Strong-Prime Equivalence.
+5. `DATG.Core.CutFlow`: Birkhoff dicut indicator modularity, tight-dicut & `k`-arc splitting,
+   bipartite dicut–independent-set duality, `st`-series–parallel `(min, +)` semiring laws,
+   denominator-killing homogenization, Robbins (1939) strong orientation, integral flow rounding,
+   reversal duality, modular peeling, Gupta bipartite cover-index, Edmonds (1973) disjoint
+   spanning out-arborescence packing, exact-ceiling circular `r`-flow `⌈τ/r⌉` packer, & general
+   clutter Period-`Q` Ehrhart dilation + Sylvester–Frobenius collapse.
+6. `DATG.Core.TotalUnimodularity`: Full Ghouila–Houri equitable-row-signing iff, TU integral
+   box-polytope optimality, Hahn–Banach strong LP duality, quadruple integral packing–covering
+   minimax (`τ = τ* = ν* = ν`), laminar cut TU, cross-free dicut TU, & concrete rooted directed
+   tree network-matrix TU.
+7. `DATG.Core.TracialSOS`: Pure Hermitian/PSD spectral Jensen compression, exact symmetric
+   cancellation `Esym`, exact rank-2 Grassmann-angle Loewner inequality, unconditional cubic
+   PSD (`x³`) and indefinite-Hermitian quartic (`x⁴`) tracial SOS (+ block-diagonal equality),
+   & exact block-diagonal `FENCHEL-EXACT` convex splitting + `(x)_+²` closure.
+8. `DATG.Core.Bridges`: Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`,
+   `hrEquivCov`), exact invariant preservation, & pure minimax–coverage equalities.
 -/
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all seven purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

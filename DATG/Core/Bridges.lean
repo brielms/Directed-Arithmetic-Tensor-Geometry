@@ -7,39 +7,18 @@ import DATG.Core.HoleRotation
 import DATG.Core.Coverage
 
 /-!
-# DATG.Core.Bridges — Canonical Equivalence & Cross-Engine Unification Across `DATG.Core`
+# DATG.Core.Bridges — Canonical Digraph Representation Bijections & Minimax–Coverage Bridges
 
-This module constructs lossless canonical bijections between the three digraph representations
-in `DATG.Core`:
+Pure representation-equivalence layer unifying `DATG.Core.DPCG.SimpleDigraph`,
+`DATG.Core.HoleRotation.Digraph`, and `DATG.Core.Coverage.Digraph`:
 
-- `DATG.Core.DPCG.SimpleDigraph V`
-- `DATG.Core.HoleRotation.Digraph V`
-- `DATG.Core.Coverage.Digraph V`
-
-proves exact preservation of sink-freeness, independent sets, closed in-neighborhoods,
-`t`-step quasi-kernels, reachability, strong connectivity, homogeneous modules, module-primality,
-acyclicity, and fractional dichromatic covers, and establishes cross-engine theorems combining
-the minimax (`DPCG`), hole-rotation (`HoleRotation`), and asymmetric coverage (`Coverage`)
-engines on a single unified digraph:
-
-1. **Minimax Identification of Coverage Invariants (`DPCG` ↔ `Coverage`)**:
-   - `hasCovGe_iff_le_dpcg_gammaCov` and `cov_gammaCov_eq_dpcg_gammaCov`:
-     `(dpcgToCov D).HasCovGe θ ↔ θ ≤ DPCG.gammaCov D 2` and `(dpcgToCov D).gammaCov = DPCG.gammaCov D 2`
-     via `DPCG.vonNeumann_minimax`.
-   - `hasHalfCovGe_iff_le_dpcg_gammaCovHalf` and `cov_gammaHalfCov_eq_dpcg_gammaCovHalf`:
-     `(dpcgToCov D).HasHalfCovGe θ ↔ θ ≤ DPCG.gammaCovHalf D` and
-     `(dpcgToCov D).gammaHalfCov = DPCG.gammaCovHalf D`.
-2. **Primal Coverage Minimax → Cardinality (`DPCG` → `Coverage`)**:
-   - `sinkFree_q2_le_half_of_dpcg_gammaCov`: `1 / 2 ≤ DPCG.gammaCov D 2 → 2 * (dpcgToCov D).q2 ≤ |V|`.
-3. **Unified `NL ⇒ ES-QK` Triple-Engine Bridge (`DPCG` × `HoleRotation` × `Coverage`)**:
-   - `vecChiF_le_two_implies_es_qk_unified`: `DPCG.vecChiF D ≤ 2` on a sink-free digraph implies
-     simultaneously `(dpcgToCov D).HasCovGe (1 / 2)`, `1 / 2 ≤ DPCG.gammaCov D 2`,
-     `DPCG.vQK D 2 ≤ 1 / 2`, and `2 * (dpcgToCov D).q2 ≤ |V|`.
-4. **Cross-Engine Transfers from `Coverage` and `HoleRotation` into `DPCG` & `Coverage`**:
-   - `four_colorable_dpcg_gammaCov_ge_half` (`Coverage` → `DPCG`),
-   - `deltaIn_le_four_q2_le_half` (`HoleRotation` → `Coverage`),
-   - `deltaIn_le_three_dpcg_vQK_le_half` (`HoleRotation` → `DPCG`),
-   - `one_apex_deg_le_four_unified_es_qk` (`HoleRotation` → `DPCG` × `Coverage`).
+1. **Canonical Bijections:** `dpcgEquivHR`, `dpcgEquivCov`, `hrEquivCov`.
+2. **Exact Invariant Preservation:** `IsSinkFree`/`SinkFree`, `IsIndep`, `inN`/`closedIn`/`iterClosedIn`,
+   `IsQuasiKernel`, `Reachable`, `IsStronglyConnected`, `IsModule`/`IsPrime`, `IsAcyclic`, and
+   `HasFracAcyclicCover ↔ DPCG.vecChiF ≤ θ`.
+3. **Pure Minimax–Coverage Equalities:** `hasCovGe_iff_le_dpcg_gammaCov`,
+   `cov_gammaCov_eq_dpcg_gammaCov`, `hasHalfCovGe_iff_le_dpcg_gammaCovHalf`, and
+   `cov_gammaHalfCov_eq_dpcg_gammaCovHalf`.
 -/
 
 namespace DATG.Core.Bridges
@@ -615,165 +594,6 @@ theorem cov_gammaHalfCov_eq_dpcg_gammaCovHalf [Nonempty V] (D : DPCG.SimpleDigra
   · exact ((dpcgToCov D).hasHalfCovGe_iff_le_gammaHalfCov _).mp
       ((hasHalfCovGe_iff_le_dpcg_gammaCovHalf D _).mpr le_rfl)
 
-/-- **Cross-Engine Theorem 3 (`DPCG` → `Coverage`)**:
-On any nonempty sink-free digraph, the primal minimax floor `1 / 2 ≤ DPCG.gammaCov D 2`
-forces the Erdős–Székely small quasi-kernel bound `2 * q₂(D) ≤ |V|`. -/
-theorem sinkFree_q2_le_half_of_dpcg_gammaCov [Nonempty V] (D : DPCG.SimpleDigraph V)
-    [DecidableRel D.adj] [Fintype (DPCG.QKSet D 2)] [Nonempty (DPCG.QKSet D 2)]
-    (hsf : D.IsSinkFree) (hγ : (1 / 2 : ℝ) ≤ DPCG.gammaCov D 2) :
-    2 * (dpcgToCov D).q2 ≤ Fintype.card V :=
-  (dpcgToCov D).sinkFree_q2_le_half_of_hasCovGe_half
-    ((dpcgToCov_sinkFree_iff D).mpr hsf)
-    ((hasCovGe_iff_le_dpcg_gammaCov D (1 / 2)).mpr hγ)
-
-/-- Helper transferring a `HoleRotation.Digraph.IsProbDist` over `qkFinset 2` into `DPCG.vQK D 2 ≤ c`. -/
-private lemma dpcg_vQK_le_of_hr_probDist [Nonempty V] (D : DPCG.SimpleDigraph V)
-    [Fintype (DPCG.QKSet D 2)] [Nonempty (DPCG.QKSet D 2)] {c : ℝ}
-    {μ : Finset V → ℝ}
-    (hprob : HoleRotation.Digraph.IsProbDist ((dpcgToHR D).qkFinset 2) μ)
-    (hload : ∀ v : V,
-      ∑ Q ∈ (dpcgToHR D).qkFinset 2, (if v ∈ Q then μ Q else 0) ≤ c) :
-    DPCG.vQK D 2 ≤ c := by
-  have hbij_sum : ∀ f : Finset V → ℝ,
-      ∑ Q : DPCG.QKSet D 2, f Q.1 = ∑ Q ∈ (dpcgToHR D).qkFinset 2, f Q := by
-    intro f
-    have himg : (Finset.univ : Finset (DPCG.QKSet D 2)).image Subtype.val =
-        (dpcgToHR D).qkFinset 2 := by
-      ext Q
-      simp only [Finset.mem_image, Finset.mem_univ, true_and, HoleRotation.Digraph.mem_qkFinset,
-        dpcgToHR_isQuasiKernel_iff]
-      exact ⟨fun ⟨Q', hQ'⟩ => hQ' ▸ Q'.2, fun hQ => ⟨⟨Q, hQ⟩, rfl⟩⟩
-    rw [← himg, Finset.sum_image (fun a _ b _ hab => Subtype.ext hab)]
-  let y : DPCG.Simplex (DPCG.QKSet D 2) :=
-    { toFun := fun Q => μ Q.1
-      nonneg := fun Q =>
-        hprob.1 Q.1 ((HoleRotation.Digraph.mem_qkFinset).mpr
-          ((dpcgToHR_isQuasiKernel_iff D 2 Q.1).mpr Q.2))
-      sum_eq_one := by
-        rw [hbij_sum μ]
-        exact hprob.2.2 }
-  refine (DPCG.vDual_le_colMax (DPCG.qkMemMatrix D 2) y).trans ?_
-  rw [DPCG.colMax_le_iff]
-  intro v
-  have hcol : DPCG.matTVec (DPCG.qkMemMatrix D 2) y v =
-      ∑ Q ∈ (dpcgToHR D).qkFinset 2, (if v ∈ Q then μ Q else 0) := by
-    unfold DPCG.matTVec DPCG.qkMemMatrix
-    rw [← hbij_sum (fun Q => if v ∈ Q then μ Q else 0)]
-    refine Finset.sum_congr rfl fun Q _ => ?_
-    change (if v ∈ Q.1 then (1 : ℝ) else 0) * μ Q.1 = if v ∈ Q.1 then μ Q.1 else 0
-    split_ifs <;> ring
-  rw [hcol]
-  exact hload v
-
-/-- **Cross-Engine Theorem 4 (Triple-Engine `NL ⇒ ES-QK` Unification: `DPCG` × `HoleRotation` × `Coverage`)**:
-On any nonempty finite sink-free digraph `D : DPCG.SimpleDigraph V`, the fractional dichromatic
-bound `DPCG.vecChiF D ≤ 2` simultaneously implies ALL FOUR cross-engine Erdős–Székely bounds:
-1. `(dpcgToCov D).HasCovGe (1 / 2)` (`Coverage`),
-2. `1 / 2 ≤ DPCG.gammaCov D 2` (`DPCG`),
-3. `DPCG.vQK D 2 ≤ 1 / 2` (`DPCG`),
-4. `2 * (dpcgToCov D).q2 ≤ Fintype.card V` (`Coverage`). -/
-theorem vecChiF_le_two_implies_es_qk_unified [Nonempty V] (D : DPCG.SimpleDigraph V)
-    [DecidableRel D.adj] [Fintype (DPCG.AcyclicSet D)]
-    [Fintype (DPCG.QKSet D 2)] [Nonempty (DPCG.QKSet D 2)]
-    (hsf : D.IsSinkFree) (hchi : DPCG.vecChiF D ≤ 2) :
-    (dpcgToCov D).HasCovGe (1 / 2 : ℝ) ∧
-    (1 / 2 : ℝ) ≤ DPCG.gammaCov D 2 ∧
-    DPCG.vQK D 2 ≤ (1 / 2 : ℝ) ∧
-    2 * (dpcgToCov D).q2 ≤ Fintype.card V := by
-  have hcov_asym : (dpcgToHR D).asym.HasFracAcyclicCover 2 :=
-    dpcgToHR_asym_hasFracAcyclicCover_of_vecChiF_le D hchi
-  obtain ⟨⟨Q, hQ_hr, hQ_card⟩, ⟨μ, hprob, hload⟩, hcov_hr⟩ :=
-    (dpcgToHR D).nl_le_two_implies_es_qk ((dpcgToHR_isSinkFree_iff D).mpr hsf) hcov_asym le_rfl
-  have hHasCov : (dpcgToCov D).HasCovGe (1 / 2 : ℝ) := by
-    intro f hf
-    obtain ⟨Q', hQ', hle⟩ := hcov_hr f hf
-    refine ⟨Q', (hrToCov_isQuasiKernel_iff (dpcgToHR D) Q').mpr hQ', ?_⟩
-    have hcl : (dpcgToCov D).closedIn Q' = (dpcgToHR D).closedIn Q' :=
-      hrToCov_closedIn_eq (dpcgToHR D) Q'
-    rw [hcl]
-    linarith
-  have hGamma : (1 / 2 : ℝ) ≤ DPCG.gammaCov D 2 :=
-    (hasCovGe_iff_le_dpcg_gammaCov D (1 / 2)).mp hHasCov
-  have hVQK : DPCG.vQK D 2 ≤ (1 / 2 : ℝ) :=
-    dpcg_vQK_le_of_hr_probDist D hprob (fun v => by
-      convert hload v using 2 with Q _
-      split_ifs <;> rfl)
-  have hQ2 : 2 * (dpcgToCov D).q2 ≤ Fintype.card V := by
-    have hq_le : (dpcgToCov D).q2 ≤ Q.card :=
-      (dpcgToCov D).q2_le_of_isQuasiKernel ((hrToCov_isQuasiKernel_iff (dpcgToHR D) Q).mpr hQ_hr)
-    omega
-  exact ⟨hHasCov, hGamma, hVQK, hQ2⟩
-
-/-- **Cross-Engine Theorem 5 (`Coverage` → `DPCG`)**:
-Every properly 4-colorable nonempty finite digraph achieves primal minimax coverage
-`1 / 2 ≤ DPCG.gammaCov D 2` (hence admits a probability distribution over `QK₂(D)` covering
-every vertex with probability `≥ 1 / 2`). -/
-theorem four_colorable_dpcg_gammaCov_ge_half [Nonempty V] (D : DPCG.SimpleDigraph V)
-    [DecidableRel D.adj] [Fintype (DPCG.QKSet D 2)] [Nonempty (DPCG.QKSet D 2)]
-    (c : V → Fin 4) (hc : ∀ u v : V, D.adj u v → c u ≠ c v) :
-    (1 / 2 : ℝ) ≤ DPCG.gammaCov D 2 :=
-  (hasCovGe_iff_le_dpcg_gammaCov D (1 / 2)).mp
-    ((dpcgToCov D).four_colorable_hasCovGe_half c hc)
-
-/-- **Cross-Engine Theorem 6 (`HoleRotation` → `Coverage` & `DPCG`)**:
-Transferring the `Astra #114` slot-burning headlines (`Δ⁻ ≤ 4 ⇒ 2 q₂ ≤ n` and `Δ⁻ ≤ 3 ⇒ v_QK ≤ 1/2`)
-directly into `Coverage.q2` and `DPCG.vQK`. -/
-theorem deltaIn_le_four_q2_le_half (D : DPCG.SimpleDigraph V) [DecidableRel D.adj]
-    (hsf : D.IsSinkFree) (hΔ : ∀ v : V, (D.inN v).card ≤ 4) :
-    2 * (dpcgToCov D).q2 ≤ Fintype.card V := by
-  have hΔ_hr : ∀ v : V, (dpcgToHR D).inDeg v ≤ 4 := by
-    intro v
-    have heq : (dpcgToHR D).inNbrsOn Finset.univ v = D.inN v := by
-      ext u
-      simp [HoleRotation.Digraph.mem_inNbrsOn, DPCG.SimpleDigraph.mem_inN, dpcgToHR]
-    dsimp only [HoleRotation.Digraph.inDeg, HoleRotation.Digraph.inDegOn]
-    rw [heq]
-    exact hΔ v
-  obtain ⟨Q, hQ, hcard⟩ :=
-    (dpcgToHR D).deltaIn_le_four_es_qk ((dpcgToHR_isSinkFree_iff D).mpr hsf) hΔ_hr
-  have hq_le : (dpcgToCov D).q2 ≤ Q.card :=
-    (dpcgToCov D).q2_le_of_isQuasiKernel ((hrToCov_isQuasiKernel_iff (dpcgToHR D) Q).mpr hQ)
-  omega
-
-theorem deltaIn_le_three_dpcg_vQK_le_half [Nonempty V] (D : DPCG.SimpleDigraph V)
-    [DecidableRel D.adj] [Fintype (DPCG.QKSet D 2)] [Nonempty (DPCG.QKSet D 2)]
-    (hsf : D.IsSinkFree) (hΔ : ∀ v : V, (D.inN v).card ≤ 3) :
-    DPCG.vQK D 2 ≤ (1 / 2 : ℝ) := by
-  have hΔ_hr : ∀ v : V, (dpcgToHR D).inDeg v ≤ 3 := by
-    intro v
-    have heq : (dpcgToHR D).inNbrsOn Finset.univ v = D.inN v := by
-      ext u
-      simp [HoleRotation.Digraph.mem_inNbrsOn, DPCG.SimpleDigraph.mem_inN, dpcgToHR]
-    dsimp only [HoleRotation.Digraph.inDeg, HoleRotation.Digraph.inDegOn]
-    rw [heq]
-    exact hΔ v
-  obtain ⟨μ, hprob, hload⟩ :=
-    (dpcgToHR D).deltaIn_le_three_es_qk_weighted ((dpcgToHR_isSinkFree_iff D).mpr hsf) hΔ_hr
-  exact dpcg_vQK_le_of_hr_probDist D hprob (fun v => by
-    convert hload v using 2 with Q _
-    split_ifs <;> rfl)
-
-/-- **Cross-Engine Theorem 7 (`HoleRotation` `1`-Apex Degree-`≤ 4` → `DPCG` × `Coverage`)**:
-Every nonempty sink-free oriented graph having at most one vertex of undirected degree `≥ 5`
-satisfies `DPCG.vecChiF D ≤ 2` and therefore all four unified `ES-QK` bounds across `Coverage`
-and `DPCG`. -/
-theorem one_apex_deg_le_four_unified_es_qk [Nonempty V] (D : DPCG.SimpleDigraph V)
-    [DecidableRel D.adj] [Fintype (DPCG.AcyclicSet D)]
-    [Fintype (DPCG.QKSet D 2)] [Nonempty (DPCG.QKSet D 2)]
-    (hOr : ∀ u v : V, D.adj u v → ¬ D.adj v u)
-    (hsf : D.IsSinkFree)
-    (hapex : ∃ v₀ : V, ∀ v : V, v ≠ v₀ → (dpcgToHR D).totDeg v ≤ 4) :
-    DPCG.vecChiF D ≤ 2 ∧
-    (dpcgToCov D).HasCovGe (1 / 2 : ℝ) ∧
-    (1 / 2 : ℝ) ≤ DPCG.gammaCov D 2 ∧
-    DPCG.vQK D 2 ≤ (1 / 2 : ℝ) ∧
-    2 * (dpcgToCov D).q2 ≤ Fintype.card V := by
-  obtain ⟨c, hc⟩ := (dpcgToHR D).one_apex_deg_le_four_dichromatic_le_two hOr hapex
-  have hfrac : (dpcgToHR D).HasFracAcyclicCover 2 := by
-    simpa using HoleRotation.Digraph.hasFracAcyclicCover_of_isAcyclicColoring (by omega) hc
-  have hchi : DPCG.vecChiF D ≤ 2 :=
-    (dpcgToHR_hasFracAcyclicCover_iff_vecChiF_le D (by norm_num)).mp hfrac
-  exact ⟨hchi, vecChiF_le_two_implies_es_qk_unified D hsf hchi⟩
 
 end CrossEngine
 
