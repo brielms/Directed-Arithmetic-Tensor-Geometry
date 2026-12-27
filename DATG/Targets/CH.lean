@@ -4,6 +4,7 @@ Released under Apache 2.0 license.
 -/
 import DATG.Core.GaloisResidual
 import DATG.Core.AdditiveStructure
+import DATG.Core.CyclePacking
 import Mathlib.Tactic
 
 /-!
@@ -21,6 +22,9 @@ Target pillar for the all-`q` Caccetta–Häggkvist Conjecture (`CH(q)`), combin
 3. **All-`q` Hamidoune Vertex-Transitive, Cayley, & `κ_1`-Connected `CH(q)` Exports:**
    Direct `CH(q)` instantiations from `DATG.Core.AdditiveStructure` (`ch_vertexTransitive_allQ`,
    `ch_cayley_allQ`, `ch_k_connected_allQ`).
+4. **All-`q` Ai–Yi (Dec 2026) Quantitative Price-Variance & Conditional `κ = 1/2` `CH(q)` Exports:**
+   Direct `CH(q)` instantiations from `DATG.Core.CyclePacking` (`ch_allQ_ai_yi_quantitative_bound`,
+   `ch_allQ_of_kappa_half_price_inequality`).
 -/
 
 namespace DATG.Targets.CH
@@ -769,6 +773,64 @@ theorem ch_k_connected_allQ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
     (hkap : d ≤ DATG.Core.AdditiveStructure.isoperimetricKappa G 1) :
     q * d + 1 ≤ Fintype.card V :=
   DATG.Core.AdditiveStructure.k_connected_girth_outDeg_bound hq hd hQ hout hin hkap
+
+/-! ## All-`q` Ai–Yi (Dec 2026) Quantitative Price-Variance `CH(q)` Exports -/
+
+private lemma walk_of_isWalk_append_arc {V : Type*} {D : DATG.Core.Coverage.Digraph V} :
+    ∀ {p : List V} (hp : p ≠ []) {x : V},
+      DATG.Core.CyclePacking.IsWalk D p → D.adj (p.getLast hp) x →
+      Walk D p.length (p.head hp) x
+  | [], hp, _, _, _ => (hp rfl).elim
+  | [_], _, x, _, hadj => Walk.cons hadj (Walk.nil x)
+  | _ :: b :: t, _, x, hw, hadj =>
+      Walk.cons hw.1 (walk_of_isWalk_append_arc (List.cons_ne_nil b t) hw.2
+        (by simpa [List.getLast_cons (List.cons_ne_nil b t)] using hadj))
+
+private lemma girth_ge_succ_of_qFree {V : Type*} {D : DATG.Core.Coverage.Digraph V} {q : ℕ}
+    (hQ : QFree D q) :
+    ∀ c : List V, DATG.Core.CyclePacking.IsDirectedCycle D c → q + 1 ≤ c.length := by
+  intro c ⟨hne, _, hw, hclose⟩
+  have hclosed : Walk D c.length (c.head hne) (c.head hne) :=
+    walk_of_isWalk_append_arc hne hw hclose
+  have hpos : 1 ≤ c.length := List.length_pos_iff.mpr hne
+  by_contra hlt
+  exact hQ (c.head hne) c.length hpos (by omega) hclosed
+
+/-- **All-`q` Ai–Yi Quantitative `CH(q)` Bound (Corollary of `DATG.Core.CyclePacking` Lemma 4.1):**
+Every nonempty finite loopless `QFree(q)` digraph (`q ≥ 2`, `δ^+(D) ≥ r ≥ 1`) satisfies
+`r ≤ (2 / (q + 1) - (q - 1) / (1000 * (q + 1)^2)) * |V|`. -/
+theorem ch_allQ_ai_yi_quantitative_bound {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+    {D : DATG.Core.Coverage.Digraph V} {q r : ℕ}
+    (hq : 2 ≤ q) (hr : 1 ≤ r)
+    (hQ : QFree D q)
+    (hdeg : ∀ v : V, r ≤ outDeg D v) :
+    (r : ℝ) ≤ (2 / ((q : ℝ) + 1) - ((q : ℝ) - 1) / (1000 * ((q : ℝ) + 1) ^ 2)) *
+      (Fintype.card V : ℝ) := by
+  have hdeg' : ∀ v : V, r ≤ DATG.Core.CyclePacking.outDeg D v := by
+    intro v
+    have heq : outDeg D v = DATG.Core.CyclePacking.outDeg D v := by
+      unfold outDeg outN DATG.Core.CyclePacking.outDeg
+      congr 1
+      ext w
+      simp [DATG.Core.Coverage.Digraph.mem_outN]
+    exact heq ▸ hdeg v
+  exact DATG.Core.CyclePacking.girth_outDeg_ai_yi_quantitative_bound D r q hr hq hdeg'
+    (girth_ge_succ_of_qFree hQ)
+
+/-- **Conditional `κ = 1/2` All-`q` `CH(q)` Bound:**
+If a nonempty finite loopless `QFree(q)` digraph (`q ≥ 2`) satisfies the `κ = 1/2` price-variance
+inequality `(1 / 2) * Λ_z ≤ |z| - r` for `[0, 1]`-valued feasible cycle prices `z`, then
+`r ≤ ((q + 3) / (q + 1)^2) * |V|`. -/
+theorem ch_allQ_of_kappa_half_price_inequality {V : Type*} [Fintype V] [Nonempty V]
+    {D : DATG.Core.Coverage.Digraph V} {q r : ℕ}
+    (hq : 2 ≤ q)
+    (hQ : QFree D q)
+    (hkappa : ∀ z : V → ℝ,
+      DATG.Core.CyclePacking.IsFeasibleCyclePrice D z → (∀ v : V, z v ≤ 1) →
+      (1 / 2 : ℝ) * (∑ i : V, z i * (1 - z i)) ≤ (∑ i : V, z i) - (r : ℝ)) :
+    (r : ℝ) ≤ (((q : ℝ) + 3) / ((q : ℝ) + 1) ^ 2) * (Fintype.card V : ℝ) :=
+  DATG.Core.CyclePacking.girth_outDeg_of_kappa_half_price_inequality D r q hq
+    (girth_ge_succ_of_qFree hQ) hkappa
 
 /-- Target pillar readiness sentinel for `DATG.Targets.CH`. -/
 theorem ch_skeleton_ready : True := trivial

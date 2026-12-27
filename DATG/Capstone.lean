@@ -199,9 +199,40 @@ theorem datg_core_master_showcase :
         2 ≤ Fintype.card V →
         (D.IsStronglyConnected ↔
           DATG.Core.SpectralPerron.IsIrreducible
-            (DATG.Core.SpectralPerron.adjMatrix D))) := by
+            (DATG.Core.SpectralPerron.adjMatrix D))) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        (D : DATG.Core.Coverage.Digraph V) (w : V → V → ℝ),
+        (∃ c : List V, DATG.Core.CyclePacking.IsDirectedCycle D c) →
+        (∃ c : List V, DATG.Core.CyclePacking.IsDirectedCycle D c ∧
+          DATG.Core.CyclePacking.cycleMean w c =
+            DATG.Core.CyclePacking.minCycleMean D w) ∧
+        (∀ c : List V, DATG.Core.CyclePacking.IsDirectedCycle D c →
+          DATG.Core.CyclePacking.minCycleMean D w ≤
+            DATG.Core.CyclePacking.cycleMean w c) ∧
+        DATG.Core.CyclePacking.HasTropicalPotential D w
+          (DATG.Core.CyclePacking.minCycleMean D w) ∧
+        sSup { μ : ℝ | DATG.Core.CyclePacking.HasTropicalPotential D w μ } =
+          DATG.Core.CyclePacking.minCycleMean D w) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        (D : DATG.Core.Coverage.Digraph V),
+        ∃ PF : Finset (List V), ∃ S : Finset V,
+          DATG.Core.CyclePacking.IsPathPartition D PF ∧ D.IsIndep S ∧
+          PF.card = S.card ∧ PF.card ≤ DATG.Core.CyclePacking.indepNum D ∧
+          (∀ p ∈ PF, ∃ v ∈ p, v ∈ S)) ∧
+    (∀ {V : Type*} [Fintype V] [Nonempty V]
+        (D : DATG.Core.Coverage.Digraph V) (r : ℕ), 1 ≤ r →
+        (∀ v : V, r ≤ DATG.Core.CyclePacking.outDeg D v) →
+        ∀ {z : V → ℝ},
+          DATG.Core.CyclePacking.IsFeasibleCyclePrice D z → (∀ v : V, z v ≤ 1) →
+          (1 / 2000 : ℝ) * (∑ i : V, z i * (1 - z i)) ≤ (∑ i : V, z i) - (r : ℝ)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        {D : DATG.Core.Coverage.Digraph V} {q r : ℕ},
+        2 ≤ q → 1 ≤ r → DATG.Targets.CH.QFree D q →
+        (∀ v : V, r ≤ DATG.Targets.CH.outDeg D v) →
+        (r : ℝ) ≤ (2 / ((q : ℝ) + 1) - ((q : ℝ) - 1) / (1000 * ((q : ℝ) + 1) ^ 2)) *
+          (Fintype.card V : ℝ)) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro R A _ _ _ _ M
     exact DATG.Core.DPCG.vonNeumann_minimax M
   · intro V _ _ D hsf hdeg
@@ -269,6 +300,14 @@ theorem datg_core_master_showcase :
         DATG.Core.SpectralPerron.sinkhorn_scaling_unique hTS.1 hd₁ hd₂ hd₁' hd₂' h1 h2⟩
   · intro V _ _ D hcard
     exact DATG.Core.SpectralPerron.isStronglyConnected_iff_isIrreducible_adjMatrix D hcard
+  · intro V _ _ D w hcyc
+    exact DATG.Core.CyclePacking.karp_min_cycle_mean_duality D w hcyc
+  · intro V _ _ D
+    exact DATG.Core.CyclePacking.gallai_milgram_path_partition D
+  · intro V _ _ D r hr hdeg z hz hz_le
+    exact DATG.Core.CyclePacking.ai_yi_quantitative_price_inequality D r hr hdeg hz hz_le
+  · intro V _ _ _ D q r hq hr hQ hdeg
+    exact DATG.Targets.CH.ch_allQ_ai_yi_quantitative_bound hq hr hQ hdeg
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
 theorem datg_pillars_loaded :

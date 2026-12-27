@@ -54,8 +54,12 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
    over arbitrary integral domains), Permanent Nonvanishing, Cauchy–Davenport, & Alon–Tarsi (1992)
    Eulerian-subgraph list-coloring theorem.
 9. `DATG.Core.CyclePacking`: Self-contained Directed Vertex Menger (Göring 2000), Ai–Yi
-   (Dec 2026) sharp fractional directed-cycle packing (`ν_cyc* = τ_fvs* ≥ (δ⁺ + 1) / 2`), &
-   general fractional acyclic-cover / girth–out-degree corollaries.
+   (Dec 2026) sharp fractional directed-cycle packing (`ν_cyc* = τ_fvs* ≥ (δ⁺ + 1) / 2`),
+   Karp's minimum cycle mean & tropical potential duality (`karp_min_cycle_mean_duality`,
+   `karp_min_cycle_mean_formula`, & tropical Perron–Frobenius eigenvalue), Gallai–Milgram
+   (1960) + Rédei (1934) + Dilworth (1950), Ai–Yi Lemma 4.1 quantitative price-variance
+   inequality (`(1/2000) * Λ_z ≤ |z| - r`), & general fractional acyclic-cover / uniform-price
+   girth–out-degree corollaries.
 10. `DATG.Core.TracialSOS` & `DATG.Core.TracialSOSSextic`: Pure Hermitian/PSD spectral Jensen,
     exact symmetric cancellation, Rank-2 Grassmann Loewner, cubic PSD (`x³`), indefinite-Hermitian
     quartic (`x⁴`), zero-diagonal indefinite sextic (`x⁶`) complex Frobenius-SOS (+ exact rigidity),
