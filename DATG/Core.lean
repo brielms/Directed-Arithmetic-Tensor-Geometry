@@ -19,12 +19,14 @@ import DATG.Core.BlossomMatching
 import DATG.Core.FlagSOS
 import DATG.Core.SpectralGap
 import DATG.Core.PlanarDuality
+import DATG.Core.SignedSupport
+import DATG.Core.MeasuredStability
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (20 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (22 Purified Engines + Bridges)
 
-Unified root aggregator importing all twenty maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all twenty-two maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic` and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
 `[propext, Classical.choice, Quot.sound]`).
@@ -156,13 +158,30 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     (`planar_dicycle_iff_dual_dicut`), primal-FAS ↔ dual-dijoin & disjoint-packing bijections
     (`planar_disjoint_fas_iff_dual_disjoint_dijoins`), & Planar Younger's Theorem bridged directly
     to `LucchesiYounger` (`planar_min_fas_eq_max_disjoint_dicycles`).
-21. `DATG.Core.Bridges`: Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`,
+21. `DATG.Core.SignedSupport`: Principal-support minimality (`IsMinimalPosSupport`), inverse
+    monotonicity & invertibility with entrywise nonnegative inverse
+    (`minimal_support_invertible_and_inv_nonneg`), simultaneous primal/dual positive equations,
+    hereditary family equivalence (`exists_hereditary_inv_nonneg_iff_hasStrictPosWitness`),
+    bilateral dominance & antichain elimination, modular adjugate strict off-diagonal positivity
+    (`strict_offdiag_pos_of_mod_q`), exact 4-way matrix-loss contraction
+    (`matrix_loss_iff_perron_lt_one`) & rank-one Sherman–Morrison threshold (`rankOne_loss_iff`),
+    entry-critical trace bound (`entry_critical_trace_bound`), general non-TU weighted shore
+    replacement-LP strong duality (`shore_replacement_lp_duality`), and primal–dual `ℓ₁`
+    separator gap bounds (`separator_l1_gap_bound`).
+22. `DATG.Core.MeasuredStability`: Cyclic interval templates `I(m, d)` & exact gap-sumset
+    rigidity (`cyclic_interval_sumset_rigidity`), two-law measured relation deterministic
+    multi-step link composition (`link_compose_walk`), exact all-`q ≥ 3, d ≥ 1` two-weight
+    cyclic-interval partition cleanup (`twoWeight_interval_partition_cleanup`), weighted-partition
+    load averaging (`partition_interval_inner_closure`), averaged weighted edit-distance core
+    extraction (`twoWeight_interval_cleanup_of_edit_distance`), and explicit 9-vertex sharpness
+    obstruction at `q = 3` (`discrepancy_guard_necessary_at_three`).
+23. `DATG.Core.Bridges`: Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`,
     `hrEquivCov`), exact invariant preservation, & pure minimax–coverage equalities.
 -/
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all twenty purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all twenty-two purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

@@ -1,0 +1,809 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[unicode,colorlinks=true,linkcolor=blue!60!black,citecolor=teal!60!black,urlcolor=blue!60!black]{hyperref}
+
+\hypersetup{
+  pdftitle={Exact Unweighted Woodall k=3 via Rank-4/5 Matroids, Two-Component Bridge Peels, and Planar 90-CW Duality},
+  pdfauthor={Directed Arithmetic Tensor Geometry Research Program}
+}
+
+\numberwithin{equation}{section}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{problem}[theorem]{Open Problem}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Standard notation
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\cl}{\operatorname{cl}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\Aut}{\operatorname{Aut}}
+\newcommand{\Sym}{\operatorname{Sym}}
+\newcommand{\rev}{\mathrm{rev}}
+\newcommand{\bc}{\mathrm{bc}}
+\newcommand{\djn}{\mathrm{dj}}
+\newcommand{\dc}{\mathrm{dc}}
+\newcommand{\fas}{\mathrm{fas}}
+\newcommand{\fv}{\mathrm{fv}}
+\newcommand{\dicyc}{\mathrm{dicyc}}
+\newcommand{\us}{\_\allowbreak}
+
+\setlist[enumerate,1]{label=\textup{(\arabic*)},leftmargin=2.2em}
+\setlist[itemize,1]{leftmargin=1.8em}
+
+\title[Exact Unweighted Woodall $k = 3$ via Matroids and Planar Duality]{%
+  Exact Unweighted Woodall $k = 3$ via Rank-$4$/$5$ Matroids,\\
+  Two-Component Bridge Peels, and\\
+  Planar $90^\circ$-CW Duality}
+
+\author{Directed Arithmetic Tensor Geometry Research Program}
+\date{December 27, 2026}
+
+\subjclass[2020]{Primary 05C20, 05C70; Secondary 05B35, 05C10, 05C40, 68V20}
+\keywords{Woodall's conjecture, dicut, dijoin, feedback arc set, planar duality, combinatorial maps, crossing-supermodular functions, matroid base partitioning, regular matroids, Lean~4 formalization}
+
+\begin{document}
+
+\begin{abstract}
+Woodall's Conjecture (1978) asserts that in every finite directed multigraph $D = (V, A)$, the maximum number $\nu_{\djn}(D)$ of pairwise arc-disjoint dijoins equals the minimum cardinality $\tau_{\dc}(D)$ of a directed cut. While $\tau_{\dc} = 2$ follows from Robbins's strong-orientation theorem, the unweighted $k = 3$ case---and its planar dual assertion that every digon-free planar orientation admits three pairwise arc-disjoint feedback arc sets---remains open. We establish four linked structural, matroidal, and planar-duality advances on the unweighted $k = 3$ frontier, separating theorems machine-checked from first principles in Lean~4.35 (zero warnings, zero \texttt{sorry}, standard axioms only) from complete mathematical proofs corroborated by exact-integer zero-float certificates.
+
+First, we build an algebraic $90^\circ$-CW planar cut--cycle duality engine on finite combinatorial maps (\texttt{DATG.Core.PlanarDuality}, $4{,}794$ LoC, $117$ kernel theorems), proving Euler--Poincar\'e genus $V - E + F = 2C - 2g$, exact genus-$0$ bijections between primal simple directed cycles and minimal dual dicuts (and between primal feedback arc sets and dual dijoins), and weighted Planar Younger's Theorem $\tau_{\fas} = \tau^*_{\fas} = \nu^*_{\dicyc} = \nu_{\dicyc}$ via \texttt{DATG.Core.LucchesiYounger}. Using embeddings into the zero-sum plane $\Pi = \{z \in \R^3 : z_0 + z_1 + z_2 = 0\}$, we formalize in \texttt{DATG.Targets.Woodall.ExactK3} ($6{,}705$ LoC, $42$ kernel theorems) that every digon-free orientation of a $3$-degenerate multigraph (covering all partial $3$-trees and all triangle-free planar maps, whence their $90^\circ$-CW duals satisfy exact unweighted Woodall $k = 3$) partitions into three disjoint feedback arc sets, show sharpness at degeneracy~$4$ via a $28$-anchor bipartite obstruction, and formalize both $\tau_{\fv} \le 2$ and planar acyclic $3$-FVS closures via combinatorial-map $K_{3,3}$-freeness.
+
+Second, resolving an open problem of Abdi, Dalirrooyfard, and Neuwohner~(2024, \S5), we prove and formalize in Lean~4.35 that every crossing family with minimum cut size at least~$2$ in a multigraph with at most two bridge-containing components admits a strong orientation, so every $(1,2)$-peel (even with zero capacities) leaving at most two bridge-containing components extends to a $3$-dijoin packing; we prove sharpness at three components on a $15$-vertex simple planar witness ($472$ shores), formalize the exact planar dual equivalence between zero-bridge ($\bc = 0$) peels and induced acyclic vertex partitions, and construct a $36$-vertex Eulerian planar triangulation $G_{012}$ refuting $\vec{P}_2$-free forest $(1,2)$-peels despite zero failures across $56{,}000+$ planar orientations through $n = 12$. Third, we prove exact unweighted Woodall $k = 3$ with three strong flips whenever $\min(\rho, \rho^{\rev}) \le 4$ (with no representability or paving hypothesis) by classifying strict bad rank-$4$ $8$-element matroids (both sporadic types are non-binary and $\F_3$-representable, leaving zero binary obstructions) and eliminating $M(K_4)$ planes via $12$ Hamilton paths; we further formalize Universal Rank-$2$ Matroid Gluing in Lean~4.35, deduce a Rank-$5$ Tight-Split Reduction, close the removable-basis theorem across all rank-$5$ graphic ($525/525$ strict classes) and cographic ($8{,}970/8{,}970$ subdivisions from $16$ cubic $8$-vertex multigraphs) matroids, and map the rank-$5$ obstruction wall ($W_5, B_1, B_2$, regular $R_{10}$, and a $16$-nonbase $5$-cube sparse paving matroid).
+\end{abstract}
+
+\maketitle
+\tableofcontents
+
+%======================================================================
+\section{Introduction, Literature Context, and Main Advances}\label{sec:intro}
+%======================================================================
+
+Let $D = (V, A)$ be a finite loopless directed multigraph (parallel arcs allowed; loops never cross a dicut and may be assigned arbitrarily). For $U \subseteq V$, put $\delta^+(U) := \{a \in A : \operatorname{src}(a) \in U,\ \operatorname{tgt}(a) \notin U\}$, $\delta^-(U) := \{a \in A : \operatorname{src}(a) \notin U,\ \operatorname{tgt}(a) \in U\}$, and $d^\pm(U) := |\delta^\pm(U)|$. A nonempty proper subset $U \subsetneq V$ with $\delta^-(U) = \emptyset$ is an \emph{initial shore}, its outgoing cut $\delta^+(U)$ is a \emph{dicut}, and $J \subseteq A$ is a \emph{dijoin} if $J \cap \delta^+(U) \ne \emptyset$ for every dicut.
+
+For capacities $w : A \to \N$ (unit weight $\one$ when unweighted), let $\tau_{\dc}(D, w) := \min \{w(\delta^+(U)) : \emptyset \ne U \subsetneq V,\ \delta^-(U) = \emptyset\}$ (assuming $D$ has a dicut), and let $\nu_{\djn}(D, w)$ be the maximum $k$ for which $k$ dijoins $J_1, \dots, J_k$ satisfy $\sum_{i=1}^k \one_{J_i} \le w$. Write $\tau_{\dc}(D) := \tau_{\dc}(D, \one)$ and $\nu_{\djn}(D) := \nu_{\djn}(D, \one)$. Woodall's Conjecture~\cite{Woodall78} asserts that every finite digraph $D$ with a dicut satisfies
+\begin{equation}\label{eq:woodall}
+  \nu_{\djn}(D) \;=\; \tau_{\dc}(D).
+\end{equation}
+This is the packing--covering dual of the Lucchesi--Younger Theorem~\cite{LY78} ($\tau_{\djn}(D) = \nu_{\dc}(D)$, extending to arbitrary capacities via Edmonds--Giles submodular flows~\cite{EG77,Frank82}). By contrast, Schrijver~\cite{Schrijver80} constructed a $12$-vertex $\{0,1\}$-capacitated planar digraph with $\tau_{\dc}(D, w) = 2$ and $\nu_{\djn}(D, w) = 1$, refuting the $\{0,1\}$-capacitated generalization. Unweighted~\eqref{eq:woodall}---and equivalently strictly positive integer capacities $w \ge 1$ via parallel expansion---remains open already at $\tau_{\dc}(D) = 3$.
+
+Writing $\partial w(v) := w(\delta^+(v)) - w(\delta^-(v))$, define for $k \ge 1$ the mod-$k$ remainders (taking residues in $\{0, \dots, k - 1\}$):
+\begin{equation}\label{eq:rho-def}
+  \rho_k(D, w) := \frac{1}{k}\sum_{v \in V} \bigl(\partial w(v) \bmod k\bigr),
+  \qquad
+  \rho_k^{\rev}(D, w) := \frac{1}{k}\sum_{v \in V} \bigl(-\partial w(v) \bmod k\bigr).
+\end{equation}
+Since $\sum_v \partial w(v) = 0$, both sums are divisible by $k$, so $\rho_k, \rho_k^{\rev} \in \N$. At $k = 3$ and $w = \one$, write $b := \partial \one$, $\rho := \rho_3(D, \one)$, and $\rho^{\rev} := \rho_3^{\rev}(D, \one)$; then $\rho + \rho^{\rev}$ equals the number $N_{\ne 0}$ of vertices with $3 \nmid b_v$.
+
+\subsection{Literature context and formal baseline}
+
+Prior progress on~\eqref{eq:woodall} spans four threads:
+\begin{itemize}
+  \item \emph{Small $k$ and global fractions:} At $k = 2$, Robbins's theorem~\cite{Robbins39} gives $\nu_{\djn}(D) = 2$ unconditionally. For general $k$, Abdi, Cornu\'ejols, and Zlatin~\cite{ACZ23} proved every digraph with $\tau_{\dc} \ge k$ admits a $(1, k-1)$-peel, and Peng and Wu~\cite{PW26} established the universal quarter bound $\nu_{\djn}(D) \ge \lceil \tau_{\dc}(D)/4 \rceil$ via height-$2$ base rounding.
+  \item \emph{Crossing-family orientations:} Observing that Schrijver's obstruction has three positive components, Chudnovsky, Edwards, Kim, Scott, and Seymour~\cite{CEKSS16} conjectured that a connected positive support meeting every dicut twice splits into two dijoins (proving the planar and caterpillar cases). Abdi, Dalirrooyfard, and Neuwohner~\cite{ADN24} settled this via strong orientations for crossing families, recorded the strong-flip lift (\cite[\S6]{ADN24}), and asked in~\cite[\S5]{ADN24} whether strong orientations survive when at most \emph{two} components contain bridges despite LP non-integrality. Independently, Akrami, Liu, Raj, and V\'egh~\cite{ALRV26} proved matroid equitability (rebalancing any subset between two bases to within~$1$).
+  \item \emph{Active matroids and remainders:} Abdi, Cornu\'ejols, and Zlatin~\cite{ACZ23} introduced the sink-regular lift and rank-$\rho$ active matroid, proving exact Woodall $k = 3$ for $\rho \le 3$ via $M(K_4)$. Correia~\cite{Cor26} announced matroid base-partition results under binary, paving, mixed, and finite-field hypotheses, including rank/corank~$\le 3$ terminal pieces.
+  \item \emph{Planar duality and $3$-FAS:} Under planar $90^\circ$-CW duality, directed cycles correspond to dicuts and feedback arc sets (FASs) to dijoins, dualizing Younger's planar minimax theorem~\cite{Younger63,LY78} and planar Woodall $k = 3$ (compare Guti\'errez~\cite{Gut24} on partial $3$-trees and Gutin, Nielsen, Yeo, and Zhou~\cite{GNYZ25} on $\Delta \le 4$).
+\end{itemize}
+
+Within our Lean~4.35 library, \texttt{DATG.Targets.Woodall} ($319$ LoC, $14$ kernel theorems, atop \texttt{CutFlow}, \texttt{TotalUnimodularity}, and \texttt{LucchesiYounger}) formalizes the all-$k$ baseline closures: unweighted $k = 2$ via Robbins~\cite{Robbins39}, all weighted $st$-series--parallel multigraphs, $\min(\rho_k, \rho_k^{\rev}) \le 1$ and $N_{\ne 0} \le 3$, $(k, mk)$-biregular and star-dominated bipartite graphs, single-source/sink via Edmonds~\cite{Edmonds73}, and weighted Woodall whenever the non-tight dicut family $\{U : \tau_{\dc}(D, w) < w(\delta^+(U))\}$ is cross-free.
+
+\subsection{Four main advances and honest verification boundary}
+
+This paper advances the exact unweighted $k = 3$ frontier along four axes while strictly separating (i)~\textbf{Lean~4.35 kernel-verified theorems} (zero warnings under \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{native\us decide}, axioms strictly inside $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$) from (ii)~\textbf{complete mathematical proofs corroborated by exact-integer zero-float certificates} (pure Python standard library, zero floats or raw \texttt{/}). Unrestricted Woodall $k = 3$, unrestricted planar Woodall $k = 3$, and general/active rank-$5$ matroids remain open.
+
+\begin{enumerate}
+  \item \textbf{Algebraic $90^\circ$-CW planar duality and Planar Younger (Section~\ref{sec:planar-duality}; Lean~4.35).} On finite combinatorial maps (\texttt{DATG.Core.PlanarDuality}, $4{,}794$ LoC, $117$ kernel theorems), we prove Euler--Poincar\'e genus $V - E + F = 2C - 2g$ (Theorem~\ref{thm:euler-poincare}), exact genus-$0$ bijections between primal simple directed cycles and minimal dual dicuts and between $k$-FAS and $k$-dijoin packings (Theorem~\ref{thm:planar-bijections}), and weighted quadruple-minimax Planar Younger's Theorem~\eqref{eq:planar-younger} via \texttt{LucchesiYounger} (Theorem~\ref{thm:planar-younger}).
+  \item \textbf{$\Pi$-plane embeddings, triangle-free planar duals, and small acyclic FVS (Section~\ref{sec:pi-fvs}; Lean~4.35 + sharp witnesses).} Every digon-free orientation of a $3$-degenerate multigraph embeds into $\Pi = \{z_0 + z_1 + z_2 = 0\} \subset \R^3$ and partitions into three disjoint FASs (Theorem~\ref{thm:pi-3deg}), covering all partial $3$-trees and all triangle-free planar maps---yielding exact unweighted Woodall $k = 3$ on their $90^\circ$-CW duals (Corollaries~\ref{cor:partial-3tree}--\ref{cor:triangle-free-dual}). Degeneracy~$3$ is sharp on a $28$-anchor $4$-degenerate bipartite digraph (Proposition~\ref{prop:deg4-sharp}). Independently, an interval-marker construction closes $\tau_{\fv} \le 2$ and (via formal combinatorial-map $K_{3,3}$-freeness) all planar orientations with an acyclic $3$-vertex FVS (Theorem~\ref{thm:fvs-3fas}).
+  \item \textbf{Two-component bridge peels and planar $\bc = 0$ dichotomy (Section~\ref{sec:two-comp}; Lean~4.35 + exact witnesses).} Resolving~\cite[\S5]{ADN24}, we formalize two-laminar TU, crossing-supermodular base decomposition, base rebalancing~\cite{ALRV26}, signed tree-flow routing, and cycle contraction to prove strong orientations whenever at most two components contain bridges (Theorem~\ref{thm:two-comp-strong}), extending any such $(1,2)$-peel even with zero capacities (Corollary~\ref{cor:two-comp-peel}). We prove sharpness at three bridge components on a $15$-vertex simple planar witness ($472$ shores; Proposition~\ref{prop:sharp-3comp}), formalize the exact planar dual equivalence between $\bc = 0$ peels and induced acyclic vertex partitions (Theorem~\ref{thm:bc0-equiv}), and construct a $36$-vertex Eulerian planar triangulation $G_{012}$ refuting $\vec{P}_2$-free forest peels despite $0$ failures across $56{,}000+$ planar orientations through $n = 12$ (Theorem~\ref{thm:g012-refutation}).
+  \item \textbf{Rank-$4$ exact Woodall $k = 3$, Rank-$2$ Gluing, and Rank-$5$ graphic and cographic closure (Section~\ref{sec:matroid-rank45}).} We prove the removable-basis theorem for \emph{all} rank-$\le 4$ matroids without representability or paving assumptions (Theorem~\ref{thm:rank4-matroid}) via an exact $8$-element recurrence (Lemma~\ref{lem:eight-elem}) and a $12$-Hamilton-path $K_4$ plane contradiction, yielding exact unweighted Woodall $k = 3$ with three strong flips whenever $\min(\rho, \rho^{\rev}) \le 4$ (Theorem~\ref{thm:woodall-rho4}). Pushing to rank~$5$, we formalize Universal Rank-$2$ Matroid Gluing in Lean~4.35 (Theorem~\ref{thm:rank2-gluing}), deduce a Rank-$5$ Tight-Split Reduction (Corollary~\ref{cor:rank5-tight}), close all rank-$5$ graphic ($525/525$ strict classes) and cographic ($8{,}970/8{,}970$ subdivisions from $16$ cubic $8$-vertex multigraphs) matroids (Theorems~\ref{thm:rank5-graphic}--\ref{thm:rank5-cographic}), and map the rank-$4$/$5$ obstruction wall (Proposition~\ref{prop:rank5-wall}).
+\end{enumerate}
+
+%======================================================================
+\section{Exact \texorpdfstring{$90^\circ$}{90-deg}-CW Planar Cut--Cycle Duality and Planar Younger's Theorem}\label{sec:planar-duality}
+%======================================================================
+
+To avoid informal appeals to the Jordan Curve Theorem, we formalize planar duality purely algebraically on finite combinatorial maps in \texttt{DATG.Core.PlanarDuality} ($4{,}794$ LoC, $117$ kernel theorems), handling arbitrary planar multigraphs with loops, parallel arcs, and bridges.
+
+\subsection{Finite combinatorial maps, edge-deletion surgery, and Euler--Poincar\'e genus}
+
+\begin{definition}[Combinatorial map and invariants]\label{def:combmap}
+A \emph{finite combinatorial map} on a finite dart set $D$ is $M = (D, \alpha, \sigma)$ with $\alpha, \sigma \in \Sym(D)$ satisfying $\alpha^2 = \mathrm{id}$ and $\alpha(d) \ne d$ for all $d \in D$. Its \emph{face permutation} is $\varphi := \sigma^{-1}\alpha$. The \emph{vertices} $V(M)$, \emph{edges} $E(M)$, \emph{faces} $F(M)$, and \emph{components} $C(M)$ are the orbit spaces of $\sigma$, $\alpha$, $\varphi$, and $\langle \alpha, \sigma \rangle$, with counts $v(M), e(M), f(M), c(M)$.
+\end{definition}
+
+Clearly $2e(M) = |D| = \sum_{x \in V(M)} \deg(x) = \sum_{y \in F(M)} \deg(y)$. Multiplying any $\pi \in \Sym(D)$ by a transposition $(a\ b)$ ($a \ne b$) changes the orbit count by $+1$ if $a, b$ share a cycle of $\pi$ and $-1$ otherwise (\texttt{numOrbits\us mul\us swap}). Deleting an edge $\{d_0, \alpha(d_0)\}$ restricts $\alpha$ to $D \setminus \{d_0, \alpha(d_0)\}$ and splices $d_0, \alpha(d_0)$ out of their $\sigma$-cycles (\texttt{deleteEdge}); computing the spliced face permutation (\texttt{deleteEdge\_}$\varphi$, \texttt{deleteEdge\us genus\us step}) and inducting on $|D|$ yields the algebraic Euler--Poincar\'e theorem.
+
+\begin{theorem}[Euler--Poincar\'e Genus Theorem and Planar Heredity; Lean~4.35]\label{thm:euler-poincare}
+For every finite combinatorial map $M = (D, \alpha, \sigma)$:
+\begin{enumerate}
+  \item $v(M) - e(M) + f(M) = 2c(M) - 2g(M)$ for a canonical genus $g(M) \in \N$ (\texttt{euler\us poincare\us formula}).
+  \item Planarity ($g(M) = 0$) is hereditary under edge deletion, edge-set deletion, and component restriction (\texttt{isPlanarMap\us deleteEdge}, \texttt{isPlanarMap\us compSub}).
+  \item If $M$ is connected and planar with every face of degree $\ge k \ge 3$, then $(k - 2)\,e(M) \le k\,(v(M) - 2)$. Thus simple planar maps satisfy $e(M) \le 3v(M) - 6$ ($5$-degenerate and $6$-colorable), and simple triangle-free planar maps with $\delta \ge 2$ satisfy $e(M) \le 2v(M) - 4$ and contain a vertex of degree at most~$3$ (\texttt{triangleFree\us planar\us exists\us vertex\us deg\us le\us three}).
+\end{enumerate}
+\end{theorem}
+
+\subsection{The involutive \texorpdfstring{$90^\circ$}{90-deg}-CW dual map and exact cut--cycle bijections}
+
+\begin{definition}[$90^\circ$-CW dual map and oriented map]\label{def:dual-map}
+The \emph{$90^\circ$-CW dual} of $M = (D, \alpha, \sigma)$ is $M^* := (D, \alpha, \varphi)$ (where $\varphi = \sigma^{-1}\alpha$). An \emph{oriented combinatorial map} adds $\mathrm{dir} : D \to \{\mathrm{false}, \mathrm{true}\}$ with $\mathrm{dir}(\alpha(d)) = \neg\,\mathrm{dir}(d)$. Its forward darts $A(M) := \{d : \mathrm{dir}(d) = \mathrm{true}\}$ carry primal endpoints $(\operatorname{vert}(d), \operatorname{vert}(\alpha(d)))$ and dual endpoints $(\operatorname{face}(d), \operatorname{face}(\alpha(d)))$ (left face to right face).
+\end{definition}
+
+Direct algebra gives $\varphi^* = \varphi^{-1}\alpha = \alpha\sigma\alpha$ (\texttt{dualMap\_}$\varphi$), whence $v(M^*) = f(M)$, $f(M^*) = v(M)$, $e(M^*) = e(M)$, $c(M^*) = c(M)$, $g(M^*) = g(M)$, and $\alpha$ induces $(M^*)^* \cong M$ (\texttt{dualMap\us dualMap\us iso}).
+
+In an oriented map $M$, a nonempty $C \subseteq A(M)$ is a \emph{primal directed circulation} if $\deg_C^+(v) = \deg_C^-(v)$ for all $v \in V(M)$, and a \emph{simple directed cycle} if it is inclusion-minimal. A \emph{primal feedback arc set} (FAS) meets every simple directed cycle. Dually, a nonempty proper $U \subsetneq F(M)$ is a \emph{dual dicut shore} if no $d \in A(M)$ has $\operatorname{face}(d) \notin U$ and $\operatorname{face}(\alpha(d)) \in U$; its \emph{dual dicut} is $\delta_+^*(U) := \{d \in A(M) : \operatorname{face}(d) \in U,\ \operatorname{face}(\alpha(d)) \notin U\}$, and a \emph{dual dijoin} meets every dual dicut.
+
+\begin{theorem}[Exact Genus-$0$ Cut--Cycle and Packing Bijections; Lean~4.35]\label{thm:planar-bijections}
+Let $M$ be a connected planar oriented combinatorial map ($c(M) = 1$, $g(M) = 0$). Then:
+\begin{enumerate}
+  \item Every dual dicut $\delta_+^*(U)$ is a nonempty primal directed circulation (\texttt{dual\us dicut\us is\us dicycle}).
+  \item $C \subseteq A(M)$ is a simple primal directed cycle iff $C$ is an inclusion-minimal dual dicut (\texttt{planar\us dicycle\us iff\us dual\us dicut}).
+  \item $F \subseteq A(M)$ is a primal FAS iff $F$ is a dual dijoin (\texttt{planar\us isFAS\us iff\us dual\us isDijoin}); hence for every $k \in \N$, $M$ has $k$ pairwise arc-disjoint FASs iff $M^*$ has $k$ pairwise arc-disjoint dijoins (\texttt{planar\us disjoint\us fas\us iff\us dual\us disjoint\us dijoins}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof outline (formalized in \texttt{DATG.Core.PlanarDuality})]
+(1) Walking the $\sigma$-cycle around any vertex $v \in V(M)$, face transitions from $U$ to $F(M) \setminus U$ match outgoing arcs of $\delta_+^*(U)$ at $v$, and return transitions match incoming arcs (since $\delta_-^*(U) = \emptyset$), balancing $\deg^+(v) = \deg^-(v)$; connectedness forces $\delta_+^*(U) \ne \emptyset$.
+
+(2) Given a simple primal directed cycle $C$ of length $m$, deleting its $m$ edges sequentially from $M^*$ keeps the map connected through $m - 1$ deletions and disconnects $F(M)$ into two components $U, F(M) \setminus U$ on the $m$-th step by Euler's formula at $g(M^*) = 0$. Following $C$ keeps the left face in one component $U$ and the right face in $F(M) \setminus U$, giving $\delta_-^*(U) = \emptyset$ and $\delta_+^*(U) = C$; minimality follows from~(1). Assertion~(3) is immediate from~(2).
+\end{proof}
+
+\subsection{Planar Younger's Theorem via Lucchesi--Younger}
+
+Discarding dual self-loops (= primal bridges, which cross no dual dicut) maps $M^*$ to a weakly connected loopless \texttt{MultiDigraph} $D^* := M.\texttt{dualMultiDigraph}$ with identical dicut shores. Applying \texttt{dicut\us packing\us integrality} from \texttt{DATG.Core.LucchesiYounger} establishes weighted and unweighted Planar Younger's Theorem~\cite{Younger63,LY78} for arbitrary planar multigraphs.
+
+\begin{theorem}[Weighted and Unweighted Planar Younger's Theorem; Lean~4.35]\label{thm:planar-younger}
+Let $M$ be a connected planar oriented combinatorial map (loops, parallel arcs, and bridges allowed) and let $w : A(M) \to \N$. Writing $\tau_{\fas}, \tau^*_{\fas}$ for integral/fractional minimum $w$-weight FASs and $\nu_{\dicyc}, \nu^*_{\dicyc}$ for integral/fractional maximum $w$-capacitated simple-dicycle packings, we have (\texttt{planar\us younger\us integrality}):
+\begin{equation}\label{eq:planar-younger}
+  \tau_{\fas}(M, w) \;=\; \tau^*_{\fas}(M, w) \;=\; \nu^*_{\dicyc}(M, w) \;=\; \nu_{\dicyc}(M, w),
+\end{equation}
+attained by simultaneous integral optimal witnesses. At $w \equiv \one$, the minimum FAS size equals the maximum number of pairwise arc-disjoint simple directed cycles (\texttt{planar\us min\us fas\us eq\us max\us disjoint\us dicycles}).
+\end{theorem}
+
+\begin{proof}
+Applying \texttt{dicut\us packing\us integrality} on $(D^*, w')$ yields a dual dijoin $J$ and an integral dual dicut packing $y$ with $w'(J) = \sum_U y(U) =: k$. Theorem~\ref{thm:planar-bijections} lifts $J$ to a primal FAS $F$ of weight $k$ and extracts a simple directed cycle inside each packed dual dicut (zero weight on bridges). Weak duality and LP strong duality on the simple-dicycle incidence matrix sandwich $\nu_{\dicyc} \le \nu^*_{\dicyc} = \tau^*_{\fas} \le \tau_{\fas} \le k \le \nu_{\dicyc}$, proving~\eqref{eq:planar-younger}.
+\end{proof}
+
+%======================================================================
+\section{\texorpdfstring{$\Pi$}{Pi}-Plane Embeddings, \texorpdfstring{$3$}{3}-Degenerate Multigraphs, Triangle-Free Planar Duals, and Small Acyclic FVS}\label{sec:pi-fvs}
+%======================================================================
+
+Throughout this section, $D = (V, A)$ is a finite loopless \emph{digon-free} directed multigraph (parallel same-direction arcs allowed) with underlying simple graph $G(D)$. All main positive results are Lean~4.35 kernel-verified in \texttt{DATG.Targets.Woodall.ExactK3} (Sections~1--2).
+
+\subsection{\texorpdfstring{$\Pi$}{Pi}-plane embeddings and \texorpdfstring{$3$}{3}-degenerate multigraphs}
+
+For any potential $f : V \to \R$, the non-increasing arc set $F_f := \{a \in A : f(\operatorname{tgt}(a)) \le f(\operatorname{src}(a))\}$ meets every directed circulation $C$ (at a vertex of $C$ maximizing $f$). Hence three potentials $o_0, o_1, o_2 : V \to \R$ with no ties across arcs such that every arc increases in at least two potentials yield three pairwise disjoint FASs (\texttt{hasThreeDisjointFAS\us of\us three\us orders}).
+
+\begin{definition}[$\Pi$-plane embedding]\label{def:pi-embed}
+Let $\Pi := \{z \in \R^3 : z_0 + z_1 + z_2 = 0\}$. A \emph{$\Pi$-plane embedding} of $D$ is $z : V \to \Pi$ such that $z(u)_i \ne z(v)_i$ for all $u \ne v$ and $i \in \{0,1,2\}$, and every arc $(u,v) \in A$ satisfies $z(u)_i < z(v)_i$ for at least two indices $i \in \{0,1,2\}$.
+\end{definition}
+
+Because $\sum_i (z(v)_i - z(u)_i) = 0$, every arc strictly increases in \emph{exactly two} coordinates and decreases in \emph{exactly one}, so $F_i := \{a : z(\operatorname{tgt}(a))_i < z(\operatorname{src}(a))_i\}$ partition $A$ into three disjoint FASs (\texttt{three\us disjoint\us fas\us of\us pi\us embedding}).
+
+\begin{theorem}[$\Pi$-Plane Embedding of $3$-Degenerate Multigraphs; Lean~4.35]\label{thm:pi-3deg}
+Every finite loopless digon-free directed multigraph $D$ whose underlying simple graph $G(D)$ is $3$-degenerate admits a $\Pi$-plane embedding (\texttt{pi\us embedding\us of\us three\us degenerate}), and hence a partition into three pairwise arc-disjoint FASs (\texttt{threeDegenerate\us three\us disjoint\us fas}).
+\end{theorem}
+
+\begin{proof}
+Induct on $|V|$. Choose $v \in V$ with at most $3$ neighbors in $G(D)$ and embed $D - v$ on $S' := V \setminus \{v\}$ via $z : S' \to \Pi$. Since $D$ is digon-free, parallel arcs between $v$ and any neighbor agree in direction, so it suffices to find $p_0 \in \Pi$ strictly satisfying the $2$-vote rule against $v$'s at most $3$ neighbors; an open perturbation in $\Pi$ within half the minimum coordinate gap then avoids all old levels $\{z(u)_i : u \in S'\}$.
+
+Let $M := 1 + \max_{u \in S',\, i} |z(u)_i|$. For a pure source set $p_0 := (-M, -M, 2M)$ (and negate for a pure sink). For a mixed star, negate if needed so $v$ has one in-neighbor $a$ and at most two out-neighbors $b, c$ (taking $c := b$ if degree~$2$). The sets $I := \{i : z(a)_i < z(b)_i\}$ and $J := \{j : z(a)_j < z(c)_j\}$ are nonempty since $z(a), z(b), z(c) \in \Pi$ are distinct without ties.
+\begin{itemize}
+  \item \emph{Case 1 ($I \cap J \ne \emptyset$):} Pick $i \in I \cap J$, choose $t_i \in (z(a)_i, \min(z(b)_i, z(c)_i))$, pick $j \ne i$ and set $t_j := 3M + |t_i|$, $t_k := -t_i - t_j$. Then $a \to v$ increases in $\{i, j\}$ while $v \to b, c$ increase in $\{i, k\}$.
+  \item \emph{Case 2 ($I \cap J = \emptyset$):} Pick $i \in I$, $j \in J$ ($i \ne j$), and let $k$ be the third index. Then $z(b)_j < z(a)_j < z(c)_j$ and $z(c)_i < z(a)_i < z(b)_i$. For sufficiently small $\delta > 0$, setting $t_i := z(b)_i - \delta$, $t_j := z(c)_j - \delta$, and $t_k := -t_i - t_j$ gives $t_k - z(b)_k = (z(b)_j - z(c)_j) + 2\delta < 0$ and $t_k - z(c)_k = (z(c)_i - z(b)_i) + 2\delta < 0$. Hence $a \to v$ increases in $\{i, j\}$, $v \to b$ in $\{i, k\}$, and $v \to c$ in $\{j, k\}$. \qedhere
+\end{itemize}
+\end{proof}
+
+Combining Theorem~\ref{thm:pi-3deg} with our $k$-tree degeneracy theorem (\texttt{isPartialKTree\us degenerate} in \texttt{DATG.Core.\allowbreak DirectedTreewidth}) and Theorems~\ref{thm:euler-poincare} and~\ref{thm:planar-bijections} yields two immediate Lean-verified corollaries (compare~\cite{Gut24} on partial $3$-trees):
+
+\begin{corollary}[Partial $3$-Trees; Lean~4.35]\label{cor:partial-3tree}
+Every digon-free orientation (allowing same-direction parallel arcs) of a partial $3$-tree admits three pairwise arc-disjoint FASs (\texttt{partialThreeTree\us three\us disjoint\us fas}).
+\end{corollary}
+
+\begin{corollary}[Triangle-Free Planar Maps and Dual Woodall $k = 3$; Lean~4.35]\label{cor:triangle-free-dual}
+Every connected planar loopless digon-free oriented combinatorial map $M$ whose underlying simple graph is triangle-free (parallel same-direction arcs allowed) is $3$-degenerate, admits three pairwise arc-disjoint FASs, and has $90^\circ$-CW dual $M^*$ satisfying exact unweighted Woodall $k = 3$ (\texttt{triangleFree\us planar\us three\us disjoint\us fas\us and\us dual\us woodall\us k3}).
+\end{corollary}
+
+\subsection{Sharpness at degeneracy \texorpdfstring{$4$}{4} and fixed-structure obstructions}
+
+\begin{proposition}[Degeneracy-$4$ sharpness and fixed-order / Schnyder obstructions]\label{prop:deg4-sharp}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Frozen $4$-star.)} With $z(a) = (0,0,0)$ and $z(b), z(c), z(d) = (3,-1,-2), (-2,3,-1), (-1,-2,3)$, no vertex $v$ can be inserted into the three induced linear orders (even without $z_0 + z_1 + z_2 = 0$) so that $a \to v$ and $v \to b, c, d$ each increase in at least two orders.
+  \item \emph{(Fixed-root Schnyder wood~\cite{Schnyder90}.)} On outer triangle $ABC$, stack $x$ adjacent to $A,B,C$ and $y$ adjacent to $A,B,x$; orient $x \to A \to y \to x$ and all other edges forward in $A,B,C,x,y$. Every rooted Schnyder wood for outer face $ABC$ assigns root-$A$'s color to both $xA$ and $Ay$, so the directed triangle misses a color, even though the graph is $3$-degenerate and Theorem~\ref{thm:pi-3deg} succeeds.
+  \item \emph{(Sharp $4$-degenerate bipartite obstruction.)} Let $D_{28}$ consist of $28$ independent anchors and, for every $4$-set of anchors, $6$ independent centers (one for each choice of $2$ beaten anchors and $2$ beating anchors). Then $D_{28}$ is $4$-degenerate yet admits \emph{no} three linear orders in which every arc goes forward at least twice.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) Each path $a \to v \to u$ ($u \in \{b, c, d\}$) needs a witnessing order placing $a$ before $u$; the unique witnessing orders for $b, c, d$ are $0, 1, 2$, forcing $a$ before $v$ in all three orders and leaving $v$ before each target at most once. (2) Immediate from the rooted Schnyder rule at $A$.
+
+(3) Suppose $D_{28}$ admits three $2$-vote orders $(o_0, o_1, o_2)$. No pair $\{u, w\}$ of anchors is unanimous: centers give both directed $2$-paths $u \to c \to w$ and $w \to c' \to u$, each forward in some order. Order the anchors $a_1 <_{o_0} \dots <_{o_0} a_{28}$. Each pair $(a_p, a_q)$ ($p < q$) receives one of the $3$ non-unanimous sign labels $(\operatorname{sgn}(o_1(a_q)-o_1(a_p)), \operatorname{sgn}(o_2(a_q)-o_2(a_p))) \in \{+,-\}^2 \setminus \{(+,+)\}$. Let $L_\ell(q)$ be the maximum vertex count of an increasing-index chain ending at $a_q$ with constant label $\ell$. Any constant-label chain is monotone in all three orders, and $q \mapsto (L_1(q), L_2(q), L_3(q))$ is injective. Since $28 > 3^3 = 27$, some $4$ anchors $x_1, x_2, x_3, x_4$ are monotone in all three orders---reversing indices if needed, increasing in $o_0, o_1$ and decreasing in $o_2$. For the center $c$ with $c \to x_1, x_3$ and $x_2, x_4 \to c$, the vote count $s(t) := |\{i : o_i(c) < o_i(x_t)\}|$ satisfies $s(1), s(3) \ge 2$ and $s(2), s(4) \le 1$, so $s(t)$ drops strictly twice ($1 \to 2$ and $3 \to 4$); yet two indicators are nondecreasing and the third can drop at most once, contradiction.
+\end{proof}
+
+\subsection{Acyclic feedback vertex sets, \texorpdfstring{$\tau_{\fv} \le 2$}{tau\_fv <= 2}, and planar acyclic \texorpdfstring{$3$}{3}-FVS}
+
+\begin{theorem}[Acyclic FVS Prefix/Suffix Criterion, $\tau_{\fv} \le 2$, and Planar $3$-FVS; Lean~4.35]\label{thm:fvs-3fas}
+Let $D = (V, A)$ be a finite loopless digon-free directed multigraph.
+\begin{enumerate}
+  \item \emph{(Prefix/suffix criterion; \texttt{acyclic\us fvs\us prefix\us suffix\us three\us disjoint\us fas}.)} If $V = H \sqcup Z$ with $D[H], D[Z]$ acyclic and $Z = \{z_1, \dots, z_m\}$ ordered so that for every $h \in H$, the comparisons across $Z$ complete to a prefix or suffix $\{i : z_i \to h\}$, then $D$ has three pairwise arc-disjoint FASs.
+  \item \emph{($\tau_{\fv}(D) \le 2$; \texttt{tauFV\us le\us two\us three\us disjoint\us fas}.)} If deleting at most $2$ vertices makes $D$ acyclic, then $D$ admits three pairwise arc-disjoint FASs.
+  \item \emph{(Planar $K_{3,3}$-freeness and acyclic $3$-FVS; \texttt{planar\us k33\us free} and \texttt{planar\us acyclic\us threeFVS\us three\us disjoint\us fas}.)} No planar combinatorial map contains $K_{3,3}$. Hence every connected planar loopless digon-free oriented map $M$ with an acyclic $3$-vertex FVS has three pairwise arc-disjoint FASs, and $M^*$ satisfies exact unweighted Woodall $k = 3$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Take topological orders $o_H$ of $D[H]$ and $o_Z$ of $D[Z]$. Let $o_1$ place $H$ (by $o_H$) strictly before $Z$ (by $o_Z$). On $\R$, place $L_1 < \dots < L_m < R_1 < \dots < R_m$; for each $h \in H$, place a distinct marker $p_h$ so that $\{i : p_h \in (L_i, R_i)\}$ equals its chosen prefix or suffix (using $(L_m, R_1)$ for the full set). Set $o_2$ to read $\{L_i\} \cup \{p_h\}$ left-to-right ($z_i \mapsto L_i$) and $o_3$ to read $\{R_i\} \cup \{p_h\}$ right-to-left ($z_i \mapsto -R_i$, $h \mapsto -p_h$). Inside $H$ and inside $Z$, $o_2$ and $o_3$ are exact reverses while $o_1$ respects arcs, giving $2$ forward votes. Across parts, $o_1$ puts $h < z_i$, while $z_i$ precedes $h$ in \emph{both} $o_2, o_3$ iff $p_h \in (L_i, R_i)$ (when $z_i \to h$); otherwise $h$ precedes $z_i$ in $o_1$ and in at least one of $o_2, o_3$ (when $h \to z_i$).
+
+(2) Immediate: any $Z$ with $|Z| \le 2$ is acyclic and every subset of $\{1, 2\}$ is a prefix or suffix.
+
+(3) Deleting all darts outside a $K_{3,3}$ subgraph of a planar map leaves (by Theorem~\ref{thm:euler-poincare}(2)) a connected simple bipartite planar map with $v = 6, e = 9$, contradicting $9 \le 2 \cdot 6 - 4 = 8$ (Theorem~\ref{thm:euler-poincare}(3)). Hence for an acyclic $3$-vertex FVS $Z$, at most $2$ vertices of $H = V \setminus Z$ see all of $Z$. Each full neighbor forbids at most one choice of middle vertex in $(z_1, z_2, z_3)$ (the only non-prefix/suffix subsets are $\{2\}$ and $\{1, 3\}$), so one of the $3$ choices satisfies~(1). Apply Theorem~\ref{thm:planar-bijections}(3).
+\end{proof}
+
+\begin{remark}[Exhaustive planar triangulation check through $n = 9$ and cyclic $3$-FVS]\label{rem:planar-n9}
+Exact-integer sphere-triangulation enumeration through $n = 9$ (using two exact inductive reductions: degree-$3$ rank insertion and safe contraction of edges with no directed $2$-path between endpoints) verifies three exact $2$-vote orders for \emph{all} planar orientations of order $n \le 9$: for $n = 4, 5, 6, 7, 8, 9$, there are $1, 1, 2, 5, 14, 50$ triangulations ($0, 0, 1, 1, 2, 5$ with $\delta \ge 4$) and $0, 0, 178, 760, 4{,}968, 49{,}466$ surviving orientations, with $0$ failures. For a \emph{cyclic} $3$-vertex FVS $Z = \{0 \to 1 \to 2 \to 0\}$, putting $H$ in one contiguous slot of $o_1 = (0,1,2)$ covers at most $11/12$ two-neighbor and $6/8$ three-neighbor patterns, though unconstrained $3$-order search passed all tested cyclic-$3$-FVS instances (all $8$-pattern paths, length-$15$ paths, $100$ random $8$-vertex DAGs, and spirals up to $n = 12$).
+\end{remark}
+
+%======================================================================
+\section{Two-Component Bridge Peels and Planar \texorpdfstring{$\bc = 0$}{bc = 0} Induced Acyclic Partitions}\label{sec:two-comp}
+%======================================================================
+
+Resolving the open two-component question of Abdi, Dalirrooyfard, and Neuwohner~\cite[\S5]{ADN24}, we prove and formalize in Lean~4.35 (\texttt{DATG.Targets.Woodall.ExactK3}, Sections~3--4) that component balancing can be enforced \emph{after} integral base decomposition via Akrami--Liu--Raj--V\'egh base rebalancing~\cite{ALRV26}, bypassing the LP non-integrality noted in~\cite[\S5]{ADN24}.
+
+\subsection{Two-laminar TU, crossing-supermodular bases, and base rebalancing}
+
+Sets $U, W \subseteq V$ \emph{cross} if $U \cap W$, $U \setminus W$, $W \setminus U$, and $V \setminus (U \cup W)$ are all nonempty. A \emph{crossing family} $\mathcal{C}$ is closed under $\cap, \cup$ of crossing pairs; $p : \mathcal{C} \to \Z$ is \emph{crossing-supermodular} if $p(U) + p(W) \le p(U \cap W) + p(U \cup W)$ on crossing pairs; $\mathcal{L}$ is \emph{laminar} if intersecting members are nested.
+
+\begin{lemma}[Crossing-Supermodular Base Decomposition and Two-Laminar TU; Lean~4.35]\label{lem:crossing-base}
+Let $\mathcal{C}$ be a crossing family of nonempty proper subsets of $V$, $p : \mathcal{C} \to \Z$ crossing-supermodular, $E \subseteq V$, and $r \in \N$. Define
+\begin{equation}\label{eq:crossing-polytope}
+  P \;:=\; \bigl\{ x \in \R^V : 0 \le x \le \one_E,\ x(V) = r,\ x(U) \ge p(U)\ \forall U \in \mathcal{C} \bigr\}.
+\end{equation}
+\begin{enumerate}
+  \item Stacking the vertex-indicator matrices of any two laminar families $\mathcal{L}_1, \mathcal{L}_2 \subseteq 2^V$ is totally unimodular (\texttt{twoLaminar\us isTotallyUnimodular}).
+  \item The integral points of $P$, if any, are the indicators of bases of a matroid on $E$.
+  \item For every integer $j \ge 1$ and integral $m \in jP$, $m$ is a sum of $j$ integral points of $P$ (formalized for $j = 2$ as \texttt{crossing\us supermodular\us two\us base\us decomp}).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) In each $\mathcal{L}_t$, subtracting from every row $U$ the rows of its maximal proper subsets in $\mathcal{L}_t$ is a unitriangular operation leaving at most one $+1$ per column. Negating the second block gives at most one $+1$ and one $-1$ per column, hence total unimodularity~\cite{GH62}.
+
+(2) For integral $B, C \in P$ and $e \in B \setminus C$, the $B$-tight sets in $\mathcal{C}$ containing $e$ are closed under intersection whenever their union is proper, so their maximal complements $K = V \setminus U$ are pairwise disjoint. On each such $K$, $|C \cap K| = r - |C \cap U| \le r - p(U) = |B \cap K|$; since $|C| = |B|$ and $e \in B \setminus C$ lies outside $\bigcup K$, some $f \in C \setminus B$ also lies outside $\bigcup K$, giving $B - e + f \in P$.
+
+(3) Induct on $j \ge 2$. The polytope $\{x \in P : m - x \in (j - 1)P\}$ contains $m / j$, hence has a vertex $x^*$ whose tight lower and upper families $\mathcal{F}_-, \mathcal{F}_+$ are crossing-closed. Fix $v_0 \in V$; in each $\mathcal{F} \in \{\mathcal{F}_-, \mathcal{F}_+\}$, complement sets containing $v_0$ (subtracting from $x(V) = r$) to get $\tilde{\mathcal{F}} \subseteq 2^{V \setminus \{v_0\}}$, and take a maximal laminar $\mathcal{L} \subseteq \tilde{\mathcal{F}}$. If $\mathcal{L} \cup \{V\}$ fails to span $\tilde{\mathcal{F}}$, an unspanned $A \in \tilde{\mathcal{F}}$ crossing the fewest members of $\mathcal{L}$ crosses some $C \in \mathcal{L}$; uncrossing in $\mathcal{F}$ yields $A \cap C, A \cup C$ (same root sign) or $A \setminus C, C \setminus A$ (opposite signs), at least one unspanned and both conflicting with fewer members of $\mathcal{L}$, contradiction. Absorbing $V$ and tight singleton boxes into $\mathcal{L}_-$ preserves laminarity; by~(1), every full-rank tight square subsystem has determinant $\pm 1$, so $x^*$ is integral. Iterate on $m - x^*$.
+\end{proof}
+
+\begin{lemma}[Matroid Base Rebalancing~\cite{ALRV26}; Lean~4.35]\label{lem:rebalance}
+If a finite matroid on $E$ partitions into two bases $A \sqcup B$, then for any $W \subseteq E$ there is a two-base partition $A' \sqcup B'$ with $\bigl||A' \cap W| - |B' \cap W|\bigr| \le 1$ (\texttt{balance\us two\us bases}).
+\end{lemma}
+
+\begin{proof}
+Suppose $|A \cap W| + 2 \le |B \cap W|$. In the bipartite exchange digraph $H(A, B)$ ($x \to y$ across bases iff replacing $x$ by $y$ in the basis of $x$ gives a basis), some SCC $K$ of $H(A, B)[W]$ satisfies $|K_B| > |K_A|$, where $K_A := K \cap A$, $K_B := K \cap B$, $H_A := A \setminus K$, $H_B := B \setminus K$. Some $t \in H_A \setminus \cl(H_B)$ has an arc to $K_B$: else every $y \in K_B$ has $A$-support in $K_A \cup (H_A \cap \cl(H_B))$, forcing $B \subseteq \cl(K_A \cup H_B)$ despite $|K_A \cup H_B| < |B|$. Since $t \notin \cl(H_B)$, its $B$-support meets $K_B$, giving an arc from $K_B$ to $t$; hence $t \notin W$ (else $t \in K$).
+
+Pick a shortest directed cycle $v_0 = t, v_1, \dots, v_{2m-1}$ through $t$ in $K \cup \{t\}$ (no forward chords, no early return to $t$) and swap all cycle elements between $A$ and $B$. Because each inserted element's old support contains its paired deletion and no earlier deletion, backward induction puts every deleted element in the closure of the new set, so both new sets are bases. Since $t \in A \setminus W$ is the unique cycle vertex outside $W$, $|A \cap W|$ increases by~$1$. Repeat until balanced.
+\end{proof}
+
+\subsection{Two-component strong orientation and \texorpdfstring{$(1,2)$}{(1,2)}-peel extension}
+
+Note that any demand $a : V \to \Z$ summing to $0$ on every component of a loopless multigraph $G = (V, E)$ (with a reference orientation) is realized by a signed integral flow $y : E \to \Z$ with $\partial y = a$: peel leaves along a spanning forest, sending each leaf's demand to its parent and setting $y = 0$ off-tree (\texttt{exists\us signed\us int\us flow\us of\us comp\us sum\us zero}).
+
+\begin{theorem}[Two-Component Crossing-Family Strong Orientation; Lean~4.35]\label{thm:two-comp-strong}
+Let $G = (V, E)$ be a finite loopless multigraph and $\mathcal{C}$ a crossing family of nonempty proper subsets of $V$ with $|\delta_G(U)| \ge 2$ for all $U \in \mathcal{C}$. If at most two connected components of $G$ contain bridges, then $G$ admits a $\mathcal{C}$-strong orientation (\texttt{strong\us crossing\us orientation\us le\us two\us bridge\us comps}).
+\end{theorem}
+
+\begin{proof}
+First assume at most two components contain odd-degree vertices (\texttt{strong\us crossing\us orientation\us le\us two\us odd}). Fix a reference orientation, set $b := \partial \one$, $q_v := \lfloor b_v / 2 \rfloor$, $O := \{v : b_v \text{ odd}\}$, $r := |O|/2$, and $p(U) := 1 - d^-(U) - q(U)$ ($U \in \mathcal{C}$). Submodularity of $d^-$ makes $p$ crossing-supermodular, and $\frac{1}{2}\one_O$ lies in~\eqref{eq:crossing-polytope} on $O$ since $d^-(U) + q(U) + \frac{1}{2}|O \cap U| = \frac{1}{2}|\delta_G(U)| \ge 1$. Lemma~\ref{lem:crossing-base} splits $O$ into two bases. Since $|O \cap K|$ is even on each component and at most two components meet $O$, applying Lemma~\ref{lem:rebalance} to one of them yields bases $Q \sqcup Q' = O$ taking exactly half of $O \cap K$ in \emph{every} component $K$.
+
+Set $a := q + \one_Q$; then $a(K) = \frac{1}{2}b(K) = 0$ on every component $K$, so tree routing gives a signed integral flow $y$ with $\partial y = a$. Since $b - a = q + \one_{Q'}$ and $Q, Q' \in P$, every $U \in \mathcal{C}$ obeys
+\begin{equation}\label{eq:signed-flow-bounds}
+  1 - d^-(U) \;\le\; a(U) \;=\; (\partial y)(U) \;\le\; d^+(U) - 1.
+\end{equation}
+Reverse precisely the edges with $y(e) \ge 1$. Having no entering arc at $U$ would force $y \le 0$ on reference-outgoing edges and $y \ge 1$ on reference-incoming edges, giving $(\partial y)(U) \le -d^-(U)$, contradicting~\eqref{eq:signed-flow-bounds}; symmetrically no outgoing arc gives $(\partial y)(U) \ge d^+(U)$, contradiction.
+
+For the bridge hypothesis, induct on $|V|$. If every edge is a bridge, every odd-vertex component contains a bridge and we are done. Otherwise contract the vertex set $S$ ($|S| \ge 2$) of a simple undirected cycle $C$ (allowing parallel pairs) to get $G'$ on $V'$ ($|V'| < |V|$) with projection $\pi : V \to V'$. Then $\mathcal{C}' := \{X \subseteq V' : \pi^{-1}(X) \in \mathcal{C}\}$ is a crossing family with unchanged cut sizes $\ge 2$, and bridges of $G'$ lift to bridges in distinct components of $G$, so $G'$ has at most two bridge-containing components. Lift a $\mathcal{C}'$-strong orientation of $G'$, orient $C$ cyclically, and orient chords in $S$ arbitrarily: sets splitting $S$ cross $C$ both ways, while unsplit sets inherit both directions from $G'$.
+\end{proof}
+
+\begin{corollary}[Two-Component $(1,2)$-Peel Extension, Including Zero Capacities; Lean~4.35]\label{cor:two-comp-peel}
+Let $D = (V, A)$ have capacities $w : A \to \N$ (zeros allowed), and let $f_1 \le w$ satisfy $f_1(\delta^+(U)) \ge 1$ and $(w - f_1)(\delta^+(U)) \ge 2$ on every dicut shore $U$. If $\{a \in A : w(a) - f_1(a) > 0\}$ has at most two bridge-containing components, then $(D, w)$ packs three dijoins (\texttt{twoComponent\us bridge\us peel\us woodall\us k3}, \texttt{twoComponent\us bridge\us peel\us weighted\us woodall\us k3}).
+\end{corollary}
+
+\begin{proof}
+Expand each residual arc into $w(a) - f_1(a)$ parallel copies (preserving bridge components) and apply Theorem~\ref{thm:two-comp-strong} to the crossing family of dicut shores of $D$; agreeing and reversed residual arcs form two dijoins completing $f_1$.
+\end{proof}
+
+\subsection{Sharpness at three bridge components}
+
+\begin{proposition}[Sharpness at $3$ Bridge Components: Schrijver and $15$-Vertex Planar Witness]\label{prop:sharp-3comp}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Schrijver~\cite{Schrijver80}.)} On $\{s_i, t_i, S_i, T_i : i \in \Z_3\}$, put zero-capacity arcs $Z = \{s_i t_i, S_i T_i, s_i S_i, t_i T_i\}$ ($12$ arcs) and unit arcs $P = \{s_{i+1} t_i, S_{i+1} T_i, s_i T_i\}$ ($9$ arcs, three disjoint $3$-edge paths). Exhaustive scan finds $127$ proper initial shores with minimum $P$-cut~$2$ and $0/512$ valid $2$-colorings of $P$; promoting any single arc of $Z$ merges two components and permits a $2$-dijoin split (all $12$ checked).
+  \item \emph{(Simple unweighted planar $15$-vertex bad $(1,2)$-peel.)} Give $Z \cup P$ unit weight (planarly drawn as concentric hexagons $s_i, t_i, s_{i+1}$ and $S_i, T_i, S_{i+1}$ with radial edges and diagonals $s_i T_i$), and attach at $s_0$ a transitive $K_4$ on $s_0 < u < v < w$. This $15$-vertex, $27$-arc simple planar digraph has $472$ proper initial shores and $\tau_{\dc} = 3$. The $(1,2)$-peel $J := Z \cup \{s_0 w\}$ leaves \emph{exactly three} bridge-containing residual components ($P$, as $K_4 - s_0 w$ is bridgeless) and cannot extend, whereas an alternative $3$-dijoin packing exists: color $(s_i t_i, S_i T_i, s_i S_i, t_i T_i) \mapsto (0,0,0,1)$, $(s_{i+1} t_i, S_{i+1} T_i, s_i T_i) \mapsto (1,0,2)$, and $(s_0 u, s_0 v, s_0 w, u v, u w, v w) \mapsto (1,2,0,1,1,2)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Direct enumeration confirms minimum boundaries $2, 2, 4$ on $Z, P, Z \cup P$ across all $127$ old shores, boundary sizes $3, 4, 3$ (all containing $s_0 w$) on the three proper prefixes of $K_4$, additivity across the cut vertex $s_0$ ($472$ shores total, $\tau_{\dc} = 3$), non-extendability of $J$ via~(1), and validity of the displayed $3$-coloring on all $472$ shores.
+\end{proof}
+
+\subsection{Planar \texorpdfstring{$\bc = 0$}{bc = 0} induced acyclic partitions and the \texorpdfstring{$36$}{36}-vertex refutation \texorpdfstring{$G_{012}$}{G\_012}}
+
+\begin{theorem}[Planar $\bc = 0$ Induced Acyclic Partition Equivalence; Lean~4.35]\label{thm:bc0-equiv}
+Let $M$ be a connected planar loopless oriented map with digraph $D$ and $90^\circ$-CW dual $M^*$, and let $J \subseteq A(M)$.
+\begin{enumerate}
+  \item A residual dual edge $e^* \in A(M) \setminus J$ is a bridge of $G^* \setminus J^*$ iff $\operatorname{src}(e), \operatorname{tgt}(e)$ lie in the same undirected component of $(V(M), J)$ (\texttt{isBridge\us dualRes\us iff\us same\us undirComp}).
+  \item $J^*$ is a $(1,2)$-peel of $M^*$ with zero bridge-containing residual components ($\bc = 0$) iff $J = \bigcup_{i=1}^t E(D[S_i])$ for a vertex partition $V(M) = \bigsqcup_{i=1}^t S_i$ with every $D[S_i]$ and $D \setminus J$ acyclic (\texttt{planar\us bc\us zero\us iff\us induced\us acyclic\us partition}).
+  \item Any connected planar loopless oriented map admitting such a partition has three pairwise arc-disjoint FASs, and $M^*$ satisfies exact unweighted Woodall $k = 3$ (\texttt{planar\us induced\us acyclic\us partition\us three\us disjoint\us fas}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Contracting $J$ in $M$ dualizes to deleting $J^*$ in $M^*$; thus $e^*$ is a bridge of $G^* \setminus J^*$ iff $e$ is a self-loop of $M/J$, iff its endpoints share a component of $(V, J)$. (2) By~(1), $\bc = 0$ iff every component $S_i$ of $(V, J)$ is induced in $G$, i.e., $J = \bigcup_i E(D[S_i])$. Then $J$ is a primal FAS iff $D \setminus J$ is acyclic, and if every $D[S_i]$ is acyclic then no simple dicycle $C$ lies inside one $S_i$ or crosses between parts once (by flow balance on the entered part), automatically forcing $|C \setminus J| \ge 2$. Conversely $|C \setminus J| \ge 2$ forces each $D[S_i]$ acyclic. (3) Follows from~(2), Corollary~\ref{cor:two-comp-peel}, and Theorem~\ref{thm:planar-bijections}(3).
+\end{proof}
+
+Similarly, any undirected forest $(1,2)$-peel $J$ leaves $G^* \setminus J^*$ connected ($\bc \le 1 \le 2$), extending to three disjoint FASs; in particular, a $\vec{P}_2$-free forest FAS automatically satisfies $|C \setminus J| \ge 2$. Despite $0$ failures across $56{,}000+$ hard planar orientations through $n = 12$ (Table~\ref{tab:bc0-landscape}), $\vec{P}_2$-free forest peels fail globally:
+
+\begin{theorem}[$36$-Vertex Eulerian Planar Triangulation Refuting $\vec{P}_2$-Free Forest Peels]\label{thm:g012-refutation}
+There exists a $36$-vertex, $102$-arc, $68$-face simple Eulerian planar triangulation $G_{012}$ (all degrees even in $\{4, \dots, 12\}$, $3$-colored $V = C_0 \sqcup C_1 \sqcup C_2$ with arcs $C_0 \to C_1 \to C_2 \to C_0$, so every face is a directed triangle and $\chi_{\fas} = 3$) admitting \emph{no} $\vec{P}_2$-free forest $(1,2)$-peel.
+\end{theorem}
+
+\begin{proof}
+Build the $14$-vertex, $36$-arc, $24$-face Eulerian triangulation $G_{14}$ on $C_0 = \{x_0, x_1, x_2\}$, $C_1 = \{u_i, u'_i : i \in \Z_3\}$, $C_2 = \{w_0, w_1, w_2, w_{\mathrm{out}}, w_{\mathrm{in}}\}$: for each $i \in \Z_3$, star $w_i$ inside the $4$-cycle $(x_i, u_i, x_{i+1}, u'_i)$, star $w_{\mathrm{out}}$ across $(x_0, u_0, x_1, u_1, x_2, u_2)$, and star $w_{\mathrm{in}}$ across $(x_0, u'_0, x_1, u'_1, x_2, u'_2)$. Each pair $\{x_i, x_{i+1}\}$ lies in a $4$-cycle $(x_i, u_i, x_{i+1}, u'_i)$ in $G[C_0, C_1]$ and a $4$-cycle $(x_i, w_{\mathrm{in}}, x_{i+1}, w_{\mathrm{out}})$ in $G[C_0, C_2]$, with every edge of all six $4$-cycles on two faces. Form $G_{012}$ ($n = 36, e = 102, f = 68$) by gluing three color-rotated copies of $G_{14}$ (shifts $0, 1, 2 \bmod 3$) along opposite-winding triangular faces.
+
+Suppose $J$ is a $\vec{P}_2$-free forest hitting all $68$ directed facial triangles. Each edge hits $2$ faces, so $34 \le |J| \le 35$. Since $J$ is $\vec{P}_2$-free and arcs go $C_c \to C_{c+1}$, each component of $J$ lies in a single layer $G[C_c, C_{c+1}]$. If $|J| = 35$, $J$ is a single spanning tree in one layer, impossible since it misses $C_{c+2}$. If $|J| = 34$, $J$ has $2$ components using at most $2$ layers---say $G[A, C_1] \cup G[B, C_2]$ with $A, B \subseteq C_0$ disjoint---and $2|J| = 68 = f$ forces every face to be hit \emph{once}. In copy~$0$, every edge of the six $4$-cycles borders a surviving non-seam face whose third edge lies in the unused layer $C_1 \to C_2$, forcing $\{x_0, x_1, x_2\} \subseteq A \cup B$. By pigeonhole, some pair $\{x_i, x_{i+1}\}$ lies wholly in $A$ (or wholly in $B$); then every edge of its $4$-cycle in $G[C_0, C_1]$ (resp.\ $G[C_0, C_2]$) is the unique available hitting edge of a surviving face, forcing that $4$-cycle into $J$, contradicting acyclicity.
+\end{proof}
+
+Note that $G_{012}$ still admits both a $\vec{P}_2$-free $\bc = 0$ peel $J = E(C_0, C_1)$ ($|J| = 34$, $12$ dual components) and a forest $(1,2)$-peel allowing $\vec{P}_2$ ($|J| = 34$, $1$ dual component, $\bc = 0$). Table~\ref{tab:bc0-landscape} records the exact-integer peel landscape: induced $\bc = 0$ partitions show $0$ failures across $5{,}800+$ hard planar orientations (including $\tau_{\fv} \in \{3, 4\}$ at $n = 8, 9$, $77$ icosahedra, $5$ snub cubes, and $G_{012}$), while failing on non-planar Paley $T_7$.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Exact-integer landscape of $\vec{P}_2$-free forest, $\vec{P}_2$-free $\bc = 0$, and general induced $\bc = 0$ $(1,2)$-peels across hard planar and non-planar orientations.}\label{tab:bc0-landscape}
+\begin{tabular}{@{}lrrrrrl@{}}
+\toprule
+Family / Graph & $n$ & Hard tested & $\vec{P}_2$-free forest & $\vec{P}_2$-free $\bc=0$ & Induced $\bc=0$ & $\tau_{\fv}$ / note \\
+\midrule
+Octahedron (all) & $6$ & $30$ & $0$ fail & $28$ fail & $0$ fail & $\{2\}$ \\
+Bipyramid $B_5$ (all) & $7$ & $40$ & $0$ fail & $20$ fail & $0$ fail & $\{2\}$ \\
+All $2$ maps ($\delta \ge 4$) & $8$ & $4{,}968$ & $0$ ($757$ samp.) & $152$ ($460$ samp.) & $0$ (all $4{,}968$) & $\{2, 3\}$ \\
+All $5$ maps ($\delta \ge 4$) & $9$ & $49{,}466$ & $0$ (all $49{,}466$) & --- & $0$ ($533$ samp.) & $\{2, 3, 4\}$ \\
+All $12$ maps ($\delta \ge 4$) & $10$ & $6{,}056$ samp. & $0$ fail & --- & --- & $3$-FAS: $0$ fail \\
+Icosahedron ($5$-reg.) & $12$ & $77$ & $0$ ($30$ samp.) & $0$ (all $77$) & $0$ (all $77$) & $5$-connected \\
+Dual of $15$v witness & $14$ & $1$ & $0$ ($|J|=4$) & --- & $0$ ($|J|=6$) & $27$ arcs \\
+Freq.-$2$ octahedron & $18$ & $25$ & $0$ (Eul.) & --- & $0$ (all $25$) & $48$ arcs \\
+Snub cube ($5$-reg.) & $24$ & $5$ & --- & $0$ ($1$ tested) & $0$ (all $5$) & non-Eulerian \\
+$G_{012}$ (Eul.\ / $3$-flip) & $36$ & $2$ & \textbf{FAIL} (Thm.~\ref{thm:g012-refutation}) & $0$ (Eul.) & $0$ (both) & $102$ arcs \\
+$K_5$ tournaments & $5$ & $1{,}024$ & $0$ fail & --- & $0$ fail & non-planar \\
+Paley $T_7$ & $7$ & $1$ & FAIL & FAIL & \textbf{FAIL} & non-planar \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%======================================================================
+\section{Rank-\texorpdfstring{$4$}{4} Exact Woodall \texorpdfstring{$k = 3$}{k = 3}, Universal Rank-\texorpdfstring{$2$}{2} Gluing, and Rank-\texorpdfstring{$5$}{5} Graphic/Cographic Closure}\label{sec:matroid-rank45}
+%======================================================================
+
+\subsection{Residue-preserving lift, active matroid, and exact residual test}
+
+Following~\cite{ACZ23,ADN24,PW26} with a residue-preserving source gadget, we normalize any $2$-vertex-connected digraph $D$ with $\tau_{\dc}(D) \ge 3$ into a bipartite source--sink digraph whose active matroid has rank $r = \rho$.
+
+\begin{lemma}[Residue-Preserving Sink-Regular Lift and Strong-Flip Projection]\label{lem:lift}
+Let $D = (V, A)$ be a $2$-vertex-connected loopless multigraph with $\tau_{\dc}(D) \ge 3$ and remainder $\rho = \rho_3(D, \one)$ (splitting at undirected cut vertices never increases $\rho$ on any block and glues strong flips). There exists a bipartite source--sink multigraph $\widehat{D} = (S \sqcup T, \widehat{A})$ (all arcs $S \to T$) such that:
+\begin{enumerate}
+  \item Every sink $t \in T$ has in-degree~$3$, every source $s \in S$ has out-degree $3$ or $4$, and $E := \{s \in S : d^+(s) = 4\}$ satisfies $|E| = 3r$ where $r = |T| - |S| = \rho$.
+  \item $\tau_{\dc}(\widehat{D}) \ge 3$.
+  \item Every $3$-dijoin partition of $\widehat{A}$ projects to $A = F_0 \sqcup F_1 \sqcup F_2$ such that reversing \emph{any one} $F_i$ makes $D$ strongly connected.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Replace each arc $e = uv \in A$ by a sink $t_e$ with one arc from $u$ and two from $v$ (old vertices become sources). For $\emptyset \ne X \subsetneq V$, the smallest initial cut on $X$ has size $d_D^+(X) + 2d_D^-(X) \ge 3$, and each source $v$ has degree $d := d_D^+(v) + 2d_D^-(v) \ge 3$ with $d \equiv b_v \pmod 3$. Regularize $v$ using $d$ port sources $u_0, \dots, u_{d-1}$ (carrying one old incidence each) and $d$ private sinks $t_0, \dots, t_{d-1}$ with cyclic arcs $u_i, u_{i+1} \to t_i$ (mod $d$). For $a := d \bmod 3$, add one extra arc $u_i \to t_i$ ($0 \le i < a$), group the remaining $d - a$ private sinks into triples, and supply each triple from a fresh degree-$3$ source. Then every sink has degree~$3$, precisely $a$ ports have degree~$4$, and $|E| = \sum_v (b_v \bmod 3) = 3\rho$, with $3|T| = 3|S| + |E| \implies |T| - |S| = \rho$.
+
+Splitting any gadget costs $\ge 2$ cycle arcs (or $\ge 3$ if only fresh sources split off), so a dicut of size $< 3$ splitting a gadget must split only that gadget and cross no old incidence. Because $D - v$ is connected, all $d$ ports lie together: if outside, any included fresh source costs $3$; if inside, omitting $\ge 2$ private sinks costs $\ge 4$ and omitting one costs $3$ (its extra supplier is a port or supplies two included sinks). Thus $\tau_{\dc}(\widehat{D}) \ge 3$. Given a $3$-dijoin partition of $\widehat{A}$, each old-arc sink $t_e$ sees all three colors once; color $e = uv$ by $u \to t_e$. Then on any $\emptyset \ne X \subsetneq V$, color $i$'s count on the smallest lifted cut equals $|\delta_D^+(X) \cap F_i| + |\delta_D^-(X) \setminus F_i|$, counting arcs entering $X$ after reversing $F_i$; positivity for all $X$ makes $D$ strongly connected upon reversing $F_i$.
+\end{proof}
+
+In $\widehat{D} = (S \sqcup T, \widehat{A})$, let $I(X) \subseteq T$ be the sinks with all suppliers in $X \subseteq S$. For $\emptyset \ne X \subsetneq S$, set
+\[
+  p(X) := 1 + |I(X)| - |X|, \qquad \mathcal{B} := \{B \subseteq E : |B| = r,\ |B \cap X| \ge p(X)\ \forall\,\emptyset \ne X \subsetneq S\}.
+\]
+Since $p$ is supermodular and $\tau_{\dc}(\widehat{D}) \ge 3$ gives $\frac{1}{3}\one_E \in P$, Lemma~\ref{lem:crossing-base} shows that $\mathcal{B}$ defines a rank-$r$ matroid $M$ on $E$ ($|E| = 3r$) partitioning into three bases (the \emph{active matroid} of~\cite{ACZ23}). Hall's theorem realizes any basis $B \in \mathcal{B}$ by a matching $J \subseteq \widehat{A}$ choosing $1$ arc at each sink and $1 + \one_B(s)$ at each source, hitting any shore $(X, Y)$ ($Y \subseteq I(X)$) exactly
+\begin{equation}\label{eq:shore-hit}
+  |X| + |B \cap X| - |Y| \;\ge\; 1
+\end{equation}
+times. If $E \setminus B$ splits into two bases, then $J$ is a $(1,2)$-peel.
+
+\begin{proposition}[Exact Parity-Defect Count]\label{prop:parity-defects}
+Every $(1,2)$-peel in $\widehat{D}$ leaves \emph{exactly} $2r$ odd-degree residual vertices (the $2r$ degree-$4$ sources in $E \setminus B$); hence $\le 4$ defects occur iff $r \le 2$. Yet for every $r \ge 1$, the simple bipartite digraph on $3r$ cyclic sources with one sink per cyclic triple $(i, i+1, i+2)$ and one extra sink per disjoint triple $(3j, 3j+1, 3j+2)$ has $\tau_{\dc} = 3$ (only sink stars tight), remainders $(r, 2r)$ with unavoidable $2r$ defects, and packs three dijoins by position within each triple.
+\end{proposition}
+
+\begin{proof}
+Counting incidences gives even residual degree~$2$ at every sink, cubic source, and $s \in B$, and odd degree~$3$ at the $2r$ sources in $E \setminus B$. On the cyclic family, $|X| = x$ contains at most $\max(0, x-2)$ cyclic triples and $\lfloor x/3 \rfloor$ disjoint triples, yielding $4x - 3|I(X)| \ge 4$, and each position color leaves a positive cut on the cyclic sinks alone.
+\end{proof}
+
+\begin{lemma}[Exact Residual Component-Balance Test]\label{lem:exact-test}
+Let $J$ realize $B \in \mathcal{B}$, put $R := E \setminus B$, and let $G$ be the undirected support of $\widehat{A} \setminus J$. Then $J$ extends to a $3$-dijoin packing of $\widehat{D}$ \emph{if and only if} there exists $Q \subseteq R$ with
+\begin{equation}\label{eq:comp-balance}
+  Q,\ R \setminus Q \in \mathcal{B}, \qquad 2|Q \cap K| = |R \cap K| \quad \text{for each component } K \text{ of } G.
+\end{equation}
+Calling a $2$-base-partitionable matroid $M|R$ on $2r$ elements \emph{good} if every perfect pairing of $R$ splits into two disjoint bases (and \emph{bad} otherwise), goodness of $M|R$ guarantees~\eqref{eq:comp-balance} independently of $J$.
+\end{lemma}
+
+\begin{proof}
+Necessity takes repeat sets $Q, R \setminus Q$ of the remaining two colors. Conversely, given~\eqref{eq:comp-balance}, divergences $1 + \one_Q$ at sources and $-1$ at sinks sum to $0$ on each component $K$ (since $2|T \cap K| = 2|S \cap K| + |R \cap K|$) and route as a signed integral flow $y$ on a spanning forest of $G$. By~\eqref{eq:shore-hit} for $Q$ and $R \setminus Q$, every residual shore cut $C$ satisfies $\sum_C y \ge 1$ and $\sum_C (1 - y) \ge 1$, so $C$ meets both $\{y \ge 1\}$ and $\{y \le 0\}$, giving two residual dijoins. Pairing the even sets $R \cap K$ inside components shows goodness suffices.
+\end{proof}
+
+\subsection{Universal Rank-\texorpdfstring{$2$}{2} Matroid Gluing and Rank-\texorpdfstring{$5$}{5} Tight-Split Reduction}
+
+In a $2$-base-partitionable matroid $R$ on $2r$ elements, $F \subsetneq R$ is \emph{tight} if $|F| = 2r_R(F)$ (similarly $|F| = 3r_M(F)$ for three bases); restriction and contraction bases combine freely across any tight split (\texttt{matroid\us combine\us bases}, \texttt{exists\us two\us bases\us of\us tight}). A tight rank-$1$ parallel pair $\{e, f\}$ glues universally with any good factor (erase $\{e, f\}$ if paired together, else pair their former mates and extend). We now prove and formalize in Lean~4.35 that tight rank-$2$ flats also glue universally against \emph{any} good factor.
+
+\begin{theorem}[Universal Rank-$2$ Matroid Gluing; Lean~4.35]\label{thm:rank2-gluing}
+Let $R$ be a matroid on $2r$ elements partitioning into two bases, and let $F \subsetneq R$ be a tight rank-$2$ flat ($|F| = 4, r_R(F) = 2$). If $R/F$ is good, then $R$ is good (\texttt{rank2\us universal\us gluing}). Symmetrically, if $R|F$ is good and $R/F$ is a tight rank-$2$ factor, then $R$ is good.
+\end{theorem}
+
+\begin{proof}
+Every parallel class of $R|F$ has size $\le 2$, so pick a pairing $Q = \{q_1, q_2\}$ of $F$ keeping any parallel twins together; every transversal of $Q$ is a basis of $R|F$. Let $P$ be any perfect pairing of $R$, with $c \in \{0, 2, 4\}$ pairs crossing between $F$ and $R \setminus F$.
+\begin{itemize}
+  \item \emph{$c = 0$:} $P|_F \cup Q$ decomposes into even alternating cycles (a shared pair is a $2$-cycle), $2$-coloring to separate both $P|_F$ and $Q$; separate $P|_{R \setminus F}$ in $R/F$ and combine.
+  \item \emph{$c = 2$:} Write cross-pairs $\{x_1, y_1\}, \{x_2, y_2\}$ ($x_i \notin F, y_i \in F$) and internal pair $\{y_3, y_4\} \subset F$. Pair $\{x_1, x_2\}$ with $P|_{R \setminus F}$ to form $P'$ on $R \setminus F$, separate $P'$ into bases $C_0, C_1$ of $R/F$ ($x_1 \in C_0, x_2 \in C_1$), and put $y_1$ in side~$1$, $y_2$ in side~$0$. Whether $Q = \{\{y_1, y_2\}, \{y_3, y_4\}\}$ or (relabelling $y_3, y_4$) $Q = \{\{y_1, y_3\}, \{y_2, y_4\}\}$, placing $y_3$ in side~$0$ and $y_4$ in side~$1$ separates both $Q$ and $\{y_3, y_4\}$.
+  \item \emph{$c = 4$:} Write $Q = \{\{y_1, y_2\}, \{y_3, y_4\}\}$ with $P$-mates $x_i \in R \setminus F$. Pair $\{x_1, x_2\}, \{x_3, x_4\}$ with $P|_{R \setminus F}$, separate in $R/F$, and place each $y_i$ opposite $x_i$, separating $P$ and $Q$.
+\end{itemize}
+The symmetric claim swaps the roles of $R|F$ and $R/F$.
+\end{proof}
+
+\begin{corollary}[Rank-$5$ Tight-Split Reduction]\label{cor:rank5-tight}
+Given Theorem~\ref{thm:rank4-matroid}, every rank-$5$ matroid $M$ on $15$ elements partitioning into three bases that contains a proper tight $3$-base flat $F$ ($|F| = 3r_M(F)$, $1 \le r_M(F) \le 4$) admits a basis with good complement.
+\end{corollary}
+
+\begin{proof}
+Both $M|F$ and $M/F$ split into three bases. If $r_M(F) \in \{1, 4\}$, remove a basis from the rank-$1$ side (residual $U_{1,2}$), apply Theorem~\ref{thm:rank4-matroid} on the rank-$4$ side, and apply rank-$1$ gluing. If $r_M(F) \in \{2, 3\}$, remove a basis from a $3$-base partition on the rank-$2$ side, apply Theorem~\ref{thm:rank4-matroid} on the rank-$3$ side, and apply Theorem~\ref{thm:rank2-gluing}.
+\end{proof}
+
+\subsection{Rank-\texorpdfstring{$4$}{4} Removable-Basis Theorem and \texorpdfstring{$\min(\rho, \rho^{\rev}) \le 4$}{min(rho, rho\^{}rev) <= 4}}
+
+Recall that by Edmonds's covering theorem~\cite{Edmonds65} (formalized in \texttt{DATG.Core.\allowbreak MatroidIntersection}), a set $W$ splits into two independent sets iff $|X| \le 2r(X)$ for all $X \subseteq W$; also $\cl(I) \cap \cl(J) = \cl(I \cap J)$ for subsets $I, J$ of an independent set.
+
+\begin{theorem}[Rank-$\le 4$ Removable-Basis Theorem]\label{thm:rank4-matroid}
+Every finite matroid $M$ of rank $r \le 4$ whose ground set partitions into three bases admits a basis $B$ whose complement $E \setminus B$ is good (with no representability or paving assumption).
+\end{theorem}
+
+\paragraph{Stage 1: Rank $\le 3$ and $K_4$ completions.}
+Ranks $\le 2$ follow from rank-$1$/$2$ gluing. A bad rank-$3$ $6$-element residual $R$ has no parallel pair and no $4$-point line. Identifying a failing pairing with coordinate pairs of the $3$-cube, selecting a dependent triple from each of the $4$ antipodal pairs yields $4$ non-adjacent vertices---a parity class---whose complements identify $R$ uniquely as $K := M(K_4)$.
+
+\begin{lemma}[$K_4$-Completion Lemma]\label{lem:k4-comp}
+If six points $H$ induce $K = M(K_4)$ in a rank-$3$ matroid, with opposite pairs $P_1, P_2, P_3$ and lines $L_i := \cl(P_i)$, and $H - h + x$ again induces $K$ for $h \in P_i$, then either $x \parallel h$ or $x \in L_j \cap L_k$ ($\{i, j, k\} = \{1, 2, 3\}$).
+\end{lemma}
+
+\begin{proof}
+Deleting $h$ leaves two triangles at the mate of $h$. Of the $3$ pairings on the remaining $4$ points, one duplicates edges of the surviving triangles (impossible), one recreates the two old triangles through $h$ ($x \parallel h$), and the third uses $P_j, P_k$ ($x \in L_j \cap L_k$).
+\end{proof}
+
+Call nonloop points in $L_1 \cap L_2 \cap L_3$ \emph{central} (all pairwise parallel). In rank~$3$, keep any parallel pair in the residual to win by rank-$1$ gluing. Else let $B$ have complement $H \cong K$; for each $x \in B$, $U_x := H \setminus \cl_M(B - x)$ has $|U_x| \ge 3$ (a line hits $\le 3$ points of $H$), and every $h \in U_x$ gives a $2$-base-partitionable $H - h + x \cong K$. Since $|U_x| \ge 3$ meets two opposite pairs, Lemma~\ref{lem:k4-comp} forces every $x \in B$ to be central, impossible for a basis.
+
+\paragraph{Stage 2: Parallel elements in rank~$4$.}
+Assume $r(M) = 4$ and every $2$-base-partitionable complement is bad. Tight parallel triples and $9$-point planes are excluded by Stage~$1$ and rank-$1$ gluing. If $e \parallel f$, put $e, f$ in the residual alongside $H$ ($|H| = 6$) with removed basis $B$. In loopless $N := (M / e) \setminus f$, $H$ induces $K$, and every $h \in U_x := H \setminus \cl_M(B - x)$ yields $H - h + x \cong K$ in $N$. For distinct $x, z \in B$, $H \setminus (U_x \cup U_z) \subseteq \cl_M(B - \{x, z\})$ has rank $\le 2$ in $N$. Thus any two $N$-noncentral $x, z \in B$ must have \emph{distinct full opposite pairs} as $U_x, U_z$ (else the remainder contains an opposite pair plus a third point, rank~$3$ in $K$). Without a central point this demands $4$ distinct pairs among $3$; with a central point, at most $2$ points of $B$ are central ($r_N(B) = 3$), leaving two noncentral points whose full opposite pairs force them onto two lines $L_j, L_k$ by Lemma~\ref{lem:k4-comp}, hence parallel to the central point, contradiction. Thus $M$ is simple.
+
+\paragraph{Stage 3: Strict $8$-element classification and elimination.}
+On a bad $8$-element residual $R$, $4$-point lines are excluded by Theorem~\ref{thm:rank2-gluing} and $6$-point planes induce $K$. It remains to classify strict residuals obeying
+\begin{equation}\label{eq:strict-rank4}
+  |X| \;<\; 2r_R(X) \qquad (\forall\,\emptyset \ne X \subsetneq R),
+\end{equation}
+a self-dual condition ruling out parallel pairs and $4$-point lines in both $R$ and $R^*$.
+
+\begin{lemma}[Strict Bad Rank-$4$ Residuals; Exact-Integer Certificate]\label{lem:eight-elem}
+Under~\eqref{eq:strict-rank4}, every bad $8$-element rank-$4$ residual is isomorphic either to \textup{\texttt{split}} ($S_8^{\mathrm{loc}}$, $22$ nonbases, $48$ bases, triangles $\{046, 156, 237\}$) or to \textup{\texttt{spike}} ($P_8^{\mathrm{loc}}$, $20$ nonbases, $50$ bases, triangles $\{026, 125, 247\}$), with $4$-element nonbases:
+\begin{align*}
+  \mathcal{N}(\texttt{split}) &= \{\texttt{0145},\ \texttt{0146},\ \texttt{0156},\ \texttt{0235},\ \texttt{0237},\ \texttt{0246},\ \texttt{0257},\ \texttt{0346},\ \texttt{0357},\ \texttt{0456},\ \texttt{0467}, \\
+  &\qquad \texttt{1234},\ \texttt{1237},\ \texttt{1247},\ \texttt{1256},\ \texttt{1347},\ \texttt{1356},\ \texttt{1456},\ \texttt{1567},\ \texttt{2347},\ \texttt{2357},\ \texttt{2367}\}, \\
+  \mathcal{N}(\texttt{spike}) &= \{\texttt{0125},\ \texttt{0126},\ \texttt{0156},\ \texttt{0236},\ \texttt{0246},\ \texttt{0247},\ \texttt{0256},\ \texttt{0267},\ \texttt{0357},\ \texttt{0467}, \\
+  &\qquad \texttt{1235},\ \texttt{1245},\ \texttt{1247},\ \texttt{1256},\ \texttt{1257},\ \texttt{1346},\ \texttt{1457},\ \texttt{2347},\ \texttt{2457},\ \texttt{2467}\}.
+\end{align*}
+Replacing a single slot $y$ by a distinct outside element in a simple ambient matroid to obtain another strict type forces the triangle lists of Table~\ref{tab:rank4-replace} (writing $y$ for the new point).
+\end{lemma}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{7pt}
+\caption{Necessary triangle lists after replacing slot $y$ in \texttt{spike} or \texttt{split} by a distinct outside point in a simple rank-$4$ matroid.}\label{tab:rank4-replace}
+\begin{tabular}{@{}lccl@{}}
+\toprule
+Old strict type & Replaced slot $y$ & Survivor count (out of $5{,}040$) & Unique possible new triangle list \\
+\midrule
+\texttt{spike} ($P_8^{\mathrm{loc}}$) & $2$ & $0$ & none \\
+\texttt{split} ($S_8^{\mathrm{loc}}$) & $0$ & $1$ & $045,\ 156,\ 237$ \\
+\texttt{split} ($S_8^{\mathrm{loc}}$) & $1$ & $1$ & $046,\ 145,\ 237$ \\
+\texttt{split} ($S_8^{\mathrm{loc}}$) & $4$ & $1$ & $014,\ 156,\ 237$ \\
+\texttt{split} ($S_8^{\mathrm{loc}}$) & $5$ & $1$ & $015,\ 046,\ 237$ \\
+\texttt{split} ($S_8^{\mathrm{loc}}$) & $6$ & $1$ & $016,\ 456,\ 237$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof via exhaustive recurrence]
+Fix failing pairs $\{01, 23, 45, 67\}$. Choosing one nonbasis from each of the $8$ antipodal $4$-cube transversal pairs gives $2^8 = 256$ seeds in $7$ orbits under $B_4$ ($|B_4| = 384$). For each representative, iterate on a forced nonbasis set $F$: (1)~mark a triple $t$ as a triangle (resp.\ triad) iff all $5$ four-sets containing (resp.\ avoiding) $t$ lie in $F$, and conversely close under stars; (2)~reject two triangles or two triads meeting in $2$ points ($4$-point line), force the complementary triad whenever two triangles meet in $1$ point (and dually), and reject a triangle and triad meeting in $1$ point (complement of a triad is a hyperplane); (3)~at stability, branch on the first pair in $F$ meeting in an unmarked triple $t$ whose complementary union is an unmarked triad, forcing either triangle $t$ or that triad.
+
+Deduplicating outputs gives $2$ masks of size $20$ and $6$ of size $22$, all contained in the $1{,}680 + 3{,}360 = 5{,}040$ relabellings of \texttt{split} and \texttt{spike}. Restarting with any single extra nonbasis ($48 + 50 = 98$ tests) produces $0$ outputs, excluding strict supersets. Direct checks verify basis exchange,~\eqref{eq:strict-rank4}, $2$-base splits, and failing pairings. Filtering the $5{,}040$ labeled copies agreeing outside slot $y$ and rejecting any pair $\ell$ and independent triple $h$ with both old and new points on $\cl(\ell)$ and $\cl(h)$ while $r(\ell \cup h) = 4$ leaves survivor counts $0, 1, 1, 1, 1, 1$, yielding Table~\ref{tab:rank4-replace}.
+\end{proof}
+
+For any strict $R$, every single replacement $R - y + x$ ($y \in R \setminus \cl_M(B - x)$) remains $2$-base-partitionable by~\eqref{eq:strict-rank4}. Meanwhile, any $K$-plane residual keeps $\ge 2$ intersecting triangles after any single deletion.
+\begin{itemize}
+  \item \emph{\textup{\texttt{spike}}:} Deleting slot~$2$ leaves $0$ triangles (excluding $K$ planes); exchanging $2$ with some $x \in B$ is excluded by Table~\ref{tab:rank4-replace}.
+  \item \emph{\textup{\texttt{split}}:} $H := \{0, 1, 4, 5, 6\}$ has rank~$3$, and deleting any $y \in H$ leaves $\le 2$ disjoint triangles (excluding $K$ planes). Put $U_x := H \setminus \cl_M(B - x)$. By Table~\ref{tab:rank4-replace}, $U_x$ meeting $\{0, 1, 6\}$ forces $x \in \cl_M(\{4, 5\})$, and meeting $\{4, 5, 6\}$ forces $x \in \cl_M(\{0, 1\})$. Hence any $x \in B \setminus \cl_M(H)$ (which exists as $r(B) = 4 > 3 = r(H)$) satisfies $U_x = \emptyset$, forcing $\cl_M(B - x) = \cl_M(H)$ and placing all three $z \in B - x$ inside $\cl_M(H)$. For each such $z$, $\cl_M(B - z) \ne \cl_M(H)$, so $H \setminus U_z$ has rank $\le 2$; since $016, 456$ are independent, $U_z$ meets both triples, putting all three distinct $z$ into the intersection of the two distinct lines $\cl_M(\{0,1\})$ and $\cl_M(\{4,5\})$, contradicting simplicity.
+\end{itemize}
+
+\paragraph{Stage 4: Eliminating $K$ planes via $12$ Hamilton paths.}
+Every $2$-base-partitionable complement must now contain a $6$-point $K$ plane. Fix a residual $H \cup \{p, q\}$ ($H \cong K$, $p, q \notin \cl_M(H)$) with removed basis $B$. Every $3$-edge Hamilton path $T$ of $K_4$ ($12$ in all) has complement $H \setminus T$ also a Hamilton path, so $B,\, T + p,\, (H \setminus T) + q$ partition $M$ into three bases. Thus $B \cup (T + p)$ contains a $K$ plane $L_T \ne \cl_M(H)$ (no $9$-point plane), forcing $p \in L_T = \cl_M(B - x)$ for some $x \in B$ with $|L_T \cap T| \ge 2$. By simplicity, at most \emph{two} planes $\cl_M(B - x)$ contain $p$. Each meets $H$ in rank $\le 2$: at most an opposite pair (contained in $4$ of $12$ paths) or a triangle (meeting $6$ of $12$ paths in $2$ edges). Any two distinct triangles of $K_4$ share an edge $uv$ and thus both cover the path $w\text{-}u\text{-}v\text{-}z$ ($w, z$ the other vertices). Hence two planes cover at most $6 + 6 - 1 = 11 < 12$ paths, contradiction. This proves Theorem~\ref{thm:rank4-matroid}. \qed
+
+\begin{theorem}[Exact Woodall $k = 3$ with Three Strong Flips at $\min(\rho, \rho^{\rev}) \le 4$]\label{thm:woodall-rho4}
+Let $D = (V, A)$ have $\tau_{\dc}(D) \ge 3$. If every undirected block of $D$ satisfies $\min(\rho, \rho^{\rev}) \le 4$ (in particular if $\min(\rho, \rho^{\rev}) \le 4$ globally, or if $N_{\ne 0} \le 9$), then $A$ partitions into three classes $F_0 \sqcup F_1 \sqcup F_2$ such that reversing \emph{any one} class makes $D$ strongly connected; hence $\nu_{\djn}(D) = 3$ when $\tau_{\dc}(D) = 3$. The $3$-dijoin packing holds for all strictly positive capacities $w : A \to \Z_{\ge 1}$ with $\min(\rho_3(D, w), \rho_3^{\rev}(D, w)) \le 4$.
+\end{theorem}
+
+\begin{proof}
+Apply Lemma~\ref{lem:lift}, Theorem~\ref{thm:rank4-matroid}, and Lemma~\ref{lem:exact-test} block by block (reversing blocks where $\rho^{\rev} < \rho$; $N_{\ne 0} = \rho + \rho^{\rev} \le 9 \implies \min(\rho, \rho^{\rev}) \le 4$). For $w \ge 1$, expand into parallel copies and discard redundant uses per color.
+\end{proof}
+
+\subsection{Rank-\texorpdfstring{$5$}{5} graphic and cographic closure and the rank-\texorpdfstring{$5$}{5} obstruction wall}
+
+\begin{theorem}[Rank-$5$ Graphic Removable-Basis Theorem]\label{thm:rank5-graphic}
+Every graphic matroid of rank $r \le 5$ partitioning into three bases (every loopless multigraph on $\le 6$ vertices decomposing into three spanning forests, parallel edges allowed) admits a basis with good complement.
+\end{theorem}
+
+\begin{proof}
+For $r \le 4$ apply Theorem~\ref{thm:rank4-matroid}. For $r = 5$, by Corollary~\ref{cor:rank5-tight} assume $G$ is connected ($|V| = 6, |E| = 15$) with no proper tight $3$-base flat. Summing $|E(C_i)| \le 3(|C_i| - 1)$ over components of any tight flat shows strictness is equivalent to $|E(S)| < 3(|S| - 1)$ for all $2 \le |S| \le 5$, forcing max multiplicity $\le 2$ ($|S| = 2$) and $\delta(G) \ge 4$ ($|S| = 5$). Thus $G$ is determined by disjoint $k$-sets $(D, M)$ of doubled and missing edges of $K_6$ ($k \in \{0, \dots, 7\}$). Enumerating $D$ up to $S_6$ and $M$ up to $\Aut(D)$ yields $525$ strict classes ($k = 0..7$: $1, 2, 17, 79, 194, 177, 51, 4$). Exact-integer checking of all $9!! = 945$ pairings certifies a good spanning-tree complement in all $525/525$ classes (at most $9$ candidate trees inspected per class).
+\end{proof}
+
+\begin{theorem}[Rank-$5$ Cographic Removable-Basis Theorem]\label{thm:rank5-cographic}
+Every cographic matroid $M^*(H)$ of rank $r \le 5$ partitioning into three bases (three cotrees of a finite multigraph $H$) admits a basis with good complement.
+\end{theorem}
+
+\begin{proof}
+For $r \le 4$ apply Theorem~\ref{thm:rank4-matroid}. For $r = 5$, $|E(H)| = 15$; by Corollary~\ref{cor:rank5-tight} assume $M^*(H)$ has no proper tight $3$-base flat. Then $H$ is $2$-vertex-connected, $2$-edge-connected, loopless, $|V(H)| = 11$, and $M^*(H)$ has no parallel class of size $\ge 3$. Suppressing all degree-$2$ vertices gives a $2$-vc loopless skeleton $H_0$ with $e_0 - v_0 = 4$ and $s = 15 - e_0 \le e_0$ subdivided edges; handshaking $2e_0 \ge 3v_0 = 3(e_0 - 4)$ forces $4 \le v_0 \le 8$ and $8 \le e_0 \le 12$. Repeatedly splitting vertices of degree $d \ge 4$ (pulling off $2$ half-edges onto a new degree-$3$ vertex) preserves $2$-edge-connectivity, looplessness, and $e - v = 4$, reaching a $2$-ec loopless cubic $8$-vertex multigraph.
+
+Generating all $2$-ec loopless cubic multigraphs from $\theta = K_2^{(3)}$ yields $2, 5, 16$ classes at $v = 4, 6, 8$---independently confirmed by doubled-edge matching count $d = 0..4$ at $v = 8$ ($5 + 4 + 4 + 2 + 1 = 16$). Contracting non-loop edges down to $v_0 \in \{7, 6, 5, 4\}$ yields $16, 23, 39, 24, 13$ ($115$ total) $2$-vc loopless $H_0$ classes (non-$2$-vc intermediates add $0$ classes). Subdividing an edge duplicates it in $M^*(H_0)$; avoiding parallel classes of size $\ge 3$ leaves $8{,}970$ candidate subdivisions (Table~\ref{tab:cographic-rank5}). Exact-integer verification certifies all $8{,}970/8{,}970$ subdivisions good ($5{,}829$ avoiding $3$ parallel pairs $\implies$ rank-$2$ residual via rank-$1$ gluing; $495$ avoiding $2$ parallel pairs with non-$K_4$ rank-$3$ residual; $2{,}646$ via full $945$-pairing check).
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\caption{Exhaustive exact-integer certification of Rank-$5$ Cographic Theorem~\ref{thm:rank5-cographic} across all $115$ $2$-vc skeletons $H_0$ and all $8{,}970$ valid subdivisions.}\label{tab:cographic-rank5}
+\begin{tabular}{@{}rrrrrrrrr@{}}
+\toprule
+$v_0$ & $e_0$ & $s$ & $|H_0|$ ($2$-vc) & Subdivisions & $3$-pair cert. & $2$-pair cert. & Full $945$-pair cert. & All-bad \\
+\midrule
+$8$ & $12$ & $3$ & $16$ & $1{,}394$ & $1{,}010$ & $80$ & $304$ & $\mathbf{0}$ \\
+$7$ & $11$ & $4$ & $23$ & $2{,}827$ & $1{,}686$ & $292$ & $849$ & $\mathbf{0}$ \\
+$6$ & $10$ & $5$ & $39$ & $3{,}827$ & $2{,}483$ & $95$ & $1{,}249$ & $\mathbf{0}$ \\
+$5$ & $9$ & $6$ & $24$ & $867$ & $600$ & $28$ & $239$ & $\mathbf{0}$ \\
+$4$ & $8$ & $7$ & $13$ & $55$ & $50$ & $0$ & $5$ & $\mathbf{0}$ \\
+\midrule
+\textbf{Total} & & & $\mathbf{115}$ & $\mathbf{8{,}970}$ & $\mathbf{5{,}829}$ & $\mathbf{495}$ & $\mathbf{2{,}646}$ & $\mathbf{0}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proposition}[Rank-$4$ vs.\ Rank-$5$ Structural Phase Transition and Obstructions]\label{prop:rank5-wall}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Zero strict bad rank-$4$ binary matroids.)} Both strict bad rank-$4$ matroids of Lemma~\ref{lem:eight-elem}---\textup{\texttt{split}} ($S_8^{\mathrm{loc}}$, $48$ bases; \emph{not} Oxley's binary $S_8$~\cite{Oxley11}) and \textup{\texttt{spike}} ($P_8^{\mathrm{loc}}$, $50$ bases)---fail $\F_2$-representability and are $\F_3$-representable via $[I_4 \mid A]$ with
+  \[
+    A_{\texttt{split}} =
+    \begin{pmatrix}
+      0 & 1 & 1 & 0 \\
+      1 & 0 & 1 & 0 \\
+      1 & 1 & 1 & 1 \\
+      1 & 1 & 1 & 2
+    \end{pmatrix},
+    \qquad
+    A_{\texttt{spike}} =
+    \begin{pmatrix}
+      1 & 0 & 1 & 1 \\
+      1 & 1 & 0 & 1 \\
+      1 & 2 & 1 & 2 \\
+      1 & 0 & 0 & 1
+    \end{pmatrix}.
+  \]
+  \item \emph{(Rank-$5$ obstruction proliferation.)} In rank~$5$, strict bad $10$-element residuals proliferate across graphic, non-graphic/non-cographic regular, and triangle/triad-free sparse paving matroids (by Theorem~\ref{thm:two-comp-strong},~\eqref{eq:comp-balance} can fail only on partitions $(2,2,6)$, $(2,4,4)$, $(2,2,2,4)$, or $(2,2,2,2,2)$):
+  \begin{itemize}
+    \item \emph{Graphic (regular):} Of the $4$ simple $6$-vertex $10$-edge $\delta \ge 3$ $2$-tree graphs, $3$ are bad: $W_5$ ($121$ bases; blocks none of $(2,2,6),(2,4,4),(2,2,2,4)$), $B_1 = K_6 \setminus \{05,15,23,24,34\}$ ($135$ bases; blocks $(2,2,2,4)$), and $B_2$ ($128$ bases, two $K_4 - e$ glued on a missing edge; already blocks $(2,2,6)$ and $(2,2,2,4)$). Only $K_6 - P_6$ ($130$ bases) is good.
+    \item \emph{Sporadic regular $R_{10}$~\cite{Seymour80}:} Represented over $\F_2$ by $[I_5 \mid A]$ ($A_{ij} = 1 \iff i - j \in \{1, 2, 3\} \pmod 5$; $162$ bases, zero triangles, zero triads), $R_{10}$ is bad with failing pairing $\{(0,1),\allowbreak (2,4),\allowbreak (3,5),\allowbreak (6,9),\allowbreak (7,8)\}$, blocking $(2,2,2,2,2)$ and $(2,2,2,4)$ (not $(2,2,6)$ or $(2,4,4)$).
+    \item \emph{Sparse paving ($5$-cube):} The $16$ even-weight vertices of $\{0,1\}^5$ (taking $\{2i + b_i\}$) form $16$ circuit-hyperplanes with pairwise intersection $\le 3$, yielding a valid strict triangle- and triad-free sparse paving matroid ($236$ bases) that is bad with failing pairing $\{(0,1),\allowbreak (2,3),\allowbreak (4,5),\allowbreak (6,7),\allowbreak (8,9)\}$.
+  \end{itemize}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) Over basis $\{0,1,2,3\}$, the unique candidate $\F_2$-representation from fundamental circuits fails exact $\F_2$-determinant matching for both \texttt{split} and \texttt{spike}, whereas $[I_4 \mid A]$ over $\F_3$ reproduces all $48$ and $50$ bases identically. (2) Confirmed by exact spanning-tree, $\F_2$-rank, exchange, and exhaustive $945$-pairing / partition-blocking checks.
+\end{proof}
+
+\begin{remark}[Empirical sampling at rank~$5$ and unweighted Woodall $k = 3$]\label{rem:empirical}
+Although $15/24$ sampled random strict rank-$5$ binary $10$-element matroids were bad, $0$ all-bad $15$-element rank-$5$ matroids appeared across $40$ random simple binary, $30$ weight-$\{2,3\}$ binary, $13$ weight-$\{3,4\}$ binary, $30$ binary $R_{10} + 5$, $20$ simple ternary, $10$ maximal sparse paving, and $15$ active rank-$5$ matroids. Likewise, across $20{,}000$ targeted unweighted Woodall $k = 3$ instances ($5{,}000$ Petersen-incidence $28$v, $5{,}000$ Petersen dot-product $40$v, and $10{,}000$ two-/three-Schrijver-ring $24$v/$36$v deformations), all $19{,}200$ valid instances with $\tau_{\dc} = 3$ were certified to satisfy $\nu_{\djn} = 3$.
+\end{remark}
+
+%======================================================================
+\section{Verification Audit and Open Problems}\label{sec:audit-open}
+%======================================================================
+
+Table~\ref{tab:audit} separates our Lean~4.35 kernel-verified modules (all compiling under Lean~4.35.0 and Mathlib with exit code~$0$, \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{native\us decide}, and axioms strictly inside $\{\texttt{propext},\ \texttt{Classical.choice},\ \texttt{Quot.sound}\}$) from prose proofs corroborated by exact-integer zero-float verification scripts (pure Python standard library, AST-audited for zero floating-point literals and zero raw \texttt{/} operators).
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{0.95}
+\caption{Verification audit separating Lean~4.35 kernel-verified modules from prose proofs corroborated by exact-integer zero-float certificates.}\label{tab:audit}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.37\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}@{}}
+\toprule
+Status / Module & Identifiers / Exact Verification Scope & Paper Results \\
+\midrule
+\textbf{Lean~4.35} \texttt{DATG.Core.\allowbreak PlanarDuality} ($4{,}794$ LoC, $117$ thms) & \texttt{euler\us poincare\us formula}, \texttt{dualMap\us dualMap\us iso}, \texttt{planar\us dicycle\us iff\us dual\us dicut}, \texttt{planar\us isFAS\us iff\us dual\us isDijoin}, \texttt{planar\us disjoint\us fas\us iff\us dual\us disjoint\us dijoins}, \texttt{planar\us younger\us integrality}, \texttt{planar\us min\us fas\us eq\us max\us disjoint\us dicycles} & Euler--Poincar\'e genus, $90^\circ$-CW dual bijections, weighted/unweighted Planar Younger (Thms.~\ref{thm:euler-poincare}--\ref{thm:planar-younger}) \\
+\midrule
+\textbf{Lean~4.35} \texttt{DATG.Core.\allowbreak LucchesiYounger} ($2{,}470$ LoC, $52$ thms) & \texttt{exists\us crossFree\us span\us basis}, \texttt{edmonds\us giles\us submodular\us flow\us int\us min}, \texttt{dicut\us packing\us integrality}, \texttt{hasDijoinPacking\us of\us crossFree\us nontight} & Uncrossing, submodular-flow integrality, Lucchesi--Younger, cross-free peeling (\S\ref{sec:intro}, Thm.~\ref{thm:planar-younger}) \\
+\midrule
+\textbf{Lean~4.35} \texttt{DATG.Core.\allowbreak MatroidIntersection} ($3{,}478$ LoC, $111$ thms) & \texttt{FinMatroid}, \texttt{edmonds\us matroid\us intersection}, \texttt{edmonds\us matroid\us covering\us iff}, \texttt{edmonds\us matroid\us base\us packing\us iff} & Finite matroids, rank submodularity, $2$-independent-set criterion (\S\ref{sec:two-comp}--\ref{sec:matroid-rank45}) \\
+\midrule
+\textbf{Lean~4.35} \texttt{DATG.Targets.\allowbreak Woodall} ($319$ LoC, $14$ thms) & \texttt{woodall\us k2\us eq}, \texttt{stSeriesParallel\us woodall}, \texttt{woodall\us of\us min\us rho\us le\us one}, \texttt{woodall\us biregular\us bipartite}, \texttt{star\us dominated\us bipartite\us woodall}, \texttt{woodall\us eq\us of\us crossFree\us nontight} & Baseline $k = 2$, $st$-series--parallel, $\min(\rho_k, \rho_k^{\rev}) \le 1$, biregular/star bipartite, single-source/sink, cross-free (\S\ref{sec:intro}) \\
+\midrule
+\textbf{Lean~4.35} \texttt{DATG.Targets.\allowbreak Woodall.ExactK3} ($6{,}705$ LoC, $42$ thms) & \texttt{pi\us embedding\us of\us three\us degenerate}, \texttt{partialThreeTree\us three\us disjoint\us fas}, \texttt{triangleFree\us planar\us three\us disjoint\us fas\us and\us dual\us woodall\us k3}, \texttt{tauFV\us le\us two\us three\us disjoint\us fas}, \texttt{planar\us k33\us free}, \texttt{planar\us acyclic\us threeFVS\us three\us disjoint\us fas}, \texttt{twoLaminar\us isTotallyUnimodular}, \texttt{crossing\us supermodular\us two\us base\us decomp}, \texttt{balance\us two\us bases}, \texttt{strong\us crossing\us orientation\us le\us two\us bridge\us comps}, \texttt{twoComponent\us bridge\us peel\us weighted\us woodall\us k3}, \texttt{planar\us bc\us zero\us iff\us induced\us acyclic\us partition}, \texttt{planar\us induced\us acyclic\us partition\us three\us disjoint\us fas}, \texttt{rank2\us universal\us gluing} & $\Pi$-embeddings, $3$-degenerate / partial $3$-tree / triangle-free planar dual $k = 3$, $\tau_{\fv} \le 2$ \& planar acyclic $3$-FVS (Thms.~\ref{thm:pi-3deg}, \ref{thm:fvs-3fas}, Cors.~\ref{cor:partial-3tree}--\ref{cor:triangle-free-dual}); two-laminar TU, crossing bases, rebalancing, $\le 2$ bridge-component peel extension (Lems.~\ref{lem:crossing-base}--\ref{lem:rebalance}, Thm.~\ref{thm:two-comp-strong}, Cor.~\ref{cor:two-comp-peel}); planar $\bc = 0$ equivalence (Thm.~\ref{thm:bc0-equiv}); Universal Rank-$2$ Gluing (Thm.~\ref{thm:rank2-gluing}) \\
+\midrule
+\textbf{Prose + exact-integer certificates} (zero-float stdlib Python) & $8$-elem.\ recurrence ($256$ seeds, $7$ orbits, $98$ superset tests, $5{,}040$ copies); $525$ strict rank-$5$ graphic; $16$ cubic $8$v \& $8{,}970$ cographic subdivisions; $\F_2$/$\F_3$/$R_{10}$/$5$-cube; $12$v Schrijver ($127$ shores) \& $15$v planar ($472$ shores); $36$v $G_{012}$ \& planar sweeps ($n \le 36$) & Rank-$4$ exact Woodall $k = 3$ (Thms.~\ref{thm:rank4-matroid}--\ref{thm:woodall-rho4}, Lem.~\ref{lem:eight-elem}); Rank-$5$ graphic \& cographic (Thms.~\ref{thm:rank5-graphic}--\ref{thm:rank5-cographic}); Rank-$4$/$5$ wall (Prop.~\ref{prop:rank5-wall}); sharpness witnesses (Props.~\ref{prop:deg4-sharp}, \ref{prop:sharp-3comp}, Thm.~\ref{thm:g012-refutation}, Tables~\ref{tab:bc0-landscape}, \ref{tab:cographic-rank5}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Open problems}
+
+\begin{problem}[The Planar $\bc = 0$ Induced Acyclic Partition Problem]\label{op:planar-bc0}
+Does every digon-free planar orientation $D$ admit a vertex partition $V(D) = \bigsqcup_{i=1}^t S_i$ such that every $D[S_i]$ and $D \setminus \bigcup_i E(D[S_i])$ are acyclic? By Theorem~\ref{thm:bc0-equiv}(3), an affirmative answer resolves planar unweighted Woodall $k = 3$; conversely, does a higher-order $4$- or $5$-connected planar triangulation refute it as $G_{012}$ refuted $\vec{P}_2$-free forest peels?
+\end{problem}
+
+\begin{problem}[All Regular Rank-$5$ Matroids via Seymour Decomposition]\label{op:regular-rank5}
+Given Theorems~\ref{thm:rank5-graphic} and~\ref{thm:rank5-cographic}, does every non-graphic, non-cographic $15$-element rank-$5$ regular matroid (specifically $1$-, $2$-, $3$-sums involving $R_{10}$ and $R_{12}$ via Seymour~\cite{Seymour80}, such as $R_{10} + 5$ and $R_{12} + 3$) admit a good basis complement?
+\end{problem}
+
+\begin{problem}[Active Rank-$5$ Matroids and Woodall $k = 3$ at $\min(\rho, \rho^{\rev}) = 5$]\label{op:active-rank5}
+Does Theorem~\ref{thm:woodall-rho4} extend to $\min(\rho, \rho^{\rev}) \le 5$? By Theorem~\ref{thm:two-comp-strong} and Lemma~\ref{lem:exact-test}, failure requires every realizable first-basis peel to force a bad partition among $(2,2,6)$, $(2,4,4)$, $(2,2,2,4)$, or $(2,2,2,2,2)$. Can an active rank-$5$ matroid force such obstructions across all realizable peels?
+\end{problem}
+
+\begin{problem}[Cyclic $3$-Vertex FVS and Unrestricted Woodall $k = 3$]\label{op:general-woodall}
+Does every planar digon-free orientation with a \emph{cyclic} $3$-vertex FVS admit three disjoint FASs? More broadly, at arbitrary rank $\rho$, does every normalized instance of Lemma~\ref{lem:lift} admit a realizable basis $B$ satisfying~\eqref{eq:comp-balance} (equivalently, does unweighted Woodall $k = 3$ hold universally)?
+\end{problem}
+
+%======================================================================
+\begin{thebibliography}{99}
+
+\bibitem{ACZ23}
+A.~Abdi, G.~Cornu\'ejols, and M.~Zlatin,
+\emph{On packing dijoins in digraphs and weighted digraphs},
+SIAM J.\ Discrete Math.\ \textbf{37} (2023), no.~4, 2417--2461 (arXiv:2202.00392).
+
+\bibitem{ADN24}
+A.~Abdi, M.~Dalirrooyfard, and M.~Neuwohner,
+\emph{Strong orientation of a connected graph for a crossing family},
+arXiv:2411.13202, 2024.
+
+\bibitem{ALRV26}
+H.~Akrami, S.~Liu, R.~Raj, and L.~A.~V\'egh,
+\emph{Matroids are equitable},
+Combinatorica \textbf{46} (2026), arXiv:2507.12100.
+
+\bibitem{CEKSS16}
+M.~Chudnovsky, K.~Edwards, R.~Kim, A.~Scott, and P.~Seymour,
+\emph{Disjoint dijoins},
+J.\ Combin.\ Theory Ser.\ B \textbf{120} (2016), 18--35.
+
+\bibitem{Cor26}
+Correia,
+\emph{Matroid base partitions and packing dijoins},
+Preprint, aiXiv:2612.07258, December 2026.
+
+\bibitem{Edmonds65}
+J.~Edmonds,
+\emph{Minimum partition of a matroid into independent subsets},
+J.\ Res.\ Nat.\ Bur.\ Standards Sect.\ B \textbf{69B} (1965), 67--72.
+
+\bibitem{Edmonds73}
+J.~Edmonds,
+\emph{Edge-disjoint branchings},
+in \emph{Combinatorial Algorithms} (Courant Comput.\ Sci.\ Sympos.~9, 1972),
+Algorithmics Press, New York, 1973, pp.~91--96.
+
+\bibitem{EG77}
+J.~Edmonds and R.~Giles,
+\emph{A min-max relation for submodular functions on graphs},
+in \emph{Studies in Integer Programming} (Bonn, 1975),
+Ann.\ Discrete Math.\ \textbf{1} (1977), 185--204.
+
+\bibitem{Frank82}
+A.~Frank,
+\emph{An algorithm for submodular functions on graphs},
+in \emph{Bonn Workshop on Combinatorial Optimization},
+Ann.\ Discrete Math.\ \textbf{16} (1982), 97--120.
+
+\bibitem{GH62}
+A.~Ghouila-Houri,
+\emph{Caract\'erisation des matrices totalement unimodulaires},
+C.\ R.\ Acad.\ Sci.\ Paris \textbf{254} (1962), 1192--1194.
+
+\bibitem{Gut24}
+J.~Guti\'errez,
+\emph{Towards a dual version of Woodall's conjecture for partial $3$-trees},
+arXiv:2408.05703, 2024.
+
+\bibitem{GNYZ25}
+G.~Gutin, M.~A.~Nielsen, A.~Yeo, and Y.~Zhou,
+\emph{Feedback arc sets and feedback arc set decompositions in weighted and unweighted oriented graphs},
+arXiv:2501.06935, 2025.
+
+\bibitem{LY78}
+C.~L.~Lucchesi and D.~H.~Younger,
+\emph{A minimax theorem for directed graphs},
+J.\ London Math.\ Soc.\ (2) \textbf{17} (1978), no.~3, 369--374.
+
+\bibitem{Oxley11}
+J.~Oxley,
+\emph{Matroid Theory}, 2nd ed.,
+Oxford Graduate Texts in Mathematics \textbf{21},
+Oxford University Press, Oxford, 2011.
+
+\bibitem{PW26}
+Peng and Wu,
+\emph{A universal quarter bound for packing dijoins},
+Preprint 2612.01911v1, December 2026.
+
+\bibitem{Robbins39}
+H.~E.~Robbins,
+\emph{A theorem on graphs, with an application to a problem of traffic control},
+Amer.\ Math.\ Monthly \textbf{46} (1939), no.~5, 281--283.
+
+\bibitem{Schnyder90}
+W.~Schnyder,
+\emph{Embedding planar graphs on the grid},
+in \emph{Proceedings of the First Annual ACM--SIAM Symposium on Discrete Algorithms (SODA)},
+SIAM, Philadelphia, PA, 1990, pp.~138--148.
+
+\bibitem{Schrijver80}
+A.~Schrijver,
+\emph{A counterexample to a conjecture of Edmonds and Giles},
+Discrete Math.\ \textbf{32} (1980), no.~2, 213--214.
+
+\bibitem{Seymour80}
+P.~D.~Seymour,
+\emph{Decomposition of regular matroids},
+J.\ Combin.\ Theory Ser.\ B \textbf{28} (1980), no.~3, 305--359.
+
+\bibitem{Woodall78}
+D.~R.~Woodall,
+\emph{Menger and K\"onig systems},
+in \emph{Theory and Applications of Graphs} (Kalamazoo, MI, 1976),
+Lecture Notes in Math.\ \textbf{642}, Springer, Berlin, 1978, pp.~620--635.
+
+\bibitem{Younger63}
+D.~H.~Younger,
+\emph{Minimum feedback arc sets for a directed graph},
+IEEE Trans.\ Circuit Theory \textbf{10} (1963), no.~2, 238--245.
+
+\end{thebibliography}
+
+\end{document}

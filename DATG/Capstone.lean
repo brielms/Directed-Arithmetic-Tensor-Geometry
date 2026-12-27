@@ -4,7 +4,7 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all twenty purified
+Re-exports and witnesses headline kernel-verified theorems across all twenty-two purified
 `DATG.Core` engines and all six populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
 `NL`, `Tuza`, `SNC`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
@@ -700,12 +700,76 @@ theorem datg_core_master_showcase :
           ¬ (col u₁ = col u₃ ∧ col u₂ = col u₄)) →
         DATG.Core.DirectedTreewidth.HasRandomDAG
           (DATG.Targets.NL.ThreeColorPlanar.toDigraph M hS) (1 / 2) ∧
-        (DATG.Targets.NL.ThreeColorPlanar.toDigraph M hS).HasFracAcyclicCover 2) := by
+        (DATG.Targets.NL.ThreeColorPlanar.toDigraph M hS).HasFracAcyclicCover 2) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {L : Matrix V V ℝ},
+        DATG.Core.SignedSupport.IsMinimalPosSupport L →
+        IsUnit L.det ∧ ∃ B : Matrix V V ℝ, L * B = 1 ∧ B * L = 1 ∧ ∀ i j : V, 0 ≤ B i j) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V] {L B D : Matrix V V ℝ},
+        L * B = 1 → B * L = 1 → (∀ i j, 0 ≤ B i j) → (∀ i j, 0 ≤ D i j) →
+        (DATG.Core.SignedSupport.HasStrictPosWitness (L - D) ↔
+          DATG.Core.SpectralPerron.perronRoot (B * D) < 1)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {M : Matrix V V ℝ} {K : Finset V} {w : V → ℝ},
+        (∀ i j : V, 0 ≤ M i j) → (∀ i ∈ K, 0 < M i i) → (∀ j ∈ Kᶜ, 0 ≤ w j) →
+        (∃ (zStar lamStar : V → ℝ),
+          DATG.Core.SignedSupport.IsReplacement M K w zStar ∧
+          DATG.Core.SignedSupport.IsShoreDualPacking M K lamStar ∧
+          ∑ i ∈ K, zStar i = ∑ i ∈ K, lamStar i * ∑ j ∈ Kᶜ, M i j * w j) ∧
+        DATG.Core.SignedSupport.minReplacementCost M K w =
+          DATG.Core.SignedSupport.maxShorePackingVal M K w) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {q d : ℕ}, 3 ≤ q → 1 ≤ d →
+        ∀ (D : DATG.Core.Coverage.Digraph V), DATG.Core.GaloisResidual.QFree D q →
+        ∀ (w p : V → ℝ), (∀ x, 0 ≤ w x) → (∀ x, 0 ≤ p x) →
+        ∀ (K : Fin (q * d + 1) → Finset V), (Pairwise fun i j => Disjoint (K i) (K j)) →
+        (∀ x : V, w x + (q : ℝ) * DATG.Core.MeasuredStability.mass w
+          (DATG.Core.MeasuredStability.outNbhd D x) ≥ ((q * d + 1 : ℕ) : ℝ) - 1 / 32) →
+        (∀ x : V, p x + (q : ℝ) * DATG.Core.MeasuredStability.mass p
+          (DATG.Core.MeasuredStability.inNbhd D x) ≥ ((q * d + 1 : ℕ) : ℝ) - 1 / 32) →
+        (∀ i, 1 - DATG.Core.MeasuredStability.cleanupEta q d ≤
+          DATG.Core.MeasuredStability.mass w (K i) ∧
+          DATG.Core.MeasuredStability.mass w (K i) ≤
+            1 + DATG.Core.MeasuredStability.cleanupEta q d) →
+        (∀ i, 1 - DATG.Core.MeasuredStability.cleanupEta q d ≤
+          DATG.Core.MeasuredStability.mass p (K i) ∧
+          DATG.Core.MeasuredStability.mass p (K i) ≤
+            1 + DATG.Core.MeasuredStability.cleanupEta q d) →
+        DATG.Core.MeasuredStability.mass w (Finset.univ \ Finset.univ.biUnion K) ≤
+          DATG.Core.MeasuredStability.cleanupEta q d →
+        DATG.Core.MeasuredStability.mass p (Finset.univ \ Finset.univ.biUnion K) ≤
+          DATG.Core.MeasuredStability.cleanupEta q d →
+        (∀ i j, DATG.Core.MeasuredStability.CyclicIntervalRel (q * d + 1) d i j →
+          ∀ u ∈ K i, DATG.Core.MeasuredStability.mass w
+            (K j \ DATG.Core.MeasuredStability.outNbhd D u) ≤
+            DATG.Core.MeasuredStability.cleanupEta q d) →
+        (∀ i j, DATG.Core.MeasuredStability.CyclicIntervalRel (q * d + 1) d i j →
+          ∀ v ∈ K j, DATG.Core.MeasuredStability.mass w
+            (K i \ DATG.Core.MeasuredStability.inNbhd D v) ≤
+            DATG.Core.MeasuredStability.cleanupEta q d) →
+        (∀ i j, DATG.Core.MeasuredStability.CyclicIntervalRel (q * d + 1) d i j →
+          ∀ u ∈ K i, DATG.Core.MeasuredStability.mass p
+            (K j \ DATG.Core.MeasuredStability.outNbhd D u) ≤
+            DATG.Core.MeasuredStability.cleanupEta q d) →
+        (∀ i j, DATG.Core.MeasuredStability.CyclicIntervalRel (q * d + 1) d i j →
+          ∀ v ∈ K j, DATG.Core.MeasuredStability.mass p
+            (K i \ DATG.Core.MeasuredStability.inNbhd D v) ≤
+            DATG.Core.MeasuredStability.cleanupEta q d) →
+        (q = 3 → ∀ i, ∑ x ∈ K i, max (w x - p x) 0 ≤ 1 / 16) →
+        ∃ label : V → Fin (q * d + 1),
+          (∀ i, ∀ u ∈ K i, label u = i) ∧
+          (∀ x y : V, D.adj x y → label x ≠ label y →
+            DATG.Core.MeasuredStability.CyclicIntervalRel (q * d + 1) d (label x) (label y))) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] (A : Matrix V V ℤ) {q : ℤ}, 2 ≤ q →
+        IsUnit (((1 : Matrix V V ℤ) + q • A - DATG.Core.SignedSupport.allOnes).map
+          (Int.cast : ℤ → ℝ)).det →
+        (∀ i j : V, 0 ≤ (((1 : Matrix V V ℤ) + q • A - DATG.Core.SignedSupport.allOnes).map
+          (Int.cast : ℤ → ℝ))⁻¹ i j) →
+        ∀ {i j : V}, i ≠ j →
+        0 < (((1 : Matrix V V ℤ) + q • A - DATG.Core.SignedSupport.allOnes).map
+          (Int.cast : ℤ → ℝ))⁻¹ i j) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro R A _ _ _ _ M
     exact DATG.Core.DPCG.vonNeumann_minimax M
   · intro V _ _ D hsf hdeg
@@ -920,6 +984,18 @@ theorem datg_core_master_showcase :
   · intro D _ _ M _ hconn hP hS col hprop hnoC4
     exact DATG.Targets.NL.ThreeColorPlanar.threeColorable_planar_noBichromC4_vecChiF_le_two
       M hconn hP hS col hprop hnoC4
+  · intro V _ _ L hmin
+    exact DATG.Core.SignedSupport.minimal_support_invertible_and_inv_nonneg hmin
+  · intro V _ _ _ L B D hLB hBL hB hD
+    exact DATG.Core.SignedSupport.matrix_loss_iff_perron_lt_one hLB hBL hB hD
+  · intro V _ _ M K w hM hdiag hwF
+    exact DATG.Core.SignedSupport.shore_replacement_lp_duality hM hdiag hwF
+  · intro V _ _ q d hq hd D hQFree w p hw hp K hK hw_l hp_l hw_c hp_c hw_u hp_u
+      hw_lo hw_li hp_lo hp_li hdisc
+    exact DATG.Core.MeasuredStability.twoWeight_interval_partition_cleanup hq hd D hQFree
+      w p hw hp K hK hw_l hp_l hw_c hp_c hw_u hp_u hw_lo hw_li hp_lo hp_li hdisc
+  · intro V _ _ A q hq hu hnn i j hij
+    exact DATG.Core.SignedSupport.strict_offdiag_pos_of_mod_q A hq hu hnn hij
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
 theorem datg_pillars_loaded :
