@@ -4,7 +4,7 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all nine purified
+Re-exports and witnesses headline kernel-verified theorems across all ten purified
 `DATG.Core` engines and all six populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
 `NL`, `Tuza`, `SNC`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
@@ -55,10 +55,10 @@ theorem datg_core_master_showcase :
           DATG.Core.CombinatorialNullstellensatz.IsProperColoring D c) ∧
     (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
         (D : DATG.Core.Coverage.Digraph V) (r : ℕ), 1 ≤ r →
-        (∀ v : V, r ≤ DATG.Core.CombinatorialNullstellensatz.outDeg D v) →
-        DATG.Core.CombinatorialNullstellensatz.nuCycStar D =
-          DATG.Core.CombinatorialNullstellensatz.tauFvsStar D ∧
-        ((r + 1 : ℝ) / 2) ≤ DATG.Core.CombinatorialNullstellensatz.nuCycStar D) ∧
+        (∀ v : V, r ≤ DATG.Core.CyclePacking.outDeg D v) →
+        DATG.Core.CyclePacking.nuCycStar D =
+          DATG.Core.CyclePacking.tauFvsStar D ∧
+        ((r + 1 : ℝ) / 2) ≤ DATG.Core.CyclePacking.nuCycStar D) ∧
     (∀ {V : Type*} [Fintype V] [DecidableEq V]
         {G : SimpleGraph V} (_ : DATG.Targets.Tuza.PlanarKempeGraph G)
         (_ : ∀ (χ : V → Fin 5), (∀ u v : V, G.Adj u v → χ u ≠ χ v) →
@@ -146,7 +146,7 @@ theorem datg_core_master_showcase :
   · intro V α _ _ _ D hdiff L hL
     exact DATG.Core.CombinatorialNullstellensatz.alon_tarsi_list_coloring D hdiff L hL
   · intro V _ _ _ D r hr hdeg
-    have h := DATG.Core.CombinatorialNullstellensatz.ai_yi_fractional_cycle_packing_ge D r hr hdeg
+    have h := DATG.Core.CyclePacking.ai_yi_fractional_cycle_packing_ge D r hr hdeg
     exact ⟨h.1, h.2.1⟩
   · intro V _ _ G hKempe hPull c
     exact DATG.Targets.Tuza.zero_4ct_weighted_planar_tuza hKempe hPull c

@@ -7,6 +7,7 @@ import DATG.Core.HoleRotation
 import DATG.Core.Coverage
 import DATG.Core.Bridges
 import DATG.Core.GaloisResidual
+import DATG.Targets.ES.RenormalizationClosures
 import DATG.Targets.NL
 
 /-!
@@ -1082,7 +1083,7 @@ theorem four_colorable_dpcg_gammaCov_ge_half [Nonempty V] (D : DPCG.SimpleDigrap
     (c : V → Fin 4) (hc : ∀ u v : V, D.adj u v → c u ≠ c v) :
     (1 / 2 : ℝ) ≤ DPCG.gammaCov D 2 :=
   (hasCovGe_iff_le_dpcg_gammaCov D (1 / 2)).mp
-    ((dpcgToCov D).four_colorable_hasCovGe_half c hc)
+    (DATG.Targets.ES.RenormalizationClosures.four_colorable_hasCovGe_half (dpcgToCov D) c hc)
 
 /-- **Cross-Engine Theorem 6 (`HoleRotation` → `Coverage` & `DPCG`)**:
 Transferring the `Astra #114` slot-burning headlines (`Δ⁻ ≤ 4 ⇒ 2 q₂ ≤ n` and `Δ⁻ ≤ 3 ⇒ v_QK ≤ 1/2`)
