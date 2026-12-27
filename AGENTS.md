@@ -1,4 +1,4 @@
-# DATG Engineering & Verification Rules (`brielms/directed-arithmetic-tensor-geometry`)
+# DATG Engineering & Verification Rules (`brielms/DATG`)
 
 ## Official Name & Extensible Architecture
 - Official field name: **Directed Arithmetic Tensor Geometry (DATG)**.
