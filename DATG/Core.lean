@@ -13,12 +13,13 @@ import DATG.Core.AdditiveStructure
 import DATG.Core.SpectralPerron
 import DATG.Core.MatroidIntersection
 import DATG.Core.EntropicLLL
+import DATG.Core.DiscreteConvexity
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (14 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (15 Purified Engines + Bridges)
 
-Unified root aggregator importing all fourteen maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all fifteen maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic` and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
 `[propext, Classical.choice, Quot.sound]`).
@@ -93,13 +94,26 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     `shearer_lll_iff`), finite Shannon entropy, strong subadditivity, `DPCG.klDiv` mutual-
     information bridge, real/integer polymatroid `tupleEntropy_submodular`, Shearer's Entropy
     Lemma (1986), Shearer's Projection Counting Inequality, and Loomis–Whitney (1949).
-15. `DATG.Core.Bridges`: Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`,
+15. `DATG.Core.DiscreteConvexity`: Submodular set functions (`SubmodularFn`), base polyhedra
+    (`InBasePoly`), permutation-independent Lovász extension (`lovaszExt`), Edmonds base-polyhedron
+    support-function / greedy optimality (`lovaszExt_eq_sup_basePoly`), Lovász's convexity-iff-
+    submodularity theorem (`lovaszExt_convex_iff_submodular`), Edmonds–Lovász submodular
+    minimization duality (`lovasz_submodular_min_duality`), `L♮`-convexity with Murota–Fujishige
+    equivalence (`isLNatConvex_iff_translation_submodular`), local-to-global optimality
+    (`lNatConvex_local_min_is_global`), potential-difference / tropical energy & Lovász-extension
+    constructions, `M♮`-convexity with local-to-global optimality
+    (`mNatConvex_local_min_is_global`) and matroid/polymatroid bridges
+    (`finMatroid_indep_isMNatConvex`, `polymatroid_intPolytope_isMNatConvex`), Frank's Discrete
+    Separation Theorem (1982, `frank_discrete_separation`), Exact Discrete Fenchel Duality for
+    submodular–supermodular pairs (`discrete_fenchel_submod_supermod`), and `BasePoly` ↔
+    Lovász-extension Fenchel conjugate duality (`basePoly_fenchel_conjugate_eq_lovaszExt`).
+16. `DATG.Core.Bridges`: Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`,
     `hrEquivCov`), exact invariant preservation, & pure minimax–coverage equalities.
 -/
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all fourteen purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all fifteen purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

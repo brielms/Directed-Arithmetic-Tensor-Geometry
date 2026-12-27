@@ -4,7 +4,7 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all fourteen purified
+Re-exports and witnesses headline kernel-verified theorems across all fifteen purified
 `DATG.Core` engines and all six populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
 `NL`, `Tuza`, `SNC`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
@@ -349,10 +349,70 @@ theorem datg_core_master_showcase :
         (∀ v : V, k ≤ ∑ S ∈ ℱ, if v ∈ S then α S else 0) →
         k * (∑ v : V, w v : ℝ) + ((q : ℝ) - 1) * (∑ S ∈ ℱ, α S * (∑ y ∈ S, w y : ℝ)) <
           (q : ℝ) * (∑ S ∈ ℱ, α S *
-            (∑ y ∈ DATG.Core.GaloisResidual.closedOut G S, w y : ℝ))) := by
+            (∑ y ∈ DATG.Core.GaloisResidual.closedOut G S, w y : ℝ))) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {f : Finset V → ℝ},
+        f ∅ = 0 →
+        ((∀ A B : Finset V, f (A ∩ B) + f (A ∪ B) ≤ f A + f B) ↔
+          ConvexOn ℝ Set.univ (DATG.Core.DiscreteConvexity.lovaszExtFn f))) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        (f : DATG.Core.DiscreteConvexity.SubmodularFn V),
+        (∃ S : Finset V, f.val S = DATG.Core.DiscreteConvexity.minSetVal f) ∧
+        (∀ S : Finset V, DATG.Core.DiscreteConvexity.minSetVal f ≤ f.val S) ∧
+        (∀ x : V → ℝ, (∀ i, 0 ≤ x i ∧ x i ≤ 1) →
+          DATG.Core.DiscreteConvexity.minSetVal f ≤ DATG.Core.DiscreteConvexity.lovaszExt f x) ∧
+        sInf {r : ℝ | ∃ x : V → ℝ, (∀ i, 0 ≤ x i ∧ x i ≤ 1) ∧
+          r = DATG.Core.DiscreteConvexity.lovaszExt f x} =
+            DATG.Core.DiscreteConvexity.minSetVal f ∧
+        (∃ y : V → ℝ, DATG.Core.DiscreteConvexity.InBasePoly f y ∧
+          ∑ i : V, min 0 (y i) = DATG.Core.DiscreteConvexity.minSetVal f) ∧
+        (∀ y : V → ℝ, DATG.Core.DiscreteConvexity.InBasePoly f y →
+          ∑ i : V, min 0 (y i) ≤ DATG.Core.DiscreteConvexity.minSetVal f) ∧
+        sSup {r : ℝ | ∃ y : V → ℝ, DATG.Core.DiscreteConvexity.InBasePoly f y ∧
+          r = ∑ i : V, min 0 (y i)} = DATG.Core.DiscreteConvexity.minSetVal f) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {g : (V → ℤ) → ℝ},
+        DATG.Core.DiscreteConvexity.IsLNatConvex g →
+        ∀ (p : V → ℤ),
+          (∀ S : Finset V,
+            g p ≤ g (p + DATG.Core.DiscreteConvexity.indZ S) ∧
+            g p ≤ g (p - DATG.Core.DiscreteConvexity.indZ S)) →
+          ∀ q : V → ℤ, g p ≤ g q) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {dom : Set (V → ℤ)} {f : (V → ℤ) → ℝ},
+        DATG.Core.DiscreteConvexity.IsMNatConvexOn dom f →
+        ∀ {x : V → ℤ}, x ∈ dom →
+          (∀ u : V, x + DATG.Core.DiscreteConvexity.unitZ u ∈ dom →
+            f x ≤ f (x + DATG.Core.DiscreteConvexity.unitZ u)) →
+          (∀ u : V, x - DATG.Core.DiscreteConvexity.unitZ u ∈ dom →
+            f x ≤ f (x - DATG.Core.DiscreteConvexity.unitZ u)) →
+          (∀ u v : V,
+            x - DATG.Core.DiscreteConvexity.unitZ u + DATG.Core.DiscreteConvexity.unitZ v ∈ dom →
+            f x ≤ f (x - DATG.Core.DiscreteConvexity.unitZ u +
+              DATG.Core.DiscreteConvexity.unitZ v)) →
+          ∀ y ∈ dom, f x ≤ f y) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] (p f : Finset V → ℤ),
+        p ∅ = 0 → f ∅ = 0 →
+        DATG.Core.DiscreteConvexity.IsIntSupermodular p →
+        DATG.Core.DiscreteConvexity.IsIntSubmodular f →
+        (∀ S : Finset V, p S ≤ f S) →
+        ∃ m : V → ℤ, ∀ S : Finset V, p S ≤ ∑ i ∈ S, m i ∧ ∑ i ∈ S, m i ≤ f S) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] (f p : Finset V → ℤ),
+        f ∅ = 0 → p ∅ = 0 →
+        DATG.Core.DiscreteConvexity.IsIntSubmodular f →
+        DATG.Core.DiscreteConvexity.IsIntSupermodular p →
+        (∀ (S : Finset V) (m : V → ℤ),
+          DATG.Core.DiscreteConvexity.concaveConjInt p m -
+            DATG.Core.DiscreteConvexity.fenchelConjInt f m ≤ f S - p S) ∧
+        ∃ (S : Finset V) (m : V → ℤ),
+          (∀ T : Finset V, f S - p S ≤ f T - p T) ∧
+          (∀ m' : V → ℤ,
+            DATG.Core.DiscreteConvexity.concaveConjInt p m' -
+              DATG.Core.DiscreteConvexity.fenchelConjInt f m' ≤
+            DATG.Core.DiscreteConvexity.concaveConjInt p m -
+              DATG.Core.DiscreteConvexity.fenchelConjInt f m) ∧
+          DATG.Core.DiscreteConvexity.concaveConjInt p m -
+            DATG.Core.DiscreteConvexity.fenchelConjInt f m = f S - p S) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro R A _ _ _ _ M
     exact DATG.Core.DPCG.vonNeumann_minimax M
   · intro V _ _ D hsf hdeg
@@ -465,6 +525,18 @@ theorem datg_core_master_showcase :
   · intro V _ _ G q hq w hcontract ℱ α k hproper hα_nn hα_pos hcov
     exact DATG.Targets.CH.V2Strike.ch_polymatroid_shearer_sncQ_obstruction
       hq w hcontract ℱ α k hproper hα_nn hα_pos hcov
+  · intro V _ _ f hf0
+    exact DATG.Core.DiscreteConvexity.lovaszExt_convex_iff_submodular hf0
+  · intro V _ _ f
+    exact DATG.Core.DiscreteConvexity.lovasz_submodular_min_duality f
+  · intro V _ _ g hg p hloc
+    exact DATG.Core.DiscreteConvexity.lNatConvex_local_min_is_global hg p hloc
+  · intro V _ _ dom f hf x hx hadd hsub hswap
+    exact DATG.Core.DiscreteConvexity.mNatConvex_local_min_is_global hf hx hadd hsub hswap
+  · intro V _ _ p f hp0 hf0 hp hf hle
+    exact DATG.Core.DiscreteConvexity.frank_discrete_separation p f hp0 hf0 hp hf hle
+  · intro V _ _ f p hf0 hp0 hf hp
+    exact DATG.Core.DiscreteConvexity.discrete_fenchel_submod_supermod f p hf0 hp0 hf hp
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
 theorem datg_pillars_loaded :
