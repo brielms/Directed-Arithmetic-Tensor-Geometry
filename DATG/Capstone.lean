@@ -106,8 +106,30 @@ theorem datg_core_master_showcase :
         (D : DATG.Core.Coverage.Digraph V) {r : ℕ} (color : V → Fin r),
         (∀ u v : V, D.adj u v → color u ≠ color v) →
         (∀ u v : V, color u ≠ color v → D.adj u v ∨ D.adj v u) →
-        D.HasHalfCovGe (1 / 2 : ℝ)) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+        D.HasHalfCovGe (1 / 2 : ℝ)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        (D : DATG.Core.DPCG.SimpleDigraph V),
+        D.IsSinkFree → (∀ v : V, (D.inN v).card ≤ 5) →
+        2 * (DATG.Core.Bridges.dpcgToCov D).q2 ≤ Fintype.card V) ∧
+    (∀ {V : Type*} [Fintype V] [Nonempty V] [DecidableEq V]
+        (D : DATG.Core.DPCG.SimpleDigraph V)
+        [Fintype (DATG.Core.DPCG.QKSet D 2)] [Nonempty (DATG.Core.DPCG.QKSet D 2)],
+        D.IsSinkFree → (∀ v : V, (D.inN v).card ≤ 4) →
+        DATG.Core.DPCG.vQK D 2 ≤ 19 / 30 ∧ (19 / 30 : ℝ) < 23 / 35) ∧
+    (∀ {c : ℝ}, 0 < c → c ≤ 1 / 2 →
+        ((∀ (n : ℕ) (D : DATG.Core.Coverage.Digraph (Fin n)),
+            D.IsStronglyConnected → D.IsPrime → D.HasHalfCovGe c) ↔
+          (∀ (n : ℕ) (D : DATG.Core.Coverage.Digraph (Fin n)), D.HasHalfCovGe c)) ∧
+        ((∀ (n : ℕ) (D : DATG.Core.Coverage.Digraph (Fin n)), D.HasHalfCovGe c) ↔
+          (∀ (n : ℕ) (D : DATG.Core.Coverage.Digraph (Fin n)),
+            D.SinkFree → (D.q2 : ℝ) ≤ (1 - c) * (n : ℝ)))) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        (D : DATG.Core.DPCG.SimpleDigraph V) {d : ℕ}, 1 ≤ d →
+        D.IsSinkFree → (∀ v : V, (D.inN v).card ≤ d) →
+        (1 / (2 : ℝ) ^ (601 : ℕ)) * (Fintype.card V : ℝ) ≤
+          ((Fintype.card V - (DATG.Core.Bridges.dpcgToCov D).q2 : ℕ) : ℝ) *
+            ((d : ℝ) ^ ((1 : ℝ) / 3) * Real.log (2 * (d : ℝ)))) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro R A _ _ _ _ M
     exact DATG.Core.DPCG.vonNeumann_minimax M
   · intro V _ _ D hsf hdeg
@@ -142,6 +164,14 @@ theorem datg_core_master_showcase :
     exact (DATG.Targets.ES.TotalBipartite.universal_nonasymptotic_es_qk_tb D hd hsf hΔ).1
   · intro V _ _ D r color hproper hsemi
     exact DATG.Targets.ES.TotalBipartite.semicomplete_multipartite_hasHalfCovGe_half D color hproper hsemi
+  · intro V _ _ D hsf hΔ
+    exact DATG.Targets.ES.IndegreeFive.deltaIn_le_five_q2_le_half D hsf hΔ
+  · intro V _ _ _ D _ _ hsf hΔ
+    exact DATG.Targets.ES.IndegreeFive.deltaIn_le_four_vQK_le_19_30 D hsf hΔ
+  · intro c hc_pos hc_le
+    exact DATG.Targets.ES.IndegreeFive.strong_prime_reduction_all_c hc_pos hc_le
+  · intro V _ _ D d hd hsf hΔ
+    exact DATG.Targets.ES.IndegreeFive.all_degree_es_qk_subcubic_savings D hd hsf hΔ
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
 theorem datg_pillars_loaded :

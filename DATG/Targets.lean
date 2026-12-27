@@ -1,6 +1,7 @@
 import DATG.Targets.CH
 import DATG.Targets.ES
 import DATG.Targets.ES.TotalBipartite
+import DATG.Targets.ES.IndegreeFive
 import DATG.Targets.Woodall
 import DATG.Targets.NL
 import DATG.Targets.Tuza

@@ -2,7 +2,7 @@
 
 Tracks all kernel-verified Lean 4.35.0 modules under `DATG/` (`0` warnings under `-DwarningAsError=true`, `0` `sorry`, `0` `admit`, `0` `native_decide`, `0` custom axioms, `Lean.collectAxioms` strictly inside `[propext, Classical.choice, Quot.sound]`, `bad = 0`).
 
-## Kernel-Verified Summary (`45,370` LoC · `1,154` Kernel Theorems)
+## Kernel-Verified Summary (`55,461` LoC · `1,193` Kernel Theorems)
 
 ### Purified `DATG.Core` — 9 Maximum-Generality Engines + `Bridges` (`37,390` LoC · `972` Theorems)
 
@@ -23,16 +23,17 @@ Every `DATG.Core` module stays at its widest natural level of abstraction — co
 | [`DATG.Core.Bridges`](Core/Bridges.lean) | `600` | `35` | Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`, `hrEquivCov`), exact invariant preservation, & pure minimax–coverage equalities |
 | **Subtotal `DATG.Core`** | **`37,390`** | **`972`** | **`+1` root sentinel (`DATG.Core`)** |
 
-### Populated `DATG.Targets.*` — All 6 Target Pillars (`7,824` LoC · `179` Theorems)
+### Populated `DATG.Targets.*` — All 6 Target Pillars (`17,885` LoC · `218` Theorems)
 
 | Target Module | LoC | Verified Theorems | Headline Target Theorems Instantiated from `DATG.Core` |
 | :--- | ---: | ---: | :--- |
 | [`DATG.Targets.CH`](Targets/CH.lean) | `733` | `26` | Group-Free Directed Freiman Absorbing-Tube & Target-Shell Cloning (`d/2` lift) on `QFree(q)` + All-$q$ Galois-Residual & Seacrest `SNC(q) ⇒ CH(q)` exports *(69 legacy `lean-ch` modules also staged)* |
 | [`DATG.Targets.ES`](Targets/ES.lean) | `1,219` | `25` | Unconditional all-$t \ge 3$ `ES-QK` ($q_t \le n/2$), exact $\Delta^- \le 4 \implies q_2 \le n/2$, $\Delta^- \le 3 \implies v_{\mathrm{QK}} \le \frac12$, unified `NL ⇒ ES-QK` bridges, & exact `ES-QK` vs. SNC sign-inversion equivalence |
 | [`DATG.Targets.ES.TotalBipartite`](Targets/ES/TotalBipartite.lean) | `2,248` | `53` | `TB_{2k+1}` exact alternating recurrence ($\kappa_{\mathrm{TB}}(d-1) \ge \frac{4}{3d}$), tight weighted $v_{\mathrm{QK}} \le \max(\frac12, 1-\frac{4}{3d})$, $\Delta^-\le 4 \implies \frac{23}{35} < \frac23$, $\Delta^-\le 5 \implies \frac{58}{105}n$, universal non-asymptotic $(d+7)\,q_2 \le (d+3)\,n$ ($\forall d \ge 5$, digons allowed!), & **all finite semicomplete multipartite digraphs $\gamma_{\mathrm{cov}}^{(1/2)} \ge \frac12$** |
+| [`DATG.Targets.ES.IndegreeFive`](Targets/ES/IndegreeFive.lean) | `10,061` | `39` | **Exact $\Delta^- \le 5 \implies q_2 \le \lfloor n/2 \rfloor$** (min-QK pruning + two-color hole-rotation with loops, digons allowed, unbounded $\Delta^+$!), **self-contained Brooks + regular 7-tournament $\Delta^- \le 4 \implies v_{\mathrm{QK}} \le \frac{19}{30} < \frac{23}{35}$**, **all-$c \in (0, \frac12]$ $(2n+6)$-vertex strong-prime reduction** (general & oriented), & **all-degree subcubic savings** $(n - q_2) \ge 2^{-601} n / (d^{1/3}\ln(2d))$ |
 | [`DATG.Targets.Woodall`](Targets/Woodall.lean) | `319` | `14` | Woodall $k=2$ via Robbins, all $st$-series–parallel multigraphs, $\min(\rho, \rho^{\mathrm{rev}})\le 1$ & $N_{\neq 0}\le 3$, $(k,mk)$-biregular & $k$-regular bipartite, star-dominated bipartite, single-source/sink, & **all-$k$ non-tight cross-free weighted Woodall** |
 | [`DATG.Targets.NL`](Targets/NL.lean) | `1,476` | `14` | Minimal $3$-dicritical oriented graphs, Hole-Mobility Digraph `M(D)`, $(2,2)$-Directed-Cactus Structure Theorem, & unconditional $1$-apex degree-$\le 4$ dichromatic $\vec\chi \le 2$ closure |
 | [`DATG.Targets.Tuza`](Targets/Tuza.lean) | `1,688` | `42` | **Planar Oriented $\vec{C}_3$-TU** + $I(5,2)$ $\det=2$ sharpness, **Kempe 5-Coloring**, $K_5$ 2-orientation triple partition, exact $3$-colorable planar Tuza, **Zero-4CT Weighted Undirected Planar Tuza**, & unified sharp piecewise-linear $\phi$-rounding ($\lfloor\frac32\tau^*\rfloor$) |
 | [`DATG.Targets.SNC`](Targets/SNC.lean) | `141` | `5` | Self-contained, zero-blowup **Integer-Weighted, Real-Weighted, & Unweighted Seymour's Second Neighborhood Theorem** + `DPCG.SimpleDigraph` bridges in 141 lines directly specializing `DATG.Core.GaloisResidual` at $q=2$ |
-| [`DATG.Capstone`](Capstone.lean) | `156` | `2` | Master Multi-Target Capstone (`datg_core_master_showcase` + `datg_pillars_loaded`) |
-| **Grand Total** | **`45,370`** | **`1,154`** | **`0` warnings · `0` `sorry` · `0` `native_decide` · `100%` `[propext, Classical.choice, Quot.sound]`** |
+| [`DATG.Capstone`](Capstone.lean) | `186` | `2` | Master Multi-Target Capstone (`datg_core_master_showcase` + `datg_pillars_loaded`) |
+| **Grand Total** | **`55,461`** | **`1,193`** | **`0` warnings · `0` `sorry` · `0` `native_decide` · `100%` `[propext, Classical.choice, Quot.sound]`** |

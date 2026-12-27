@@ -2,7 +2,7 @@
 
 A unified algebraic, analytic, and formal (**Lean 4.35.0** + exact-rational Python) research program developing **Directed Arithmetic Tensor Geometry (DATG)** as a sovereign mathematical framework for extremal directed combinatorics, asymmetric packing–covering games, discrete convexity, and non-normal operator inequalities.
 
-Originating inside [`brielms/caccetta-haggkvist-lean`](https://github.com/brielms/caccetta-haggkvist-lean) (`DATG` branch), this repository strictly separates a **purified, maximum-generality formal core (`DATG.Core` — 9 general engines + `Bridges`, `37,390` LoC, `972` kernel theorems)** from an **extensible roster of target specializations (`DATG.Targets.*` — 6 populated pillars, `7,824` LoC, `179` theorems; `1,154` total verified theorems across `45,370` LoC)**, alongside the evolving **Universal DATG Treatise (`treatise/datg.pdf`, `295` pp.)**, standalone manuscripts (`papers/`, including the 100% Lean-certified Paper 3 on Galois-residual weighted SNC), and zero-float exact-arithmetic verification suites (`studies/`).
+Originating inside [`brielms/caccetta-haggkvist-lean`](https://github.com/brielms/caccetta-haggkvist-lean) (`DATG` branch), this repository strictly separates a **purified, maximum-generality formal core (`DATG.Core` — 9 general engines + `Bridges`, `37,390` LoC, `972` kernel theorems)** from an **extensible roster of target specializations (`DATG.Targets.*` — 6 populated pillars, `17,885` LoC, `218` theorems; `1,193` total verified theorems across `55,461` LoC)**, alongside the evolving **Universal DATG Treatise (`treatise/datg.pdf`, `295` pp.)**, three submission-ready standalone manuscripts (`papers/`), and zero-float exact-arithmetic verification suites (`studies/`).
 
 ---
 
@@ -25,12 +25,12 @@ See [`DATG/CATALOG.md`](DATG/CATALOG.md) and [`DATG/Capstone.lean`](DATG/Capston
 
 ---
 
-## Populated Target Pillars (`DATG.Targets.*` — `7,824` LoC · `179` Theorems)
+## Populated Target Pillars (`DATG.Targets.*` — `17,885` LoC · `218` Theorems)
 
 | Target | Problem / Landmark | Lean Module(s) | LoC / Thms | Studies |
 | :--- | :--- | :--- | ---: | :--- |
 | **All-$q$ CH** | Caccetta–Häggkvist Conjecture (1978) *(open)* | [`DATG.Targets.CH`](DATG/Targets/CH.lean) | `733` / `26` | `studies/targets/ch/` |
-| **ES-QK** | Erdős–Székely Small Quasi-Kernels (1976) *(open)* | [`DATG.Targets.ES`](DATG/Targets/ES.lean) + [`TotalBipartite`](DATG/Targets/ES/TotalBipartite.lean) | `3,467` / `78` | `studies/targets/es/` |
+| **ES-QK** | Erdős–Székely Small Quasi-Kernels (1976) *(open)* | [`DATG.Targets.ES`](DATG/Targets/ES.lean) + [`TotalBipartite`](DATG/Targets/ES/TotalBipartite.lean) + [`IndegreeFive`](DATG/Targets/ES/IndegreeFive.lean) | `13,528` / `117` | `studies/targets/es/` |
 | **Woodall** | Woodall's Dicut–Dijoin Conjecture (1978) *(open)* | [`DATG.Targets.Woodall`](DATG/Targets/Woodall.lean) | `319` / `14` | `studies/targets/woodall/` |
 | **Neumann-Lara** | Neumann-Lara Planar Dichromatic Conjecture (1985) *(open)* | [`DATG.Targets.NL`](DATG/Targets/NL.lean) | `1,476` / `14` | `studies/targets/nl/` |
 | **Tuza** | Tuza's Triangle Packing–Covering Conjecture (1981) *(open)* | [`DATG.Targets.Tuza`](DATG/Targets/Tuza.lean) | `1,688` / `42` | `studies/targets/tuza/` |
@@ -41,13 +41,15 @@ See [`DATG/CATALOG.md`](DATG/CATALOG.md) and [`DATG/Capstone.lean`](DATG/Capston
 ## Manuscripts & Audits (`treatise/` & `papers/`)
 
 - **[`papers/snc/galois_residuals_and_weighted_snc.pdf`](papers/snc/galois_residuals_and_weighted_snc.pdf) (`18` pp., `amsart`, 100% Lean-4.35-certified, submission-ready):** All-$q$ Left-Galois Residuals, Weighted Submodular-Hall Saturation, and a Zero-Blowup Formal Proof of Real-Weighted SNC.
-- **[`papers/tuza/planar_c3_tu_tuza_and_neumann_lara.pdf`](papers/tuza/planar_c3_tu_tuza_and_neumann_lara.pdf) (`29` pp., staging draft)** & **[`papers/erdos_szekely/strong_prime_renormalization_erdos_szekely.pdf`](papers/erdos_szekely/strong_prime_renormalization_erdos_szekely.pdf) (`26` pp., staging draft)** — audited with full novelty triage in [`studies/core/neon25_literature_referee_audit/audit_report.md`](studies/core/neon25_literature_referee_audit/audit_report.md).
+- **[`papers/tuza/planar_c3_tu_tuza_and_neumann_lara.pdf`](papers/tuza/planar_c3_tu_tuza_and_neumann_lara.pdf) (`20` pp., `amsart`, submission-ready):** Planar Oriented $\vec{C}_3$-TU, Zero-4CT Weighted Undirected Planar Tuza, and Planar/Treewidth Neumann-Lara Bounds.
+- **[`papers/erdos_szekely/strong_prime_renormalization_erdos_szekely.pdf`](papers/erdos_szekely/strong_prime_renormalization_erdos_szekely.pdf) (`19` pp., `amsart`, Lean-4.35-certified core + $\Delta^- \le 5$, $v_{\mathrm{QK}} \le \frac{19}{30}$, all-$c$ strong-prime, & $\Omega(n/(d^{1/3}\log(2d)))$, submission-ready):** Strong-Prime Renormalization, Low-Indegree Half-Bounds, and Total-Bipartite Slot-Burning for Erdős–Székely.
 - **[`treatise/datg.pdf`](treatise/datg.pdf) (`295` pp., Parts I–IX):** Universal DATG Treatise.
+- Full 2026 literature novelty & referee triage: [`studies/core/neon25_literature_referee_audit/audit_report.md`](studies/core/neon25_literature_referee_audit/audit_report.md).
 
 ---
 
 ## Verification & Manual CI
 
 - **Manual-only CI:** `.github/workflows/datg-ci.yml` runs **only on demand** via `workflow_dispatch` (`gh workflow run datg-ci.yml -f run_lean=true -f run_python=true -f run_paper=true`), never automatically on push.
-- **Lean 4.35.0:** `3,374` build jobs, `0` warnings (`-DwarningAsError=true`), `0` `sorry`, `0` `admit`, `0` `native_decide`, `0` custom axioms; `Lean.collectAxioms` strictly in `[propext, Classical.choice, Quot.sound]` (`1,154` theorems, `bad=0`).
+- **Lean 4.35.0:** `3,375` build jobs, `0` warnings (`-DwarningAsError=true`), `0` `sorry`, `0` `admit`, `0` `native_decide`, `0` custom axioms; `Lean.collectAxioms` strictly in `[propext, Classical.choice, Quot.sound]` (`1,193` theorems, `bad=0`).
 - **Exact-Arithmetic Replay (`tools/audit_zero_float.py`):** Python stdlib only (`int`, `fractions.Fraction`, `math`), AST-verified `0` floats, `0` complex literals, `0` raw `/` operators, `0` warnings (`-W error`), `0` `__pycache__` (`-B`).
