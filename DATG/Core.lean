@@ -11,12 +11,13 @@ import DATG.Core.TracialSOS
 import DATG.Core.TracialSOSSextic
 import DATG.Core.AdditiveStructure
 import DATG.Core.SpectralPerron
+import DATG.Core.MatroidIntersection
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (12 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (13 Purified Engines + Bridges)
 
-Unified root aggregator importing all twelve maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all thirteen maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic` and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
 `[propext, Classical.choice, Quot.sound]`).
@@ -77,13 +78,19 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     Birkhoff–von Neumann doubly-stochastic polytope & extreme points, Sinkhorn–Knopp total-support
     matrix scaling (existence, uniqueness, & Schrödinger-bridge relative-entropy optimality), and
     `Coverage`/`TracialSOS`/`DPCG` spectral bridges.
-13. `DATG.Core.Bridges`: Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`,
+13. `DATG.Core.MatroidIntersection`: Finite matroids (`FinMatroid`), rank submodularity, Mac Lane–
+    Steinitz closure, circuits & fundamental-circuit unique-exchange, partition/direct-sum/dual/
+    graphic matroids, Edmonds's Matroid Intersection Theorem (1970) + König/arborescence/Rado
+    corollaries, Edmonds's Matroid Union/Covering/Base-Packing Theorems (1965) + Tutte–Nash-Williams
+    tree packing, integer polymatroids (`Polymatroid`), Edmonds's Polymatroid Greedy & Intersection
+    Theorems, and `GaloisResidual`/`LucchesiYounger`/`CutFlow` bridges.
+14. `DATG.Core.Bridges`: Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`,
     `hrEquivCov`), exact invariant preservation, & pure minimax–coverage equalities.
 -/
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all twelve purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all thirteen purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

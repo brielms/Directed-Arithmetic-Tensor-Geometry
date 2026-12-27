@@ -4,7 +4,7 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all twelve purified
+Re-exports and witnesses headline kernel-verified theorems across all thirteen purified
 `DATG.Core` engines and all six populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
 `NL`, `Tuza`, `SNC`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
@@ -230,9 +230,38 @@ theorem datg_core_master_showcase :
         2 ≤ q → 1 ≤ r → DATG.Targets.CH.QFree D q →
         (∀ v : V, r ≤ DATG.Targets.CH.outDeg D v) →
         (r : ℝ) ≤ (2 / ((q : ℝ) + 1) - ((q : ℝ) - 1) / (1000 * ((q : ℝ) + 1) ^ 2)) *
-          (Fintype.card V : ℝ)) := by
+          (Fintype.card V : ℝ)) ∧
+    (∀ {E : Type*} [Fintype E] [DecidableEq E]
+        (M₁ M₂ : DATG.Core.MatroidIntersection.FinMatroid E),
+        ∃ I A : Finset E, M₁.Indep I ∧ M₂.Indep I ∧
+          I.card = M₁.rank A + M₂.rank (Finset.univ \ A)) ∧
+    (∀ {ι E : Type*} [Fintype ι] [DecidableEq ι] [Fintype E] [DecidableEq E]
+        (M : ι → DATG.Core.MatroidIntersection.FinMatroid E) (S : Finset E),
+        (DATG.Core.MatroidIntersection.matroidUnion M).rank S =
+          S.powerset.inf' ⟨∅, Finset.empty_mem_powerset S⟩ fun A =>
+            (S \ A).card + ∑ i : ι, (M i).rank A) ∧
+    (∀ {E : Type*} [Fintype E] [DecidableEq E]
+        (M : DATG.Core.MatroidIntersection.FinMatroid E) (k : ℕ),
+        (∃ f : Fin k → Finset E, (∀ i, M.Indep (f i)) ∧ Finset.univ = Finset.univ.biUnion f) ↔
+          ∀ A : Finset E, A.card ≤ k * M.rank A) ∧
+    (∀ {E : Type*} [Fintype E] [DecidableEq E]
+        (M : DATG.Core.MatroidIntersection.FinMatroid E) (k : ℕ),
+        (∃ B : Fin k → Finset E,
+            (∀ i, M.IsBasis (B i) Finset.univ) ∧ Pairwise (fun i j => Disjoint (B i) (B j))) ↔
+          ∀ A : Finset E, k * (M.rank Finset.univ - M.rank A) ≤ (Finset.univ \ A).card) ∧
+    (∀ {E : Type*} [Fintype E] [DecidableEq E]
+        (f : DATG.Core.MatroidIntersection.Polymatroid E) (c : E → ℝ),
+        ∃ x : E → ℕ, DATG.Core.MatroidIntersection.InIntPolytope f x ∧
+          ∀ y : E → ℝ, DATG.Core.MatroidIntersection.InPolytope f y →
+            ∑ e : E, c e * y e ≤ ∑ e : E, c e * (x e : ℝ)) ∧
+    (∀ {E : Type*} [Fintype E] [DecidableEq E]
+        (f₁ f₂ : DATG.Core.MatroidIntersection.Polymatroid E),
+        ∃ x : E → ℕ,
+          DATG.Core.MatroidIntersection.InIntPolytope f₁ x ∧
+          DATG.Core.MatroidIntersection.InIntPolytope f₂ x ∧
+          ∃ A : Finset E, ∑ e : E, x e = f₁.rank A + f₂.rank (Finset.univ \ A)) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro R A _ _ _ _ M
     exact DATG.Core.DPCG.vonNeumann_minimax M
   · intro V _ _ D hsf hdeg
@@ -308,6 +337,18 @@ theorem datg_core_master_showcase :
     exact DATG.Core.CyclePacking.ai_yi_quantitative_price_inequality D r hr hdeg hz hz_le
   · intro V _ _ _ D q r hq hr hQ hdeg
     exact DATG.Targets.CH.ch_allQ_ai_yi_quantitative_bound hq hr hQ hdeg
+  · intro E _ _ M₁ M₂
+    exact DATG.Core.MatroidIntersection.edmonds_matroid_intersection M₁ M₂
+  · intro ι E _ _ _ _ M S
+    exact DATG.Core.MatroidIntersection.edmonds_matroid_union_rank M S
+  · intro E _ _ M k
+    exact DATG.Core.MatroidIntersection.edmonds_matroid_covering_iff M k
+  · intro E _ _ M k
+    exact DATG.Core.MatroidIntersection.edmonds_matroid_base_packing_iff M k
+  · intro E _ _ f c
+    exact DATG.Core.MatroidIntersection.edmonds_polymatroid_greedy f c
+  · intro E _ _ f₁ f₂
+    exact DATG.Core.MatroidIntersection.edmonds_polymatroid_intersection f₁ f₂
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
 theorem datg_pillars_loaded :
