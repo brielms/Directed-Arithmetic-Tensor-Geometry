@@ -10,12 +10,13 @@ import DATG.Core.CyclePacking
 import DATG.Core.TracialSOS
 import DATG.Core.TracialSOSSextic
 import DATG.Core.AdditiveStructure
+import DATG.Core.SpectralPerron
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (11 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (12 Purified Engines + Bridges)
 
-Unified root aggregator importing all eleven maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all twelve maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic` and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
 `[propext, Classical.choice, Quot.sound]`).
@@ -65,13 +66,20 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     expansion, Hamidoune vertex-transitive & Cayley girth–out-degree theorems, Petridis's
     1-page Plünnecke–Ruzsa theory + Abelian Cayley reach-ball bridge, & Kneser's Addition Theorem
     (1953) + `h`-fold Kneser + Cauchy–Davenport.
-12. `DATG.Core.Bridges`: Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`,
+12. `DATG.Core.SpectralPerron`: Nonnegative spectral theory, irreducibility/primitivity
+    (`(1 + A)^(n - 1)` characterization), Perron–Frobenius (Wielandt 1950 compact-cone proof),
+    Exact Collatz–Wielandt Minimax, nonnegative & complex simplicity, complex eigenvalue dominance,
+    strict entrywise monotonicity, primitive strict dominance & rank-1 geometric power convergence,
+    Birkhoff–von Neumann doubly-stochastic polytope & extreme points, Sinkhorn–Knopp total-support
+    matrix scaling (existence, uniqueness, & Schrödinger-bridge relative-entropy optimality), and
+    `Coverage`/`TracialSOS`/`DPCG` spectral bridges.
+13. `DATG.Core.Bridges`: Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`,
     `hrEquivCov`), exact invariant preservation, & pure minimax–coverage equalities.
 -/
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all eleven purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all twelve purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

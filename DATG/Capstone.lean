@@ -4,7 +4,7 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all eleven purified
+Re-exports and witnesses headline kernel-verified theorems across all twelve purified
 `DATG.Core` engines and all six populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
 `NL`, `Tuza`, `SNC`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
@@ -12,7 +12,7 @@ axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
 
 namespace DATG.Capstone
 
-open scoped Classical Pointwise
+open scoped Classical Pointwise Matrix
 
 /-- Headline purified `DATG.Core` + `DATG.Targets` showcase witnessed live in one master bundle. -/
 theorem datg_core_master_showcase :
@@ -161,9 +161,47 @@ theorem datg_core_master_showcase :
     (∀ {Γ : Type*} [Group Γ] [Fintype Γ] [DecidableEq Γ] (S : Finset Γ) {q : ℕ},
         2 ≤ q → (1 : Γ) ∉ S → S.Nonempty →
         DATG.Core.GaloisResidual.QFree (DATG.Core.AdditiveStructure.cayleyDigraph Γ S) q →
-        q * S.card + 1 ≤ Fintype.card Γ) := by
+        q * S.card + 1 ≤ Fintype.card Γ) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V] {A : Matrix V V ℝ},
+        DATG.Core.SpectralPerron.IsIrreducible A →
+        (∃ (v u : V → ℝ),
+          (∀ i, 0 < v i) ∧ (∑ i : V, v i = 1) ∧
+          (∀ i, 0 < u i) ∧ (∑ i : V, u i = 1) ∧
+          0 < DATG.Core.SpectralPerron.perronRoot A ∧
+          A *ᵥ v = DATG.Core.SpectralPerron.perronRoot A • v ∧
+          Aᵀ *ᵥ u = DATG.Core.SpectralPerron.perronRoot A • u) ∧
+        (sSup {r : ℝ | ∃ x : V → ℝ, (∀ i, 0 < x i) ∧ r = DATG.Core.SpectralPerron.cwLower A x} =
+          DATG.Core.SpectralPerron.perronRoot A ∧
+         sInf {r : ℝ | ∃ x : V → ℝ, (∀ i, 0 < x i) ∧ r = DATG.Core.SpectralPerron.cwUpper A x} =
+          DATG.Core.SpectralPerron.perronRoot A ∧
+         sSup {r : ℝ | ∃ x : V → ℝ, (∀ i, 0 ≤ x i) ∧ (∃ i, 0 < x i) ∧
+            r = DATG.Core.SpectralPerron.cwVal A x} =
+          DATG.Core.SpectralPerron.perronRoot A)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {P : Matrix V V ℝ},
+        DATG.Core.SpectralPerron.IsDoublyStochastic P →
+        ∃ (S : Finset (Equiv.Perm V)) (c : Equiv.Perm V → ℝ),
+          (∀ σ ∈ S, 0 < c σ) ∧ ∑ σ ∈ S, c σ = 1 ∧
+          P = ∑ σ ∈ S, c σ • DATG.Core.SpectralPerron.permMatrix σ) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {A : Matrix V V ℝ},
+        DATG.Core.SpectralPerron.HasTotalSupport A →
+        (∃ d₁ d₂ : V → ℝ, (∀ i, 0 < d₁ i) ∧ (∀ j, 0 < d₂ j) ∧
+          DATG.Core.SpectralPerron.IsDoublyStochastic
+            (DATG.Core.SpectralPerron.diagScale d₁ d₂ A)) ∧
+        (∀ d₁ d₂ d₁' d₂' : V → ℝ,
+          (∀ i, 0 < d₁ i) → (∀ j, 0 < d₂ j) → (∀ i, 0 < d₁' i) → (∀ j, 0 < d₂' j) →
+          DATG.Core.SpectralPerron.IsDoublyStochastic
+            (DATG.Core.SpectralPerron.diagScale d₁ d₂ A) →
+          DATG.Core.SpectralPerron.IsDoublyStochastic
+            (DATG.Core.SpectralPerron.diagScale d₁' d₂' A) →
+          DATG.Core.SpectralPerron.diagScale d₁ d₂ A =
+            DATG.Core.SpectralPerron.diagScale d₁' d₂' A)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] (D : DATG.Core.Coverage.Digraph V),
+        2 ≤ Fintype.card V →
+        (D.IsStronglyConnected ↔
+          DATG.Core.SpectralPerron.IsIrreducible
+            (DATG.Core.SpectralPerron.adjMatrix D))) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro R A _ _ _ _ M
     exact DATG.Core.DPCG.vonNeumann_minimax M
   · intro V _ _ D hsf hdeg
@@ -220,6 +258,17 @@ theorem datg_core_master_showcase :
     exact DATG.Targets.CH.ch_vertexTransitive_allQ hvt hq hd hreg hQ
   · intro Γ _ _ _ S q hq h1 hSne hQ
     exact DATG.Targets.CH.ch_cayley_allQ S hq h1 hSne hQ
+  · intro V _ _ _ A hIrr
+    exact ⟨DATG.Core.SpectralPerron.perron_frobenius_exists_right_and_left hIrr,
+      DATG.Core.SpectralPerron.collatz_wielandt_minimax hIrr⟩
+  · intro V _ _ P hDS
+    exact DATG.Core.SpectralPerron.birkhoff_von_neumann hDS
+  · intro V _ _ A hTS
+    exact ⟨DATG.Core.SpectralPerron.exists_sinkhorn_scaling_of_hasTotalSupport hTS,
+      fun d₁ d₂ d₁' d₂' hd₁ hd₂ hd₁' hd₂' h1 h2 =>
+        DATG.Core.SpectralPerron.sinkhorn_scaling_unique hTS.1 hd₁ hd₂ hd₁' hd₂' h1 h2⟩
+  · intro V _ _ D hcard
+    exact DATG.Core.SpectralPerron.isStronglyConnected_iff_isIrreducible_adjMatrix D hcard
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
 theorem datg_pillars_loaded :
