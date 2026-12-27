@@ -4,7 +4,7 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all fifteen purified
+Re-exports and witnesses headline kernel-verified theorems across all twenty purified
 `DATG.Core` engines and all six populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
 `NL`, `Tuza`, `SNC`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
@@ -409,10 +409,194 @@ theorem datg_core_master_showcase :
             DATG.Core.DiscreteConvexity.concaveConjInt p m -
               DATG.Core.DiscreteConvexity.fenchelConjInt f m) ∧
           DATG.Core.DiscreteConvexity.concaveConjInt p m -
-            DATG.Core.DiscreteConvexity.fenchelConjInt f m = f S - p S) := by
+            DATG.Core.DiscreteConvexity.fenchelConjInt f m = f S - p S) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        {H : SimpleGraph V} (_ : DATG.Core.DirectedTreewidth.IsKTree H 2)
+        (x : V → ℝ) (q : V → V → ℝ),
+        (∀ v : V, 0 ≤ x v ∧ x v ≤ 1) →
+        (∀ u v : V, q u v = q v u) →
+        (∀ u v : V, 0 ≤ q u v) →
+        (∀ u v : V, H.Adj u v → q u v ≤ x u ∧ q u v ≤ x v ∧ x u + x v - q u v ≤ 1) →
+        (∀ u v w : V, H.Adj u v → H.Adj v w → H.Adj u w →
+          0 ≤ x u - q u v - q u w ∧
+          0 ≤ 1 - (x u + x v + x w) + (q u v + q u w + q v w)) →
+        ∃ μ : Finset V → ℝ,
+          (∀ S : Finset V, 0 ≤ μ S) ∧
+          (∀ S : Finset V, 0 < μ S →
+            ∀ a ∈ S, ∀ b ∈ S, ∀ c ∈ S, ¬ (H.Adj a b ∧ H.Adj b c ∧ H.Adj c a)) ∧
+          (∑ S : Finset V, μ S = 1) ∧
+          (∀ v : V, ∑ S : Finset V, (if v ∈ S then μ S else 0) = x v) ∧
+          (∀ u v : V, H.Adj u v →
+            ∑ S : Finset V, (if u ∈ S ∧ v ∈ S then μ S else 0) = q u v)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        {k p b : ℕ} (_ : 1 ≤ k)
+        (Inv : (Fin k → Fin k → Prop) → (Fin k → Finset (Fin p)) → Prop),
+        (∀ T : Fin k → Fin k → Prop, DATG.Core.DirectedTreewidth.IsTournamentOn T →
+          ∃ col : Fin k → Finset (Fin p), Inv T col) →
+        (∀ T col, DATG.Core.DirectedTreewidth.IsTournamentOn T → Inv T col →
+          (∀ i : Fin k, (col i).card = b) ∧
+          (∀ x y z : Fin k, T x y → T y z → T z x →
+            ∀ c : Fin p, ¬ (c ∈ col x ∧ c ∈ col y ∧ c ∈ col z))) →
+        (∀ T col, DATG.Core.DirectedTreewidth.IsTournamentOn T → Inv T col → ∀ dir : Fin k → Bool,
+          ∃ cw : Finset (Fin p),
+            cw.card = b ∧
+            (∀ x y : Fin k, T x y → dir y = true → dir x = false →
+              ∀ c : Fin p, ¬ (c ∈ col x ∧ c ∈ col y ∧ c ∈ cw)) ∧
+            (∀ j : Fin k,
+              Inv (fun x y => DATG.Core.DirectedTreewidth.extTour T dir
+                    (DATG.Core.DirectedTreewidth.facetMap j x)
+                    (DATG.Core.DirectedTreewidth.facetMap j y))
+                  (fun x => if x = j then cw else col x))) →
+        ∀ {D : DATG.Core.HoleRotation.Digraph V},
+          D.IsOriented →
+          DATG.Core.DirectedTreewidth.IsPartialKTree
+            (DATG.Core.DirectedTreewidth.digraphUnderlying D) k →
+          DATG.Core.DirectedTreewidth.HasPBDicoloring D p b) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        (D : DATG.Core.HoleRotation.Digraph V) (V₁ V₂ : Finset V) (z : V),
+        z ∈ V₁ → z ∈ V₂ →
+        (∀ v : V, v ∈ V₁ → v ∈ V₂ → v = z) →
+        (∀ a ∈ V₁, a ≠ z → ∀ b ∈ V₂, b ≠ z → ¬ D.undirAdj a b) →
+        ∀ {p : ℝ}, 0 < p → p ≤ 1 →
+        DATG.Core.DirectedTreewidth.HasRandomDAGOn D V₁ p →
+        DATG.Core.DirectedTreewidth.HasRandomDAGOn D V₂ p →
+        DATG.Core.DirectedTreewidth.HasRandomDAGOn D (V₁ ∪ V₂) p) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        {D : DATG.Core.HoleRotation.Digraph V},
+        D.IsOriented →
+        DATG.Core.DirectedTreewidth.IsPartialKTree
+          (DATG.Core.DirectedTreewidth.digraphUnderlying D) 4 →
+        DATG.Core.DirectedTreewidth.HasRandomDAG D (3 / 7) ∧
+          D.HasFracAcyclicCover (7 / 3)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        {D : DATG.Core.HoleRotation.Digraph V},
+        D.IsOriented →
+        ∀ {a b c : V}, D.adj a b → D.adj b c → D.adj c a →
+        DATG.Core.DirectedTreewidth.IsPartialKTree
+          ((DATG.Core.DirectedTreewidth.digraphUnderlying D).induce
+            {v : V | v ≠ a ∧ v ≠ b ∧ v ≠ c}) 2 →
+        (∀ u ∈ DATG.Targets.NL.PartialFourTrees.fullContact D a b c,
+         ∀ v ∈ DATG.Targets.NL.PartialFourTrees.fullContact D a b c, ¬ D.undirAdj u v) →
+        DATG.Core.DirectedTreewidth.HasRandomDAG D (3 / 7) ∧
+          D.HasFracAcyclicCover (7 / 3)) ∧
+    (∀ {V : Type*} [Fintype V] [Nonempty V] [DecidableEq V]
+        {D : DATG.Core.HoleRotation.Digraph V},
+        D.IsOriented →
+        ∀ (c : V → Fin 5),
+        (∀ i j : Fin 5, D.IsAcyclic (Finset.univ.filter (fun v : V => c v = i ∨ c v = j))) →
+        (∀ S : Finset V,
+          (∑ u ∈ S, ∑ v ∈ S, if (D.adj u v ∨ D.adj v u) ∧ c u ≠ c v then (1 : ℝ) else 0) ≤
+            5 * (S.card : ℝ)) →
+        DATG.Core.DirectedTreewidth.HasRandomDAG D (17 / 42) ∧
+          D.HasFracAcyclicCover (42 / 17)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V),
+        ∃ U : Finset V,
+          2 * DATG.Core.BlossomMatching.matchingNumber G +
+            DATG.Core.BlossomMatching.oddComponents (DATG.Core.BlossomMatching.deleteVerts G U) =
+          Fintype.card V + U.card) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) (x : Sym2 V → ℝ),
+        DATG.Core.BlossomMatching.IsConvCombOfMatching G x ↔
+          DATG.Core.BlossomMatching.InBlossomPolytope G x) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+        {w : Sym2 V → ℝ}, (∀ e : Sym2 V, 0 ≤ w e) →
+        (∃ (M : Finset (Sym2 V)) (y : V → ℝ) (z : Finset V → ℝ),
+          DATG.Core.BlossomMatching.IsMatching G M ∧
+          DATG.Core.BlossomMatching.IsOddSetCover G w y z ∧
+          DATG.Core.BlossomMatching.matchingWeight w M =
+            DATG.Core.BlossomMatching.oddSetCoverVal y z) ∧
+        (∀ x : Sym2 V → ℝ, DATG.Core.BlossomMatching.InBlossomPolytope G x →
+          DATG.Core.BlossomMatching.fracMatchingWeight G w x ≤
+            DATG.Core.BlossomMatching.matchingNumberW G w)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) (b : V → ℕ) (u : Sym2 V → ℕ),
+        (∃ f : Sym2 V → ℕ, DATG.Core.BlossomMatching.IsBFactor G b u f) ↔
+          ∀ S T : Finset V, Disjoint S T →
+            (∑ v ∈ T, b v) + DATG.Core.BlossomMatching.bFactorOddComps G b u S T ≤
+              (∑ v ∈ S, b v) + ∑ v ∈ T,
+                ∑ e ∈ DATG.Core.BlossomMatching.incidentEdges G v \
+                  DATG.Core.BlossomMatching.betweenEdges G S {v}, u e) ∧
+    (∀ {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+        {M : ℕ} (cert : DATG.Core.FlagSOS.FlagSOSCert K M)
+        {V : Type*} [Fintype V] (G : DATG.Core.Coverage.Digraph V),
+        0 ≤ (cert.blocks.map fun B => B.evalBlock G).sum) ∧
+    (∀ {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+        {M : ℕ} (cert : DATG.Core.FlagSOS.FlagSOSCert K M)
+        {V : Type*} [Fintype V] (G : DATG.Core.Coverage.Digraph V),
+        DATG.Core.FlagSOS.SatisfiesTheory cert.theory G → M ≤ Fintype.card V →
+        cert.gamma -
+            (cert.blocks.map fun B => B.overlapBound / ((Fintype.card V - B.k : ℕ) : K)).sum ≤
+          ∑ H : DATG.Core.FlagSOS.FinDigraph M,
+            cert.target H * (DATG.Core.FlagSOS.indDensity H.toDigraph G : K)) ∧
+    (∀ {V : Type*} [Fintype V] (G : DATG.Core.Coverage.Digraph V),
+        DATG.Core.FlagSOS.IsSimpleUndirected G → 3 ≤ Fintype.card V →
+        (1 : ℚ) / 4 - 9 / (2 * (Fintype.card V : ℚ)) ≤
+          DATG.Core.FlagSOS.indDensity DATG.Core.FlagSOS.triFin.toDigraph G +
+            DATG.Core.FlagSOS.indDensity DATG.Core.FlagSOS.antiTriFin.toDigraph G) ∧
+    (∀ {V : Type*} [Fintype V] (G : DATG.Core.Coverage.Digraph V),
+        DATG.Core.FlagSOS.IsSimpleUndirected G → DATG.Core.FlagSOS.IsTriangleFree G →
+        2 ≤ Fintype.card V →
+        2 * (DATG.Core.FlagSOS.edgeCount G : ℚ) / (Fintype.card V : ℚ) ^ 2 ≤ 1 / 2 ∧
+          DATG.Core.FlagSOS.indDensity DATG.Core.FlagSOS.edgeFin.toDigraph G ≤
+            1 / 2 + 1 / (2 * ((Fintype.card V : ℚ) - 1))) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        {A : Matrix V V ℝ} (hA : A.IsHermitian) {d : ℝ},
+        0 < d → (∀ v : V, ∑ u : V, A v u = d) →
+        DATG.Core.SpectralGap.minEig hA < 0 →
+        ∀ {S : Finset V}, (∀ u ∈ S, ∀ v ∈ S, A u v = 0) →
+        (S.card : ℝ) ≤ (Fintype.card V : ℝ) * (-DATG.Core.SpectralGap.minEig hA) /
+          (d - DATG.Core.SpectralGap.minEig hA)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        (D : DATG.Core.Coverage.Digraph V) {d : ℕ},
+        (∀ v : V, (D.outN {v}).card = d) → (∀ v : V, (D.inN {v}).card = d) →
+        ∀ S T : Finset V,
+          |(DATG.Core.SpectralGap.arcCount D S T : ℝ) -
+              (d : ℝ) / (Fintype.card V : ℝ) * (S.card : ℝ) * (T.card : ℝ)| ≤
+            DATG.Core.SpectralGap.secondSingularVal (DATG.Core.SpectralPerron.adjMatrix D) (d : ℝ) *
+              Real.sqrt ((S.card : ℝ) * (T.card : ℝ) *
+                (1 - (S.card : ℝ) / (Fintype.card V : ℝ)) *
+                (1 - (T.card : ℝ) / (Fintype.card V : ℝ)))) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        {W : Matrix V V ℝ} (_ : W.IsHermitian),
+        (∀ u v : V, 0 ≤ W u v) → (∀ v : V, 0 < DATG.Core.SpectralGap.wdeg W v) →
+        2 ≤ Fintype.card V →
+        DATG.Core.SpectralGap.normAlgConn W / 2 ≤ DATG.Core.SpectralGap.cheegerConst W ∧
+          DATG.Core.SpectralGap.cheegerConst W ≤
+            Real.sqrt (2 * DATG.Core.SpectralGap.normAlgConn W)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V] {P : Matrix V V ℝ},
+        DATG.Core.SpectralPerron.IsIrreducible P →
+        (∀ u : V, ∑ v : V, P u v = 1) → 2 ≤ Fintype.card V →
+        ∃ π : V → ℝ, (∀ v : V, 0 < π v) ∧ (∑ v : V, π v = 1) ∧ Pᵀ *ᵥ π = π ∧
+          DATG.Core.SpectralGap.chungDirAlgConn P π / 2 ≤
+            DATG.Core.SpectralGap.chungDirConductance P π ∧
+          DATG.Core.SpectralGap.chungDirConductance P π ≤
+            Real.sqrt (2 * DATG.Core.SpectralGap.chungDirAlgConn P π)) ∧
+    (∀ {D : Type*} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.CombMap D),
+        M.eulerChar = 2 * (M.numComps : ℤ) - 2 * (M.genus : ℤ)) ∧
+    (∀ {D : Type*} [Fintype D] [DecidableEq D] {M : DATG.Core.PlanarDuality.CombMap D},
+        M.numComps = 1 → M.IsPlanarMap → (∀ f : M.Face, 3 ≤ M.faceDeg f) →
+        (M.numEdges : ℤ) ≤ 3 * (M.numVertices : ℤ) - 6) ∧
+    (∀ {D : Type*} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.CombMap D),
+        M.IsPlanarMap → M.IsSimpleMap →
+        ∃ c : M.Vertex → Fin 6, ∀ d : D, c (M.vertOf d) ≠ c (M.vertOf (M.α d))) ∧
+    (∀ {D : Type*} [Fintype D] [DecidableEq D] {M : DATG.Core.PlanarDuality.OrientedCombMap D},
+        M.numComps = 1 → M.IsPlanarMap → ∀ k : ℕ,
+        (∃ F : Fin k → Finset M.FwdDarts,
+          (∀ i, M.IsFeedbackArcSet (F i)) ∧
+          (∀ i j, i ≠ j → Disjoint (F i) (F j))) ↔
+        (∃ J : Fin k → Finset M.FwdDarts,
+          (∀ i, M.IsDualDijoin (J i)) ∧
+          (∀ i j, i ≠ j → Disjoint (J i) (J j)))) ∧
+    (∀ {D : Type*} [Fintype D] [DecidableEq D] {M : DATG.Core.PlanarDuality.OrientedCombMap D},
+        M.numComps = 1 → M.IsPlanarMap →
+        M.tauFAS (fun _ => 1) = M.nuDicycle (fun _ => 1) ∧
+        ∃ (F : Finset M.FwdDarts) (C : Fin F.card → Finset M.FwdDarts),
+          M.IsFeedbackArcSet F ∧
+          F.card = M.tauFAS (fun _ => 1) ∧
+          (∀ i, M.IsSimpleDicycle (C i)) ∧
+          (∀ i j, i ≠ j → Disjoint (C i) (C j))) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro R A _ _ _ _ M
     exact DATG.Core.DPCG.vonNeumann_minimax M
   · intro V _ _ D hsf hdeg
@@ -537,6 +721,57 @@ theorem datg_core_master_showcase :
     exact DATG.Core.DiscreteConvexity.frank_discrete_separation p f hp0 hf0 hp hf hle
   · intro V _ _ f p hf0 hp0 hf hp
     exact DATG.Core.DiscreteConvexity.discrete_fenchel_submod_supermod f p hf0 hp0 hf hp
+  · intro V _ _ H hH x q hx hqs hqn hedge htri
+    exact DATG.Core.DirectedTreewidth.twoTree_consistent_forest_distribution
+      hH x q hx hqs hqn hedge htri
+  · intro V _ _ k p b hk Inv h_init h_valid h_ext D hOr hpk
+    exact DATG.Core.DirectedTreewidth.kTree_cliqueExtension_dicoloring
+      hk Inv h_init h_valid h_ext hOr hpk
+  · intro V _ _ D V₁ V₂ z hz1 hz2 hinter hcross p hp hp1 h1 h2
+    exact DATG.Core.DirectedTreewidth.cutVertex_randomDAG_gluing
+      D V₁ V₂ z hz1 hz2 hinter hcross hp hp1 h1 h2
+  · intro V _ _ D hOr h4
+    exact DATG.Targets.NL.PartialFourTrees.partialFourTree_vecChiF_le_seven_thirds hOr h4
+  · intro V _ _ D hOr a b c hab hbc hca h2 hFindep
+    exact DATG.Targets.NL.PartialFourTrees.cyclic_threeApex_indepF_7_3
+      hOr hab hbc hca h2 hFindep
+  · intro V _ _ _ D hOr c hacyc hmad
+    exact DATG.Targets.NL.PartialFourTrees.mad_le_five_42_17 hOr c hacyc hmad
+  · intro V _ _ G
+    exact DATG.Core.BlossomMatching.tutte_berge_formula G
+  · intro V _ _ G x
+    exact DATG.Core.BlossomMatching.mem_conv_matchings_iff_inBlossomPolytope G x
+  · intro V _ _ G w hw
+    exact DATG.Core.BlossomMatching.edmonds_weighted_blossom_duality G hw
+  · intro V _ _ G b u
+    exact DATG.Core.BlossomMatching.hasBFactor_iff_tutte G b u
+  · intro K _ _ _ M cert V _ G
+    exact DATG.Core.FlagSOS.flagSOS_quadForm_nonneg cert G
+  · intro K _ _ _ M cert V _ G hG hMn
+    exact DATG.Core.FlagSOS.flagSOS_linear_lower_bound_sharp cert G hG hMn
+  · intro V _ G hG hn
+    exact DATG.Core.FlagSOS.goodman_triangle_density_bound G hG hn
+  · intro V _ G hG hTF hn
+    exact DATG.Core.FlagSOS.mantel_density_bound G hG hTF hn
+  · intro V _ _ _ A hA d hd hreg hlam S hS
+    exact DATG.Core.SpectralGap.hoffman_ratio_bound hA hd hreg hlam hS
+  · intro V _ _ _ D d hout hin S T
+    exact DATG.Core.SpectralGap.directed_expander_mixing_svd D hout hin S T
+  · intro V _ _ _ W hW hnn hdeg hcard
+    exact ⟨DATG.Core.SpectralGap.cheeger_lower_bound hW hnn hdeg hcard,
+      DATG.Core.SpectralGap.cheeger_upper_bound hW hnn hdeg hcard⟩
+  · intro V _ _ _ P hIrr hrow hcard
+    exact DATG.Core.SpectralGap.exists_stationary_chung_directed_cheeger hIrr hrow hcard
+  · intro D _ _ M
+    exact M.euler_poincare_formula
+  · intro D _ _ M hconn hP hface
+    exact M.simple_planar_edge_bound hconn hP hface
+  · intro D _ _ M hP hS
+    exact DATG.Core.PlanarDuality.CombMap.planar_six_colorable M hP hS
+  · intro D _ _ M hconn hP k
+    exact M.planar_disjoint_fas_iff_dual_disjoint_dijoins hconn hP k
+  · intro D _ _ M hconn hP
+    exact M.planar_min_fas_eq_max_disjoint_dicycles hconn hP
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
 theorem datg_pillars_loaded :

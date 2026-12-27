@@ -14,12 +14,17 @@ import DATG.Core.SpectralPerron
 import DATG.Core.MatroidIntersection
 import DATG.Core.EntropicLLL
 import DATG.Core.DiscreteConvexity
+import DATG.Core.DirectedTreewidth
+import DATG.Core.BlossomMatching
+import DATG.Core.FlagSOS
+import DATG.Core.SpectralGap
+import DATG.Core.PlanarDuality
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (15 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (20 Purified Engines + Bridges)
 
-Unified root aggregator importing all fifteen maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all twenty maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic` and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
 `[propext, Classical.choice, Quot.sound]`).
@@ -107,13 +112,57 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     Separation Theorem (1982, `frank_discrete_separation`), Exact Discrete Fenchel Duality for
     submodular–supermodular pairs (`discrete_fenchel_submod_supermod`), and `BasePoly` ↔
     Lovász-extension Fenchel conjugate duality (`basePoly_fenchel_conjugate_eq_lovaszExt`).
-16. `DATG.Core.Bridges`: Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`,
+16. `DATG.Core.DirectedTreewidth`: Inductive `k`-trees, partial `k`-trees, width-`≤ k` tree
+    decompositions (`HasTreeDecomp`), `k`-degeneracy, chordality (`kTree_chordal_directedCycle_has_triangle`,
+    `kTree_isAcyclic_iff_no_dirTriangle`), oriented `k`-tree embeddings, consistent clique-tree /
+    Markov-tree random forest gluing on `2`-trees (`twoTree_consistent_forest_distribution`,
+    `partialTwoTree_multilabel_forest_law`, `partialTwoTree_randomDAG_two_thirds`), general finite
+    clique-extension automaton for `(p, b)`-dicolorings on partial `k`-trees
+    (`kTree_cliqueExtension_dicoloring`, `hasFracAcyclicCover_of_hasPBDicoloring`), and cut-vertex /
+    block-tree random-DAG coupling (`cutVertex_randomDAG_gluing`).
+17. `DATG.Core.BlossomMatching`: Berge's augmenting-path theorem (`isMaxMatching_iff_no_augmentingPath`),
+    Tutte–Berge min-max formula (`tutte_berge_formula`), Tutte's 1-factor theorem
+    (`hasPerfectMatching_iff_tutte`), Gallai–Edmonds structure theorem (`gallai_edmonds_structure`),
+    Balinski half-integrality (`fracMatching_halfIntegral_opt`) & sharp `3/2` gap, bipartite collapse
+    to `TotalUnimodularity` & `DPCG` minimax bridge, Edmonds's Matching Polytope Theorem (1965,
+    `mem_conv_matchings_iff_inBlossomPolytope`) & Weighted Blossom Strong Duality
+    (`edmonds_weighted_blossom_duality`), capacitated `b`-matching odd-cut blossom polytope,
+    Tutte's vertex-splitting gadget, & Tutte's Capacitated `b`-Factor Theorem (1952,
+    `hasBFactor_iff_tutte`).
+18. `DATG.Core.FlagSOS`: Exact finite induced-subdigraph & rooted flag densities on
+    `Coverage.Digraph`, partition of unity, lifting chain rule (`indDensity_lift_chain_rule`),
+    unlabeling averaging identity, exact finite Razborov flag-product formula with closed-form
+    `O(1/n)` overlap error (`flagDensity_mul_eq_joint_add_overlap`), ordered-ring/field PSD /
+    Gram / `LDLᵀ` / Hadamard / diagonally-dominant / Schur-complement engine bridged to
+    `TracialSOS` & `DPCG`, sovereign multi-type `FlagSOSCert K M` verifier
+    (`flagSOS_quadForm_nonneg`, `flagSOS_linear_lower_bound_sharp`), & certified Goodman, Mantel,
+    directed out-cherry, and exact tournament-triple benchmarks.
+19. `DATG.Core.SpectralGap`: Symmetric Rayleigh/Weyl bounds & orthogonal-complement spectral-gap
+    bilinear bounds, Hoffman's Ratio Bound (`hoffman_ratio_bound`), degree-weighted Hoffman &
+    chromatic bounds, symmetric & non-normal directed SVD Expander Mixing Lemma
+    (`directed_expander_mixing_svd`), non-normal zero-arc & independent-set bounds, sharp
+    second-singular-value trace floor (`second_singular_value_lower_bound`), Hermitization &
+    complex eigenvalue singular-value bounds, algebraic connectivity positivity, full two-sided
+    undirected Cheeger inequality (`cheeger_lower_bound`, `cheeger_upper_bound`), & two-sided
+    Chung (2005) directed Cheeger inequality bridged to `SpectralPerron`
+    (`exists_stationary_chung_directed_cheeger`).
+20. `DATG.Core.PlanarDuality`: Finite combinatorial maps / rotation systems (`CombMap`),
+    vertex & face handshaking, permutation-cycle edge-deletion surgery, Euler–Poincaré genus
+    theorem (`euler_poincare_formula`), Euler's formula (`euler_formula_connected`), girth-`g`
+    planar edge bounds (`simple_planar_edge_bound`, `triangleFree_planar_edge_bound`),
+    `5`-degeneracy, universal Euler discharging ledgers (`euler_discharging_six`,
+    `euler_discharging_four`), Planar 6-Colorability (`planar_six_colorable`), exact involutive
+    `90°`-CW dual map (`dualMap`), exact genus-0 primal directed-cycle ↔ dual dicut duality
+    (`planar_dicycle_iff_dual_dicut`), primal-FAS ↔ dual-dijoin & disjoint-packing bijections
+    (`planar_disjoint_fas_iff_dual_disjoint_dijoins`), & Planar Younger's Theorem bridged directly
+    to `LucchesiYounger` (`planar_min_fas_eq_max_disjoint_dicycles`).
+21. `DATG.Core.Bridges`: Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`,
     `hrEquivCov`), exact invariant preservation, & pure minimax–coverage equalities.
 -/
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all fifteen purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all twenty purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

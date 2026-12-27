@@ -6,6 +6,7 @@ import DATG.Targets.ES.TotalBipartite
 import DATG.Targets.ES.IndegreeFive
 import DATG.Targets.Woodall
 import DATG.Targets.NL
+import DATG.Targets.NL.PartialFourTrees
 import DATG.Targets.Tuza
 import DATG.Targets.SNC
 
