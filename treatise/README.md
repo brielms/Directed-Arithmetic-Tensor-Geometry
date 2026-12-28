@@ -1,15 +1,15 @@
 # Universal DATG Treatise (`Directed Arithmetic Tensor Geometry`)
 
 - `datg.tex` — Master LaTeX entry point (`amsart`, TikZ, `pdflatex`- and `tectonic`-compatible)
-- `sections/` — Modular chapter/part `.tex` files (`Parts I–IX` + appendices & `129` references; synchronized with the **26-engine sovereign DATG v3.2** formal architecture)
-- `datg.pdf` — Compiled PDF snapshot (`309` pp., `0` TeX errors, `0` overfulls, `0` undefined references/citations, `0` multiply-defined labels)
+- `sections/` — Modular chapter/part `.tex` files (`Parts I–IX` + appendices & `129` references; synchronized with the **27-engine sovereign DATG v3.3** formal architecture)
+- `datg.pdf` — Compiled PDF snapshot (`311` pp., `0` TeX errors, `0` overfulls, `0` undefined references/citations, `0` multiply-defined labels)
 
-### Formal & Manuscript Sync (DATG v3.2)
+### Formal & Manuscript Sync (DATG v3.3)
 
-- **Sovereign `DATG` Lean 4.35 library:** `50` Lean files (`47` proof modules + `3` root aggregators), `163,296` total LoC (`163,047` proof LoC), **`3,119` kernel-verified theorems** (`3,708` build jobs, `0` warnings under `-DwarningAsError=true`, `bad = 0`, strictly `[propext, Classical.choice, Quot.sound]`):
-  - `DATG.Core` (**26 purified maximum-generality engines + `TracialSOSSextic` + `Bridges`**): `105,919` proof LoC, `2,655` module theorems (`+1` root sentinel = `2,656`)
-  - `DATG.Targets.*` (6 populated pillars: `CH`, `ES`, `Woodall`, `NL`, `Tuza`, `SNC`): `55,844` proof LoC, `461` theorems
-  - `DATG.Capstone`: `1,284` LoC, `2` theorems (`datg_core_master_showcase` [`125` live conjuncts] + `datg_pillars_loaded`)
+- **Sovereign `DATG` Lean 4.35 library:** `52` Lean files (`49` proof modules + `3` root aggregators), `177,977` total LoC (`177,715` proof LoC), **`3,256` kernel-verified theorems** (`3,710` build jobs, `0` warnings under `-DwarningAsError=true`, `bad = 0`, strictly `[propext, Classical.choice, Quot.sound]`):
+  - `DATG.Core` (**27 purified maximum-generality engines + `TracialSOSSextic` + `Bridges`**): `112,716` proof LoC, `2,742` module theorems (`+1` root sentinel = `2,743`)
+  - `DATG.Targets.*` (6 populated pillars: `CH`, `ES`, `Woodall`, `NL`, `Tuza`, `SNC`): `63,553` proof LoC, `511` theorems
+  - `DATG.Capstone`: `1,446` LoC, `2` theorems (`datg_core_master_showcase` [`136` live conjuncts] + `datg_pillars_loaded`)
 - **All 5 standalone submission-ready manuscripts (`papers/`):**
   - `papers/tuza/planar_c3_tu_tuza_and_neumann_lara.pdf` (`21` pp.)
   - `papers/erdos_szekely/strong_prime_renormalization_erdos_szekely.pdf` (`20` pp., 100% Lean-4.35-certified)

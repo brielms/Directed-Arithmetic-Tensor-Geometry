@@ -16,17 +16,17 @@ Tensor Geometry consists of two zero-warning libraries built on Mathlib:
     three auxiliary theorems collect the unconditional conclusions;
     Section~6B isolates $18$ open goals (each marked by \texttt{done},
     unused in \S6A).
-  \item \textbf{The sovereign fourteen-engine multi-target library (\texttt{DATG}):}
-    fourteen purified, maximum-generality \texttt{DATG.Core} engines plus
-    \texttt{Bridges} ($51{,}048$ LoC, $1{,}421$ module theorems plus the
-    root sentinel), six populated \texttt{DATG.Targets.*} pillars
-    (\texttt{CH}, \texttt{ES}, \texttt{Woodall}, \texttt{NL},
-    \texttt{Tuza}, \texttt{SNC}; $19{,}608$ LoC, $200$ theorems), and
-    \texttt{DATG.Capstone} ($422$ LoC, $47$ master conjuncts in
+  \item \textbf{The sovereign twenty-seven-engine multi-target library (\texttt{DATG} v3.3):}
+    twenty-seven purified, maximum-generality \texttt{DATG.Core} engines plus
+    \texttt{TracialSOSSextic} and \texttt{Bridges} ($112{,}716$ LoC, $2{,}742$
+    module theorems plus the root sentinel), six populated
+    \texttt{DATG.Targets.*} pillars (\texttt{CH}, \texttt{ES}, \texttt{Woodall},
+    \texttt{NL}, \texttt{Tuza}, \texttt{SNC}; $63{,}553$ LoC, $511$ theorems),
+    and \texttt{DATG.Capstone} ($1{,}446$ LoC, $136$ master conjuncts in
     \texttt{datg\_core\_master\_showcase} plus
-    \texttt{datg\_pillars\_loaded})---totaling $71{,}078$ proof-module
-    LoC and $1{,}624$ kernel-verified theorems across $29$ Lean files
-    ($3{,}418/3{,}418$ build jobs, $0$ warnings under
+    \texttt{datg\_pillars\_loaded})---totaling $177{,}715$ proof-module
+    LoC ($177{,}977$ total LoC) and $3{,}256$ kernel-verified theorems across
+    $52$ Lean files ($3{,}710/3{,}710$ build jobs, $0$ warnings under
     \texttt{-DwarningAsError=true}, $\mathrm{bad} = 0$; see
     Table~\ref{tab:p9-formal-architecture} in
     Section~\ref{sec:p9-formal-core}).
@@ -52,7 +52,7 @@ The premise does not occur among the $18$ open goals.
 
 {\sloppy\raggedright\renewcommand{\_}{\textunderscore\allowbreak}
 We group the $69$ Caccetta--H\"aggkvist modules across the parts of the
-monograph (all $29$ sovereign \texttt{DATG} v2.0 files are indexed
+monograph (all $52$ sovereign \texttt{DATG} v3.3 files are indexed
 in Table~\ref{tab:p9-formal-architecture}).
 \begin{itemize}
   \item \textbf{Foundations, cones, and minimal supports} (7 modules): \texttt{Core.lean}, \texttt{HodgeAndFredholm.lean}, \texttt{OAIAndMinimalCE.lean} (importing the vendored proof of Seymour's second-neighborhood conjecture), \texttt{GapComplex.lean}, \texttt{AllQTower.lean}, \texttt{AllQOAIAndL02.lean}, and \texttt{CayleyPBAndL03.lean}.
@@ -518,7 +518,7 @@ strong, prime, irregular, antichain and equalizer conditions
     \texttt{modeLockQuotient\_homomorphism\_qfree\_and\_deletion}
   & Lean~4.35 \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{Parts~VIII--IX. Sovereign fourteen-engine multi-target library (\texttt{DATG}, $71{,}078$ LoC, $1{,}624$ theorems)}} \\
+\multicolumn{4}{@{}l}{\emph{Parts~VIII--IX. Sovereign \texttt{DATG} v3.3 ($27$ engines, $177{,}715$ LoC, $3{,}256$ thms; Table~\ref{tab:p9-formal-architecture})}} \\
 \midrule
 DPCG minimax, bypass operad, primality, Lorentzian--Burg minimax (Thms.~\ref{thm:p8-operad-master}, \ref{thm:p8-lor-burg}, \ref{thm:p8-lbw-rml})
   & \texttt{DATG.Core.DPCG}

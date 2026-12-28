@@ -4,7 +4,7 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all twenty-six purified
+Re-exports and witnesses headline kernel-verified theorems across all twenty-seven purified
 `DATG.Core` engines and all six populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
 `NL`, `Tuza`, `SNC`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
@@ -1029,7 +1029,106 @@ theorem datg_core_master_showcase :
         (D : DATG.Core.Coverage.Digraph V) {r q : ℕ},
         1 ≤ r → (∀ v : V, r ≤ (DATG.Core.MeasuredStability.outNbhd D v).card) →
         2 * r - 2 ≤ q → DATG.Core.GaloisResidual.QFree D q →
-        q * r + 1 ≤ Fintype.card V) := by
+        q * r + 1 ≤ Fintype.card V) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        {D : DATG.Core.Coverage.Digraph V} {q : ℝ} {x π : V → ℝ},
+        (∀ i, 0 < x i) → (∀ i, (DATG.Core.MeasuredStability.outNbhd D i).Nonempty) →
+        DATG.Core.StationaryQuadratic.loadMatrix D q *ᵥ x = (fun _ => 1) →
+        (∀ i, 0 < π i) →
+        (DATG.Core.StationaryQuadratic.weightBiasedMarkov D x)ᵀ *ᵥ π = π →
+        let s := DATG.Core.StationaryQuadratic.outMass D x
+        let m := DATG.Core.StationaryQuadratic.dualProb π s
+        (DATG.Core.StationaryQuadratic.secondMarkov D q x)ᵀ *ᵥ m = m) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V] {D : DATG.Core.Coverage.Digraph V},
+        DATG.Core.GaloisResidual.IsOriented D → ∀ {x π : V → ℝ},
+        (∀ i, 0 < x i) → (∀ i, (DATG.Core.MeasuredStability.outNbhd D i).Nonempty) →
+        (∀ i, 0 < π i) →
+        (DATG.Core.StationaryQuadratic.weightBiasedMarkov D x)ᵀ *ᵥ π = π →
+        let s := DATG.Core.StationaryQuadratic.outMass D x
+        let m := DATG.Core.StationaryQuadratic.dualProb π s
+        let h := DATG.Core.StationaryQuadratic.normPotential π x s
+        DATG.Core.StationaryQuadratic.powerScore D x h 2 =
+          1 - DATG.Core.StationaryQuadratic.stationaryQuad D 3 m +
+            (1 / 2 : ℝ) * ∑ i : V, ∑ j : V,
+              if DATG.Core.StationaryQuadratic.NonEdge D i j
+              then x i * x j * (h i - h j) ^ 2 else 0) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {D : DATG.Core.Coverage.Digraph V},
+        2 ≤ Fintype.card V → D.IsStronglyConnected → DATG.Core.GaloisResidual.IsOriented D →
+        ∀ {x π : V → ℝ}, (∀ i, 0 < x i) →
+        DATG.Core.StationaryQuadratic.loadMatrix D 3 *ᵥ x = (fun _ => 1) →
+        (∀ i, 0 < π i) →
+        (DATG.Core.StationaryQuadratic.weightBiasedMarkov D x)ᵀ *ᵥ π = π →
+        DATG.Core.StationaryQuadratic.stationaryQuad D 3
+          (DATG.Core.StationaryQuadratic.dualProb π (DATG.Core.StationaryQuadratic.outMass D x)) ≤ 1 →
+        let s := DATG.Core.StationaryQuadratic.outMass D x
+        let z := DATG.Core.StationaryQuadratic.dualPotential π x s
+        let h := DATG.Core.StationaryQuadratic.normPotential π x s
+        (1 ≤ ∑ i : V, x i) ∧
+        (∀ φ : ℝ → ℝ, (∀ u, 0 < u → 0 < φ u) →
+          (∀ u v, 0 < u → u ≤ v → φ u ≤ φ v) →
+          (∀ u v, 0 < u → u ≤ v → φ v / v ≤ φ u / u) →
+          0 ≤ DATG.Core.StationaryQuadratic.tiltedScore D x z φ) ∧
+        (∀ β : ℝ, 0 ≤ β → β ≤ 2 →
+          0 ≤ DATG.Core.StationaryQuadratic.powerScore D x h β ∧
+          0 ≤ DATG.Core.StationaryQuadratic.tiltedScore D x z (fun u => u ^ β)) ∧
+        (0 ≤ DATG.Core.StationaryQuadratic.stationaryScore D x π)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {D : DATG.Core.Coverage.Digraph V},
+        2 ≤ Fintype.card V → D.IsStronglyConnected → DATG.Core.GaloisResidual.QFree D 3 →
+        ∀ {X lam p : V → ℝ}, (∀ i, 0 < X i) → (∀ i, 0 ≤ lam i) → (∀ i, lam i ≤ 1) →
+        (∀ i, lam i * X i + 3 * DATG.Core.StationaryQuadratic.outMass D X i = 1) →
+        (∀ i, 0 < p i) → (∑ i : V, p i = 1) →
+        (DATG.Core.StationaryQuadratic.weightBiasedMarkov D X)ᵀ *ᵥ p = p →
+        let c : V → ℝ := fun i => lam i * X i
+        let b : V → ℝ := fun i => (1 - c i)⁻¹
+        let m : V → ℝ := fun i => p i * b i / ∑ j : V, p j * b j
+        (4 * ∑ i : V, lam i * (m i) ^ 2 ≤ 1) ∧
+        (4 * ∑ i : V, lam i * (m i) ^ 2 = 1 →
+          Fintype.card V = 4 ∧ (∀ i : V, lam i = 1) ∧ (∀ i : V, X i = 1 / 4) ∧
+          ∃ e : Fin 4 ≃ V, ∀ a b : Fin 4, D.adj (e a) (e b) ↔ b.val = (a.val + 1) % 4)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {D : DATG.Core.Coverage.Digraph V},
+        DATG.Core.GaloisResidual.QFree D 3 →
+        ∀ {V₀ V₁ : Finset V} {d₀₀ d₁₁ d₀₁ d₁₀ : ℕ},
+        DATG.Core.StationaryQuadratic.IsBiregularTwoBlock D V₀ V₁ d₀₀ d₁₁ d₀₁ d₁₀ →
+        let a := DATG.Core.StationaryQuadratic.twoBlockA V₀ d₀₀
+        let b := DATG.Core.StationaryQuadratic.twoBlockB V₁ d₁₁
+        let p := DATG.Core.StationaryQuadratic.twoBlockP V₁ d₀₁
+        let q := DATG.Core.StationaryQuadratic.twoBlockQ V₀ d₁₀
+        let e := DATG.Core.StationaryQuadratic.twoBlockE V₀ V₁ d₀₁ d₁₀
+        0 ≤ a ∧ 0 ≤ b ∧ 0 ≤ e ∧
+          max 0 (2 * p + q - 1) * max 0 (p + 2 * q - 1) ≤ a * b) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {D : DATG.Core.Coverage.Digraph V},
+        D.IsStronglyConnected → DATG.Core.GaloisResidual.QFree D 3 →
+        ∀ {V₀ V₁ : Finset V} {d₀₀ d₁₁ d₀₁ d₁₀ : ℕ},
+        DATG.Core.StationaryQuadratic.IsBiregularTwoBlock D V₀ V₁ d₀₀ d₁₁ d₀₁ d₁₀ →
+        ∀ {x π : V → ℝ}, (∀ v, 0 < x v) →
+        DATG.Core.StationaryQuadratic.loadMatrix D 3 *ᵥ x = (fun _ => 1) →
+        (∀ v, 0 < π v) → (∑ v : V, π v = 1) →
+        (DATG.Core.StationaryQuadratic.weightBiasedMarkov D x)ᵀ *ᵥ π = π →
+        (2 * DATG.Core.StationaryQuadratic.incomingGap D x π ≤
+          ((∑ v : V, x v) - 1) *
+            DATG.Core.StationaryQuadratic.dualLambda π
+              (DATG.Core.StationaryQuadratic.outMass D x)) ∧
+        (DATG.Core.StationaryQuadratic.stationaryQuad D 3
+          (DATG.Core.StationaryQuadratic.dualProb π
+            (DATG.Core.StationaryQuadratic.outMass D x)) ≤ 1) ∧
+        (1 ≤ ∑ v : V, x v) ∧
+        (∀ β : ℝ, 0 ≤ β → β ≤ 2 →
+          0 ≤ DATG.Core.StationaryQuadratic.powerScore D x
+            (DATG.Core.StationaryQuadratic.normPotential π x
+              (DATG.Core.StationaryQuadratic.outMass D x)) β ∧
+          0 ≤ DATG.Core.StationaryQuadratic.tiltedScore D x
+            (DATG.Core.StationaryQuadratic.dualPotential π x
+              (DATG.Core.StationaryQuadratic.outMass D x)) (fun u => u ^ β)) ∧
+        (∀ φ : ℝ → ℝ, (∀ u > 0, 0 < φ u) →
+          MonotoneOn φ (Set.Ioi 0) →
+          AntitoneOn (fun u => φ u / u) (Set.Ioi 0) →
+          0 ≤ DATG.Core.StationaryQuadratic.tiltedScore D x
+            (DATG.Core.StationaryQuadratic.dualPotential π x
+              (DATG.Core.StationaryQuadratic.outMass D x)) φ) ∧
+        (0 ≤ DATG.Core.StationaryQuadratic.stationaryScore D x π ∧
+          (DATG.Core.StationaryQuadratic.twoBlockP V₁ d₀₁ ≠
+              DATG.Core.StationaryQuadratic.twoBlockQ V₀ d₁₀ →
+            0 < DATG.Core.StationaryQuadratic.stationaryScore D x π))) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
@@ -1037,7 +1136,8 @@ theorem datg_core_master_showcase :
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro R A _ _ _ _ M
     exact DATG.Core.DPCG.vonNeumann_minimax M
   · intro V _ _ D hsf hdeg
@@ -1317,6 +1417,21 @@ theorem datg_core_master_showcase :
     exact DATG.Targets.CH.ConnectivityAndStationary.k4MinorFree_hereditary_weighted_ch hq hQ hK4
   · intro V _ _ _ D r q hr hdeg hq hQ
     exact DATG.Targets.CH.ConnectivityAndStationary.ch_allQ_shen_high_girth_exact D hr hdeg hq hQ
+  · intro V _ _ _ D q x π hx hO hload hπ hPπ
+    exact DATG.Core.StationaryQuadratic.secondMarkov_stationary hx hO hload hπ hPπ
+  · intro V _ _ _ D hOr x π hx hO hπ hPπ
+    exact DATG.Core.StationaryQuadratic.exponent_two_nonedge_sos hOr hx hO hπ hPπ
+  · intro V _ _ D hcard hSC hOr x π hx hload hπ hPπ hC
+    exact DATG.Core.StationaryQuadratic.quadratic_le_one_implies_monotone_tilts_and_power_window
+      hcard hSC hOr hx hload hπ hPπ hC
+  · intro V _ _ D hcard hSC hQ X lam p hX hl0 hl1 hload hp hpsum hPp
+    exact DATG.Core.StationaryQuadratic.fourStep_stationary_concentration
+      hcard hSC hQ hX hl0 hl1 hload hp hpsum hPp
+  · intro V _ _ D hQ V₀ V₁ d₀₀ d₁₁ d₀₁ d₁₀ hB
+    exact DATG.Core.StationaryQuadratic.biregular_twoBlock_secondNbhd_product_bound hQ hB
+  · intro V _ _ D hSC hQ V₀ V₁ d₀₀ d₁₁ d₀₁ d₁₀ hB x π hx hload hπ hπsum hPπ
+    exact DATG.Core.StationaryQuadratic.biregular_twoBlock_halfRatio_and_quadratic_le_one
+      hSC hQ hB hx hload hπ hπsum hPπ
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
 theorem datg_pillars_loaded :

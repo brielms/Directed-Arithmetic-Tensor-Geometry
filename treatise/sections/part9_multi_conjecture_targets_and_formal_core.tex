@@ -820,22 +820,52 @@ For every integer $q \ge 2$ and finite nonempty $D = (V, A) \in \QFree(q)$:
         shells $(2,2,1)$) unconditionally refute universal fixed-point
         residual extraction for every $q \ge 3$.
     \end{enumerate}
+  \item \emph{(Stationary-walk ratio inequality, all-$q$ shortcut-free and $K_4$-minor-free weighted $\CH(q)$, $3$-vertex-connected minimal $\CH(3)$, bordered Schur elimination, and Shen excess descent.)}
+    Formalized in \texttt{DATG.\allowbreak Targets.\allowbreak CH.\allowbreak Connectivity\allowbreak And\allowbreak Stationary}
+    ($7{,}709$ LoC, $50$ theorems) atop \texttt{SchurMonotonicity},
+    \texttt{DirectedConnectivity}, \texttt{LayeredGirth},
+    \texttt{RegularityStability}, and \texttt{SpectralPerron}:
+    \begin{enumerate}[label=\textup{(\alph*)}]
+      \item \emph{Weight-biased stationary ratio and shortcut-free rigidity:}
+        the Perron--Frobenius stationary law $\pi$ of
+        $P_{ij} = A_{ij} x_j / s_i$ obeys
+        $\E_\pi[t_i / s_i] \ge 1$, giving exact all-$q$ hereditary
+        weighted $\CH(q)$ (and sub-blow-up closure) whenever
+        $A \circ A^\ell = 0$ ($2 \le \ell \le q - 1$)---including all
+        orientations of undirected girth $> q$ and transitive-triangle-free
+        $\QFree(3)$---with exact $\vec{C}_{q+1}$ equality rigidity.
+      \item \emph{$3$-vertex-connected minimal $\CH(3)$ and all-$q$ partial $2$-trees:}
+        the two-cut serial dichotomy yields arbitrary $2$-sum closure at
+        $q = 3$, proving that every minimal weighted $\CH(3)$ failure
+        has a $3$-vertex-connected underlying graph, while all-$q$
+        hereditary weighted $\CH(q)$ holds for every orientation with no
+        subdivision of a minimum-degree-$\ge 3$ graph---in particular all
+        $K_4$-minor-free graphs (partial $2$-trees, series--parallel, and
+        outerplanar) and all $\mathrm{FVS} \le 1$ digraphs.
+      \item \emph{Bordered Schur elimination, sink cores, and Shen excess descent:}
+        exact bordered Schur elimination (even at singular signed pivots
+        via $\det(I + qA_{FF}) \equiv 1 \pmod q$), sharp rank-$1$
+        regular splitting range, Shen high-girth exports, unconditional
+        all-$d$ sink-core mixed-uncovered exclusion, and quantitative
+        cut-norm excess descent with Shen stopping.
+    \end{enumerate}
 \end{enumerate}
 \end{theorem}
 
 \section{The kernel-verified Lean~4.35 formal architecture and standalone manuscripts}\label{sec:p9-formal-core}
 
-\subsection{Twelve additional maximum-generality core engines (\textup{DATG} v3.2)}\label{subsec:p9-v3-core-engines}
+\subsection{Thirteen additional maximum-generality core engines (\textup{DATG} v3.3)}\label{subsec:p9-v3-core-engines}
 
 Building on the fourteen foundational \texttt{DATG.Core} engines of
 Part~VIII (Sections~\ref{sec:p8-dpcg-operad}--\ref{sec:p8-v2-core-engines}),
-the v3.2 formal kernel adds twelve sovereign, conjecture-independent
+the v3.3 formal kernel adds thirteen sovereign, conjecture-independent
 engines covering discrete convex analysis, structural treewidth,
 non-bipartite matching polytopes, finite flag-algebra sum-of-squares,
 spectral expansion, topological map duality, signed-support inverse
 positivity, measured cyclic-interval stability, non-$Z$ Schur
 monotonicity, weighted layered girth, directed connectivity and
-splitting-off, and multi-channel regularity--stability.
+splitting-off, multi-channel regularity--stability, and stationary
+quadratic Markov-chain forms.
 
 \begin{enumerate}
   \item \emph{\texttt{DATG.Core.DiscreteConvexity} ($2{,}660$ LoC, $81$ theorems).}
@@ -954,14 +984,35 @@ splitting-off, and multi-channel regularity--stability.
     F\"uredi--Mantel / Erd\H{o}s--Simonovits stability, and the
     regularity--stability--exactness pipeline snapping uniform block
     densities directly into \texttt{MeasuredStability}.
+  \item \emph{\texttt{DATG.Core.StationaryQuadratic} ($6{,}797$ LoC, $87$ theorems).}
+    Develops general weight-biased Markov chains ($\forall q > 0$, zero
+    girth assumption), the universal ratio $J_t \ge 0$, upper-level-cut
+    imbalance, and monotone-$\varphi$ tilted couplings; constructs the
+    second stochastic stationary chain $L = (I + qA)\diag(x)$ with
+    $L^{\mathsf T} m = m$, $M^{\mathsf T} m = h$,
+    $C = m^{\mathsf T} M m = \sum x_i h_i^2$, and $1 \le \sigma C$;
+    proves the exact exponent-$2$ non-edge SOS identity
+    $U_2 = 1 - C + \frac{1}{2}\sum_{\mathrm{nonedge}} x_i x_j (h_i - h_j)^2$,
+    symmetric counter-monotone finite rearrangement, and the full
+    $[0, 2]$ power-window and monotone-tilt criterion from $C \le 1$;
+    establishes universal four-step stationary concentration
+    $4\sum \lambda_i m_i^2 \le 1$ (with exact $C_4$ rigidity),
+    Motzkin--Straus weighted triangle-free bounds, and arbitrary
+    regular-fiber compositions over shortcut-free bases; and closes
+    non-group biregular two-block $\QFree(3)$ digraphs completely via
+    the weighted second-neighborhood product law
+    $(2p + q - 1)_+(p + 2q - 1)_+ \le ab$, diameter-$\le 5$ refinements,
+    and a three-triangle Bernstein cubic certificate
+    ($2J_t \le (\sigma - 1)\Lambda$, $C \le 1$, and $S_\beta \ge 0$ for
+    all $\beta \in [0, 2]$).
 \end{enumerate}
 
 \subsection{Complete formal catalog and standalone manuscripts}\label{subsec:p9-formal-catalog}
 
 Directed Arithmetic Tensor Geometry is backed by a sovereign,
-maximum-generality Lean~4.35.0 formalization (\texttt{DATG}, $50$ Lean
-files comprising $47$ proof modules plus three root aggregators,
-$163{,}047$ proof-module LoC, $163{,}296$ total LoC, $3{,}119$
+maximum-generality Lean~4.35.0 formalization (\texttt{DATG}, $52$ Lean
+files comprising $49$ proof modules plus three root aggregators,
+$177{,}715$ proof-module LoC, $177{,}977$ total LoC, $3{,}256$
 kernel-verified theorems, \texttt{0} warnings under
 \texttt{-DwarningAsError=true}, \texttt{0} \texttt{sorry}, \texttt{0}
 \texttt{admit}, \texttt{0} \texttt{native\_decide}, \texttt{0} custom
@@ -972,15 +1023,16 @@ alongside the $69$-module legacy all-$q$ Caccetta--H\"aggkvist archive
 \texttt{Capstone.lean}, $3$ master unconditional showcases, $18$
 explicitly isolated open goals):
 \begin{enumerate}
-  \item \textbf{Purified \texttt{DATG.Core} ($26$ maximum-generality engines + \texttt{TracialSOSSextic} + \texttt{Bridges}):}
-    $105{,}919$ proof-module LoC and $2{,}655$ module theorems (plus the
-    root sentinel \texttt{DATG.Core}, totaling $2{,}656$), keeping every
+  \item \textbf{Purified \texttt{DATG.Core} ($27$ maximum-generality engines + \texttt{TracialSOSSextic} + \texttt{Bridges}):}
+    $112{,}716$ proof-module LoC and $2{,}742$ module theorems (plus the
+    root sentinel \texttt{DATG.Core}, totaling $2{,}743$), keeping every
     foundation at its widest natural level of abstraction with zero
     conjecture-specific specialization.
   \item \textbf{Populated \texttt{DATG.Targets.*} ($6$ target pillars + \texttt{DATG.Capstone}):}
-    $57{,}128$ LoC and $463$ theorems across \texttt{CH} (including
-    \texttt{V2Strike}, \texttt{BallGrowth\allowbreak AndSpectral}, and
-    \texttt{Signed\allowbreak Inverse\allowbreak And\allowbreak Stability}),
+    $64{,}999$ LoC and $513$ theorems across \texttt{CH} (including
+    \texttt{V2Strike}, \texttt{BallGrowth\allowbreak AndSpectral},
+    \texttt{Signed\allowbreak Inverse\allowbreak And\allowbreak Stability}, and
+    \texttt{Connectivity\allowbreak And\allowbreak Stationary}),
     \texttt{ES} (including \texttt{Renormalization\allowbreak Closures},
     \texttt{TotalBipartite}, \texttt{IndegreeFive}, and
     \texttt{Asymmetric\allowbreak IndegreeEight}), \texttt{Woodall}
@@ -989,14 +1041,14 @@ explicitly isolated open goals):
     \texttt{Partial\allowbreak Four\allowbreak TreesCert}, and
     \texttt{Three\allowbreak Color\allowbreak Planar}), \texttt{Tuza} (including
     \texttt{Oriented\allowbreak Tuza\allowbreak Three\allowbreak Halves}), and
-    \texttt{SNC}, bundled with \texttt{DATG.Core} in the $1{,}284$-LoC
-    \texttt{DATG.Capstone} ($2$ theorems: the $125$-conjunct
+    \texttt{SNC}, bundled with \texttt{DATG.Core} in the $1{,}446$-LoC
+    \texttt{DATG.Capstone} ($2$ theorems: the $136$-conjunct
     \texttt{datg\_core\_\allowbreak master\_\allowbreak showcase} and
     \texttt{datg\_pillars\_\allowbreak loaded}).
 \end{enumerate}
 
 Table~\ref{tab:p9-formal-architecture} indexes the complete sovereign
-\texttt{DATG} v3.2 formal library (with legacy \texttt{LeanCH.DATG}
+\texttt{DATG} v3.3 formal library (with legacy \texttt{LeanCH.DATG}
 Modules~1--69 indexed in Appendix~\ref{app:lean}).
 
 {\scriptsize
@@ -1004,7 +1056,7 @@ Modules~1--69 indexed in Appendix~\ref{app:lean}).
 \setlength{\LTpre}{6pt}
 \setlength{\LTpost}{6pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.31\textwidth}>{\raggedleft\arraybackslash}p{0.075\textwidth}>{\raggedleft\arraybackslash}p{0.06\textwidth}>{\raggedright\arraybackslash}p{0.505\textwidth}@{}}
-\caption{Complete Lean~4.35 formal architecture of sovereign \textup{DATG} v3.2 ($50$ Lean files, $47$ proof modules, $163{,}047$ proof-module LoC, $3{,}119$ kernel theorems, $0$ warnings, strictly $[\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}]$).}\label{tab:p9-formal-architecture}\\
+\caption{Complete Lean~4.35 formal architecture of sovereign \textup{DATG} v3.3 ($52$ Lean files, $49$ proof modules, $177{,}715$ proof-module LoC, $3{,}256$ kernel theorems, $0$ warnings, strictly $[\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}]$).}\label{tab:p9-formal-architecture}\\
 \toprule
 Module & LoC & Thms & Core / target mathematical scope \\
 \midrule
@@ -1015,7 +1067,7 @@ Module & LoC & Thms & Core / target mathematical scope \\
 \endhead
 \bottomrule
 \endfoot
-\multicolumn{4}{@{}l}{\emph{Purified \texttt{DATG.Core} --- 26 engines + \texttt{TracialSOSSextic} + \texttt{Bridges} ($105{,}919$ LoC, $2{,}655$ thms + $1$ sentinel)}} \\
+\multicolumn{4}{@{}l}{\emph{Purified \texttt{DATG.Core} --- 27 engines + \texttt{TracialSOSSextic} + \texttt{Bridges} ($112{,}716$ LoC, $2{,}742$ thms + $1$ sentinel)}} \\
 \midrule
 \texttt{Core.DPCG} & $4{,}077$ & $204$ & Von Neumann minimax, Fulkerson reciprocity, Axiom~(OB), primality, Lorentzian--Burg minimax \& $\mathrm{LBW}$ \\
 \texttt{Core.GaloisResidual} & $2{,}234$ & $71$ & Closure-boundary submodularity, all-$q$ Left-Galois $\mathrm{Ext}_q$, weighted saturation-contraction, Seacrest shell contraction \\
@@ -1044,15 +1096,17 @@ Module & LoC & Thms & Core / target mathematical scope \\
 \texttt{Core.LayeredGirth} & $4{,}666$ & $142$ & Weighted layers, Shen high-girth ($g \le \max(\lceil n/r\rceil, 2r-2)$), exact $r=1,2$ \& VT, slope-$1$ wtd.\ girth, $k$-step ball doubling \\
 \texttt{Core.DirectedConnectivity} & $5{,}311$ & $150$ & SCC DAG, ear decomp., directed arc/vertex Menger, Mader splitting-off, $1$-cut block exclusion, $2$-cut dual LP collapse \\
 \texttt{Core.RegularityStability} & $4{,}692$ & $76$ & Multi-kernel \& directed regularity, all-$q$ cycle counting/removal (\texttt{FlagSOS}), Andr\'asfai--Erd\H{o}s--S\'os, stability--exactness \\
+\texttt{Core.StationaryQuadratic} & $6{,}797$ & $87$ & Weight-biased Markov chains ($\forall q>0$), second-chain non-edge SOS, $[0,2]$ rearrangement, $4$-step concentration, $2$-block Bernstein closure \\
 \texttt{Core.Bridges} & $600$ & $35$ & Lossless canonical bijections (\texttt{dpcgEquivHR}, \texttt{dpcgEquivCov}, \texttt{hrEquivCov}) \& minimax--coverage equalities \\
-\textbf{Subtotal \texttt{DATG.Core}} & $\mathbf{105{,}919}$ & $\mathbf{2{,}655}$ & \textbf{Zero conjecture-specific assumptions} ($+1$ root sentinel \texttt{DATG.Core} $= 2{,}656$). \\
+\textbf{Subtotal \texttt{DATG.Core}} & $\mathbf{112{,}716}$ & $\mathbf{2{,}742}$ & \textbf{Zero conjecture-specific assumptions} ($+1$ root sentinel \texttt{DATG.Core} $= 2{,}743$). \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{Populated \texttt{DATG.Targets.*} --- 6 target pillars + \texttt{DATG.Capstone} ($57{,}128$ LoC, $463$ thms)}} \\
+\multicolumn{4}{@{}l}{\emph{Populated \texttt{DATG.Targets.*} --- 6 target pillars + \texttt{DATG.Capstone} ($64{,}999$ LoC, $513$ thms)}} \\
 \midrule
 \texttt{Targets.CH} & $838$ & $28$ & Absorbing-tube \& target-shell cloning, Galois-residual, Hamidoune VT/Cayley/$\kappa_1$, and Ai--Yi Lemma~4.1 $\CH(q)$ exports \\
 \texttt{Targets.CH.\allowbreak V2Strike} & $651$ & $16$ & $\kappa = \frac{1}{100}$ Ai--Yi, $25qr \le 38|V|$, golden-ratio $q=3$, $\kappa_{1,w}$, Shearer \textup{SNC}$(q)$, normal disk SOS \\
 \texttt{Targets.CH.\allowbreak BallGrowthAndSpectral} & $3{,}698$ & $25$ & $10000 qr \le 13863|V|$, $3qr \le 4|V|$ ($q \le 17$), Schur/SVD $\sigma_2 \le \frac{1}{2}d$, \texttt{FlagSOSCert} $\Q$ $4$, \textup{SNC}$(q)$ spanning \\
 \texttt{Targets.CH.\allowbreak SignedInverseAndStability} & $3{,}591$ & $60$ & Amplification, inverse-positivity, trace-deficit $\CH(2)$, mod-$q$/Gordan rigidity, $1$-sum/block-cactus, antipodal $\varepsilon\ge 0$, $C_{13}$ refut. \\
+\texttt{Targets.CH.\allowbreak ConnectivityAndStationary} & $7{,}709$ & $50$ & Stationary ratio $\E_\pi[t_i/s_i]\ge 1$, all-$q$ shortcut-free \& $K_4$-minor-free $\CH(q)$, $3$-connected $\CH(3)$, bordered Schur, Shen excess descent \\
 \texttt{Targets.ES} & $1{,}220$ & $25$ & All-$t \ge 3$ closure, $\Delta^- \le 4 \Rightarrow q_2 \le n/2$, $\Delta^- \le 3 \Rightarrow v_{\mathrm{QK}} \le \frac{1}{2}$, \textup{NL}$\Rightarrow$\textup{ES-QK}, sign-inversion equiv. \\
 \texttt{Targets.ES.\allowbreak RenormalizationClosures} & $1{,}617$ & $10$ & Semicomplete $r$-partite, $4$-/$3$-colorable KP closures, universal round back-jump $\pi$-cycle $\gamma_{\mathrm{cov}}^{(1/2)} \ge \frac{1}{2}$ \\
 \texttt{Targets.ES.\allowbreak TotalBipartite} & $2{,}248$ & $53$ & $\mathrm{TB}_{2k+1}$, $v_{\mathrm{QK}} \le \max(\frac{1}{2}, 1 - \frac{4}{3d})$, $\frac{58}{105}n$, $(d+7)q_2 \le (d+3)n$, semicomplete multipartite $\gamma_{\mathrm{cov}}^{(1/2)} \ge \frac{1}{2}$ \\
@@ -1066,9 +1120,9 @@ Module & LoC & Thms & Core / target mathematical scope \\
 \texttt{Targets.Tuza} & $1{,}688$ & $42$ & Planar oriented $\vec{C}_3$-TU, $I(5,2)$ $\det=2$, Kempe 5-color, zero-4CT wtd.\ planar Tuza, sharp $\phi$-rounding \\
 \texttt{Targets.Tuza.\allowbreak OrientedTuzaThreeHalves} & $10{,}260$ & $22$ & Weighted private-arc oriented $\vec{C}_3$-Tuza $\frac{3}{2}$, self-contained Staton $\frac{5}{14}$, zero-private mult-$\le 2$ ($\frac{3}{2}$, $\frac{7}{5}$), hybrid gluing \\
 \texttt{Targets.SNC} & $141$ & $5$ & Zero-blowup integer-weighted, real-weighted, and unweighted \textup{SNC} + \texttt{DPCG.SimpleDigraph} bridges \\
-\texttt{DATG.Capstone} & $1{,}284$ & $2$ & \texttt{datg\_core\_master\_showcase} ($125$ master conjuncts) + \texttt{datg\_pillars\_loaded} \\
+\texttt{DATG.Capstone} & $1{,}446$ & $2$ & \texttt{datg\_core\_master\_showcase} ($136$ master conjuncts) + \texttt{datg\_pillars\_loaded} \\
 \midrule
-\textbf{Grand Total (\texttt{DATG})} & $\mathbf{163{,}047}$ & $\mathbf{3{,}119}$ & \textbf{$47$ proof modules ($50$ files w/\ aggregators, $+$ legacy $69$-mod.\ \texttt{LeanCH.DATG}); $0$ warnings, std.\ axioms.} \\
+\textbf{Grand Total (\texttt{DATG})} & $\mathbf{177{,}715}$ & $\mathbf{3{,}256}$ & \textbf{$49$ proof modules ($52$ files w/\ aggregators, $+$ legacy $69$-mod.\ \texttt{LeanCH.DATG}); $0$ warnings, std.\ axioms.} \\
 \end{longtable}
 }
 
