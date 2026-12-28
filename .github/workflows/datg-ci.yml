@@ -14,11 +14,7 @@ on:
         type: boolean
         default: true
       run_paper:
-        description: Compile treatise/datg.tex with pdflatex
-        type: boolean
-        default: false
-      nanoda:
-        description: Opt-in external Rust-kernel verification (nanoda_bin)
+        description: Compile treatise/datg.tex and all 5 standalone papers/*/*.tex with pdflatex
         type: boolean
         default: false
 
@@ -42,6 +38,8 @@ jobs:
           python-version: '3.12'
       - name: Self-audit zero-float auditor
         run: python3 -u -B -W error tools/audit_zero_float.py --ast-only tools/audit_zero_float.py
+      - name: AST-audit all Python scripts under studies/
+        run: python3 -u -B -W error -c "import pathlib, subprocess, sys; files=[str(p) for p in sorted(pathlib.Path('studies').rglob('*.py'))]; sys.exit(subprocess.call([sys.executable, '-u', '-B', '-W', 'error', 'tools/audit_zero_float.py', '--ast-only', *files]))"
       - name: Run all studies verify_*.py suites
         run: python3 -u -B -W error tools/audit_zero_float.py studies/
 
@@ -69,6 +67,38 @@ jobs:
             datg-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
       - name: Build DATG library
         run: lake build
+      - name: Kernel Lean.collectAxioms audit across full DATG library
+        run: |
+          cat > /tmp/ci_datg_axiom_audit.lean << 'EOF'
+          import Lean
+          import DATG
+
+          open Lean in
+          #eval show MetaM Unit from do
+            let env ← getEnv
+            let allowed : List Name := [`propext, `Classical.choice, `Quot.sound]
+            let mut total : Nat := 0
+            let mut bad : List String := []
+            let mut used : List Name := []
+            for (n, info) in env.constants.map₁ do
+              let s := n.toString
+              if s.startsWith "DATG." && !n.isInternalDetail && !isPrivateName n then
+                match info with
+                | .thmInfo _ =>
+                  let axs ← Lean.collectAxioms n
+                  total := total + 1
+                  for ax in axs do
+                    if !used.contains ax then used := used ++ [ax]
+                    if !allowed.contains ax then bad := bad ++ [s!"{n} uses {ax}"]
+                | _ => pure ()
+            IO.println s!"[CI KERNEL AXIOM AUDIT] thms={total} used={used} bad={bad.length}"
+            if total == 0 then throwError "No DATG theorems found!"
+            if !bad.isEmpty then
+              for b in bad.take 10 do IO.println s!"  BAD: {b}"
+              throwError "Forbidden axioms detected!"
+          EOF
+          lake env lean /tmp/ci_datg_axiom_audit.lean
+          rm -f /tmp/ci_datg_axiom_audit.lean
       - name: Save DATG .lake/build cache
         if: ${{ success() && steps.restore_cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v4
@@ -92,8 +122,18 @@ jobs:
         run: |
           pdflatex -interaction=nonstopmode -halt-on-error datg.tex
           pdflatex -interaction=nonstopmode -halt-on-error datg.tex
-      - name: Upload compiled PDF artifact
+      - name: Compile all 5 standalone papers/*/*.tex
+        run: |
+          for tex in papers/*/*.tex; do
+            dir="$(dirname "$tex")"
+            base="$(basename "$tex")"
+            echo "[CI TeX] Compiling $tex ..."
+            (cd "$dir" && pdflatex -interaction=nonstopmode -halt-on-error "$base" >/dev/null && pdflatex -interaction=nonstopmode -halt-on-error "$base" >/dev/null)
+          done
+      - name: Upload compiled PDF artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: datg-treatise-pdf
-          path: treatise/datg.pdf
+          name: datg-pdfs
+          path: |
+            treatise/datg.pdf
+            papers/*/*.pdf

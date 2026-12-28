@@ -20,7 +20,7 @@ fi
 fail=0
 for f in "${lean_files[@]}"; do
   # Strip line comments before checking forbidden proof holes/axioms
-  if grep -nE '(^|[^A-Za-z0-9_])(sorry|admit|native_decide|implemented_by)([^A-Za-z0-9_]|$)' "$f" | grep -vE '^[0-9]+:[[:space:]]*(--|/-)'; then
+  if grep -nE '(^|[^A-Za-z0-9_])(sorry|admit|native_decide|implemented_by|unsafe)([^A-Za-z0-9_]|$)' "$f" | grep -vE '^[0-9]+:[[:space:]]*(--|/-)'; then
     echo "[FORBIDDEN TOKEN] $f"
     fail=1
   fi
@@ -35,4 +35,4 @@ if [[ $fail -ne 0 ]]; then
   exit 1
 fi
 
-echo "Lean hygiene audit PASSED across ${#lean_files[@]} files (0 sorry, 0 admit, 0 native_decide, 0 custom axioms)."
+echo "Lean hygiene audit PASSED across ${#lean_files[@]} files (0 sorry, 0 admit, 0 native_decide, 0 unsafe, 0 custom axioms)."

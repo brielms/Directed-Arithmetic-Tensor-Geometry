@@ -1,111 +1,45 @@
-# DATG Master To-Do & Next-Session Roadmap
+# DATG Active Research & Formalization Roadmap
 
-> **Snapshot Baseline (`origin/DATG` @ `13ea7fe`, 2026-12-26):**
-> - **Lean 4.35 (`Stage §5.37`, `P01–P97`):** `69` zero-warning library modules + reworked 69-module, 18-gate [Capstone.lean](../../LeanCH/DATG/Capstone.lean) & [CATALOG.md](../../LeanCH/DATG/CATALOG.md) (`240,430` total LoC across `70` files, `0` OneDrive `.olean`s, `100%` standard axioms `[propext, Classical.choice, Quot.sound]`).
-> - **Monograph:** 270-page, 7-part [datg.pdf](../../paper/datg/datg.pdf) (`0` jargon, covers Lean Modules `1–67` and reports `1–112`).
-> - **Audited Research Corpus:** `122` independently audited zero-float Pure Sovereign DATG reports (`108` Astras + `10` Carbons + `4/4` Neons) and `100` disproofs (`D01–D100`) in [LEADS_LEDGER.md](./LEADS_LEDGER.md).
-> - **Strict Operating Rule — NO ZENO:** Zero epsilon-chiseling (`0.2499 -> 0.2498`), zero degree-by-degree ladders (`q+6 -> q+7`), zero $q \in \{3,4\}$-only micro-casework, zero Frontier III tournament chiseling. Every run must target **all-or-nothing structural closure** or **genuinely new Pure Sovereign DATG mathematics**.
+> **Live Baseline:** Sovereign multi-conjecture **Directed Arithmetic Tensor Geometry (`DATG`)** in Lean 4.35.0 + exact-rational zero-float Python (`studies/`) + 5 standalone `amsart` manuscripts (`papers/`) + Universal DATG Treatise (`treatise/datg.pdf`).
+> For live per-module Lean counts and theorem manifests, see [`../README.md`](../README.md) and [`../DATG/CATALOG.md`](../DATG/CATALOG.md).
+> For the frozen historical ledger of the legacy 69-module `LeanCH` corpus & Waves #1–#5 (through 2026-12-26), see [`./LEADS_LEDGER.md`](./LEADS_LEDGER.md).
 
 ---
 
-## Track A — All-or-Nothing All-$q$ CH Closure Throats (Ready-to-Fire Cloud Carbons)
+## Core Architectural Principles
 
-- [ ] **A1. Finish / Audit Carbon #10 — Non-Abelian 3-Orbit & Abelian 4-Orbit Obstruction Breaker**
-  - *State:* Stopped at the 14:48 cutoff with partial [`verify_carbon10.py`](./carbon10_nonabelian_3orbit_and_abelian_4orbit_obstructions_allq/verify_carbon10.py) (`109 KB`) already written on disk (no `report.md` yet).
-  - *Goal:* Audit/complete `verify_carbon10.py` and write `report.md` attacking Carbon #3's obstructions `NA-I..III` and `AB4-I..II`, then push to `origin/DATG`.
-
-- [ ] **A2. Carbon #12 — Close Neon #2's Two-Ended All-$d$ Directed Freiman Squeeze & Non-Acyclic First Layers**
-  - *Dir:* `research/dag_ch/carbon12_two_ended_directed_freiman_and_nonacyclic_layers_allq/`
-  - *Targets:*
-    1. Close Neon #2's $q=5$ two-ended squeeze (`[0.1786d, 0.2110d]`) completely for **arbitrary $d \ge 1$** (closing acyclic-first-layer `CH(5)` unconditionally) via orbit/average-excess absorbing-tube localization + sharper $H_3/H_4$ convex doubling; sharply narrow $q=6$ and general $q \ge 5$.
-    2. Eliminate the acyclicity hypothesis on $D[O_x]$ at $|H_2| \le 2d$ across **all $d \ge q+2, q \ge 3$** via terminal-SCC chains $K_0 \to \dots \to K_r$.
-    3. Fuse `Certificate MGF` (`Neon #2`) $\times$ `Certificate CFA` (`Neon #3`) into **`Certificate MCFA`** with strict all-$q$ strong-prime separation over both.
-
-- [ ] **A3. Carbon #13 — Global Unrestricted Gate 2 (`MasterDNN`, $c_D \ge 1$) Beyond Horizon-Sinks & Non-CP Rank-$\ge 3$ Decision**
-  - *Dir:* `research/dag_ch/carbon13_global_gate2_cyclic_balls_noncp_and_bilateral_psd_allq/`
-  - *Targets:*
-    1. Push universal small-order Gate 2 closure past Carbon #8's $n \le q+2$ to **$n \le 2q+1$** ($\forall q \ge 2$), and build an intrinsic PSD Gate 2 closure for digraphs **with directed cycles inside open $(s-1)$-balls** (where horizon-sinks fail).
-    2. Decide **non-CP rank-$\ge 3$ / Horn-matrix separators** ($Y \in \mathrm{DNN}_n \setminus \mathrm{CP}_n$, `Carbon #8 Thm 4.2`): prove an all-$q$ no-go theorem on rank-3 / generalized Horn extreme rays, OR exhibit an exact rational counterexample $c_D < 1$ at $n \ge q+3$.
-    3. Upgrade Carbon #8's $\mathcal{C}_{\mathrm{out}}, \mathcal{C}_{\mathrm{in}}$ to a **Coupled Bilateral Schur–Ridge PSD Certificate** strictly defeating both on strong primes ($\forall q \ge 2$).
-
-- [ ] **A4. Carbon #14 — Decide Single-Coordinate Coherent Entropy $Q_a^{\mathbb{C}}(\widehat{J}_q)/Q_a^{\mathbb{C}}(J_q)$ via `FENCHEL-EXACT` & Order-$(2q+2)$ Classification**
-  - *Dir:* `research/dag_ch/carbon14_q1_jq_second_order_hinge_and_order_2q2_allq/`
-  - *Targets:*
-    1. **All-or-nothing decision on Neon #1's second-order hinge $\mathcal{E}_{\mathrm{sym}}^{((x)_+^2)}(B) \le 0$ (`FENCHEL-EXACT`):** Either prove it unconditionally for all Hermitian $B$ (closing full unrestricted $Q_a^{\mathbb{C}}(\widehat{J}_q)$ and $Q_a^{\mathbb{C}}(J_q)$ for all $q \ge 2, a \ge 1$!) OR produce an exact rational rank-$\ge 3$ refutation and test whether $\mathcal{E}_{\mathrm{sym}}^{(\exp)}$ / $Q_1^{\mathbb{C}}(J_q)$ itself survives or breaks.
-    2. Decide higher-degree PSD tracial SOS $\mathcal{E}_{\mathrm{sym}}^{(x^m)}(A) \le 0$ ($m = 4$ and general $m$ — if all $m$ hold on $A \succeq 0$, full exponential $Q_a^{\mathbb{C}}(\widehat{J}_q)$ follows immediately!).
-    3. Classify all order-$(2q+2)$ `QFree(q)` digraphs failing deletion packing `K`, pushing `DATG #97`'s $n \le 2q+1$ closure to **$n \le 2q+2$**.
-
-- [ ] **A5. Carbon #15 — Super-Diagonal Gate 6 `SSG` ($\delta^+ > k$), Below-$1/3$ Gate 7, & Non-Eulerian Gate 5**
-  - *Dir:* `research/dag_ch/carbon15_ssg_past_diagonal_gate7_third_and_gate5_allq/`
-  - *Targets:*
-    1. Break Gate 6 `SSG` **strictly past $\delta^+ = k$** by testing whether `SSG(k)`'s subset expansion forbids traps $T$ (feeding directly into `Astra #112`'s $d \le 2k-1$ and trap-free $k^2/200$ windows!).
-    2. Break Gate 7 (`FredholmBinomial`) strictly below $a = 1/3$ for $q \ge 4$, pinpoint the exact $q=3$ local 3-/4-site flag barrier $a_{\mathrm{flag}}^* > 1/3$ via rational phantoms, and close a major non-Hamiltonian sparse global class down to $a \to 1/q$.
-    3. Push Gate 5 ($\overline{G}_q$) past Eulerian using `Astra #113 Thm 9`'s determinant-free 3-way equivalence (`strict primal ⇔ L1 >= 0, != 0 ⇔ L1 = κ e_v`).
-
-- [ ] **A6. Carbon #16 — Attack Live Gate 18 (`B1` Equal-Share Rigidity) & All-$d$ High-Codegree `B2`**
-  - *Dir:* `research/dag_ch/carbon16_live_gate18_b1_rigidity_and_b2_all_d_allq/`
-  - *Targets:*
-    1. Couple **Live Gate 18 (`B1`)** on exact $h$-out-regular $G^{\mathrm{op}}$ ($n = qh+1$) with Neon #2's absorbing-tube Freiman to relate backward 2-step excess to outdegree variance and close all-$h$ structured `B1` families (e.g. $|V_{>h}|=1$, $|V_{<h}|=1$, bounded backward excess, 2-value outdegrees) + honest exact search at $q = 3, 4$.
-    2. Generalize Neon #1's $K_{4,4}-M$ bypass-induction girth proof to **all-$d$ top-codegree ($d-1$) $K_{d+1,d+1}-M$ blocks** — which immediately closes `B2` **unconditionally for all doubly $4$-regular out-twin-free `QFree(q)` digraphs ($\forall q \ge 3$, without $\operatorname{VC} \le 2$!)** since Neon #1 already closed codegree $\le \lfloor 4/2 \rfloor = 2$.
-    3. Eliminate Carbon #9's remaining **40** two-contact $|S|=4$ zero-diagonal supports and settle the 5 remaining $d = 7$ uniform-side 2-equitable cases ($q \in \{3, 5, 7, 8, 9\}$).
+1. **Three-Layer Sovereign Separation:**
+   - **Layer 1 (`DATG.Core`):** Maximum-generality Lean 4.35 engines + canonical `Bridges` (**strictly zero conjecture names, zero `DATG.Targets` imports, zero internal jargon**).
+   - **Layer 2 (`papers/` & `treatise/`):** Standalone submission-ready `amsart` manuscripts + Universal Treatise (`0` TeX errors, `0` overfulls, honest Verification Audit tables synced to kernel counts).
+   - **Layer 3 (`DATG.Targets.*` & `studies/`):** Six modular target pillars (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `SNC`) + pure-stdlib AST-verified zero-float Python verifiers.
+2. **Strict Verification Standards:** `0` warnings under `-DwarningAsError=true`, `0` `sorry` / `admit` / `native_decide` / `unsafe` / custom axioms, full-library `Lean.collectAxioms` strictly inside `[propext, Classical.choice, Quot.sound]` (`bad = 0`), enforced in manual CI (`.github/workflows/datg-ci.yml`).
+3. **No Zeno:** Prioritize structural closures, general Core engines, and exact equivalences over marginal epsilon-chiseling.
 
 ---
 
-## Track B — Pure Sovereign DATG Expansion, Monograph & Lean Sync
+## Active Open-Problem Frontiers
 
-- [ ] **B1. Carbon #17 — Brand-New Pure DATG Pillar (Directed Free Probability & Brown Measures) + Lorentzian–Burg–Walsh Grand Unification**
-  - *Dir:* `research/dag_ch/carbon17_free_probability_brown_measure_and_lorentzian_burg_walsh_allq/`
-  - *Targets:*
-    1. **Directed Free Probability & Non-Hermitian Brown Measure Pillar ($\forall q \ge 2$):** `QFree(q)` exact vanishing of scalar & diagonal-valued free cumulants $\kappa_1 = \dots = \kappa_q = 0$, exact Fuglede–Kadison determinant & Hermitized Cauchy subordination under heterogeneous substitution, and two mutually incomparable exact-rational certificates (`FP1` operator-valued subordination vs. `FP2` mixed $*$-cumulant/$R$-diagonal energy).
-    2. **Grand Unification (`Neon #4 × Carbon #11`):** Prove Neon #4's `L1` equals Carbon #11's $\ell_\infty$–Burg minimax at uniform barrier and achieves **zero duality gap** via weighted Lorentzian polarization $\mathcal{P}_{D,w}(x) = \prod (Mx)_i^{w_i}$; classify Lorentzianity of Boolean Walsh cycle-avoidance polynomials; construct unified **`Test LBW`** strictly separating from `L1`, `L2`, `BG*`, `BW*`, and `Uniform` simultaneously; prove a 4-domain strong-prime blindness theorem.
+### 1. All-$q$ Caccetta–Häggkvist Conjecture (`CH(q)`) — `DATG.Targets.CH`
+- **Primary Live Route (`CH(3)`):** Stationary quadratic criterion $C = m^\top M m \le 1$ (and exact Eq. (16) $\mathcal S_D(x)/\Lambda = 1 - C + \mathcal E$, $\mathcal E \ge 0$) on the second stationary chain $L = (I + 3A)\,\mathrm{diag}(x)$, where $C \le 1 \implies \mathcal S^{(\beta)} \ge 0\ (\forall \beta \in [0, 2]) \implies \mathrm{CH}(3)$.
+  - Closed unconditionally: shortcut-free / undirected girth $> q$ (all $q$), $K_4$-minor-free / partial 2-trees (all $q$), 3-vertex-connected reduction (`CH(3)`), regular fibers over shortcut-free bases, all biregular 2-block `QFree(3)` digraphs (zero group structure), and all 2-orbit Abelian `QFree(3)` digraphs.
+  - Open frontier: kill-test / prove $C \le 1$ (or Eq. (16) directly) on 3+-block high-shortcut digraphs and continuous $\mathrm{QFree}(3)$ digraphons; extend the stationary quadratic framework to general $q \ge 4$.
+- **All-$q$ Quantitative Frontier:** Exact-rational Flag-SOS (`CERT_MIX_43` universal zero-gap `3qr ≤ 4|V|` for all $q \ge 2$; `CERT_CH3_M5` `69/200` at $q=3$; `CERT_MIX_128` `25qr ≤ 32|V|` for $q \ge 5800$), non-normal SVD closure ($\sigma_2 \le \frac12 d$), and signed-inverse / bordered-Schur minimal-failure anatomy.
 
-- [ ] **B2. Monograph Elevation (`paper/datg/datg.pdf`: `270 -> ~300+` pages)**
-  - Fold Wave-2 audited deliverables (`V225–V234`: Astra `#111–#113`, Neons `#1–#4`, Carbons `#8–#9, #11`, `D99–D100`) and `Stage §5.37` Lean (`Modules 68–69` + 69-module, 18-gate `Capstone.lean`) into `paper/datg/`, recompile cleanly via `/home/brielms/.local/bin/tectonic` (`0` errors, `0` jargon), and push to `origin/DATG`.
+### 2. Erdős–Székely Small Quasi-Kernels (`ES-QK`) — `DATG.Targets.ES`
+- **Closed:** Quadruple Universal Strong-Prime Equivalence + all-$c \in (0, \frac12]$ prime extension; exact $\Delta^- \le 5 \Rightarrow q_2 \le \lfloor n/2\rfloor$; exact $\Delta^- \le 8, \Delta^-_{\mathrm{asym}} \le 5 \Rightarrow q_2 \le \lfloor n/2\rfloor$; $\Delta^- \le 4 \Rightarrow v_{\mathrm{QK}} \le \frac{19}{30}$; $\Delta^- \le 2 \Rightarrow \gamma_{\mathrm{cov}} \ge \frac12$; universal $(d+7)q_2 \le (d+3)n$ & explicit $2^{-601} n / (d^{1/3}\ln(2d))$ savings; semicomplete multipartite, round, Kautz $K(d,k)$, Singer $\mathrm{Sin}(q)$; spectral regular $q_2 \le \frac{\sigma_2}{d+\sigma_2}n$; and `NL ⇒ ES-QK` lifts (partial 2-trees $\gamma_{\mathrm{cov}} \ge \frac23$, partial 4-trees $q_2 \le \frac47 n$, 3-colorable planar $q_2 \le \frac7{12}n$, no-bichromatic-$\vec C_4$ exact $q_2 \le \lfloor n/2\rfloor$).
+- **Open frontier:** $\Delta^- \le 6$ exact $q_2 \le \lfloor n/2\rfloor$, weighted $\Delta^- \le 4 \Rightarrow v_{\mathrm{QK}} \le \frac12$, unrestricted planar / 4-colorable $\gamma_{\mathrm{cov}}^{(1/2)} \ge \frac12$, and universal linear $q_2 \le cn$ ($c < 1$).
 
-- [ ] **B3. Stage `§5.38` Lean 4.35 Formalization (`Modules 70–71` + 71-module `Capstone.lean`)**
-  - Prioritize kernel-formalizing the cleanest, highest-leverage Wave-2 structural theorems (strictly `0` warnings, `0` OneDrive `.olean`s, `[propext, Classical.choice, Quot.sound]`):
-    - Neon #2's Absorbing-Tube $2t$ Degree-Loss Lemma (`Thm 1.1`) & Unconditional All-$q$, All-$d$ Unit-Excess Directed Freiman–Plünnecke Theorem (`Thm 1.3`).
-    - Astra #112's Exact Universal Strong-Trap Arc Maximum $g + r + \frac{r(r+3)}{2}$ (`Thm D`) & Astra #113's Gate 5 Determinant-Free 3-Way Equivalence (`Thm 9`) + Gate 6 `SSG` $\delta^+ > 5k/8$ (`Thm 8`).
-    - Neon #4's Directed Lorentzian `L1` / `L2` CH certificates & Carbon #11's Zero-Gap $\ell_\infty$–Burg Fenchel Minimax (`Thm B.2`) + $\Delta^\pm \le 2$ weighted all-$q$ CH (`Thm A.3`).
+### 3. Woodall's Dicut–Dijoin Packing Conjecture — `DATG.Targets.Woodall`
+- **Closed:** Unconditional fractional Woodall & capacitated Lucchesi–Younger; $k=2$; exact-ceiling $\lceil \tau/r\rceil$ circular flows; triangle-free planar $90^\circ$-CW dual Woodall $k=3$ & $3$-degenerate 3-FAS; exact $\le 2$ bridge-component $(1,2)$-peel Woodall $k=3$; Universal Rank-2 Gluing; Rank-$\le 4$ Removable-Basis Theorem & exact Woodall $k=3$ for $\min(\rho, \rho^{\mathrm{rev}}) \le 4$; Rank-5 tight-split reduction + graphic/cographic Theorem 4.1.
+- **Open frontier:** General unweighted Woodall $k = 3$ (especially planar $\tau_{\mathrm{fv}}(D^*) = 2$, Rank-$\ge 5$ non-split matroids, and $\min(\rho, \rho^{\mathrm{rev}}) \ge 5$).
 
----
+### 4. Neumann-Lara Planar Dichromatic Conjecture — `DATG.Targets.NL`
+- **Closed:** Hole-mobility $(2,2)$-directed-cactus rigidity; all oriented partial 4-trees $\vec\chi_f \le \frac73$ (211-state automaton breaking Borodin's $\frac52$ wall); all 3-colorable simple planar orientations $\vec\chi_f \le \frac{12}{5}$ ($\le 2$ without bichromatic $\vec C_4$); planar 3-apex $K_4$-minor-free $\frac{39}{16}$; $\mathrm{MAD} \le 5 \Rightarrow \frac{42}{17}$; $\nu_{\vec C_3} \le 3 \Rightarrow \frac{119}{48}$; exact planar $3$-tree supremum $\sup \vec\chi_f = 2$; and the Singer $2$-stable refutation.
+- **Open frontier:** Global planar $\vec\chi_f < \frac52$ (without 3-colorability or treewidth bounds) and planar $\vec\chi \le 2$.
 
-## Track C — Beyond CH: Famous Open Extremal & Digraph Conjectures for DATG to Attack / Close
+### 5. Tuza's Triangle Packing–Covering Conjecture — `DATG.Targets.Tuza`
+- **Closed:** Planar oriented $\vec C_3$-TU (laminar-tree network matrix); algebraic zero-4CT weighted planar undirected Tuza (using zero-topology Heawood 5-coloring on `CombMap`); sharp piecewise-linear $\phi$-rounding ($\lfloor \frac32 \tau^*\rfloor$); weighted private-arc oriented $\vec C_3$-Tuza $\frac32$; zero-private-arc multiplicity-$\le 2$ oriented $\vec C_3$-Tuza ($\tau \le \frac32\nu, \tau^* \le \frac75\nu$); and bridgeless exact-2-regular oriented $\vec C_3$-Tuza $\tau \le \frac75\nu$ via Petersen + Staton $\frac5{14}$.
+- **Open frontier:** General undirected $\tau_\triangle \le 2\nu_\triangle$ and general oriented $\tau_{\vec C_3} \le \frac32\nu_{\vec C_3}$.
 
-### Tier 1 — Dead-Center Bullseyes (Direct Fit for Existing DATG Machinery)
-
-- [ ] **\* C1. Erdős–Székely Small Quasi-Kernel Conjecture (1976 — 50 Years Open; `#1` Non-CH Target)**
-  - *Problem:* Every sink-free digraph has a quasi-kernel $Q$ (independent set with $V = Q \cup N^-(Q) \cup N^{--}(Q)$) of size $|Q| \le n/2$.
-  - *DATG Weapons:* `DATG #55` (kernels/quasi-kernels/fractional kernels) + `Module 56` operadic minimal-counterexample reduction (strong, prime, twin-free, substitution-closed) + `Neon #2` absorbing-tube Freiman + weighted/fractional minimax duality (`M = I + qA` analogue).
-  - *First Strike:* Formulate the **Weighted / Fractional Quasi-Kernel Minimax Game**, prove exact operadic substitution + minimal-failure rigidity, test whether fractional/LP relaxation holds or separates on strong primes, and close broad open classes (bounded Littlestone/VC, circular-arc/outerplanar, non-Abelian multi-orbit, small-excess, high-codegree regular).
-
-- [x] ~~**C2. Seymour's Second Neighborhood Conjecture (1990)**~~ *(SOLVED by OpenAI in Sept 2026 — vendored in `checkpoints/shen_extension/vendor/seymour/OAI`! Retired from open targets.)*
-
-- [ ] **C3. Woodall's Conjecture (1978 — Packing Dicuts vs. Minimum Dijoin)**
-  - *Problem:* Minimum size of a dijoin equals maximum number of pairwise disjoint dicuts (and fractional-to-integral / weighted variants).
-  - *DATG Weapons:* `DATG #49` ($L^\natural/M^\natural$ discrete Fenchel & box-TDI submodular flows) + `DATG #30` (greedoids/dijoins) + `DATG #38`/`Module 65` (supermodular ball-pin cut towers) + `Neon #4` (Lorentzian / $M$-convexity) + `Carbon #6` (integrality-gap dichotomy).
-  - *First Strike:* Build a dedicated DATG Dicut-Packing pillar mapping fractional vs. integral dijoin/dicut gaps under substitution, Lorentzian/M-convexity, and submodular flow obstructions.
-
-- [ ] **C4. Bermond–Thomassen Conjecture (1981 — Disjoint Directed Cycles; *NOTE: large-$k$ $k \ge 10^{9000}$ solved by Ai et al., Dec 2026; small $k \ge 4$ still open — deprioritized*)**
-  - *Problem:* Every digraph with $\delta^+(D) \ge 2k - 1$ contains $k$ vertex-disjoint directed cycles.
-  - *DATG Weapons:* `P69/P74` Menger cycle-flower packing + `DATG #100`/`Carbon #4` Hamidoune atom peeling + `DATG #101`/`Carbon #6` ear-arc linkage + `Astra #113` iterated full-radius resets.
-  - *First Strike:* Attack $k = 4$ ($\delta^+ \ge 7$) and general-$k$ structural classes (doubly regular, bounded connectivity defect, small-excess / trap-free digraphs) using our exact reset + atom-peeling + cycle-flower stack.
-
-### Tier 2 — High-Impact Adjacent Frontiers
-
-- [ ] **C5. Neumann-Lara's Conjecture (1985, $\vec\chi(D) \le 2$ for Planar Oriented Graphs) & Directed $\vec\chi$-Boundedness (Directed Gyárfás–Sumner)**
-  - *DATG Weapons:* `DATG #48` (`P95` fractional/circular $\vec\chi_f, \vec\chi_c$ & substitution laws) + `Neon #1` weak-dual leaf-face cycle duals + `Carbon #11 Pillar A` (Model-Theoretic Distality vs. 2-Stability / Littlestone dimension — the exact dividing line for $\vec\chi$-boundedness!).
-
-- [ ] **C6. Group-Free Directed Additive Combinatorics (Standalone Subfield)**
-  - *DATG Weapons:* `Carbon #7` + `Neon #2` (sharp $2t$ absorbing-tube cancellation & all-$d$ unit-excess Freiman) + `Carbon #3` (non-Abelian Kneser on Dedekind groups).
-  - *Goal:* Develop a full standalone structure theorem for low-doubling digraphs ($|H_2| \le (2 + \varepsilon)d$) without an ambient group, independent of CH.
-
-- [ ] **C7. Tuza's Conjecture (1981, $\tau \le 2\nu$ for Triangles) & Directed Short-Cycle Fractional-to-Integral Gaps**
-  - *DATG Weapons:* `P87/P88` double-/triple-cover matroid intersection + `Neon #4` Alexandrov–Fenchel inequalities + `Carbon #11` zero-gap Burg–Thompson packing operator $\mathcal{B}_\infty$.
-
----
-
-## Suggested Opening Move Next Session
-1. **If pushing CH closure first:** Fire **Carbon #10** (finish from existing `verify_carbon10.py`) + **Carbons #12, #13, #14, #16** (the 4 cleanest all-or-nothing closure throats: Freiman $q=5$ squeeze, Global Gate 2 non-CP rank $\ge 3$, `Q_1` `FENCHEL-EXACT`, and Live Gate 18 `B1` / doubly 4-reg `B2`).
-2. **If expanding DATG onto a famous non-CH open problem:** Fire a 2-Carbon scout wave on **C1 (Erdős–Székely Small Quasi-Kernels)** and **C3 (Woodall's Dicut-Packing Conjecture)** alongside **B1 (Carbon #17 Free Probability + Lorentzian–Burg–Walsh Unification)**.
-3. **Sync checkpoint:** Once any wave lands, run **B2** (Monograph update) and **B3** (`Stage §5.38` Lean).
+### 6. Seymour's Second Neighborhood Theorem (`SNC`, Settled Benchmark) — `DATG.Targets.SNC`
+- Complete 141-line zero-blowup formal proof of real-weighted, integer-weighted, and unweighted SNC directly specializing `DATG.Core.GaloisResidual`.

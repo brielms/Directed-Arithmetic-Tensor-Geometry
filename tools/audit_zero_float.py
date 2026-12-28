@@ -46,12 +46,12 @@ def audit_ast(path: pathlib.Path) -> tuple[int, list[str]]:
         elif isinstance(node, ast.Import):
             for alias in node.names:
                 root = alias.name.split(".")[0]
-                if root not in STDLIB_NAMES:
+                if root not in STDLIB_NAMES and not path.parent.joinpath(f"{root}.py").is_file():
                     errors.append(f"{path}:{node.lineno}: non-stdlib import `{alias.name}`")
         elif isinstance(node, ast.ImportFrom):
             if node.level == 0 and node.module:
                 root = node.module.split(".")[0]
-                if root not in STDLIB_NAMES:
+                if root not in STDLIB_NAMES and not path.parent.joinpath(f"{root}.py").is_file():
                     errors.append(f"{path}:{node.lineno}: non-stdlib import `{node.module}`")
 
     return node_count, errors

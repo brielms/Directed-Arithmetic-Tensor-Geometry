@@ -5,6 +5,7 @@ Inspects every non-private theorem in the target namespace directly from the Lea
 environment after elaborating the file, enforcing axioms ⊆ {propext, Classical.choice, Quot.sound}.
 """
 
+import os
 import pathlib
 import subprocess
 import sys
@@ -59,10 +60,17 @@ def main(argv: list[str]) -> int:
         tmp_path = pathlib.Path(tf.name)
 
     try:
+        repo_root = pathlib.Path(__file__).resolve().parent.parent
+        default_wsl = pathlib.Path("/home/brielms/code/datg-check")
+        work_dir = os.environ.get(
+            "DATG_CHECK_DIR",
+            str(default_wsl) if default_wsl.is_dir() else str(repo_root),
+        )
+        lock_file = os.environ.get("DATG_LEAN_LOCK", "/tmp/datg_lean.lock")
         cmd = (
             'export PATH="$HOME/.elan/bin:$PATH"; '
-            "cd /home/brielms/code/datg-check; "
-            "exec 9>/tmp/datg_lean.lock; flock 9; "
+            f'cd "{work_dir}"; '
+            f'exec 9>"{lock_file}"; flock 9; '
             f"lake env lean {tmp_path}"
         )
         proc = subprocess.run(["bash", "-lc", cmd], capture_output=True, text=True, check=False)
