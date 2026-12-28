@@ -1,0 +1,1092 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[unicode,colorlinks=true,linkcolor=blue!60!black,citecolor=teal!60!black,urlcolor=blue!60!black]{hyperref}
+\def\UrlBreaks{\do\/\do-\do\_}
+
+\hypersetup{
+  pdftitle={All-q Caccetta-Haggkvist Bounds via Exact-Rational Flag-SOS, Non-Normal Singular Values, Signed-Inverse Minimax, and Two-Weight Interval Stability},
+  pdfauthor={Directed Arithmetic Tensor Geometry Research Program}
+}
+
+\numberwithin{equation}{section}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{problem}[theorem]{Open Problem}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Standard notation
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\QFree}{\mathrm{QFree}}
+\newcommand{\CH}{\mathrm{CH}}
+\newcommand{\SNC}{\mathrm{SNC}}
+\newcommand{\Ext}{\operatorname{Ext}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\adj}{\operatorname{adj}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\cost}{\operatorname{cost}}
+\newcommand{\fwd}{\operatorname{fwd}}
+\newcommand{\rev}{\mathrm{rev}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\eff}{\mathrm{eff}}
+\newcommand{\us}{\_\allowbreak}
+
+\setlist[enumerate,1]{label=\textup{(\arabic*)},leftmargin=2.1em,itemsep=1.5pt,topsep=3pt}
+\setlist[itemize,1]{leftmargin=1.7em,itemsep=1.5pt,topsep=3pt}
+
+\title[All-$q$ Caccetta--H\"aggkvist via Flag-SOS, SVD, Signed Inverses, and Stability]{%
+  All-$q$ Caccetta--H\"aggkvist Bounds via Exact-Rational Flag-SOS,\\
+  Non-Normal Singular Values, Signed-Inverse Minimax,\\
+  and Two-Weight Interval Stability}
+
+\author{Directed Arithmetic Tensor Geometry Research Program}
+\date{December 27, 2026}
+
+\subjclass[2020]{Primary 05C20, 05C35; Secondary 05C50, 15A18, 90C05, 68V20}
+\keywords{Caccetta--H\"aggkvist conjecture, directed girth, flag algebras, sum-of-squares certificates, non-normal singular values, Schur triangularization, inverse-positive matrices, linear programming duality, cyclic-interval stability, Seymour's second neighborhood conjecture, Lean~4 formalization}
+
+\begin{document}
+
+\begin{abstract}
+For $q \ge 2$, the Caccetta--H\"aggkvist Conjecture~(1978), denoted $\CH(q)$, asserts that every nonempty finite simple loopless digraph $D = (V, A)$ of directed girth at least $q + 1$ obeys $q\,\delta^+(D) + 1 \le |V|$. While unrestricted $\CH(q)$ and $\CH(3)$ remain open, we establish five linked quantitative, spectral, linear-algebraic, stability, and obstruction advances across all $q \ge 2$, strictly separating Lean~4.35 kernel-verified theorems (zero warnings, zero \texttt{sorry}, zero \texttt{native\us decide}, standard axioms only) from prose proofs corroborated by exact-integer zero-float certificates.
+
+First, we sharpen the non-uniform cycle-price variance inequality of Ai and Yi~(2026) twentyfold to $\kappa = \frac{1}{100}$ via weighted $\vec{C}_3$-free peeling, bootstrap the uniform one-vertex kernel $480$-fold to $25qr \le 38|V|$, and prove an odd-cycle metric barrier stalling integrated one-vertex relaxations at $\kappa = \frac{1}{3}$ ($4/(3q)$). A five-line pointwise ball-growth law gives $10000\,qr \le 13863|V|$ ($\forall q \ge 2$) and $3qr \le 4|V|$ ($2 \le q \le 17$) in Lean~4.35. Coupled to finite Flag-SOS (\texttt{DATG.\allowbreak Core.\allowbreak FlagSOS}) and lexicographic blow-up, a Lean-kernel Bareiss $LDL^{\mathsf T}$ certificate yields zero-error $2500r \le 897|V|$ ($0.3588$) and $3(3k)r \le 4|V|$ ($\forall k \ge 1$), while three exact-integer certificates---an order-$5$ $\vec{C}_3$-free certificate proving $200r \le 69|V|$ ($0.3450 < 0.3465$) and order-$4$ two-radius nested-ball certificates---establish zero-gap $3qr \le 4|V|$ for \emph{all} $q \ge 2$ and shatter $\frac{4}{3q}$ to $25qr \le 32|V|$ ($1.28/q$, $\kappa_{\eff} = 0.360$) for all $q \ge 5800$. Via complex Schur triangularization (\texttt{DATG.\allowbreak Core.\allowbreak SpectralGap}), we prove $d^{q-1} \le \sigma_2(A)^{q-2}(|V| - d)$ for arbitrary non-normal $d$-regular $\QFree(q)$ digraphs ($q \ge 3$), closing exact $\CH(q)$ whenever $\sigma_2(A) \le \frac{1}{2}d$ and lifting the $q = 2, 3, 4$ spectral disk bounds to arbitrary non-normal regular digraphs.
+
+Second, via \texttt{DATG.\allowbreak Core.\allowbreak SignedSupport}, we prove amplification equivalence, inverse-positivity equivalence ($N = I + qA - J$, $B = N^{-1} \ge 0$), modular off-diagonal positivity, four-way matrix-loss contraction ($\rho(BD) < 1$), a three-line skew-symmetry proof of $\CH(2)$, and a four-rung exact-integer refutation of the local-sign conjecture culminating in saturated bilateral antichains at $q = 3, n = 79$ and $q = 5, n = 63$ whose negatives sit strictly on non-edges. We establish mod-$q$ exact-load rigidity ($n \equiv 1 \pmod q$), closed-form replacement-LP costs on $I(qd+1, d)$ (with cooperative equality on shortest $(q+1)$-cycles), weight-universal shore characterization, and exact weighted $\CH(q)$ for arbitrary non-VT $1$-sums and block-cacti. Finally, we formalize an all-$q \ge 3, d \ge 1$ two-weight cyclic-interval stability cleanup and edit-distance core extractor (\texttt{DATG.\allowbreak Core.\allowbreak MeasuredStability}), proving sharpness of the $q = 3$ discrepancy guard on a $9$-vertex witness while eliminating purely antipodal uncovered sets at load $\ge 4 + \varepsilon$ ($\varepsilon \ge 0$) without it, and establish exact $\SNC(q)$ and fixed-point residual-extraction boundaries across all $q \ge 3$.
+\end{abstract}
+
+\maketitle
+\tableofcontents
+
+%======================================================================
+\section{Introduction, Literature Context, and Summary of Main Results}\label{sec:intro}
+%======================================================================
+
+All digraphs in this paper are finite, nonempty, simple, and loopless unless explicitly noted. For a digraph $D = (V, A)$ on $n = |V|$ vertices, write $u \to v$ (or $A_{uv} = 1$) for $(u, v) \in A$, and set
+\[
+  O_v := \{u \in V : v \to u\},
+  \qquad
+  I_v := \{u \in V : u \to v\},
+  \qquad
+  \overline{N}(v) := V \setminus \bigl(\{v\} \cup O_v \cup I_v\bigr),
+\]
+with semidegrees $d^\pm(v)$, extrema $\delta^\pm(D), \Delta^\pm(D)$, and reversal $D^{\op}$ (or $D^{\rev}$). For $X \subseteq V$, set $X^+ := X \cup \bigcup_{v \in X} O_v$, $X^{+0} := X$, $X^{+(k+1)} := (X^{+k})^+$, $B_k^+(v) := \{v\}^{+k} = \{w : \dist_D(v, w) \le k\}$, and $B_k^-(v)$ the backward $k$-ball. For any weight $w : V \to \R_{\ge 0}$, put $w(S) := \sum_{v \in S} w_v$, $b_w(X) := w(X^+ \setminus X)$, and $b_j(X) := w(X^{+j} \setminus X^{+(j-1)})$.
+
+A digraph $D$ is \emph{$\QFree(q)$} ($q \ge 1$) if it has no directed closed walk of length in $\{1, \dots, q\}$ (directed girth $g(D) \ge q + 1$). Note that $\QFree(2)$ is the class of oriented graphs (digon-free) and $\QFree(3)$ is the class of $\vec{C}_3$-free oriented graphs. Let $I(n, d)$ be the cyclic interval circulant on $\Z_n$ with jumps $\{1, \dots, d\} \pmod n$; at $n = qd + 1$, $I(qd + 1, d)$ is $d$-regular and $\QFree(q)$, demonstrating sharpness of the Caccetta--H\"aggkvist Conjecture~\cite{CH78}:
+
+\begin{quote}
+\textbf{Caccetta--H\"aggkvist Conjecture $\CH(q)$ ($q \ge 2$).} \emph{Every nonempty finite simple loopless $\QFree(q)$ digraph $D = (V, A)$ satisfies $q\,\delta^+(D) + 1 \le |V|$. Equivalently, every digraph with $\delta^+(D) \ge r \ge 1$ has directed girth $g(D) \le \lceil |V| / r \rceil$.}
+\end{quote}
+
+\subsection{Classical and contemporary literature}
+
+Caccetta and H\"aggkvist~\cite{CH78} posed the conjecture and settled small out-degrees ($r \le 5$); see Sullivan's survey~\cite{Sul06} for the classical background. Five research threads frame our work:
+\begin{itemize}
+  \item \emph{Symmetry and connectivity:} Via isoperimetric atoms, Hamidoune proved exact all-$q$ $\CH(q)$ for vertex-transitive digraphs~\cite{Ham81a}, arbitrary (possibly non-Abelian) Cayley digraphs~\cite{Ham81b}, and $k$-connected regimes~\cite{Ham87}. These theorems are machine-checked from first principles inside the library modules \texttt{DATG.\allowbreak Core.\allowbreak AdditiveStructure} and \texttt{DATG.\allowbreak Targets.\allowbreak CH}.
+  \item \emph{Additive girth bounds:} For $\delta^+(D) \ge r \ge 1$, Chv\'atal and Szemer\'edi~\cite{CS83} proved $g(D) \le n/r + 2500$, Nishimura~\cite{Nish88} reduced $+2500$ to $+304$, and Shen~\cite{Shen00,Shen02} proved $g(D) \le \max\{\lceil n/r \rceil, 2r - 2\}$ (closing $n \ge 2r^2 - 3r + 1$ and $q \ge 2r - 2$) and $g(D) \le n/r + 73$. Recent preprints by Liu~\cite{Liu26} ($g \le \lfloor n/r \rfloor + 4$) and Arendacz, Grzesik, Kuc, and Sikora~\cite{AGKS26} ($g \le n/r + 5/2$; see also Ai, Gutin, Hao, and Liu~\cite{AGHL26}) report computer-assisted improvements to the additive girth constant; these external preprints are cited for context and are neither replayed nor assumed below.
+  \item \emph{Directed triangles ($\CH(3)$) and flag algebras:} Following Shen~\cite{Shen98} ($(3 - \sqrt{7})n \approx 0.3542n$) and Hamburger, Haxell, and Kostochka~\cite{HHK07} ($0.35312n$, via Chudnovsky--Seymour--Sullivan~\cite{CSS08}), Hladk\'y, Kr\'al', and Norin~\cite{HKN17} applied Razborov's flag algebras~\cite{Raz07} to prove $r \le 0.3465n$. Razborov~\cite{Raz13} resolved $\CH(3)$ forbidding $4$-vertex subgraphs and analyzed iterated lexicographic extremizers, while Grzesik~\cite{Grz17} resolved $\CH(3)$ forbidding transitive $5$-tournaments. Recent order-$6$ computations by Xiang~\cite{Xiang26} ($677/2000 = 0.3385$) and Correia~\cite{Cor26CH} report tighter thresholds (external claims not replayed here).
+  \item \emph{Cycle-price variance:} Ai and Yi~\cite[Lemma~4.1]{AY26} proved that every feasible cycle price $z : V \to [0, 1]$ (giving each directed cycle weight $\ge 2$) satisfies $\kappa\sum_u z_u(1 - z_u) \le \sum_u z_u - r$ with $\kappa = \frac{1}{2000}$.
+  \item \emph{Second-neighborhood expansion ($\SNC(q)$):} Generalizing Seymour's Second Neighborhood Conjecture ($q = 2$, settled via Seacrest's reduction~\cite{Sea19} and Left-Galois residuals~\cite{BCCT26}), $\SNC(q)$ asserts $\exists v : w(B_q^+(v) \setminus B_1^+(v)) \ge (q - 1)w(O_v)$, implying $\CH(q)$.
+\end{itemize}
+
+\subsection{Summary of main advances and verification boundary}
+
+General $\CH(q)$ and $\CH(3)$ remain open. Across Sections~\ref{sec:ball-flag}--\ref{sec:snc-residuals}, we distinguish strictly between (i)~\textbf{Lean~4.35 kernel-verified theorems} (zero warnings under \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{native\us decide}, axioms inside $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$) and (ii)~\textbf{complete prose proofs corroborated by exact-integer zero-float certificates} (pure standard-library integer/rational arithmetic):
+
+\begin{enumerate}
+  \item \textbf{Price-variance, ball-growth, and Flag-SOS past $\kappa = \frac{1}{3}$ (Section~\ref{sec:ball-flag}).} We prove $\kappa = \frac{1}{100}$ for non-uniform prices (Theorem~\ref{thm:aiyi-100}, Lean~4.35), $25qr \le 38|V|$ via self-bootstrapping (Theorem~\ref{thm:bootstrap-38-25}, Lean~4.35), and the exact $C_{2m+1}$ metric barrier at $\kappa = \frac{1}{3}$ (Proposition~\ref{prop:metric-barrier}). A five-line pointwise ball-growth law gives $10000\,qr \le 13863|V|$ ($\forall q \ge 2$) and $3qr \le 4|V|$ ($2 \le q \le 17$; Theorem~\ref{thm:ball-growth}, Lean~4.35). Finite Flag-SOS with lexicographic blow-up yields Lean-verified $2500r \le 897|V|$ and $3(3k)r \le 4|V|$ (Theorem~\ref{thm:cert-m4}), plus exact-integer Bareiss certificates giving $200r \le 69|V|$ ($0.3450 < 0.3465$), zero-gap $3qr \le 4|V|$ for \emph{all} $q \ge 2$, and $25qr \le 32|V|$ ($1.28/q$, $\kappa_{\eff} = 0.360$) for all $q \ge 5800$ (Theorem~\ref{thm:zero-gap-allq}).
+  \item \textbf{Non-normal singular values and Schur-trace closures (Section~\ref{sec:spectral}; Lean~4.35).} Complex Schur triangularization proves $d^{q-1} \le \sigma_2(A)^{q-2}(|V| - d)$ for arbitrary non-normal $d$-regular $\QFree(q)$ digraphs, exact $\CH(q)$ ($qd + 1 \le |V|$) whenever $\sigma_2(A) \le \frac{1}{2}d$ ($\forall q \ge 3$; Theorem~\ref{thm:schur-half}), non-normal lifts of $q = 2, 3, 4$ spectral disk bounds (Theorem~\ref{thm:nonnormal-disk}), and Fourier sharpness on $I(qd+1, d)$ (Proposition~\ref{prop:fourier-sharp}).
+  \item \textbf{Signed-inverse positivity, trace-deficit, and non-VT replacement-LP closures (Section~\ref{sec:signed-inverse}).} Formalized in \texttt{DATG.\allowbreak Core.\allowbreak SignedSupport}, we establish amplification (Theorem~\ref{thm:amplification}), inverse-positivity equivalence ($N = I + qA - J$), modular off-diagonal positivity, four-way matrix-loss contraction $\rho(BD) < 1$, and $q = 3$ separation (Theorem~\ref{thm:signed-inverse-core}); prove trace-deficit localization and three-line $\CH(2)$ (Theorem~\ref{thm:trace-deficit}); refute the local-sign conjecture on a four-rung ladder culminating at $q = 3, n = 79$ and $q = 5, n = 63$ (Theorem~\ref{thm:four-rung}); prove mod-$q$ rigidity ($n \equiv 1 \pmod q$; Theorem~\ref{thm:modq-rigidity}); compute closed-form replacement costs on $I(qd+1, d)$ (Theorem~\ref{thm:interval-costs}); and characterize weight-universal shores to close exact weighted $\CH(q)$ for arbitrary non-VT $1$-sums and block-cacti alongside Degree-$1$ Rigidity and Bilateral Cut-Flow Conservation (Theorems~\ref{thm:universal-shores}--\ref{thm:nonvt-closures}).
+  \item \textbf{Two-weight cyclic-interval stability cleanup (Section~\ref{sec:stability}).} Formalized in \texttt{DATG.\allowbreak Core.\allowbreak MeasuredStability}, cyclic gap-sumset rigidity and link composition (Lemma~\ref{lem:cyclic-sumset-links}) yield an all-$q \ge 3, d \ge 1$ two-weight cleanup and edit-distance core extractor (Theorem~\ref{thm:two-weight-cleanup}), paired with a sharp $9$-vertex guard obstruction (Proposition~\ref{prop:g9-obstruction}, Lean~4.35) and sharp $\varepsilon \ge 0$ elimination of purely antipodal uncovered sets at $q = 3, m = 4$ without hypothesis~(4) (Theorem~\ref{thm:antipodal-elim}).
+  \item \textbf{Residual-extraction and $\SNC(q)$ boundaries (Section~\ref{sec:snc-residuals}).} We prove universal vacuity of naive polymatroid--Shearer covers against the true Farkas dual (Proposition~\ref{prop:shearer-vacuity}), prove weighted $\SNC(q)$ at $\diam \le q, q\Delta^- + 1 \le n$, upgrade weighted $1$-fragment spanning ($F^{+q} = V$), locate the sharp unweighted $\SNC(3)$ threshold $\delta^+ \le 3$ vs.\ $25$-vertex $\delta^+ = 4$ (Theorem~\ref{thm:sncq-positive}), and refute universal fixed-point residual extraction across all $q \ge 3$ while proving a positive guard on $C_n$ maximal fixed pairs (Proposition~\ref{prop:res-injection-walls}, Theorem~\ref{thm:res-refutation}).
+\end{enumerate}
+
+%======================================================================
+\section{Price-Variance, Elementary Ball-Growth, and Exact-Rational Flag-SOS Past \texorpdfstring{$\kappa = \frac{1}{3}$}{kappa = 1/3}}\label{sec:ball-flag}
+%======================================================================
+
+\subsection{Non-uniform price-variance (\texorpdfstring{$\kappa = \frac{1}{100}$}{kappa = 1/100}) and the self-bootstrapped one-vertex kernel}
+
+Let $D = (V, A)$ have $\delta^+(D) \ge r \ge 1$. A vector $z : V \to [0, 1]$ is a \emph{feasible cycle price} if every directed cycle $C$ has $\sum_{u \in C} z_u \ge 2$. Write $|z| := \sum_{u \in V} z_u$ and $\Lambda_z := \sum_{u \in V} z_u(1 - z_u)$. Ai and Yi~\cite[Lemma~4.1]{AY26} proved $\kappa \Lambda_z \le |z| - r$ with $\kappa = \frac{1}{2000}$, losing a quadratic factor because Markov's inequality discarded high non-edge weight at threshold $\eta = \Theta(\sqrt{\kappa})$.
+
+We eliminate Markov's loss by combining real-weighted oriented second-neighborhood expansion (\texttt{exists\us real\us weighted\us secondOutN\us ge\us outN} in \texttt{DATG.\allowbreak Core.\allowbreak GaloisResidual}) with a quadratic peeling inequality for weighted $\vec{C}_3$-free relations (\texttt{weighted\us c3Free\us nonEdge\us peeling\us bound} in \texttt{DATG.\allowbreak Core.\allowbreak CyclePacking}).
+
+\begin{theorem}[$20\times$ Sharpened Non-Uniform Price-Variance and Karp Bridge; Lean~4.35]\label{thm:aiyi-100}
+Let $D = (V, A)$ be a nonempty finite loopless digraph with $\delta^+(D) \ge r \ge 1$.
+\begin{enumerate}
+  \item \emph{(Non-uniform variance; \texttt{ai\us yi\us quantitative\us price\us inequality\us sharp}.)} Every feasible cycle price $z : V \to [0, 1]$ satisfies
+  \begin{equation}\label{eq:aiyi-100}
+    \frac{1}{100}\sum_{v \in V} z_v(1 - z_v) \;\le\; \sum_{v \in V} z_v - r.
+  \end{equation}
+  \item \emph{(Uniform specialization; \texttt{ch\us allQ\us ai\us yi\us sharp\us bound}.)} If $D \in \QFree(q)$ ($q \ge 2$), setting $z_v \equiv \frac{2}{q + 1}$ yields $r \le \bigl(\frac{2}{q + 1} - \frac{q - 1}{50(q + 1)^2}\bigr)|V|$.
+  \item \emph{(Karp tropical-potential bridge; \texttt{ch\us allQ\us karp\us tropical\us price\us bound}.)} If $D \in \QFree(q)$ and $z : V \to [0, 1]$ admits a Karp potential~\cite{Karp78} $\pi : V \to \R$ satisfying $\pi(v) + \frac{2}{q + 1} \le \pi(u) + z_u$ on every arc $u \to v$, then $z$ is a feasible cycle price and satisfies~\eqref{eq:aiyi-100}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof outline (formalized in \texttt{CyclePacking} and \texttt{V2Strike})]
+On any finite set $S$ with weights $0 \le w_v \le M$ carrying an irreflexive, asymmetric, $\vec{C}_3$-free relation $\theta$ such that every $v \in S$ obeys $a\,\mathrm{inW}_S(v) + b\,\mathrm{nonW}_S(v) \le U$ ($a > 0$, $b \ge 0$, $2a - b > 0$, $B := U/a$, $W := w(S)$), strong induction on $|T|$ ($T \subseteq S$) peels a vertex $v \in T$ supplied by real-weighted oriented second-neighborhood expansion: $\mathrm{outW}_T(v) \le \mathrm{secondOutW}_T(v) \le \mathrm{nonW}_T(v)$ by $\vec{C}_3$-freeness. Removing $v$ gives $W_{T \setminus \{v\}} - B \le \frac{2a - b}{a}\mathrm{nonW}_T(v)$ and reduces $\max(0, W_T - B)^2$ against $2w_v\,\mathrm{nonW}_T(v)$, yielding
+\[
+  \max(0, W - B)^2 - M\bigl(\max(0, W - B) + M\bigr)
+  \;\le\; \frac{2a - b}{a}\sum_{\substack{u, v \in S,\ u \ne v \\ \neg\theta(u, v),\ \neg\theta(v, u)}} w_u w_v.
+\]
+Assuming~\eqref{eq:aiyi-100} fails, let $\Delta := |z| - r < \frac{1}{100}\Lambda$ ($\Lambda := \Lambda_z$) and let $x_{ij}$ be the directed $z$-distance from $i$ to $j$. Define the $\vec{C}_3$-free oriented relation $\theta(i, j) \iff x_{ij} < 1 \land x_{ij} + \frac{z_j - z_i}{2} < \frac{2}{3}$ on $V_+ := \{i : z_i > 0\}$, and split $V_+ = V_2 \sqcup V_{\mathrm{hi}}$ at $z_i = \frac{3}{5}$. With $\lambda_i := z_i(1 - z_i)$ and the directed-ball integral $s_{ij}$ of~\cite{AY26} ($\sum_{i \ne j} s_{ij} \le 2\Lambda\Delta < \frac{2}{100}\Lambda^2$), direct piecewise checks give:
+\begin{itemize}
+  \item $s_{ij} \ge \frac{2}{3}\lambda_i\lambda_j$ and $c_{ij} \ge -\frac{2}{3}z_i\lambda_j$ on $V_2 \times V_2$ non-edges (doubling the $\frac{1}{3}$ coefficient of~\cite{AY26});
+  \item $s_{ij} \ge \frac{5}{6}\lambda_i\lambda_j$ and $\lambda_i \le \frac{6}{25}$ on distinct pairs in $V_{\mathrm{hi}}$;
+  \item for every $v \in V_2$ with $a = z_v \in (0, \frac{3}{5}]$, combining $(2 - a)\,\mathrm{inW} + \frac{1}{3}\,\mathrm{nonW} \le \Lambda + (1 - a)\Delta$ with $\frac{3 - 5a}{16}(\mathrm{inW} + \mathrm{nonW} \le \Lambda)$ and dividing by $\frac{5(5 - 3a)}{16} > 0$ yields the uniform bound $\frac{7}{5}\,\mathrm{inW}_{V_2}(v) + \frac{1}{3}\,\mathrm{nonW}_{V_2}(v) \le \Lambda + \frac{2}{5}\Delta$.
+\end{itemize}
+Applying non-edge peeling on $V_2$ with $(a, b) = (\frac{7}{5}, \frac{1}{3})$ ($(2a - b)/a = \frac{37}{21}$) alongside the $V_{\mathrm{hi}}$ pair sum yields a strictly positive-definite quadratic in $(W_{\mathrm{hi}}, \Lambda)$ with exact minimum $+\frac{51536119}{139342000000}\Lambda^2 > 0$, contradicting $\sum_{i \ne j} s_{ij} < \frac{2}{100}\Lambda^2$. Statement~(2) takes $z \equiv \frac{2}{q + 1}$, and~(3) sums $\pi(v) - \pi(u) \le z_u - \frac{2}{q + 1}$ around any cycle of length $\ge q + 1$.
+\end{proof}
+
+For uniform prices $z \equiv \alpha := \frac{2}{q + 1}$ ($q \ge 4$), inductively bootstrapping the $\kappa$-variance inequality inside proper directed balls eliminates all $O(1/n)$ error and lifts $\kappa$ by $480\times$.
+
+\begin{theorem}[Self-Bootstrapped One-Vertex Kernel and Universal $25qr \le 38|V|$; Lean~4.35]\label{thm:bootstrap-38-25}
+Let $D = (V, A)$ be a nonempty finite loopless $\QFree(q)$ digraph with $\delta^+(D) \ge r$.
+\begin{enumerate}
+  \item \emph{(Self-bootstrapped $\kappa(q) \to \frac{6}{25}$; \texttt{ch\us allQ\us selfBootstrap\us kappa\us bound}.)} For all $q \ge 4$, with $\alpha := \frac{2}{q + 1}$ and $\kappa(q) := \frac{6q - 19}{25q} \to 0.24$, we have $\kappa(q)\,|V|\,\alpha(1 - \alpha) \le |V|\,\alpha - r$.
+  \item \emph{(Universal bound; \texttt{ch\us allQ\us universal\us 38\us 25\us bound}, \texttt{ch\us q3\us two\us fifths}, \texttt{ch\us q3\us golden\us ratio}.)} For every $q \ge 2$, $25\,q\,r \le 38\,|V|$ ($r \le \frac{1.52}{q}|V|$). At $q = 3$, $5r + 3 \le 2|V|$ and $r \le \frac{3 - \sqrt{5}}{2}|V| \approx 0.38197\,|V|$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof outline (formalized in \texttt{CyclePacking} and \texttt{V2Strike})]
+Consider a minimum-order counterexample $D$ on $n$ vertices to $\Delta := n\alpha - r \ge \kappa n \alpha(1 - \alpha)$. Deleting a source preserves $\QFree(q)$ and $\delta^+ \ge r$, so $\delta^-(D) \ge 1$. For every $i \in V$ and $\xi \in (\alpha, 1)$, no in-neighbor $u \to i$ belongs to $B(i, \xi) := \{j : d_{ij} + \alpha \le \xi\}$ (else $d_{iu} + d_{ui} < 1 < 2$), so $1 \le |B(i, \xi)| < n$. Inducting on $D[B(i, \xi)]$ whenever $|\partial B| < r$ gives $r \le |\partial B| + |B|(\alpha - \kappa\alpha(1 - \alpha))$. Putting $y_{ij} := 1 - \min(1, d_{ij}) \in [0, 1 - \alpha]$ and $A_{ij} := \one_{y_{ij} > 0}$ and integrating over $\xi \in (\alpha, 1)$ cancels $n$ to $n - 1$ identically:
+\[
+  \sum_{j \ne i}\left(\frac{y_{ij}}{1 - \alpha} + \min\!\left(1, \frac{y_{ij}}{\alpha}\right) - \kappa\max(0, y_{ij} - \alpha)\right)
+  \;>\; (n - 1)\bigl(1 - (1 - \alpha)\kappa\bigr).
+\]
+Dominating the integrand linearly by $(1 + \kappa\alpha)A_{ij} + (\frac{1}{1-\alpha} - \kappa)y_{ij}$ gives $p_i + c\,Y_{\mathrm{out}}(i) > \tau_{\mathrm{req}}$ for every $i$, where $p_i := \frac{1}{n-1}\sum_{j \ne i} A_{ij}$, $Y_{\mathrm{out}}(i) := \frac{1}{n-1}\sum_{j \ne i} y_{ij}$, $c := \frac{\frac{1}{1-\alpha} - \kappa}{1 + \kappa\alpha}$, and $\tau_{\mathrm{req}} := \frac{1 - (1-\alpha)\kappa}{1 + \kappa\alpha}$. Moreover, $y$ satisfies: (O) $y_{ij} > 0 \Rightarrow y_{ji} = 0$; (T1) $y_{vu} + y_{ux} + y_{xv} \le 1$ when all three $> 0$; and (M) $y_{vu} + y_{ux} \le 1$ when $y_{vu}, y_{ux} > 0, y_{vx} = 0$.
+
+Put $\beta := \frac{q + 1}{q - 3}$, $\alpha_{\mathrm{env}} := 1 + \beta$, $b_c := \beta/c$, $\tau_{1/2} := \frac{(1 + c)/8 + \alpha_{\mathrm{env}}/4 + b_c/2}{1/2 + b_c}$, $M := \frac{1 + c}{2} + b_c - \tau_{1/2}$, $A_Q := \alpha_{\mathrm{env}} - \frac{1 + c}{2} + 2M$, and $\gamma := \beta/M$. Every pair $u \in P(v) := \{u : y_{vu} > 0\}$ and $x \notin P(v) \cup \{v\}$ obeys $A_{ux} + c y_{ux} \le \alpha_{\mathrm{env}} - \beta(y_{vu} + y_{xv})$. Picking $v$ with $p_v + \gamma Y_{\mathrm{out}}(v) \le q_v + \gamma Y_{\mathrm{in}}(v)$ and summing $p_u + c Y_{\mathrm{out}}(u) > \tau_{\mathrm{req}}$ over $u \in P(v)$ yields, via
+\[
+  \tau_{1/2}(p_v + b_c) - \left(\frac{1 + c}{2}p_v^2 + \alpha_{\mathrm{env}}p_v(1 - p_v) + b_c p_v - M p_v(2p_v - 1)\right)
+  \;=\; A_Q\left(p_v - \tfrac{1}{2}\right)^2 \;\ge\; 0,
+\]
+the contradiction $\tau_{\mathrm{req}} < \tau_{1/2}$ whenever $\tau_{1/2} \le \tau_{\mathrm{req}}$, $M > 0$, $A_Q \ge 0$. Instantiating $\kappa(q) = \frac{6q - 19}{25q}$ (or $\kappa = \frac{(q+1)(6q-19)}{25q(q-1)}$, giving $\frac{2}{q+1} - \frac{2\kappa(q-1)}{(q+1)^2} = \frac{38}{25q}$) produces strictly positive polynomials in $u = q - 4 \ge 0$. As $q \to \infty$, $\tau_{1/2} = \tau_{\mathrm{req}}$ solves $3c^2 + 3c - 4 = 0$, giving ceiling $\kappa^* = \frac{9 - \sqrt{57}}{6} \approx 0.24169$ ($1.5166/q$).
+\end{proof}
+
+\subsection{The exact \texorpdfstring{$C_{2m+1}$}{C\_(2m+1)} metric barrier and five-line pointwise ball-growth}
+
+Can strengthening the one-vertex envelope of Theorem~\ref{thm:bootstrap-38-25} with arbitrary nonlinear $k$-point metric axioms on $y_{ij}$ cross $\kappa = \frac{1}{3}$ ($4/(3q)$)? We prove a sharp obstruction refuting a naive tournament heuristic and isolating the exact missing axiom.
+
+\begin{proposition}[Exact Odd-Cycle Metric Barrier at $\kappa = \frac{1}{3}$]\label{prop:metric-barrier}
+\leavevmode
+\begin{enumerate}
+  \item Constant $y_{ij} \equiv \frac{1}{2}$ on forward arcs of $I(2m + 1, m)$ violates \textup{(T1)} for every $m \ge 2$ \textup{(}in $I(5, 2)$, $0 \to 1 \to 3 \to 0$ has $y_{01} + y_{13} + y_{30} = \frac{3}{2} > 1$\textup{)}.
+  \item On $\Z_{2m+1}$ ($m \ge 1$), the exact shortest-path metric of $C_{2m+1}$ at uniform price $\frac{1}{m}$,
+  \[
+    d(i, j) := \frac{(j - i) \bmod (2m + 1)}{m},
+    \qquad
+    y(i, j) := \max\bigl(0,\, 1 - d(i, j)\bigr),
+  \]
+  satisfies \textup{(O)}, \textup{(T1)}, \textup{(M)}, the full directed triangle inequality $d(u, v) + d(v, w) \ge d(u, w)$, and every $k$-cycle girth inequality $\sum_{r=1}^k d(u_r, u_{r+1}) \ge 2 + \frac{1}{m} > 2$ ($k \ge 2$). Its normalized row averages over the $2m$ other vertices are $Y_{\mathrm{out}}(i) = \frac{m - 1}{4m} \to \frac{1}{4}$ and $p_i = \frac{m - 1}{2m}$ \textup{(}strict support $y > 0$, or $\frac{1}{2}$ including $d = 1$\textup{)}. Thus for every $\kappa > \frac{1}{3}$ and all sufficiently large $m$,
+  \[
+    p_i + (1 - \kappa)\,Y_{\mathrm{out}}(i) \;\longrightarrow\; \frac{3 - \kappa}{4} \;>\; 1 - \kappa.
+  \]
+  Hence no collection of $k$-point metric or cycle-girth inequalities on $d(i, j)$, combined solely with the limiting integrated ball-integral bound, can prove $\kappa > \frac{1}{3}$ \textup{(}$r < \frac{4}{3q}|V|$\textup{)}.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For~(2), $d(i, j) + d(j, k) \ge d(i, k)$ follows from $(a \bmod N) + (b \bmod N) \ge (a + b) \bmod N$ ($N = 2m + 1$), and any nontrivial closed walk wraps at least once around $\Z_{2m+1}$, costing $\ge 2 + \frac{1}{m} > 2$. Hence $y = (1 - d)_+$ obeys (O), (T1), and (M). Summing $y(0, t) = 1 - \frac{t}{m}$ over $1 \le t \le m - 1$ gives $Y_{\mathrm{out}}(0) = \frac{m - 1}{4m}$, and $\frac{3 - \kappa}{4} > 1 - \kappa \iff 3\kappa > 1$.
+\end{proof}
+
+\begin{remark}[Non-uniform dwell-time obstacle]\label{rem:nonuniform-dwell}
+For arbitrary non-uniform prices $z : V \to [0, 1]$, a vertex $u$ arriving at distance $a_u$ dwells on the ball frontier throughout $[a_u, a_u + z_u)$, so counting entries before threshold $\xi$ does not recover the instantaneous boundary weight. Pushing~\eqref{eq:aiyi-100} past $\kappa = \frac{1}{100}$ for arbitrary non-uniform $z$ remains open.
+\end{remark}
+
+For uniform out-degree $\delta^+(D) \ge r$, discarding integration and keeping the \emph{pointwise} recurrence kills $C_{2m+1}$ immediately at $t = 1$ (initial ball slope $\frac{1}{2} < 1$) in five lines.
+
+\begin{theorem}[Pointwise Ball-Growth Law and Elementary $2$-Ball Bound; Lean~4.35]\label{thm:ball-growth}
+Let $q \ge 2$ and $\rho \in (0, 1)$.
+\begin{enumerate}
+  \item \emph{(Pointwise Ball-Growth Law; \texttt{min\us counterexample\us ball\us growth}.)} Let $D$ be a minimum-order $\QFree(q)$ digraph on $n$ vertices with $\delta^+(D) > \rho n$. Then for every $v \in V(D)$ and $1 \le t \le q$,
+  \begin{equation}\label{eq:ball-growth}
+    \bigl|B_t^+(v) \setminus \{v\}\bigr| \;>\; (n - 1)\bigl(1 - (1 - \rho)^t\bigr).
+  \end{equation}
+  \item \emph{($2$-Ball All-$q$ Bound; \texttt{ch\us allQ\us twoball\us disjoint\us bound}, \texttt{ch\us allQ\us twoball\us 13863\us bound}, \texttt{ch\us twoball\us beats\us four\us thirds\us smallQ}.)} Every nonempty finite loopless $\QFree(q)$ digraph $D$ with $\delta^+(D) \ge r$ satisfies
+  \begin{equation}\label{eq:twoball}
+    \left(1 - \frac{r}{|V|}\right)^{\lfloor q/2 \rfloor} + \left(1 - \frac{r}{|V|}\right)^{\lceil q/2 \rceil} \;\ge\; 1.
+  \end{equation}
+  In particular, $10000\,q\,r \le 13863\,|V|$ \textup{(}$q r < (2\ln 2)|V| \approx 1.38629\,|V|$\textup{)} for all $q \ge 2$, and $3\,q\,r \le 4\,|V|$ for all $2 \le q \le 17$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Deleting a source preserves $\QFree(q)$ and $\delta^+ > \rho n > \rho(n - 1)$, so $\delta^-(D) \ge 1$. For $0 \le t \le q - 1$, no in-neighbor $u \to v$ lies in $B_t^+(v)$ (else a closed walk of length $\le t + 1 \le q$), so $|B_t^+(v)| \le n - 1$. Put $\partial B_t(v) := B_{t+1}^+(v) \setminus B_t^+(v)$ and $r := \delta^+(D) > \rho n$. If $|\partial B_t(v)| \ge r$, then $|\partial B_t(v)| > \rho n \ge \rho(n - |B_t^+(v)|)$. Otherwise every $x \in B_t^+(v)$ has out-degree $\ge r - |\partial B_t(v)| \ge 1$ in $D[B_t^+(v)]$, so minimality of $n$ gives $r - |\partial B_t(v)| \le \rho|B_t^+(v)|$, again yielding $|\partial B_t(v)| > \rho(n - |B_t^+(v)|)$. Hence $n - |B_{t+1}^+(v)| < (1 - \rho)(n - |B_t^+(v)|)$, and induction from $|B_0^+(v)| = 1$ gives~\eqref{eq:ball-growth}.
+
+(2) Put $k := \lfloor q/2 \rfloor$, $l := \lceil q/2 \rceil$ ($k + l = q$). On a minimum-order counterexample for $\rho := r/|V|$, $B_k^+(v) \setminus \{v\}$ and $B_l^-(v) \setminus \{v\}$ are disjoint for every $v$ by $\QFree(q)$. Summing over $v \in V$ and double-counting $\sum_v |B_l^-(v) \setminus \{v\}| = \sum_v |B_l^+(v) \setminus \{v\}|$ gives
+\[
+  n(n - 1) \;\ge\; \sum_{v \in V}\bigl(|B_k^+(v) \setminus \{v\}| + |B_l^+(v) \setminus \{v\}|\bigr)
+  \;>\; n(n - 1)\bigl(2 - (1 - \rho)^k - (1 - \rho)^l\bigr),
+\]
+contradicting $(1 - \rho)^k + (1 - \rho)^l < 1$. Using $1 - x \le e^{-x}$ yields $q r < (2\ln 2)|V| < \frac{13863}{10000}|V|$, and exact arithmetic verifies $3qr \le 4|V|$ for $2 \le q \le 17$ ($q = 17$ gives $1.33281 < \frac{4}{3}$).
+\end{proof}
+
+\subsection{Exact-rational Bareiss Flag-SOS, lexicographic blow-up, and shattering \texorpdfstring{$\frac{4}{3q}$}{4/(3q)}}
+
+To pass both $2\ln 2 \approx 1.3863$ and $\frac{4}{3} \approx 1.3333$, we couple~\eqref{eq:ball-growth} to finite Razborov flag algebras~\cite{Raz07} formalized in \texttt{DATG.\allowbreak Core.\allowbreak FlagSOS} ($4{,}867$ LoC, $149$ kernel theorems). For $H \in \mathrm{FinDigraph}_m$ and finite $G$ on $N \ge m$ vertices, $p(H, G) \in \Q$ is the induced density over the falling factorial $(N)_m$. For a rooted type $\sigma \in \mathrm{FinDigraph}_k$ ($k \le m$) and $m$-flags $F_1, F_2$ extending $\sigma$, \texttt{FlagSOS} proves the finite flag-product overlap bound (\texttt{abs\us avg\us flagDensity\us mul\us sub\us joint\us le}) with explicit $O(1/N)$ error. Every PSD block matrix $Q \in \Z^{s \times s}$ is certified via exact fraction-free Bareiss $LDL^{\mathsf T}$ factorization with upper-triangular integer rows $R_0, \dots, R_{s-1}$ and positive leading principal minors $\Delta_0 = 1, \Delta_1, \dots, \Delta_s > 0$:
+\begin{equation}\label{eq:bareiss-ldl}
+  Q_{ij} \;=\; \sum_{t=0}^{s-1} \frac{R_{ti}\,R_{tj}}{\Delta_t \Delta_{t+1}},
+\end{equation}
+matching \texttt{DATG.\allowbreak Core.\allowbreak FlagSOS.\allowbreak FlagBlock}. Replacing each vertex by an independent $t$-set---the \emph{lexicographic blow-up} $G[I_t]$ (\texttt{lexBlowup})---preserves $\QFree(3)$ (and the nested-ball axioms below) and $\delta^+(G)/|V(G)|$ identically while sending $|V(G[I_t])| = t|V(G)| \to \infty$, turning every strictly interior certificate into a \emph{zero-error} finite theorem for all $|V| \ge 1$ (\texttt{ch\us flagSOS\us error\us free\us of\us blowup}).
+
+\begin{theorem}[Lean-Kernel-Certified $M = 4$ Flag-SOS and Zero-Gap $q = 3k$; Lean~4.35]\label{thm:cert-m4}
+Let $D = (V, A)$ be a nonempty finite loopless digraph with $\delta^+(D) \ge r$.
+\begin{enumerate}
+  \item \emph{(\texttt{cert\us ch3\us m4}, \texttt{ch\us q3\us 897\us 2500}.)} If $D \in \QFree(3)$, then $2500\,r \le 897\,|V|$ \textup{(}$r \le 0.3588\,|V|$\textup{)}, certified inside Lean~4.35 by a $2$-block Bareiss $LDL^{\mathsf T}$ certificate \textup{(}$M = 4$, $32/549$ classes, block sizes $[9, 8]$, $25$ multipliers\textup{)} and lexicographic blow-up.
+  \item \emph{(\texttt{ch\us q3k\us four\us thirds}.)} For every $k \ge 1$, if $D \in \QFree(3k)$, then $3(3k)\,r \le 4\,|V|$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) If $2500\,r > 897\,|V|$, pass to $D[I_t]$ ($t \ge 2309$): normalized out-degree stays $\ge \frac{897}{2500} + \frac{1}{2500|V|}$, while \texttt{cert\us ch3\us m4} evaluates to $\le -352350/60000$ across all $549$ $\vec{C}_3$-free $4$-digraphs, overwhelming the $O(1/(t|V|))$ overlap term.
+
+(2) $k \le 5$ is Theorem~\ref{thm:ball-growth}(2). For $k \ge 6$, on a minimum-order counterexample $D'$ to $9kr \le 4|V|$, the $k$-th power digraph $H$ ($u \to_H v \iff 1 \le \dist_{D'}(u, v) \le k$) is $\QFree(3)$ with out-degree $>(n - 1)(1 - e^{-4/9})$ by Theorem~\ref{thm:ball-growth}(1). Since $1 - e^{-4/9} > 0.35881 > \frac{897}{2500}$ and $n$ clears the finite-$n$ threshold via the $2$-ball minimum order, this contradicts~(1) on $H$.
+\end{proof}
+
+To close $3qr \le 4|V|$ across \emph{all} $q \ge 2$ and strictly shatter $\frac{4}{3q}$, we introduce a \emph{two-radius nested-ball relation system}. For $D \in \QFree(q)$ and integers $1 \le k_1 \le k_2$ with $k_1 + 2k_2 \le q$, define
+\[
+  R_1(u, v) \iff u \ne v \land \dist_D(u, v) \le k_1,
+  \qquad
+  R_2(u, v) \iff u \ne v \land \dist_D(u, v) \le k_2.
+\]
+Then $R_1 \subseteq R_2$, $R_2$ is oriented ($2k_2 < q$), and \emph{no directed $3$-cycle in $R_2$ contains an $R_1$-arc} (since $k_1 + 2k_2 \le q$). Each unordered pair carries one of five states, giving $459$ isomorphism classes across $10{,}125$ valid labeled $4$-vertex models (out of $5^6 = 15{,}625$), all invariant under lexicographic blow-up $I_t$. Along $s_1 + 2s_2 = 1$, varying $(s_1, s_2) = (k_1/q, k_2/q)$ reveals a sharp U-curve at $M = 4$: splitting $s_1 = s_2 = \frac{1}{3}$ ($1.3329/q$) to $(s_1, s_2) = (\frac{7}{25}, \frac{9}{25})$ boosts forced $R_2$-density to $b(0.36) \approx 0.369$ while holding $b(0.28) \approx 0.301$, dropping the leading constant to $1.2776/q$ (certified at $1.28/q$).
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\renewcommand{\arraystretch}{1.02}
+\caption{The four exact-integer Bareiss $LDL^{\mathsf T}$ Flag-SOS certificates (class completeness checked exhaustively over all $3^6$, $3^{10}$, and $5^6$ labeled models).}\label{tab:flag-certs}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.14\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.12\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}@{}}
+\toprule
+Certificate & Theory / Size & Bareiss $LDL^{\mathsf T}$ Blocks & Deg.\ Mults & Pointwise Bound & Verification \\
+\midrule
+\texttt{CERT\_CH3\_M4} & $\vec{C}_3$-free, $M = 4$ ($32/549$ classes) & $2$ blocks ($k=2, m=3$): $[9, 8]$ & $25$ ($k=1, m=3$) & $\frac{897}{2500} = 0.3588$ ($-352350 \le -60000$) & \textbf{Lean~4.35} + zero-float \\
+\texttt{CERT\_CH3\_M5} & $\vec{C}_3$-free, $M = 5$ ($317/30535$ classes) & $6$ blocks ($k=3, m=4$): $[27, 24, 22, 21, 22, 20]$ & $549$ ($k=1, m=4$) & $\frac{69}{200} = 0.3450$ ($-195460 \le -24000$) & Exact-integer zero-float \\
+\texttt{CERT\_MIX\_43} & $(R_1, R_2)$, $M = 4$ ($459/10125$ classes) & $3$ blocks ($k=2, m=3$): $[25, 21, 22]$ & $2 \times 111$ ($k=1, m=3$) & $(\frac{337}{1000}, \frac{364}{1000})$ ($-161976 \le -24000$) & Exact-integer zero-float \\
+\texttt{CERT\_MIX\_128} & $(R_1, R_2)$, $M = 4$ ($459/10125$ classes) & $3$ blocks ($k=2, m=3$): $[25, 21, 22]$ & $2 \times 111$ ($k=1, m=3$) & $(\frac{301}{1000}, \frac{369}{1000})$ ($-334720 \le -24000$) & Exact-integer zero-float \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{theorem}[Zero-Gap $3qr \le 4|V|$ for All $q \ge 2$ and Shattering $\frac{4}{3q}$ to $25qr \le 32|V|$]\label{thm:zero-gap-allq}
+Corroborated by the exact-integer zero-float Bareiss $LDL^{\mathsf T}$ certificates in Table~\ref{tab:flag-certs}, every nonempty finite loopless $\QFree(q)$ digraph $D = (V, A)$ with $\delta^+(D) \ge r$ satisfies:
+\begin{enumerate}
+  \item \emph{(Order-$5$ $\CH(3)$.)} At $q = 3$, $200\,r \le 69\,|V|$ \textup{(}$r \le 0.3450\,|V|$, strictly improving Hladk\'y--Kr\'al'--Norin's $0.3465\,|V|$~\cite{HKN17} with zero $O(1/n)$ error via blow-up\textup{)}. Hence on $q = 3k$ ($k \to \infty$), $qr \le 3\ln(\frac{200}{131})|V| < 1.2694\,|V|$.
+  \item \emph{(Zero-gap all-$q$ closure of $\frac{4}{3q}$.)} For \textbf{all} $q \ge 2$ and \textbf{all} finite $|V| \ge 1$,
+  \begin{equation}\label{eq:four-thirds-allq}
+    3\,q\,r \;\le\; 4\,|V| \qquad \Bigl(r \le \frac{4}{3q}|V|\Bigr).
+  \end{equation}
+  \item \emph{(Strictly past $\frac{4}{3q}$ for all $q \ge 5800$.)} For all $q \ge 5800$ and all finite $|V| \ge 1$,
+  \begin{equation}\label{eq:128-allq}
+    25\,q\,r \;\le\; 32\,|V| \qquad \Bigl(r \le \frac{1.28}{q}|V|,\quad \kappa_{\eff} = \frac{9}{25} = 0.360 > \frac{1}{3}\Bigr).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Lexicographic blow-up eliminates the $O(1/n)$ error of \texttt{CERT\_CH3\_M5}; exact integer reconstruction~\eqref{eq:bareiss-ldl} certifies all six $k = 3, m = 4$ blocks positive definite and worst value $-195460 \le -24000$ across all $317$ $\vec{C}_3$-free $5$-vertex classes.
+
+(2) On a minimum-order counterexample $D'$ ($n$ vertices) with $\rho := \frac{4}{3q}$, partition $q \ge 2$ into four exact regimes:
+\begin{itemize}
+  \item $2 \le q \le 17$ ($16$ values): excluded by Theorem~\ref{thm:ball-growth}(2).
+  \item $18 \le q \le 120$ minus $\{20, 23, 26, 29, 32, 35, 38, 41, 44\}$ ($94$ values): $k := \lfloor q/3 \rfloor$ and the $2$-ball minimum order $n_{\min}(q)$ give $(1 - \frac{1}{n})(1 - (1 - \rho)^k) > \frac{69}{200}$, contradicting~(1) on $H$.
+  \item $q \in \{20, 23, 26, 29, 32, 35, 38, 41, 44\}$ ($9$ values, $q \equiv 2 \pmod 3$): $k_1 := \lfloor q/3 \rfloor$, $k_2 := k_1 + 1$ ($k_1 + 2k_2 = q$) yield densities $> (\frac{337}{1000}, \frac{364}{1000})$, contradicting \texttt{CERT\_MIX\_43} on $(R_{k_1}, R_{k_2})$.
+  \item $q \ge 121$: $k = \lfloor q/3 \rfloor \ge 40 \implies \frac{4k}{3q} \ge \frac{80}{183}$ and $n \ge 122$, giving $\frac{121}{122}(1 - e^{-80/183}) > \frac{69}{200}$ by exact Taylor bounding, contradicting~(1).
+\end{itemize}
+
+(3) With $q \ge 5800$, $\rho := \frac{32}{25q}$, $n \ge 5801$, $k_1 := \lfloor 7q/25 \rfloor$, and $k_2 := \lfloor (q - k_1)/2 \rfloor$ ($k_1 + 2k_2 \le q$), exact Taylor bounds give densities $> (\frac{301}{1000}, \frac{369}{1000})$, contradicting \texttt{CERT\_MIX\_128}.
+\end{proof}
+
+\begin{remark}[Fixed-radius quantile envelope vs.\ exact $1/q$]\label{rem:quantile-envelope}
+At $\rho = c/q$ and $k/q \to s \in (0, 1)$, \eqref{eq:ball-growth} gives $1 - e^{-cs}$, while $I(qd + 1, d)$ has open $k$-ball fraction $s$. Thus ball-growth lower envelopes sampled at any fixed finite positive list of radii $s$ stay compatible with $I(qd + 1, d)$ whenever $c \le \min_s \frac{-\ln(1 - s)}{s}$ ($3\ln(3/2) \approx 1.2164$ at $s = \frac{1}{3}$). This bounds fixed-radius lower envelopes rather than all finite-order flag arguments, showing why reaching $1/q$ requires small scales ($s = o(1)$) or exact algebraic/structural methods.
+\end{remark}
+
+%======================================================================
+\section{Non-Normal Singular Values and Complex Schur-Trace Closures}\label{sec:spectral}
+%======================================================================
+
+Regular digraphs are rarely normal ($AA^{\mathsf T} \ne A^{\mathsf T}A$), yet complex Schur unitary triangularization yields sharp spectral $\CH(q)$ closures for arbitrary \emph{non-normal} $d$-regular $\QFree(q)$ digraphs, completely formalized in \texttt{DATG.\allowbreak Core.\allowbreak SpectralGap} ($3{,}090$ LoC, $138$ theorems) and \texttt{DATG.\allowbreak Targets.\allowbreak CH.\allowbreak BallGrowthAndSpectral}.
+
+Let $D = (V, A)$ be a $d$-regular digraph on $n = |V|$ vertices with adjacency matrix $A \in \{0, 1\}^{V \times V}$, deflated matrix $B := A - \frac{d}{n} J$, second singular value $\sigma_2(A) := \sigma_1(B) = \max_{\|x\|_2 = 1} \|Bx\|_2$, and non-Perron spectral radius $\rho_2(A) := \max_{2 \le i \le n} |\lambda_i(A)|$.
+
+\begin{lemma}[Complex Schur Decomposition of Non-Normal Regular Digraphs; Lean~4.35]\label{lem:schur-decomp}
+For every $d$-regular digraph $D$ on $n \ge 1$ vertices \textup{(}\texttt{exists\us unitary\us schur\us upperTriangular}, \texttt{nonnormal\us regular\us schur\us decomp}, \texttt{complex\us eig\us norm\us le\us sigma1}\textup{)}, there exist $\lambda_2, \dots, \lambda_n \in \C$ such that:
+\begin{enumerate}
+  \item $\tr(A^m) = d^m + \sum_{i=2}^n \lambda_i^m$ for every $m \ge 1$;
+  \item $\sum_{i=2}^n |\lambda_i|^2 \le \|B\|_F^2 = d(n - d)$ \textup{(}Schur's inequality\textup{)};
+  \item $|\lambda_i| \le \sigma_2(A)$ for every $2 \le i \le n$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Since $A\one = A^{\mathsf T}\one = d\one$, $u_1 := \frac{1}{\sqrt{n}}\one$ is a left and right unit eigenvector of eigenvalue $d$ with $A$-invariant orthogonal complement $u_1^\perp$. Complex Schur triangularization on $A|_{u_1^\perp}$ extends $u_1$ to a unitary $U$ with $T := U^* A U$ upper triangular, $T_{11} = d$, $T_{1j} = T_{j1} = 0$ ($j \ge 2$), and trailing block $T_0$ having diagonal $(\lambda_2, \dots, \lambda_n)$. Then $T^m$ yields~(1), $U^* B U = \mathrm{diag}(0, T_0)$ gives $\sum_{i=2}^n |\lambda_i|^2 \le \|T_0\|_F^2 = \|B\|_F^2 = nd - d^2 = d(n - d)$, and each $\lambda_i$ ($i \ge 2$) is an eigenvalue of $B$ (eigenvector $\perp \one$), giving $|\lambda_i| \le \sigma_1(B) = \sigma_2(A)$.
+\end{proof}
+
+\begin{theorem}[Non-Normal Schur-Trace Floor and Exact Half-Gap $\CH(q)$ Closure; Lean~4.35]\label{thm:schur-half}
+Let $q \ge 3$ and let $D$ be any \textup{(}possibly non-normal\textup{)} $d$-regular $\QFree(q)$ digraph on $n$ vertices.
+\begin{enumerate}
+  \item \emph{(Schur-trace floor; \texttt{ch\us nonnormal\us schur\us trace\us sigma2\us lb}.)}
+  \begin{equation}\label{eq:schur-floor}
+    d^{q - 1} \;\le\; \rho_2(A)^{q - 2}(n - d) \;\le\; \sigma_2(A)^{q - 2}(n - d).
+  \end{equation}
+  \item \emph{(Exponential gap bound; \texttt{ch\us nonnormal\us svd\us alpha\us bound}.)} If $\sigma_2(A) \le \alpha d$ ($\alpha > 0$), then $d(1 + \alpha^{q - 2}) \le \alpha^{q - 2} n$.
+  \item \emph{(Exact $\CH(q)$ at half-gap; \texttt{ch\us nonnormal\us svd\us half\us exact}.)} If $\sigma_2(A) \le \frac{1}{2} d$, then exact $\CH(q)$ holds:
+  \begin{equation}\label{eq:svd-half-exact}
+    q\,d + 1 \;\le\; n.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+If $d = 0$, $n \ge 1$ settles all claims. Assume $d \ge 1$. Since $D \in \QFree(q)$, $\tr(A^m) = 0$ for $1 \le m \le q$. Applying Lemma~\ref{lem:schur-decomp} at $m = q$,
+\[
+  d^q \;=\; \Bigl|-\sum_{i=2}^n \lambda_i^q\Bigr|
+  \;\le\; \rho_2(A)^{q - 2}\sum_{i=2}^n |\lambda_i|^2
+  \;\le\; \rho_2(A)^{q - 2}\,d(n - d)
+  \;\le\; \sigma_2(A)^{q - 2}\,d(n - d),
+\]
+proving~\eqref{eq:schur-floor} and~(2). At $\alpha = \frac{1}{2}$, part~(2) gives $n \ge (1 + 2^{q - 2})d \ge qd + 1$ for all $q \ge 4$, and $n \ge 3d$ at $q = 3$. Suppose $q = 3$ and $n = 3d$. Since $|\lambda_i| \le \frac{d}{2}$, each term $\frac{d}{2}|\lambda_i|^2 + \operatorname{Re}(\lambda_i^3) \ge \frac{d}{2}|\lambda_i|^2 - |\lambda_i|^3 \ge 0$, while Lemma~\ref{lem:schur-decomp} gives
+\[
+  0 \;\le\; \sum_{i=2}^n\left(\frac{d}{2}|\lambda_i|^2 + \operatorname{Re}(\lambda_i^3)\right)
+  \;\le\; \frac{d}{2}\cdot d(3d - d) - d^3 \;=\; 0.
+\]
+Hence every term vanishes, forcing $|\lambda_i| \in \{0, \frac{d}{2}\}$ and $\lambda_i^3 = -(d/2)^3$ when $\lambda_i \ne 0$. Every such $z \in \C$ obeys $z^2 = -\frac{d}{2}\bar{z}$ (since $z^2 \cdot z = -\frac{d}{2}|z|^2 = -\frac{d}{2}\bar{z} \cdot z$). Summing over $i = 2, \dots, n$ with $\tr(A) = \tr(A^2) = 0$ yields
+\[
+  -d^2 \;=\; \sum_{i=2}^n \lambda_i^2 \;=\; -\frac{d}{2}\sum_{i=2}^n \overline{\lambda_i} \;=\; -\frac{d}{2}(-d) \;=\; +\frac{d^2}{2},
+\]
+contradicting $d \ge 1$.
+\end{proof}
+
+\begin{remark}[Comparison with SVD zero-arc expander mixing]\label{rem:svd-vs-schur}
+Applying \texttt{directed\us spectral\us no\us arcs\us bound} (\texttt{DATG.\allowbreak Core.\allowbreak SpectralGap}) to $S = B_k^+(v) \setminus \{v\}$ and $T = B_l^-(v) \setminus \{v\}$ ($k + l = q - 1$, zero arcs $S \to T$) yields at $d = n/q$ the lower bounds $\sigma_2(A)/d \ge \frac{1}{2}$ ($q = 3$), $\sqrt{7/27} \approx 0.5092$ ($q = 4$), and $e^{1/2} - 1 \approx 0.6487$ ($q \to \infty$), strictly dominated by~\eqref{eq:schur-floor} ($\frac{1}{\sqrt{3}} \approx 0.5774$ at $q = 4$, $(q - 1)^{-1/(q-2)} \to 1.000$).
+\end{remark}
+
+Because the full-disk SOS identities in \texttt{DATG.\allowbreak Targets.\allowbreak CH.\allowbreak V2Strike} need only $\sum_{i=2}^n |\lambda_i|^2 \le d(n - d)$, Lemma~\ref{lem:schur-decomp} lifts all three bounds from normal to arbitrary non-normal regular digraphs.
+
+\begin{theorem}[Non-Normal Disk-SOS Spectral Bounds and Symmetrization; Lean~4.35]\label{thm:nonnormal-disk}
+Let $D$ be any \textup{(}possibly non-normal\textup{)} $d$-regular $\QFree(q)$ digraph on $n$ vertices with adjacency matrix $A$.
+\begin{enumerate}
+  \item \emph{(\texttt{ch\us nonnormal\us q2\us q3\us q4\us spectral\us bounds}.)} For $q = 2$, $2d + 1 \le n$; for $q = 3$, $67d \le 30n$ \textup{(}$n/d \ge 2.2333$\textup{)}; and for $q = 4$, $57d \le 20n$ \textup{(}$n/d \ge 2.8500$\textup{)}.
+  \item \emph{(\texttt{ch\us allQ\us spectral\us symPart\us closure}.)} If $D$ is strongly connected and $\lambda_{\max}(\frac{A + A^{\mathsf T}}{2}) \le \frac{n - 1}{q}$, then $qd + 1 \le n$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Assume $d \ge 1$ and set $z_i := \lambda_i / d = x_i + \mathrm{i} y_i$ ($2 \le i \le n$), so $|z_i| \le 1$ (\texttt{adjMatrix\us singularVal1\us le\us deg}), $\sum_{i=2}^n |z_i|^2 \le \frac{n}{d} - 1$, and $\sum_{i=2}^n z_i^m = -1$ for $1 \le m \le q$.
+\begin{itemize}
+  \item $q = 2$: Since $\operatorname{Re}(z_i^2) = 2x_i^2 - |z_i|^2$, summing over $i = 2, \dots, n$ yields $2\sum_{i=2}^n x_i^2 = \sum_{i=2}^n |z_i|^2 + \sum_{i=2}^n \operatorname{Re}(z_i^2) \le (\frac{n}{d} - 1) - 1 = \frac{n}{d} - 2$. By Cauchy--Schwarz on $\sum_{i=2}^n x_i = -1$, $1 \le (n - 1)\sum_{i=2}^n x_i^2$, so $2 \le (n - 1)(\frac{n}{d} - 2)$, i.e., $\frac{n}{d}(n - 1 - 2d) \ge 0$, proving $2d + 1 \le n$.
+  \item $q = 3$: For any $z = x + \mathrm{i}y$ with $x^2 + y^2 \le 1$ ($x \ge -1$), direct expansion gives
+  \[
+    |z|^2 + \frac{11}{15}\operatorname{Re}(z^2) + \frac{1}{2}\operatorname{Re}(z^3)
+    \;=\; \frac{26}{15}x^2 + \frac{1}{2}x^3 + \Bigl(\frac{4}{15} - \frac{3}{2}x\Bigr)y^2.
+  \]
+  If $\frac{4}{15} - \frac{3}{2}x \ge 0$, both terms are nonnegative since $\frac{26}{15} + \frac{1}{2}x > 0$. If $\frac{4}{15} - \frac{3}{2}x < 0$, substituting $y^2 \le 1 - x^2$ bounds the right-hand side below by the exact univariate SOS
+  \[
+    \frac{1}{30}\left(60(x + 1)\Bigl(x - \frac{3}{10}\Bigr)^2 + 20\Bigl(x - \frac{9}{25}\Bigr)^2 + \frac{1}{125}\right) \;>\; 0.
+  \]
+  Summing over $i = 2, \dots, n$ yields $0 \le (\frac{n}{d} - 1) - \frac{11}{15} - \frac{1}{2} = \frac{n}{d} - \frac{67}{30}$, proving $67d \le 30n$.
+  \item $q = 4$: With $R := x^2 + y^2 \le 1$ and $D := x^2 - y^2 = \operatorname{Re}(z^2)$ (so $R + D = 2x^2$ and $\operatorname{Re}(z^4) = 2D^2 - R^2$), the exact one-line full-disk SOS
+  \[
+    20\Bigl(R + D + \frac{17}{20}(2D^2 - R^2)\Bigr)
+    \;=\; 40(1 - R)x^2 + 34\Bigl(D + \frac{5}{17}R\Bigr)^2 + \frac{1}{17}R^2 \;\ge\; 0
+  \]
+  sums over $i = 2, \dots, n$ to $0 \le (\frac{n}{d} - 1) - 1 - \frac{17}{20} = \frac{n}{d} - \frac{57}{20}$, proving $57d \le 20n$.
+\end{itemize}
+Part~(2) follows by the Rayleigh quotient $d = \frac{1}{n}\one^{\mathsf T}(\frac{A+A^{\mathsf T}}{2})\one \le \lambda_{\max}(\frac{A+A^{\mathsf T}}{2}) \le \frac{n - 1}{q}$.
+\end{proof}
+
+\begin{proposition}[Fourier Sharpness on $I(qd + 1, d)$ vs.\ Walk-Trace Separation]\label{prop:fourier-sharp}
+For every fixed $q \ge 3$, the normal $d$-regular circulant $I(qd + 1, d)$ obeys
+\[
+  \lim_{d \to \infty} \frac{\sigma_2\bigl(A_{I(qd+1, d)}\bigr)}{d}
+  \;=\; \lim_{d \to \infty} \frac{\rho_2\bigl(A_{I(qd+1, d)}\bigr)}{d}
+  \;=\; \frac{q\sin(\pi/q)}{\pi}
+  \;=\; 1 - \frac{\pi^2}{6q^2} + O(q^{-4}),
+\]
+strictly above~\eqref{eq:schur-floor}'s $1 - \frac{\ln q}{q} + o(\frac{\ln q}{q})$. Yet the full spectrum separates $I(qd, d)$ from $I(qd + 1, d)$: $\tr(A_{I(qd, d)}^q) = qd$ whereas $\tr(A_{I(qd+1, d)}^q) = 0$.
+\end{proposition}
+
+\begin{proof}
+On $n = qd + 1$, the non-principal Fourier eigenvalues $\lambda_j = \sum_{s=1}^d e^{2\pi \mathrm{i} js/n}$ ($1 \le j \le n - 1$) have $|\lambda_j| = |\sin(\pi jd/n)/\sin(\pi j/n)|$. For $1 \le j \le n/2$, $\sin(\pi j/n) \ge 2j/n$ gives $|\lambda_j|/d \le \frac{n}{2dj} \to \frac{q}{2j}$; for fixed $j$, $|\lambda_j|/d \to \frac{q|\sin(\pi j/q)|}{\pi j}$, uniquely maximized at $j = 1$. On $I(qd, d)$, $q$ jumps in $\{1, \dots, d\}$ sum to $0 \pmod{qd}$ iff all jumps equal $d$ (trace $qd$), whereas on $I(qd + 1, d)$ their sum is at most $qd < qd + 1$ (trace~$0$).
+\end{proof}
+
+Proposition~\ref{prop:fourier-sharp} shows why spectral gap alone cannot exclude near-extremal circulants without also retaining $\{0, 1\}$-walk entrywise constraints---motivating Section~\ref{sec:signed-inverse}.
+
+%======================================================================
+\section{Signed-Inverse Matrix Positivity, Trace-Deficit Localization, and Non-VT Replacement-LP Closures}\label{sec:signed-inverse}
+%======================================================================
+
+\subsection{Amplification equivalence and principal-support inverse positivity}
+
+Exact $\CH(q)$, $o(n)$ additive \emph{degree} error, and weighted $\CH(q)$ are equivalent at every fixed $q \ge 2$---unlike additive \emph{girth} error $g \le n/r + C_g$, which at $C_g = 1$ still leaves $n = qr$.
+
+\begin{theorem}[Amplification Equivalence --- All $q \ge 2$]\label{thm:amplification}
+Fix $q \ge 2$. The following three statements are equivalent:
+\begin{enumerate}
+  \item \emph{(Exact finite $\CH(q)$.)} Every $G \in \QFree(q)$ satisfies $q\,\delta^+(G) + 1 \le |V(G)|$.
+  \item \emph{(Sublinear degree error.)} There exists $f(n) = o(n)$ such that every $G \in \QFree(q)$ on $n$ vertices satisfies $\delta^+(G) \le n/q + f(n)$.
+  \item \emph{(Weighted $\CH(q)$.)} For every $G \in \QFree(q)$ and every $w : V(G) \to \R_{\ge 0}$,
+  \begin{equation}\label{eq:weighted-ch}
+    \exists x \in V(G):\qquad w_x + q\,w(O_x) \;\le\; w(V(G)).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+$(3) \Rightarrow (1) \Rightarrow (2)$ are immediate ($w = \one$). For $(2) \Rightarrow (1)$, if $G \in \QFree(q)$ on $n$ vertices has $r := \delta^+(G)$ with $qr \ge n$, form the lexicographic substitution $G_t := G[I(qt + 1, t)]$ ($t \ge 1$). Closed walks wholly in a fiber have length $\ge q + 1$; those using cross-arcs project to nonempty closed walks in $G$ of no greater length, so $G_t \in \QFree(q)$ with $N_t = n(qt + 1)$ and $R_t = t + r(qt + 1)$, giving $R_t - N_t/q = (qt + 1)(r - n/q) + t \ge t = \Omega(N_t)$, contradicting~(2).
+
+For $(1) \Rightarrow (3)$, if $w \ge 0$ violates~\eqref{eq:weighted-ch} strictly at every $x$, perturb and clear denominators to positive integers $a_x \ge 1$ obeying $a_x + q\sum_{y \in O_x} a_y \ge \sum_v a_v + 1$. Substituting $I(qLa_x + 1, La_x)$ at each $x$ with $L \ge n/q$ gives a $\QFree(q)$ digraph of order $N' = qL\sum_v a_v + n$ and out-degrees $La_x + \sum_{y \in O_x}(qLa_y + 1) \ge L(\sum_v a_v + 1) + |O_x| \ge N'/q$, contradicting~(1).
+\end{proof}
+
+For $G$ on $V$ with adjacency matrix $A$, put
+\begin{equation}\label{eq:MN-def}
+  M := I + qA, \qquad N := M - J = I + qA - J \qquad (J = \one\one^{\mathsf T}).
+\end{equation}
+Then~\eqref{eq:weighted-ch} fails for $w \ge 0$ iff $Nw > 0$ entrywise. Call $G$ a \emph{saturated bilateral antichain (SBA)} in $\QFree(q)$ if $G$ is arc-maximal $\QFree(q)$ and both $\{O_x\}$ and $\{I_x\}$ are inclusion antichains. The underlying finite-matrix theory is machine-checked in \texttt{DATG.\allowbreak Core.\allowbreak SignedSupport} ($1{,}993$ LoC, $61$ lemmas/theorems).
+
+\begin{theorem}[Signed-Inverse Positivity, Exact Loss Law, and $q = 3$ Separation]\label{thm:signed-inverse-core}
+Let $q \ge 2$. Every general matrix theorem below is Lean~4.35 verified in \texttt{DATG.\allowbreak Core.\allowbreak SignedSupport}; applying them to $L = N = I + qA - J$ yields:
+\begin{enumerate}
+  \item \emph{(Inverse-positivity equivalence; \texttt{minimal\us support\us invertible\us and\us inv\us nonneg}, \texttt{minimal\us support\us primal\us dual\us eq}, \texttt{bilateral\us antichain\us of\us minimal\us support}.)} $\CH(q)$ holds iff no $G \in \QFree(q)$ has invertible $N$ with $B := N^{-1} \ge 0$ entrywise. On an order-minimal weighted failure of~\eqref{eq:weighted-ch}, $B \ge 0$, $u := B\one > 0$ and $v := B^{\mathsf T}\one > 0$ share total mass $T := \one^{\mathsf T} B \one > 0$ with
+  \begin{equation}\label{eq:primal-dual}
+    M u \;=\; (T + 1)\one, \qquad M^{\mathsf T} v \;=\; (T + 1)\one,
+  \end{equation}
+  and $\{O_x\}, \{I_x\}$ are inclusion antichains \textup{(}preserved under saturation at fixed order\textup{)}.
+  \item \emph{(Modular adjugate off-diagonal positivity; \texttt{rankOne\us shift\us adjugate\us mod}, \texttt{strict\us offdiag\us pos\us of\us mod\us q}.)} Over $\Z$, $\adj(N) \equiv (1 - n)I + J \pmod q$; hence if $N$ is invertible with $B \ge 0$, then $B_{ij} > 0$ strictly for every $i \ne j$.
+  \item \emph{(Four-way matrix-loss contraction; \texttt{matrix\us loss\us iff\us perron\us lt\us one}, \texttt{rankOne\us loss\us iff}, \texttt{entry\us critical\us trace\us bound}.)} For any $L$ with $B = L^{-1} \ge 0$ and any $D \ge 0$,
+  \[
+    \bigl(\exists z \ge 0:\ (L - D)z > 0\bigr) \;\Longleftrightarrow\; \rho(BD) < 1.
+  \]
+  At $D = t\,e_i e_j^{\mathsf T}$ ($t \ge 0$), this threshold is $t\,B_{ji} < 1$, with separating row $e_j^{\mathsf T} B$ when $t\,B_{ji} \ge 1$. If $G$ minimizes $|E|$ after $|V|$, then $qB_{ji} \ge 1$ on every arc $i \to j$, forcing $|E| \le q\tr(AB) = n + T - \tr B$ \textup{(}and $|E| \le 2n$ if $N\one \ge \one$ or $N^{\mathsf T}\one \ge \one$\textup{)}.
+  \item \emph{($q = 3$ primal--dual $\ell_1$ separation and reverse-load gap; \texttt{separator\us l1\us gap\us of\us nonpos\us rowMin} + \texttt{GaloisResidual}.)} On an order-minimal weighted $\CH(3)$ failure normalized by~\eqref{eq:primal-dual}, $\|v - u\|_1 \ge 2$, $T > 2$, and there exist $j, k \in V$ such that
+  \[
+    u_j + 3\,u(I_j) \;\le\; T - 2 \quad \bigl(u(O_j) - u(I_j) \ge 1\bigr),
+    \qquad
+    v_k + 3\,v(O_k) \;\le\; T - 2 \quad \bigl(v(I_k) - v(O_k) \ge 1\bigr).
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) On a minimal principal support for $Lw > 0, w \ge 0$, we have $w > 0$ strictly. If $Lh \ge 0$ with some $h_i < 0$, $t := \min_{h_i < 0} w_i/(-h_i) > 0$ puts $w + th \ge 0$ on the boundary with $L(w + th) > 0$, contradicting minimality. Applying this to $\pm h$ for $Lh = 0$ gives invertibility, and to $h = L^{-1} e_j$ gives $B \ge 0$. Conversely $B\one > 0$ maps to $\one > 0$. If $I_x \subseteq I_y$ ($x \ne y$), moving $w_x$ to $y$ and deleting $x$ preserves or raises all remaining loads; reversing $G$ gives the out-antichain.
+
+(2) $N \equiv I - J \pmod q$ and $(I - J)((1 - n)I + J) = (1 - n)I = \det(I - J)I$ give $\adj(N) \equiv (1 - n)I + J \pmod q$, so $\adj(N)_{ij} \equiv 1 \pmod q$ is nonzero for $i \ne j$.
+
+(3) $(L - D)z > 0 \implies z > BDz$ (a contraction in $z$-weighted $\ell_\infty$, so $\rho(BD) < 1$); conversely $\sum_{k \ge 0} (BD)^k B\one \ge 0$ maps to $\one$ under $L - D$. For $D = t e_i e_j^{\mathsf T}$, $\rho(BD) = t B_{ji}$ and $(e_j^{\mathsf T} B)(L - D) = (1 - t B_{ji})e_j^{\mathsf T}$. Summing $1 \le q B_{ji}$ over arcs gives $|E| \le q\tr(AB) = \tr((N - I + J)B) = n + T - \tr B$.
+
+(4) Put $P := 2N + N^{\mathsf T}$. For any probability $y$, $(Py)_i/3 = y(O_i) - y(\overline{N}(i)) \le y(O_i) - y(N^{++}_i)$ by $\QFree(3)$, so real-weighted SNC gives $\min_i (Py)_i \le 0$. Minimax (\texttt{DATG.\allowbreak Core.\allowbreak DPCG}) supplies a probability $x$ with $P^{\mathsf T}x \le 0$. For $\beta := Nx$, $v^{\mathsf T}\beta = 1$, $u^{\mathsf T}\beta \le -2$, and $\beta_i \in [-1, 2]$, so $3 \le (v - u)^{\mathsf T}\beta \le \frac{3}{2}\|v - u\|_1$. Directly, real-weighted SNC on $u$ yields $j$ with $u(O_j) \le u(\overline{N}(j))$; inserting into $2(u_j + 3u(O_j) - T) + (u_j + 3u(I_j) - T) = 3(u(O_j) - u(\overline{N}(j))) \le 0$ with $u_j + 3u(O_j) - T = 1$ gives $u_j + 3u(I_j) \le T - 2$, whence $T > 2$ and $u(O_j) - u(I_j) \ge 1$. Reversing $G$ gives $k$.
+\end{proof}
+
+\subsection{Trace-deficit localization, three-line \texorpdfstring{$\CH(2)$}{CH(2)}, and four-rung refutation of the local-sign conjecture}
+
+\begin{theorem}[Sherman--Morrison, Trace-Deficit Localization, and Three-Line $\CH(2)$]\label{thm:trace-deficit}
+Let $q \ge 2$, $G$ be any finite digraph on $n$ vertices, $M = I + qA$, $N = M - J$, and $\Z_{(q)} := \{a/b \in \Q : \gcd(b, q) = 1\}$.
+\begin{enumerate}
+  \item \emph{(Universal invertibility of $M$.)} $\det(M) \equiv 1 \pmod q$, so $M^{-1} \in \Z_{(q)}^{n \times n}$ exists. Setting $u_0 := M^{-1}\one$, $v_0 := (M^{\mathsf T})^{-1}\one$, and $S := \one^{\mathsf T} M^{-1}\one$, $N$ is invertible iff $S \ne 1$, with
+  \[
+    B \;=\; N^{-1} \;=\; M^{-1} + \frac{u_0 v_0^{\mathsf T}}{1 - S},
+    \qquad
+    u \;=\; \frac{u_0}{1 - S},
+    \qquad
+    v \;=\; \frac{v_0}{1 - S},
+    \qquad
+    T \;=\; \frac{S}{1 - S}.
+  \]
+  \item \emph{(Exact trace-deficit identities.)} Whenever $N$ is invertible,
+  \begin{equation}\label{eq:trace-deficit}
+    q\sum_{i \to j} B_{ji} \;=\; n + T - \tr B,
+    \qquad
+    q\sum_{i \to j} B_{ij} + q\sum_{\substack{i \ne j \\ i \nrightarrow j,\ j \nrightarrow i}} B_{ij}
+    \;=\; (q - 1)(T - \tr B) - n.
+  \end{equation}
+  \item \emph{(Non-edge localization.)} Whenever $(q - 1)(T - \tr B) < n$ \textup{(}e.g., on every $d$-regular $\QFree(q)$ digraph with $1 + qd < n$ and $\tr B \ge 0$, where $T = \frac{n}{1 + qd - n} < 0$\textup{)}, if $B_{ii}, B_{ij}, B_{ji} \ge 0$ locally, then $\sum_{i \ne j,\, i \nrightarrow j,\, j \nrightarrow i} B_{ij} \le \frac{(q - 1)(T - \tr B) - n}{q} < -\frac{n}{q}$.
+  \item \emph{(Three-line proof of $\CH(2)$.)} At $q = 2$, every saturated $\QFree(2)$ digraph is a tournament ($A + A^{\mathsf T} = J - I$). Hence $N + N^{\mathsf T} = 2I + 2(J - I) - 2J = 0$, so $N$ and $B = N^{-1}$ are skew-symmetric: $\tr B = 0$, $T = 0$, and~\eqref{eq:trace-deficit} gives $2\sum_{i \to j} B_{ij} = -n < 0$, ruling out $B \ge 0$ and proving $\CH(2)$ by Theorem~\ref{thm:signed-inverse-core}(1).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Reducing $\det(I + qA) \equiv 1 \pmod q$ gives $M^{-1} \in \Z_{(q)}^{n \times n}$, and Sherman--Morrison gives~(1). For~(2), $\tr(NB) = n$ gives the first identity; expanding $T = \tr B + \sum_{i \to j} B_{ji} + \sum_{i \to j} B_{ij} + \sum_{\text{non-edges}} B_{ij}$, multiplying by $q$, and subtracting the first yields the second. Dropping nonnegative terms yields~(3)--(4).
+\end{proof}
+
+Identity~\eqref{eq:trace-deficit} explains why $q\sum B_{ji}$ leans positive ($+n$) while $q\sum B_{ij} + q\sum_{\text{non-edges}} B_{ij}$ leans negative ($-n$). Although zero examples among $409$ invertible circulant SBAs ($n \le 25$), $270$ irregular SBAs, and $9{,}296$ random $\QFree(q)$ digraphs had $B_{ij} \ge 0$ on all forward arcs, choosing a multiplicative subgroup $H \le \Z_n^\times$ ($-1 \notin H$) acting transitively on $H$ and $-H$ equalizes all forward entries $B_{0, j}$ ($j \in H$) to their average and completely refutes the local-sign conjecture.
+
+\begin{theorem}[Four-Rung Exact-Integer Refutation of the Local-Sign Conjecture]\label{thm:four-rung}
+There exist finite invertible saturated bilateral antichains in $\QFree(q)$ whose inverse $B = N^{-1}$ satisfies $B_{ii} > 0$, $B_{ij} > 0$, and $B_{ji} > 0$ for every vertex $i$ and every arc $i \to j$, placing \emph{every} negative entry strictly on non-adjacent pairs. The exact-integer witnesses in Table~\ref{tab:four-rung} \textup{(}certified via $N B_{\mathrm{num}} = D I$\textup{)} close all four rungs.
+\end{theorem}
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{1.02}
+\caption{Complete four-rung exact-integer refutation ladder on invertible saturated bilateral antichains (SBAs) in $\QFree(q)$.}\label{tab:four-rung}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.06\textwidth}>{\raggedright\arraybackslash}p{0.16\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.13\textwidth}@{}}
+\toprule
+Rung & Local Subset $\ge 0$ & Exact SBA $\QFree(q)$ Witness & Reduced Denom.\ $D$ & $(B_{ii}, B_{ij}, B_{ji}) \times D$ & Negative Support \\
+\midrule
+1 & Reverse $j \to i$ & $n = 9, q = 5$, $3$-periodic \texttt{h9} & $9{,}052$ & diag $-462$, fwd $< 0$, rev $\in \{691, 886\}$ & diag, fwd, non-edges \\
+2 & Diag $\cup$ reverse & $n = 12, q = 3$, circ.\ $\{1, 3, 7\}$ & $12{,}544{,}000$ & diag $+123{,}200$, fwd $< 0$, rev $> 0$ & fwd, non-edges \\
+3 & Fwd $\cup$ reverse & $n = 29, q = 3$, $\langle 7 \rangle \le \F_{29}^\times$ ($d = 7$) & $9{,}499$ & diag $-846$, fwd $+29$, rev $+428$ & diag, non-edges \\
+4a & Full $\{i, i\to j, j\to i\}$ & $n = 63, q = 5$, $\langle 52 \rangle \le \Z_{63}^\times$ ($d = 6$) & $4{,}626{,}892{,}224{,}032$ & diag $+424{,}259{,}768{,}161$, fwd $+10{,}272{,}548{,}969$, rev $+135{,}268{,}069{,}129$ & $26/50$ non-edges per row only \\
+4b & Full $\{i, i\to j, j\to i\}$ & $n = 79, q = 3$, $\langle 8 \rangle \le \F_{79}^\times$ ($d = 13$) & $18{,}406{,}713$ & diag $+429{,}128$, fwd $+137{,}057$, rev $+448{,}862$ & $39/52$ non-edges per row only \\
+4c & Full $\{i, i\to j, j\to i\}$ & $n = 139, q = 3$, $\langle 6 \rangle \le \F_{139}^\times$ ($d = 23$) & $108{,}804{,}651$ & diag $+3{,}496{,}622$, fwd $+515{,}132$, rev $+1{,}503{,}350$ & $69/92$ non-edges per row only \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{example}[Seven-orbit anatomy of $G_{79} = \mathrm{Cay}(\F_{79}, \langle 8 \rangle)$ at $q = 3$]\label{ex:g79}
+Take the index-$6$ subgroup of sextic residues in $\F_{79}^\times$ ($|H| = 13$, $-1 \notin H$):
+\[
+  H \;=\; \langle 8 \rangle \;=\; \{1, 8, 10, 18, 21, 22, 38, 46, 52, 62, 64, 65, 67\}.
+\]
+Every $j \in H$ satisfies $\dist(j, 0) = 3$ ($\QFree(3)$), every non-adjacent $t$ satisfies $\dist(t, 0) = 2$ (saturated), and all out-neighborhoods are distinct (SBA). Under $H$-multiplication, $\F_{79}$ decomposes into seven orbits of sizes $1$ and $6 \times 13$, on which $D \cdot B_{0, t}$ ($D = 18{,}406{,}713$) takes the exact values:
+\begin{center}
+\scriptsize
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Orbit / Role & Diag ($0$) & Fwd ($1$) & Rev ($12$) & Non-edge ($4$) & Non-edge ($6$) & Non-edge ($3$) & Non-edge ($2$) \\
+\midrule
+$D \cdot B_{0, t}$ & $+429{,}128$ & $+137{,}057$ & $+448{,}862$ & $+32{,}225$ & $-113{,}089$ & $-267{,}529$ & $-306{,}841$ \\
+$(A^2_{0,t}, A^2_{t,0})$ & $(0, 0)$ & $(2, 0)$ & $(0, 2)$ & $(4, 4)$ & $(4, 4)$ & $(2, 1)$ & $(1, 2)$ \\
+$(A^3_{0,t}, A^3_{t,0})$ & $(0, 0)$ & $(21, 36)$ & $(36, 21)$ & $(30, 33)$ & $(33, 30)$ & $(22, 27)$ & $(27, 22)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Even $(A^2_{0, t}, A^2_{t, 0})$ fails to determine the sign of $B_{0, t}$: orbits $4$ and $-4 \equiv 6 \pmod{H}$ both have $(A^2_{0,t}, A^2_{t,0}) = (4, 4)$ yet opposite signs ($+32{,}225$ vs.\ $-113{,}089$), splitting only at $A^3$. On $G_{63} = \mathrm{Cay}(\Z_{63}, \langle 52 \rangle)$ ($q = 5$), negatives occur in all three non-edge distance classes: $(2,4)$ ($3$ neg/$12$ pos), $(3,3)$ ($14$ neg/$6$ pos), and $(4,2)$ ($9$ neg/$6$ pos).
+\end{example}
+
+\subsection{Universal mod-\texorpdfstring{$q$}{q} order obstruction and exact-load structural rigidity}
+
+\begin{theorem}[Mod-$q$ Strict-Support Obstruction and Exact-Load Rigidity]\label{thm:modq-rigidity}
+Let $q \ge 2$ and let $G$ be any finite digraph on $n$ vertices ($M = I + qA$, $N = M - J$).
+\begin{enumerate}
+  \item \emph{(Mod-$q$ nonvanishing and order congruence.)} The unique solution $w = M^{-1}\one \in \Z_{(q)}^V$ obeys $w_v \equiv 1 \pmod q$ in $\Z_{(q)}$ for every $v \in V$ \textup{(}so $w_v \ne 0$ everywhere\textup{)}. Moreover $\det(N) \equiv 1 - n \pmod q$ and $\one^{\mathsf T} M^{-1}\one \equiv n \pmod q$, so any nonzero solution $M w = w(V)\one$ with $w(V) \ne 0$ forces $n \equiv 1 \pmod q$.
+  \item \emph{(Zero-slack strict-violation lemma.)} If $z > 0$ obeys $N z \ge 0$ with $(N z)_x > 0$ at some vertex $x$, then $G$ admits a \emph{strict} weighted $\CH(q)$ violation $z' \ge 0$ with $N z' > 0$.
+  \item \emph{(Exact-extremizer rigidity.)} If $G \in \QFree(q)$ admits $w > 0$ with $N w = 0$ and weighted $\CH(q)$ holds through order $n$, then $n \equiv 1 \pmod q$, $p = (M^{\mathsf T})^{-1}\one > 0$ automatically, and $G$ is strongly connected, saturated $\QFree(q)$, and a bilateral antichain.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Reducing $M w = \one$ in $\Z_{(q)}$ modulo $q$ yields $w_v \equiv 1 \pmod q$ and $\one^{\mathsf T} w \equiv n \pmod q$. If $Mw = c\one$ ($c = w(V) \ne 0$), then $w = c M^{-1}\one$ forces $\one^{\mathsf T} M^{-1}\one = 1$, hence $n \equiv 1 \pmod q$.
+
+(2) If no $z' \ge 0$ has $N z' > 0$, Gordan's lemma supplies $y \ge 0, y \ne 0$ with $N^{\mathsf T} y \le 0$. Then $0 \ge z^{\mathsf T}(N^{\mathsf T} y) = (N z)^{\mathsf T} y \ge (N z)_x y_x \ge 0$. Since $z > 0$ and $(N z)_x > 0$, this forces $y_x = 0$ and $N^{\mathsf T} y = 0$, so $\tilde{p} := y / (\one^{\mathsf T} y)$ obeys $M^{\mathsf T}\tilde{p} = \one$ with $\tilde{p}_x = 0$, contradicting~(1) on $G^{\rev}$.
+
+(3) $n \equiv 1 \pmod q$ is~(1). By Gordan's lemma, weighted $\CH(q)$ on $G$ gives $y \ge 0, y \ne 0$ with $N^{\mathsf T} y \le 0$; $w^{\mathsf T}(N^{\mathsf T}y) = 0$ with $w > 0$ forces $N^{\mathsf T} y = 0$, so $p = y/(\one^{\mathsf T}y) > 0$ by~(1). A proper sink strong component $S$ would violate weighted $\CH(q)$ on $G[S]$. Adding any missing arc $i \to j$ gives $N' w = q w_j e_i \ge 0$ with strict $> 0$ at $i$, producing a strict violation via~(2) (saturation). If $I_u \subseteq I_v$ ($u \ne v$), moving $w_u$ to $v$ and deleting $u$ gives $w' > 0$ on $G - u$ with $N_{G-u}w' \ge 0$ and $(N_{G-u}w')_v \ge w_u > 0$, contradicting weighted $\CH(q)$ on $G - u$ via~(2); reversing $G$ with $p > 0$ gives the out-antichain.
+\end{proof}
+
+\subsection{Weighted shore replacement-LP duality and non-VT exact \texorpdfstring{$\CH(q)$}{CH(q)} closures}
+
+For any proper nonempty shore partition $V = K \sqcup F$ and weight $w \ge 0$, any $z \ge 0$ on $K$ with $M_{KK} z \ge M_{KF} w_F$ and $\one_K^{\mathsf T} z \le w(F)$ leaves $w_K + z$ strictly violating~\eqref{eq:weighted-ch} on $G[K]$. Define $\cost(K; w) := \min\{\one_K^{\mathsf T} z : z \ge 0,\ M_{KK} z \ge M_{KF} w_F\}$. Finite covering--packing strong LP duality in \texttt{DATG.\allowbreak Core.\allowbreak SignedSupport} (\texttt{real\us lp\us covering\us packing\us duality} and \texttt{shore\us replacement\us lp\us duality}) yields attainment and the dual identity
+\begin{equation}\label{eq:shore-dual}
+  \cost(K; w) \;=\; \max\left\{\sum_{f \in F} w_f \cdot q\,\lambda(I_f \cap K) \;:\; \lambda \ge 0,\ \lambda_u + q\,\lambda(I_u \cap K) \le 1\ \ (\forall u \in K)\right\}.
+\end{equation}
+On an order-minimal weighted failure $(G, w)$, every proper nonempty shore $K$ obeys $\cost(K; w) > w(F)$ (\texttt{minimal\us support\us shore\us packing\us gt\us outside\us mass}).
+
+\begin{theorem}[Exact Closed-Form Replacement Costs on $I(qd+1, d)$]\label{thm:interval-costs}
+On $G = I(qd + 1, d)$ ($q \ge 3$, $d \ge 1$) with $w = \one$ and closed forward $k$-ball $B_k(0) = \{0, 1, \dots, kd\}$ ($0 \le k \le q - 1$):
+\begin{enumerate}
+  \item \emph{(Forward-ball deletion $F = B_k(0)$, $K = V \setminus B_k(0)$, $|F| = kd + 1$.)}
+  \[
+    \cost\bigl(V \setminus B_k(0); \one\bigr) \;=\;
+    \begin{cases}
+      q & \text{if } k = 0,\ d = 1,\\
+      2 - \frac{1}{q} & \text{if } k = 0,\ d \ge 2,\\
+      qd & \text{if } 1 \le k \le q - 1,
+    \end{cases}
+  \]
+  strictly exceeding $|F|$ except at $(k = q - 1, d = 1)$ where $\cost = q = |F|$.
+  \item \emph{(Forward-ball retention $K = B_k(0)$, $|F| = (q - k)d$.)} $\cost(B_k(0); \one) = qd \ge |F|$, with equality only at $k = 0$.
+  \item \emph{(Cooperative shortest $(q + 1)$-cycle shore.)} For $K = C := \{0, d, 2d, \dots, qd\}$ ($|F| = q(d - 1)$), $\cost(C; \one) = q(d - 1) = |F|$ for all $q \ge 3, d \ge 1$, attaining exact cooperative equality even though for $d \ge 2$ the $d - 1$ exterior vertices $\{1, \dots, d - 1\} \subseteq F$ are double receivers of $C$.
+  \item \emph{(Equality-shore rigidity.)} On any exact weighted $\CH(q)$ extremizer $(G, w)$ \textup{(}assuming weighted $\CH(q)$ on proper induced subgraphs\textup{)}, every proper shore $K$ satisfies $\cost(K; w) \ge w(F)$, with equality only if $G[K]$ is itself an exact $\CH(q)$ extremizer \textup{(}$|K| \equiv 1 \pmod q$, strongly connected, saturated, bilateral antichain\textup{)}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) For $1 \le k \le q - 1$, $qd$ is a sink in $G[K]$ with $d$ out-neighbors in $F$, and every $i \in K$ seeing $F$ points to or equals $qd$; primal $z_{qd} = qd$ matches dual $\lambda_{qd} = 1$. For $k = 0, d = 1$, $q$ is still a sink in $K$, giving $q$. For $k = 0, d \ge 2$, vertices seeing $0$ are $\{qd - d + 1, \dots, qd\}$; primal $z_{qd} = 1, z_1 = 1 - \frac{1}{q}$ matches dual $\lambda_{qd} = \frac{1}{q}, \lambda_{qd - d + 1} = \frac{1}{q} - \frac{1}{q^2}$ (feasible since $q \ge 3 \implies qd - d + 1 \notin O_{qd}$) at $2 - \frac{1}{q}$. (2) $kd$ is a sink in $G[B_k(0)]$ seeing $d$ vertices of $F$, matching $z_{kd} = qd$ and $\lambda_{kd} = 1$. (3) Every $u \in C$ sees $d - 1$ vertices of $F$; uniform primal $z_u = \frac{q(d - 1)}{q + 1}$ matches uniform dual $\lambda_u = \frac{1}{q + 1}$ at $q(d - 1)$. (4) Any $z \ge 0$ with $\one_K^{\mathsf T} z \le w(F)$ and $M_{KK}z \ge M_{KF}w_F$ yields $w' = w_K + z > 0$ obeying $N_{KK}w' \ge 0$; Theorem~\ref{thm:modq-rigidity}(2)--(3) forbids any strict slack.
+\end{proof}
+
+Across all $126$ proper shores of $I(7, 2)$, exact-rational LP solves confirm exactly $14$ equality shores (the $7$ singletons and $7$ induced $C_4$'s, $|K| \equiv 1 \pmod 3$, min strict gap $\frac{4}{9}$). On the irregular exact extremizer $C_4[I(7, 2), 1, 1, 1]$ ($n = 10, q = 3$), uniform $w = \one$ has reducible deletion $B_1(9)$ (gap $-5$), whereas the exact extremizer weight $w^* = (1, 1, 1, 1, 1, 1, 1, 7, 7, 7)$ attains zero gap only on $I(7, 2)$ and singletons.
+
+\begin{theorem}[Characterization of Weight-Universal Reducible Shores --- All $q \ge 2$]\label{thm:universal-shores}
+For any digraph $G$ and proper nonempty shore $V = K \sqcup F$, we have $\cost(K; w) \le w(F)$ for \emph{all} $w \ge 0$ iff $K$ is a \emph{common-successor shore}:
+\[
+  \forall f \in F:\qquad I_f \cap K = \emptyset \quad \text{or} \quad \bigcap_{i \in I_f \cap K} (O_i \cap K) \;\ne\; \emptyset.
+\]
+\end{theorem}
+
+\begin{proof}
+($\Leftarrow$) Choosing $u(f) \in \bigcap_{i \in I_f \cap K}(O_i \cap K)$ (or arbitrary in $K$ if $I_f \cap K = \emptyset$) and setting $z_u := \sum_{f : u(f) = u} w_f$ gives $\one_K^{\mathsf T} z = w(F)$ and $(M_{KK}z)_i \ge q\sum_{f \in O_i \cap F} w_f$. ($\Rightarrow$) At $w = e_f$ ($I_f \cap K \ne \emptyset$), pick $z \ge 0$ on $K$ with $\sum_K z_u \le 1$ and $z_i + q\sum_{u \in O_i \cap K} z_u \ge q$ for every $i \in I_f \cap K$. Since $i \notin O_i$, $q \le 1 + (q - 1)\sum_{u \in O_i \cap K} z_u$, forcing $\supp(z) \subseteq O_i \cap K$ for all $i \in I_f \cap K$.
+\end{proof}
+
+\begin{theorem}[Non-VT Exact $\CH(q)$ Closures, Degree-$1$ Rigidity, and Bilateral Cut-Flow]\label{thm:nonvt-closures}
+Let $q \ge 2$ and let $(G, u, v)$ be an order-minimal weighted $\CH(q)$ failure normalized as in~\eqref{eq:primal-dual}.
+\begin{enumerate}
+  \item \emph{(Common-successor closure.)} For every nonempty $H_0 \subseteq V$ with $\delta^+(H_0) \ge 1$, its \emph{split receivers} $S(H_0) := \{f \in V \setminus H_0 : I_f \cap H_0 \ne \emptyset,\ \bigcap_{i \in I_f \cap H_0}(O_i \cap H_0) = \emptyset\}$ satisfy $H_0 \cup \fwd_{G - H_0}(S(H_0)) = V$ \textup{(}and symmetrically in $G^{\rev}$ for $\delta^-(H_0) \ge 1$\textup{)}.
+  \item \emph{(Cut-vertex dichotomy and exact weighted $\CH(q)$ for all $1$-sums / block-cacti.)} If $v \in V$ is a strong cut-vertex \textup{(}$V \setminus \{v\} = A \sqcup B$, $A, B \ne \emptyset$, no arcs $A \to B$\textup{)}, then necessarily $O_v \subseteq B$ and $I_v \subseteq A$. Thus no $1$-sum $G_1 \cup_v G_2$ can be order-minimal, and \textbf{exact weighted $\CH(q)$ holds for every $\QFree(q)$ block-cactus \textup{(}arbitrary tree of $1$-sums\textup{)} whose $2$-strongly-connected blocks satisfy weighted $\CH(q)$} \textup{(}e.g., arbitrary $1$-sum trees of VT, Cayley, half-gap regular, or small blocks\textup{)}.
+  \item \emph{(Matching-separator closure.)} $G$ admits no partition $V = A \sqcup S \sqcup B$ ($A, B \ne \emptyset$, no arcs $A \to B$) where every $b \in B$ with $I_b \cap S \ne \emptyset$ obeys $\bigcap_{s \in I_b \cap S}(O_s \cap (A \cup S)) \ne \emptyset$.
+  \item \emph{(Sharp degree-$1$ rigidity.)} $d^-(f) = 1$ ($I_f = \{i\}$) forces $d^+(i) = 1$ ($O_i = \{f\}$), and symmetrically $d^+(i) = 1$ forces $d^-(f) = 1$ \textup{(}sharp on the SBA exact extremizer $C_4[1, 1, C_4, 1]$\textup{)}.
+  \item \emph{(Cooperative tight-subgraph cutoff.)} For every proper nonempty $K \subsetneq V$ admitting $\pi \ge 0$ with $\one_K^{\mathsf T}\pi = 1$ and $M_{KK}\pi \ge \one_K$ \textup{(}singletons, induced $C_{q+1}$, $I(qd+1, d)$, or tight lexicographic powers\textup{)},
+  \[
+    \max_{i \in K} u\bigl(O_i \cap (V \setminus K)\bigr) \;>\; \frac{u(V \setminus K)}{q},
+    \qquad
+    \max_{i \in K} v\bigl(I_i \cap (V \setminus K)\bigr) \;>\; \frac{v(V \setminus K)}{q}.
+  \]
+  \item \emph{(Bilateral cut-flow conservation.)} For every proper nonempty shore $K \subsetneq V$ ($F = V \setminus K$), $\lambda_K := \frac{1}{T + 1} v_K$ is dual-feasible in~\eqref{eq:shore-dual}. Putting $\Phi(K \to F) := \frac{q}{T + 1}\sum_{i \in K,\, f \in F,\, i \to f} v_i u_f$,
+  \begin{equation}\label{eq:bilateral-flow}
+    \Phi(K \to F) - \Phi(F \to K) \;=\; v(K) - u(K),
+    \qquad
+    \cost(K; u) \;\ge\; \Phi(K \to F).
+  \end{equation}
+  In particular, any reducible shore simultaneously satisfies $\Phi(K \to F) \le u(F)$ and $\Phi(F \to K) \le v(F)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) If $K := H_0 \cup \fwd_{G - H_0}(S(H_0)) \ne V$, then $K$ is a common-successor shore ($\delta^+(H_0) \ge 1$ handles $|I_f \cap H_0| = 1$), contradicting Theorem~\ref{thm:universal-shores}. (2) If $O_v \cap A \ne \emptyset$, then $K = A \cup \{v\}$ is a common-successor shore; symmetrically $I_v \cap B = \emptyset$ in $G^{\rev}$. On a $1$-sum $G_1 \cup_v G_2$, strong connectivity forces $O_v \cap (G_1 - v) \ne \emptyset$, reducing $G$ strictly; induction over $1$-sum trees closes every block-cactus. (3) Takes $K = A \cup S$. (4) Takes $K = V \setminus \{f\}$. (5) Setting $z := (q\max_{i \in K} u(O_i \cap F))\pi$ gives $u(F) < \cost(K; u) \le \one_K^{\mathsf T} z$. (6) $M^{\mathsf T}v = (T+1)\one$ gives $M_{KK}^{\mathsf T}\lambda_K \le \one_K$ and $\cost(K; u) \ge \Phi(K \to F)$; subtracting $v_K^{\mathsf T} M_{KF} u_F = (T+1)v(K) - v_K^{\mathsf T} M_{KK} u_K$ and $v_F^{\mathsf T} M_{FK} u_K = (T+1)u(K) - v_K^{\mathsf T} M_{KK} u_K$ yields~\eqref{eq:bilateral-flow}.
+\end{proof}
+
+%======================================================================
+\section{Two-Weight Cyclic-Interval Stability Cleanup and Sharp Obstructions}\label{sec:stability}
+%======================================================================
+
+By Theorem~\ref{thm:signed-inverse-core}(1), an order-minimal weighted $\CH(q)$ failure carries two strictly positive optimal measures $w = \frac{m}{T}u$ and $p = \frac{m}{T}v$. Whenever these measures are close in weighted edit distance to \emph{any} cyclic interval $I(qd + 1, d)$ ($q \ge 3, d \ge 1$), every exceptional vertex---even of arbitrarily small weight---is deterministically placed and every illegal cross-arc excluded, eliminating the entire neighborhood from minimal failures. This engine is Lean~4.35 verified in \texttt{DATG.\allowbreak Core.\allowbreak MeasuredStability} ($2{,}824$ LoC, $81$ lemmas/theorems).
+
+\subsection{Cyclic gap-sumset rigidity and deterministic link composition}
+
+For $m \ge 2$, $J \subseteq \Z_m$, and $L \ge 1$, put $J + [1, L] := \{j + t \bmod m : j \in J,\ 1 \le t \le L\}$.
+
+\begin{lemma}[Cyclic Gap-Sumset Rigidity and Link Composition; Lean~4.35]\label{lem:cyclic-sumset-links}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Gap-sumset rigidity; \texttt{cyclic\us sumset\us card\us ge}, \texttt{cyclic\us interval\us sumset\us rigidity}.)} Let $J, P \subseteq \Z_m$ be nonempty and $L \ge 1$ with $P \cap (J + [1, L]) = \emptyset$. Then $|J| + |P| + L - 1 \le m$. At equality with $L \ge 2$, there is a unique $a \in \Z_m$ with $J = [a, a + |J| - 1]$ and $P = [a - |P| + 1, a] \pmod m$. At $L = 1$, $m = 4$, $|J| = |P| = 2$, the only additional equality case is the antipodal pair $J = P = \{a, a + 2\}$.
+  \item \emph{(Core link composition; \texttt{cycDist\us path\us steps}, \texttt{compose\us core\us links}, \texttt{link\us compose\us walk}.)} Let $m = qd + 1$ ($q \ge 3, d \ge 1$), $\eta \in (0, \frac{1}{3})$, and let disjoint cores $K_i \subseteq V$ ($i \in \Z_m$) obey $\mu(K_i) \ge 1 - \eta$ and $\mu(K_j \setminus O_u), \mu(K_i \setminus I_v) \le \eta$ for every link $i \to j$ of $I(m, d)$ and all $u \in K_i, v \in K_j$. Then every displacement $1 \le t \le kd$ splits into $\lceil t/d \rceil \le k$ jumps in $\{1, \dots, d\}$; along any $I(m, d)$-path of length $s \ge 2$ from $i_0$ to $i_s$, every $u \in K_{i_0}$ reaches every $v \in K_{i_s}$ by an $s$-walk through the cores; and at $s = 1$, any fixed endpoint hits every subset of mass $> \eta$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Translate $J$ by $+1$ and extend each run into its following gap of length $b$ by $\min(b, L - 1)$ points. Since $J + [1, L] \ne \Z_m$, some gap has length $\ge L$, giving $|J + [1, L]| \ge |J| + L - 1$. At equality with $L \ge 2$, no second positive gap can occur, forcing a single run; at $L = 1, m = 4, |J| = 2$, $J$ is either adjacent or antipodal. (2) Repeated steps of size $d$ plus remainder realize $t \le kd$. At $s = 2$, $O_u \cap K_{i_1}$ and $I_v \cap K_{i_1}$ intersect since $\mu(K_{i_1}) \ge 1 - \eta > 2\eta$; induct on $s \ge 2$.
+\end{proof}
+
+\subsection{Exact all-\texorpdfstring{$q \ge 3, d \ge 1$}{q >= 3, d >= 1} two-weight cleanup and edit-distance core extraction}
+
+\begin{theorem}[Two-Weight Interval Cleanup and Edit-Distance Extraction; Lean~4.35]\label{thm:two-weight-cleanup}
+Fix $q \ge 3$, $d \ge 1$, $m := qd + 1$, and $\eta := \frac{1}{64qm}$. Let $D = (V, A) \in \QFree(q)$ carry $w, p : V \to \R_{\ge 0}$ with $w(V) = p(V) = m$ satisfying:
+\begin{enumerate}
+  \item $w_x + q\,w(O_x) \ge m - \frac{1}{32}$ and $p_x + q\,p(I_x) \ge m - \frac{1}{32}$ for all $x \in V$;
+  \item disjoint cores $K_i \subseteq V$ ($i \in \Z_m$) obey $\mu(K_i) \in [1 - \eta, 1 + \eta]$ and $\mu(V \setminus \bigsqcup_i K_i) \le \eta$ for each $\mu \in \{w, p\}$;
+  \item for every link $i \to j$ of $I(m, d)$, every $u \in K_i, v \in K_j$, and $\mu \in \{w, p\}$, $\mu(K_j \setminus O_u) \le \eta$ and $\mu(K_i \setminus I_v) \le \eta$;
+  \item \textup{(}only when $q = 3$\textup{)} $\sum_{x \in K_i} (w_x - p_x)_+ \le \frac{1}{16}$ for every $i \in \Z_m$.
+\end{enumerate}
+Then the following hold \textup{(}formalized in \texttt{DATG.\allowbreak Core.\allowbreak MeasuredStability}\textup{)}:
+\begin{enumerate}
+  \item[\textup{(a)}] \emph{(\texttt{twoWeight\us interval\us partition\us cleanup}.)} There is a partition $V = \bigsqcup_{i \in \Z_m} V_i$ with $K_i \subseteq V_i$ whose cross-arcs all follow $I(m, d)$ \textup{(}without assuming acyclicity on $U$ or any $D[V_i]$\textup{)}.
+  \item[\textup{(b)}] \emph{(\texttt{partition\us interval\us inner\us closure}.)} If every $D[V_i]$ obeys weighted $\CH(q)$ for $w|_{V_i}$, then $D$ obeys~\eqref{eq:weighted-ch}; hence no order-minimal weighted failure admits cores satisfying~\textup{(2)--(4)}.
+  \item[\textup{(c)}] \emph{(\texttt{twoWeight\us interval\us cleanup\us of\us edit\us distance}.)} Given any partition $V = \bigsqcup_i D_i$ with $\mu(D_i) \in [1 - \frac{\eta}{2}, 1 + \frac{\eta}{2}]$ ($\mu \in \{w, p\}$) and $\nu := w + p$, if
+  \[
+    \sum_{i \to_{I(m,d)} j} \sum_{x \in D_i} \nu_x\,\nu(D_j \setminus O_x) \;\le\; \frac{\eta^2}{8},
+  \]
+  then pruning vertices violating~\textup{(3)} under $\nu$ yields cores $K_i \subseteq D_i$ satisfying~\textup{(2)--(3)} \textup{(}and~\textup{(4)} descends from $D_i$\textup{)}, excluding an entire edit-distance neighborhood of $I(m, d)$ from minimal failures.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Call $x$ \emph{light} if $w_x, p_x \le \eta$, and \emph{heavy} otherwise (in a unique core $K_i$, keeping label $i$). For light $x$, set $J_x := \{j : w(O_x \cap K_j) > \eta\}$ and $P_x := \{i : p(I_x \cap K_i) > \eta\}$. By~(1), $w(O_x) \ge d + (31/32 - \eta)/q > d + (m + 1)\eta$, forcing $|J_x| \ge d + 1$ and symmetrically $|P_x| \ge d + 1$. For $i \in P_x, j \in J_x$, $(i - j) \bmod m \notin [1, (q - 2)d]$, else Lemma~\ref{lem:cyclic-sumset-links}(2) closes a $(\le q)$-walk through $x$. By Lemma~\ref{lem:cyclic-sumset-links}(1) with $L := (q - 2)d$, $m \ge |P_x| + |J_x| + L - 1 \ge m$, forcing $|J_x| = |P_x| = d + 1$ and (for $L \ge 2$) a unique label $a(x) \in \Z_m$ with
+\begin{equation}\label{eq:profile-pin}
+  J_x \;=\; [a(x),\, a(x) + d],
+  \qquad
+  P_x \;=\; [a(x) - d,\, a(x)] \pmod m.
+\end{equation}
+At $L = 1$ ($q = 3, d = 1$), the antipodal case $J_x = P_x = \{a, a + 2\}$ is excluded by~(4) and digon-freeness: $w(O_x \cap K_j) + p(I_x \cap K_j) \le 1 + \eta + \frac{1}{16}$ on each $j \in J_x$, contradicting $2(1 + \frac{31/32 - \eta}{3} - 3\eta) > 2(1 + \eta + \frac{1}{16})$. Every visible piece has mass $\ge h := \frac{15}{16q}$, and any light $x \in K_i$ satisfies $[i + 1, i + d] \subseteq J_x$ and $[i - d, i - 1] \subseteq P_x$ by~(3), pinning $a(x) = i$.
+
+Suppose an illegal cross-arc $x \to y$ goes from label $a$ to $b$, so $t := (a - b) \bmod m \in [1, (q - 1)d]$:
+\begin{itemize}
+  \item \emph{Both heavy:} Return $b \leadsto a$ takes $s \le q - 1$ links: digon at $s = 1$ (heavy mass $> \eta$), Lemma~\ref{lem:cyclic-sumset-links}(2) at $s \ge 2$.
+  \item \emph{One light, one heavy:} If $x$ is light, $[t - d, t]$ meets $[1, (q - 2)d]$, giving $i \in P_x$ reachable from $y$ in $\le q - 2$ links; symmetrically if $y$ is light.
+  \item \emph{Both light, $q \ge 4$:} $\{i - j : i \in P_x, j \in J_y\}$ covers $[t - 2d, t] \pmod m$, meeting $[1, (q - 3)d]$ and closing a $(\le q)$-walk via Lemma~\ref{lem:cyclic-sumset-links}(2).
+  \item \emph{Both light, $q = 3$:} $\QFree(3)$ forces $O_y \cap I_x = \emptyset$. Assign deficit $1 + \eta - \text{piece mass}$ to each visible piece; each list has total deficit $\le 1 + \eta - h$, while each $s \in P_x \cap J_y$ costs $\ge 1 + \eta - \frac{1}{16}$ by~(4). For $1 \le t < 2d$, $|P_x \cap J_y| \ge 2$ exceeds $2(1 + \eta - h)$. At $t = 2d$, the unique shared index $s = b + d = a - d$ differs from $a$ and $b$; own-class digon-freeness consumes deficit $\ge h - \frac{1}{16}$ at each vertex, forcing both pieces on $K_s$ to have mass $\ge 2h - \frac{1}{16}$ and sum $\ge 4h - \frac{1}{8} = \frac{18}{16} > 1 + \eta + \frac{1}{16}$, contradiction.
+\end{itemize}
+This proves~(a). Averaging the $m = qd + 1$ local bounds $W_i + q\sum_{s=1}^d W_{i+s}$ ($W_i = w(V_i)$) yields $w(V)$, proving~(b). For~(c), Markov's inequality on outgoing and (by reversal) incoming energy sums discards at most $\frac{\eta}{8} + \frac{\eta}{8} = \frac{\eta}{4} < \eta$ total $\nu$-mass.
+\end{proof}
+
+\begin{remark}[Multiplicity of $\CH(3)$ templates via $t_4 = \tr(A^4)/n^4$]\label{rem:multi-templates}
+As highlighted by Razborov~\cite[\S2]{Raz13}, evaluating $t_4 := \tr(A^4)/n^4$ separates tight $\vec{C}_3$-free families by $\Omega(n^2)$ arc edits: $t_4(I(3d + 1, d)) \to \frac{1}{162}$, iterated lexicographic powers of $I(7, 2)$ obey $t_4(k) = \frac{4}{343} + \frac{1}{343}t_4(k - 1) \to \frac{2}{171}$, and balanced outer $C_4$ contributes $\frac{1}{64}$. Theorem~\ref{thm:two-weight-cleanup} cleans a quantitative neighborhood around \emph{every} fixed outer $I(qd + 1, d)$ simultaneously.
+\end{remark}
+
+\subsection{Sharpness of the \texorpdfstring{$q = 3$}{q = 3} discrepancy guard vs.\ exact-load antipodal elimination}
+
+\begin{proposition}[Sharp $9$-Vertex Strictly Positive Obstruction; Lean~4.35]\label{prop:g9-obstruction}
+Let $G_9$ be the strongly connected $\QFree(3)$ digraph on $9$ vertices with four cores $K_i = \{B_i, A_i\}$ ($i \in \Z_4$, $B_i \to A_i$), complete joins $K_i \to K_{i+1}$, and uncovered $x$ with $x \to A_0, A_2$ and $B_0, B_2 \to x$ \textup{(}formalized via \texttt{discrepancy\us guard\us necessary\us at\us three} in \texttt{DATG.\allowbreak Core.\allowbreak MeasuredStability}\textup{)}. For every $0 < e \le \frac{1}{1024}$, the strictly positive laws
+\[
+  w_x = p_x = e,
+  \qquad
+  w(A_i) = p(B_i) = 1 - \frac{5e}{4},
+  \qquad
+  w(B_i) = p(A_i) = e \qquad (i \in \Z_4)
+\]
+obey $w(V) = p(V) = 4$, zero missing link mass~\textup{(3)}, core masses $1 - \frac{e}{4}$, uncovered mass $e \le \eta = \frac{1}{768}$, and loads $\ge 4 - 2e > 4 - \frac{1}{32}$, yet $G_9$ admits \emph{no} core-extending $I(4, 1)$-partition \textup{(}$J_x = P_x = \{0, 2\}$\textup{)}.
+
+Moreover, by Theorem~\ref{thm:modq-rigidity}(1) ($9 \not\equiv 1 \pmod 3$), $G_9$ admits no exact-load solution $Mw = 4\one$: the unique rational solve of $M w = 4\one$ on $(B_0, A_0, B_1, A_1, B_2, A_2, B_3, A_3, x)$ is
+\[
+  w \;=\; \frac{1}{77}\bigl(68,\ 62,\ 164,\ -82,\ 68,\ 62,\ 164,\ -82,\ -64\bigr),
+  \qquad \sum_{v \in V} w_v \;=\; \frac{360}{77} \;\ne\; 4,
+\]
+and the supremum minimum load over positive laws with $w_x = p_x = e$ is $4 - e < 4$.
+\end{proposition}
+
+\begin{theorem}[Sharp $\varepsilon \ge 0$ Purely Antipodal Elimination at $q = 3, m = 4$ Without Hypothesis~(4)]\label{thm:antipodal-elim}
+Let $G \in \QFree(3)$ on $V = K_0 \sqcup K_1 \sqcup K_2 \sqcup K_3 \sqcup U$, $\eta := \frac{1}{768}$, and $w, p > 0$ with $w(V) = p(V) = 4$ satisfying Theorem~\ref{thm:two-weight-cleanup}\textup{(2)--(3)} at $(q, d) = (3, 1)$ and
+\[
+  w_v + 3\,w(O_v) \;\ge\; 4 + \varepsilon \quad (\forall v \in V),
+  \qquad
+  p_v + 3\,p(I_v) \;\ge\; 4 - \frac{1}{32} \quad (\forall v \in V),
+\]
+with $\varepsilon \ge 0$ \textup{(}covering exact equality $\varepsilon = 0$ and order-minimal failures $\varepsilon = 4/T > 0$\textup{)}. Suppose $U \ne \emptyset$ consists of antipodal light vertices $U = U_{02} \sqcup U_{13}$ \textup{(}or regular uncovered $U_i$ with no illegal arcs outside $U_i \cup U_{i+1} \cup U_{i, i+2}$ absorbed into $K_i$\textup{)}, and assume every proper induced subgraph obeys weighted $\CH(3)$. Then \textbf{no such $(G, w, p)$ exists}.
+\end{theorem}
+
+\begin{proof}
+\emph{Step 1 (No illegal core arcs).} For $u \in K_i, v \in K_{i+2}$, Lemma~\ref{lem:cyclic-sumset-links}(2) gives $v \to K_{i+3} \to u$, so $u \nrightarrow v$. For $u \in K_i, v \in K_{i+1}$, if $w_u > \frac{1}{2} > \eta$ then $u \to v$ by~(3), so $v \nrightarrow u$; if $w_u \le \frac{1}{2}$, then $3w(O_u \cap K_i) \ge 4 - \frac{1}{2} - 3(1 + \eta) - 6\eta > 3\eta$ gives $z \in K_i$ with $u \to z \to v$, again forcing $v \nrightarrow u$. Thus $O_v \cap (K_{i+2} \cup K_{i+3}) = \emptyset$ for $v \in K_i$.
+
+\emph{Step 2 (No arcs between antipodal sets and complementary cores).} Without~(4), $w(O_x \cap K_j), p(I_x \cap K_j) \ge h = \frac{5}{16} > \eta$ for $x \in U_{02}, j \in \{0, 2\}$. For $v \in K_1$, $(O_x \cap K_0) \cap I_v \ne \emptyset$ forces $v \nrightarrow x$ and $(I_x \cap K_2) \cap O_v \ne \emptyset$ forces $x \nrightarrow v$; similarly for $K_3, U_{13}$. Hence $O_v \subseteq K_i \sqcup K_{i+1} \sqcup U_{i, i+2}$ for $v \in K_i$ (writing $U_{0,2} = U_{2,0} = U_{02}$, $U_{1,3} = U_{3,1} = U_{13}$).
+
+\emph{Step 3 (Partitioning $U$).} Put $W_i := w(K_i)$. For $x \in U_{02}$, $3w(O_x \cap K_0) + 3w(O_x \cap K_2) \ge 4 - 4\eta > (W_0 + \eta) + (W_2 + \eta)$. Partition $U_{02} = S_0 \sqcup S_2$ and $U_{13} = S_1 \sqcup S_3$ so every $x \in S_j$ has $3w(O_x \cap K_j) > W_j + \eta$. Put $s_j := w(S_j)$, $c_{02} := s_0 + s_2$, $c_{13} := s_1 + s_3$, and $c := w(U) \in (0, \eta]$, so $\sum_i W_i = 4 - c$.
+
+\emph{Step 4 (Core deficits).} Defining $\delta_i := 4 + \varepsilon - 3W_{i+1} - W_i$, summing over $\Z_4$ yields
+\begin{equation}\label{eq:deficit-sum}
+  \sum_{i=0}^3 \delta_i \;=\; 4\varepsilon + 4c \;=\; 4\varepsilon + \sum_{i=0}^3 (s_i + 3s_{i+2}).
+\end{equation}
+On $G[K_i]$, every $v \in K_i$ obeys $w_v + 3w(O_v \cap K_i) \ge W_i + \delta_i - 3c_{i, i+2}$, so weighted $\CH(3)$ gives $\delta_i \le 3(s_i + s_{i+2})$.
+
+\emph{Step 5 (Contradiction on $H_i := G[K_i \cup S_i]$).} Each $H_i$ is proper of mass $W_i + s_i$; every $v \in K_i$ obeys $w_v + 3w(O_v \cap H_i) \ge w(H_i) + (\delta_i - s_i - 3s_{i+2})$ and every $x \in S_i$ obeys $w_x + 3w(O_x \cap H_i) > W_i + \eta \ge w(H_i)$. If some $i$ has $\delta_i > s_i + 3s_{i+2}$ (automatic for $\varepsilon > 0$ by~\eqref{eq:deficit-sum}), $S_i = \emptyset$ contradicts $\delta_i \le 3s_{i+2}$ and $S_i \ne \emptyset$ contradicts weighted $\CH(3)$ on $H_i$. Otherwise $\varepsilon = 0$ and $\delta_i = s_i + 3s_{i+2}$ for all $i$; picking $S_i \ne \emptyset$ gives $N_{H_i}(w|_{H_i}) \ge 0$ strictly positive on $S_i$, contradicting weighted $\CH(3)$ on $H_i$ by Theorem~\ref{thm:modq-rigidity}(2).
+\end{proof}
+
+On $G_9$, $\varepsilon = -2e < 0$ flips~\eqref{eq:deficit-sum} to $-4e < 0$ (razor-sharp threshold); mixed uncovered sets carrying illegal light-to-light arcs remain outside Theorem~\ref{thm:antipodal-elim}.
+
+%======================================================================
+\section{Residual-Extraction and \texorpdfstring{$\SNC(q)$}{SNC(q)} Obstruction Boundaries}\label{sec:snc-residuals}
+%======================================================================
+
+In \texttt{DATG.\allowbreak Core.\allowbreak GaloisResidual} ($2{,}234$ LoC, $71$ theorems), both pillars of the 2026 weighted SNC proof~\cite{Sea19,BCCT26} lift to all $q \ge 2$:
+\begin{itemize}
+  \item \emph{All-$q$ shell contraction} (\texttt{allQ\us weighted\us shell\us contraction}): an order-minimal then arc-minimal $\QFree(q)$ counterexample $(G, w)$ to weighted $\SNC(q)$ obeys
+  \begin{equation}\label{eq:hcontract}
+    \forall \emptyset \ne X \subsetneq V:\qquad w\bigl(X^{+q} \setminus X^+\bigr) \;<\; (q - 1)\,b_w(X).
+  \end{equation}
+  \item \emph{All-$q$ Left-Galois residual endomorphism} (\texttt{galoisResidual\us expand\us mem\us extQ}): for every $H \in \Ext_q(G)$, $R_v := \bigcap_{u \in \{v\} \cup I_v^G} (\{u\} \cup O_u^H)$ defines $F_G(H) \in \Ext_q(G)$ with closed out-neighborhoods $R_v^{+G}$.
+\end{itemize}
+
+\subsection{Vacuity of naive Shearer covers, Farkas dual, and positive \texorpdfstring{$\SNC(q)$}{SNC(q)} closures}
+
+Applying Shearer's polymatroid inequality~\cite{CGFS86} to $f(S) = w(S^{+q})$ under~\eqref{eq:hcontract} produces (\texttt{ch\us polymatroid\us shearer\us sncQ\us obstruction} in \texttt{V2Strike})
+\begin{equation}\label{eq:shearer-obs}
+  k\,w(V) + (q - 1)\sum_{S \in \mathcal{F}} \alpha_S w(S) \;<\; q\sum_{S \in \mathcal{F}} \alpha_S w(S^+)
+\end{equation}
+for every fractional $k$-cover $(\mathcal{F}, \alpha)$ of $V$ by nonempty proper sets ($c_v := \sum_{S \ni v} \alpha_S \ge k$, $\alpha \ge 0, \alpha \ne 0$).
+
+\begin{proposition}[Universal Vacuity of~\eqref{eq:shearer-obs} and True Columnwise Farkas Dual]\label{prop:shearer-vacuity}
+\leavevmode
+\begin{enumerate}
+  \item Under~\eqref{eq:hcontract}, $b_w(S) \ge 1$ for every nonempty proper $S \subsetneq V$. Hence for \emph{every} fractional $k$-cover $(\mathcal{F}, \alpha)$ by nonempty proper sets, the slack in~\eqref{eq:shearer-obs} is identically
+  \[
+    \sum_{v \in V} (c_v - k)\,w(v) + q\sum_{S \in \mathcal{F}} \alpha_S\,b_w(S) \;\ge\; q\sum_{S \in \mathcal{F}} \alpha_S \;>\; 0,
+  \]
+  so \textbf{no} fractional $k$-cover can ever contradict~\eqref{eq:shearer-obs} \textup{(}nor its unweakened form, nor its restriction to any proper $T \subsetneq V$\textup{)}.
+  \item By Farkas's lemma,~\eqref{eq:hcontract} is infeasible for $w \in \R_{\ge 0}^V$ iff there exists $\alpha \ge 0, \alpha \ne 0$ obeying
+  \begin{equation}\label{eq:true-farkas}
+    \forall y \in V:\qquad \sum_S \alpha_S\,\one_{y \in S^{+q} \setminus S^+} \;\ge\; (q - 1)\sum_S \alpha_S\,\one_{y \in S^+ \setminus S}.
+  \end{equation}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Substitute $w(S^+) = w(S) + b_w(S)$ and $\sum_S \alpha_S w(S) = \sum_v c_v w(v)$. For proper $T \subsetneq V$, every $y \in T^+ \setminus T$ has a parent in $T$ covered $\ge k$ times while $y \notin S \subseteq T$, giving $\sum \alpha_S b_w(S) \ge k\,b_w(T)$, dominated by~\eqref{eq:hcontract} at $T$. Part~(2) is Farkas's lemma.
+\end{proof}
+
+Exact-rational simplex checks show structured ball covers ($\{v\}^\pm, O_v, I_v$) fail~\eqref{eq:true-farkas} on $C_7(1, 2)$ and $C_{10}(1, 2, 3)$, while singletons succeed on $111/111$ tested dense/SC $\QFree(3)$ digraphs ($6 \le n \le 10$) and yield clean unconditional closures.
+
+\begin{theorem}[Positive $\SNC(q)$ Closures, Weighted $1$-Fragment Spanning, and Sharp $\delta^+$ Threshold]\label{thm:sncq-positive}
+Let $q \ge 2$ and $G = (V, A)$ be a finite nonempty digraph.
+\begin{enumerate}
+  \item \emph{(Uniform singleton dual; Lean~4.35 \texttt{weighted\us sncQ\us diam\us deltaIn\us closure}.)} If $\diam(G) \le q$ and $q\,\Delta^-(G) + 1 \le |V|$, then $G$ satisfies full weighted $\SNC(q)$ for every $w : V \to \N$.
+  \item \emph{(Weighted $1$-fragment spanning; Lean~4.35.)} Under~\eqref{eq:hcontract}, with $\kappa_{1, w}(G) := \min\{b_w(X) : X \ne \emptyset,\ X^+ \ne V\}$, every weighted $1$-fragment $F$ satisfies \textup{(}\texttt{weighted\us oneFragment\us spanning\us allQ}\textup{)}
+  \[
+    F^{+q} \;=\; V,
+    \qquad
+    w(V) \;<\; w(F) + q\,\kappa_{1, w}(G),
+    \qquad
+    w(V \setminus F^+) \;<\; (q - 1)\,\kappa_{1, w}(G)
+  \]
+  \textup{(}tight on $C_4, C_5, C_6, C_7(1, 2)$; pinning $\frac{qd + 2}{2q - 1} \le \kappa_1 \le d - 1$ on minimal $\CH(q)$ failures with $\delta^\pm \ge d$\textup{)}.
+  \item \emph{(Sharp unweighted $\SNC(3)$ threshold.)} If $G \in \QFree(q)$ and $d^+(v) = \delta^+(G) \le 1$, then $|B_q^+(v) \setminus B_1^+(v)| \ge (q - 1)d^+(v)$ \textup{(}Lean~4.35 \texttt{unweighted\us sncQ\us minOutDeg\us le\us one}\textup{)}. At $q = 3$, every $v$ with $d^+(v) = \delta^+(G) \le 3$ obeys $|N^{++}(v)| + |N^{+++}(v)| \ge 2d^+(v)$ \textup{(}Lean~4.35 \texttt{unweighted\us snc3\us minOutDeg\us eq\us two} for $\delta^+ = 2$; exhaustive check over all $6$ acyclic $G[N^1]$ plus $\CH(3)$ at $d = 3, n = 9$ for $\delta^+ = 3$\textup{)}. At $\delta^+(G) = 4$, an explicit $25$-vertex strongly connected $\QFree(3)$ witness $G_{25}$ \textup{(}attaching $I(13, 4)$ to a $12$-vertex shell with back-arc $8 \to 1$ from $N^2(0)$ to $N^1(0)$\textup{)} has $d^+(0) = \delta^+ = 4$ yet $|N^{++}(0)| + |N^{+++}(0)| = 4 + 3 = 7 < 8$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) $\alpha_{\{v\}} = 1/|V|$ in~\eqref{eq:true-farkas} yields $\frac{1}{|V|}(|V| - 1 - q d^-(y)) \ge 0$. (2) Writing~\eqref{eq:hcontract} at $F$ as $\sum_{t=1}^{q-1} b_w(F^{+t}) < (q - 1)b_w(F)$, if $F^{+q} \ne V$ then every $F^{+t}$ ($1 \le t \le q - 1$) is $1$-separable with $b_w(F^{+t}) \ge \kappa_{1, w}(G) = b_w(F)$, contradiction; hence $F^{+q} = V$. (3) $\delta^+ = 1$ extends a greedy $q$-path; for $q = 3, \delta^+ = 2$, $N^3(v) = \emptyset$ contradicts $5 \cdot 2 + 3 \le 2|B_2^+(v)|$ (Theorem~\ref{thm:bootstrap-38-25}(2)), while $|N^2| = 2, |N^3| = 1$ forbids $N^2 \to N^1$ back-arcs and forces a $2$-cycle in $N^2$. For $\delta^+ = 3$, $(5, 0)$ violates $\CH(3)$ at $d = 3, n = 9$ and $(3, 2), (4, 1)$ are exhaustively infeasible.
+\end{proof}
+
+\subsection{Residual-to-\texorpdfstring{$H$}{H} injection, averaging walls, and refutation of universal fixed-point extraction}
+
+For $H \in \Ext_q(G)$ and $R = G \setminus H$, put $\Phi_w(H) := \sum_v w_v\,b_w(H_v)$ and the unique submodular telescoping potential $\Psi_w^{(q)}(H) := \frac{1}{q - 1}\sum_v w_v \sum_{j=1}^{q-1} w(H_v^{+j} \setminus H_v)$, satisfying $\Psi_w^{(q)}(R^+) - \Psi_w^{(q)}(R) = \frac{1}{q - 1}\sum_v w_v(w(R_v^{+q} \setminus R_v^+) - (q - 1)w(R_v^+ \setminus R_v))$.
+
+\begin{proposition}[All-$q$ Residual-to-$H$ Injection and Unbounded-Ratio Averaging Walls]\label{prop:res-injection-walls}
+\leavevmode
+\begin{enumerate}
+  \item For every $q \ge 2$, $G \in \QFree(q)$, maximal $H \in \Ext_q(G)$, and $w : V \to \R_{\ge 0}$,
+  \[
+    \Phi_w(G \setminus H) \;\le\; \Phi_w(H) + \sum_{\substack{b \to_H a,\ \dist_H(a, b) = q \\ \exists u:\ u \to_G b,\ \{a, u\}\text{ missing in } H}} w_a w_b
+    \;\le\; \sum_{v \in V} w_v\,w\bigl(B_q^{+, H}(v) \setminus B_1^{+, H}(v)\bigr).
+  \]
+  \item On the strongly connected $6$-vertex fixed point $H_6 = F_{G_6}(H_6)$ \textup{(}$8$ and $11$ arcs, missing pairs $\{(0, 5), (1, 2), (1, 4), (3, 5)\}$\textup{)} with $w_M := (M, M, 1, M, 1, 1)$ ($M \ge 1$), $\Phi_{w_M}(R_6) = \Phi_{2, w_M}(H_6) = 2M^2 + 5M + 2$ while $\Phi_{w_M}(H_6) = \Phi_{2, w_M}(R_6) = 8M$. Hence $\Phi_{w_M} + \lambda\Phi_{2, w_M}$ loses $(1 - \lambda)(2M^2 - 3M + 2) > 0$ for every $\lambda \in [0, 1)$ \textup{(}including $\Psi_w^{(3)}$ at $\lambda = \frac{1}{2}$, losing by factor~$2$\textup{)}, and $\Phi_{w_M} + C\,w_M(\mathrm{missing}(H_6))$ fails with $\Omega(M)$ ratio for all $C \ge 0$; finite witnesses also kill $\lambda = 1$ \textup{(}$n = 5$ non-SC, $n = 8$ SC\textup{)} and ratio potentials \textup{(}$n = 7$ SC, $\frac{23}{28} < 1$\textup{)}.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For~(1), take $y \in \partial_G^+ R_v$. If $y \notin H_v$, then $y \in \partial_G^+ H_v$ (and $y \nrightarrow_H v$ for $q \ge 3$). If $y \in H_v$ ($v \to_H y$), $y \notin R_v$ gives $u \in I_v^G$ with $y \notin H_u$; $y \nrightarrow_H u$ by $\QFree(q)$ ($q \ge 3$), so $\{u, y\}$ is missing in $H$. Maximality gives $y \to_H^\ell u$ ($2 \le \ell \le q - 1$); appending $u \to_G v$ forces $\dist_H(y, v) = q$. Mapping $(v, y) \mapsto (y, v)$ is disjoint from Case~1 and lands in $2 \le \dist_H(a, b) \le q$. Part~(2) is direct polynomial evaluation.
+\end{proof}
+
+Could a \emph{non-averaging} selector still extract a single vertex $i$ at every fixed point $F_G(H) = H$ obeying
+\begin{equation}\label{eq:res-extract}
+  \sum_{j=2}^q b_j(R_i) \;\ge\; (q - 1)\,b_1(R_i)?
+\end{equation}
+We refute this completely across all $q \ge 3$, even from arc-maximal starting extensions, while establishing a positive guard on $C_n$ maximal fixed pairs.
+
+\begin{theorem}[Refutation of Universal Fixed-Point Residual Extraction and Positive $C_n$ Guard]\label{thm:res-refutation}
+Fix any $q \ge 3$.
+\begin{enumerate}
+  \item \emph{(All-row ratio $\to 0$.)} For $d, t \ge 1$, put $L := t(d + 2) + d$ and $n > qL$. On $\Z_n$, let $G := I(n, d)$, $U := \{j(d + 2) : 0 \le j \le t\}$, $S := U + [0, d]$, and $O_i^H := i + (S \setminus \{0\})$. Then $G, H \in \QFree(q)$ are strongly connected circulants with $F_G(H) = H$, $R_i = i + U$, and unweighted shell sizes $((t + 1)d,\ t + d,\ d, \dots, d)$ at \textbf{every} vertex $i \in \Z_n$, giving maximum row ratio $\frac{t + (q - 1)d}{(q - 1)(t + 1)d} \to 0$ as $t = d \to \infty$ \textup{(}already at $q = 3, d = t = 1, n = 13$: $C_{13}$ with jumps $\{1, 3, 4\}$, shells $(2, 2, 1)$ everywhere\textup{)}.
+  \item \emph{(Maximal-seed one-step collapse.)} Put $n := 7(q - 1) + 2$ and $G := C_n$. The circulant $H_0$ with jumps $\{1, 3, 4, 7\}$ is \textbf{arc-maximal} in $\Ext_q(G)$, yet $F_G(H_0) = H = F_G(H)$ collapses in one step to the non-maximal bad fixed point $H$ with jumps $\{1, 3, 4\}$ (shells $(2, 2, 1, \dots, 1)$ everywhere). Substituting independent classes $4s \le |X_i| \le 5s$ \textup{(}transitively ordered in $H_0, H$\textup{)} gives an arbitrarily high-degree non-VT counterfamily.
+  \item \emph{(Positive guard on $C_n$ maximal fixed pairs.)} If $G = C_n$ and $H \in \Ext_q(C_n)$ is \textbf{simultaneously fixed and arc-maximal} \textup{(}not assumed circulant\textup{)}, every row has all $q$ unweighted shell sizes equal, and weighted~\eqref{eq:res-extract} holds at some row for every $w \ge 0$.
+  \item \emph{(Exact $\CH(q)$ equivalence on saturated in-antichains.)} On saturated $G = H \in \QFree(q)$ with incomparable in-neighborhoods, $R_x = \{x\}$, $\diam(G) \le q$, and the slack in~\eqref{eq:res-extract} equals $w(V) - w_x - q\,w(O_x)$, making weighted extraction on this subclass equivalent to full $\CH(q)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) All jumps lie in $[1, L]$ with $qL < n$, so $G, H \in \QFree(q)$. Since $S$ has $t + 1$ runs of length $d + 1$ separated by single holes and a long final gap, $x + [0, d] \subseteq S \iff x \in U$, so $R_0 = U$ and $R_0^{+G} = S$. Shell~$1$ fills the $t$ holes plus $d$ steps past the last run (size $t + d$), while shells $2, \dots, q - 1$ advance by $d$ without wraparound since $t(d + 2) + qd \le qL < n$.
+
+(2) Put $S_0 := \{0, 1, 3, 4, 7\}$ and $E := 7 - S_0 = \{0, 3, 4, 6, 7\}$. Induction on $k \ge 2$ gives $kE = [0, 7k] \setminus \{1, 2, 5\}$, hence $(q - 1)S_0 = [0, n - 2] \setminus \{n - 3, n - 4, n - 7\}$, whose negation modulo $n$ is the exact complement of $S_0$---certifying $\QFree(q)$ and arc-maximality of $H_0$. Finally $S_0 \cap (S_0 - 1) = \{0, 3\} = (S_0 \setminus \{7\}) \cap ((S_0 \setminus \{7\}) - 1)$, so $F_G(H_0) = H = F_G(H)$. The blow-up has left side $\le 5qs < 8(q - 1)s \le$ right side.
+
+(3) Write $D_i := \{i\} \cup O_i^H$, so $R_i = D_{i-1} \cap D_i$ and $D_i = R_i \cup (R_i + 1)$. Each run start of $D_i$ lies in $R_i$, hence inside an old run of $D_{i-1}$, carrying its remaining suffix plus the next point. Thus the run count is nonincreasing around $C_n$, hence constant; each old run advances its endpoint by $+1$, so $E_i := D_i \setminus R_i$ obeys $E_i = E_{i-1} + 1$. In Boolean composition ($C$ the closed unit step), $D = RC = CR$, giving $D^{q-1} = C^{q-1}R^{q-1}$ whose columns are unions of intervals of length $\ge q$. By maximality and $\QFree(q)$, $\Z_n \setminus D_i$ is column $i$ of $D^{q-1}$ minus the run endpoint $\{i\}$, so every hole of $D_i$ has length $\ge q - 1$. Thus shell $j$ ($1 \le j \le q$) is identically $E_i + (j - 1) = E_0 + i + j - 1$, equalizing all unweighted shell sizes and all global weighted shell sums.
+
+(4) Incomparable in-neighborhoods give $R_x = \{x\}$, and saturation forces $\diam(G) \le q$, so $B_q^+(x) \setminus B_1^+(x) = V \setminus (\{x\} \cup O_x)$.
+\end{proof}
+
+%======================================================================
+\section{Formal Verification Audit and Open Problems}\label{sec:audit-open}
+%======================================================================
+
+\subsection{Formal verification audit}
+
+Table~\ref{tab:audit} separates all results into Lean~4.35 kernel-verified modules (zero warnings under \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\us decide}, axioms strictly inside $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$) and prose proofs corroborated by exact-integer zero-float certificates.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{0.86}
+\caption{Verification audit separating Lean~4.35 kernel-verified modules from prose proofs corroborated by exact-integer zero-float certificates.}\label{tab:audit}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.43\textwidth}>{\raggedright\arraybackslash}p{0.31\textwidth}@{}}
+\toprule
+Status / Module & Identifiers / Exact Verification Scope & Paper Results \\
+\midrule
+\textbf{Lean~4.35} \texttt{DATG.\allowbreak Core.\allowbreak CyclePacking} ($7{,}083$ LoC, $38$ thms) & \texttt{weighted\us c3Free\us nonEdge\us peeling\us bound}, \texttt{ai\us yi\us quantitative\us price\us inequality\us sharp}, \texttt{girth\us outDeg\us 38\us 25\us bound}, \texttt{weak\us potential\us cycle\us duality} & Non-uniform $\kappa = \frac{1}{100}$, Karp bridge, $25qr \le 38|V|$, golden-ratio $\CH(3)$ (Thms.~\ref{thm:aiyi-100}--\ref{thm:bootstrap-38-25}) \\
+\midrule
+\textbf{Lean~4.35} \texttt{DATG.\allowbreak Core.\allowbreak FlagSOS} ($4{,}867$ LoC, $149$ thms) \& \texttt{SpectralGap} ($3{,}090$ LoC, $138$ thms) & \texttt{FlagSOSCert}, \texttt{ldl\us isPSD}, \texttt{flagSOS\us linear\us lower\us bound}; \texttt{secondSingularVal}, \texttt{directed\us spectral\us no\us arcs\us bound}, \texttt{complex\us eig\us norm\us le\us sigma1} & Finite Razborov flag products, Bareiss $LDL^{\mathsf T}$ PSD, non-normal SVD mixing (\S\ref{sec:ball-flag}, Thm.~\ref{thm:cert-m4}, Lem.~\ref{lem:schur-decomp}) \\
+\midrule
+\textbf{Lean~4.35} \texttt{DATG.\allowbreak Core.\allowbreak AdditiveStructure} ($2{,}560$ LoC, $97$ thms) \& \texttt{GaloisResidual} ($2{,}234$ LoC, $71$ thms) & \texttt{vertexTransitive\us girth\us outDeg\us bound}, \texttt{cayley\us girth\us outDeg\us bound}, \texttt{exists\us real\us weighted\us secondOutN\us ge\us outN}, \texttt{galoisResidual\us expand\us mem\us extQ}, \texttt{allQ\us weighted\us shell\us contraction} & Hamidoune VT/Cayley, real-weighted SNC, all-$q$ Galois residual \& shell contraction (\S\ref{sec:intro}, \S\ref{sec:ball-flag}, \S\ref{sec:snc-residuals}) \\
+\midrule
+\textbf{Lean~4.35} \texttt{DATG.\allowbreak Core.\allowbreak SignedSupport} ($1{,}993$ LoC, $59$ thms) & \texttt{minimal\us support\us invertible\us and\us inv\us nonneg}, \texttt{bilateral\us antichain\us of\us minimal\us support}, \texttt{strict\us offdiag\us pos\us of\us mod\us q}, \texttt{matrix\us loss\us iff\us perron\us lt\us one}, \texttt{rankOne\us loss\us iff}, \texttt{shore\us replacement\us lp\us duality}, \texttt{separator\us l1\us gap\us of\us nonpos\us rowMin} & Core principal-support inverse-positivity, modular adjugate, matrix-loss contraction, replacement-LP duality, $\ell_1$ separation (Thms.~\ref{thm:signed-inverse-core}, \ref{thm:universal-shores}) \\
+\midrule
+\textbf{Lean~4.35} \texttt{DATG.\allowbreak Core.\allowbreak MeasuredStability} ($2{,}824$ LoC, $74$ thms) & \texttt{cyclic\us interval\us sumset\us rigidity}, \texttt{compose\us core\us links}, \texttt{twoWeight\us interval\us partition\us cleanup}, \texttt{twoWeight\us interval\us cleanup\us of\us edit\us distance}, \texttt{discrepancy\us guard\us necessary\us at\us three} & Cyclic sumset rigidity, link composition, all-$q \ge 3, d \ge 1$ cleanup, edit-distance extractor, sharp $G_9$ guard (Lem.~\ref{lem:cyclic-sumset-links}, Thm.~\ref{thm:two-weight-cleanup}, Prop.~\ref{prop:g9-obstruction}) \\
+\midrule
+\textbf{Lean~4.35} \texttt{DATG.\allowbreak Targets.\allowbreak CH} ($838$ LoC, $28$ thms) \& \texttt{V2Strike} ($651$ LoC, $16$ thms) & \texttt{ch\us vertexTransitive\us allQ}, \texttt{ch\us cayley\us allQ}, \texttt{ch\us allQ\us ai\us yi\us sharp\us bound}, \texttt{ch\us allQ\us selfBootstrap\us kappa\us bound}, \texttt{ch\us allQ\us universal\us 38\us 25\us bound}, \texttt{ch\us q3\us golden\us ratio}, \texttt{ch\us allQ\us spectral\us symPart\us closure} & VT/Cayley exports, $20\times$ Ai--Yi, $480\times$ self-bootstrap, $25qr \le 38|V|$, spectral symmetrization (Thms.~\ref{thm:aiyi-100}, \ref{thm:bootstrap-38-25}, \ref{thm:nonnormal-disk}) \\
+\midrule
+\textbf{Lean~4.35} \texttt{DATG.\allowbreak Targets.\allowbreak CH.\allowbreak BallGrowthAndSpectral} ($3{,}698$ LoC, $25$ thms) & \texttt{min\us counterexample\us ball\us growth}, \texttt{ch\us allQ\us twoball\us 13863\us bound}, \texttt{exists\us unitary\us schur\us upperTriangular}, \texttt{ch\us nonnormal\us svd\us half\us exact}, \texttt{ch\us nonnormal\us q2\us q3\us q4\us spectral\us bounds}, \texttt{ch\us q3\us 897\us 2500}, \texttt{ch\us q3k\us four\us thirds}, \texttt{weighted\us sncQ\us diam\us deltaIn\us closure}, \texttt{unweighted\us snc3\us minOutDeg\us eq\us two} & Ball-growth, non-normal Schur-trace \& $\sigma_2 \le \frac12 d$ exact $\CH(q)$, $q=2,3,4$ disks, \texttt{CERT\_CH3\_M4} $0.3588$ \& $3(3k)r \le 4|V|$, $\SNC(q)$ closures (Thms.~\ref{thm:ball-growth}, \ref{thm:cert-m4}, \ref{thm:schur-half}, \ref{thm:nonnormal-disk}, \ref{thm:sncq-positive}) \\
+\midrule
+\textbf{Lean~4.35} \texttt{DATG.\allowbreak Targets.\allowbreak CH.\allowbreak Signed\allowbreak Inverse\allowbreak And\allowbreak Stability} ($3{,}591$ LoC, $60$ thms) & \texttt{ch\us amplification\us equivalence}, \texttt{ch\us iff\us no\us inv\us nonneg}, \texttt{ch\us trace\us deficit\us identities}, \texttt{ch\us q2\us via\us trace\us deficit}, \texttt{ch3\us minimal\us failure\us snc\us separation}, \texttt{exact\us load\us mod\us q\us order}, \texttt{exact\us load\us gordan\us rigidity}, \texttt{weight\us universal\us reducible\us shore\us iff}, \texttt{oneSum\us weighted\us ch\us closure}, \texttt{blockCactus\us weighted\us ch\us closure}, \texttt{minimal\us failure\us degree\us one\us rigidity}, \texttt{bilateral\us cutFlow\us conservation}, \texttt{ch3\us no\us purely\us antipodal\us uncovered}, \texttt{c13\us fixed\us point\us residual\us refutation} & Amplification, inverse-positivity, trace-deficit \& $\CH(2)$, $q=3$ separation, mod-$q$ \& Gordan rigidity, $1$-sum/block-cactus, degree-$1$, bilateral flow, antipodal $\varepsilon \ge 0$ \& $C_{13}$ refutation (Thms.~\ref{thm:amplification}--\ref{thm:trace-deficit}, \ref{thm:modq-rigidity}, \ref{thm:universal-shores}--\ref{thm:nonvt-closures}, \ref{thm:two-weight-cleanup}, \ref{thm:antipodal-elim}, \ref{thm:res-refutation}) \\
+\midrule
+\textbf{Prose + exact-integer zero-float certificates} (pure stdlib Python) & \texttt{CERT\_CH3\_M5} ($317$ classes, $6$ blocks), \texttt{CERT\_MIX\_43} \& \texttt{CERT\_MIX\_128} ($459$ classes, $3$ blocks); $4$-rung SBA cyclotomic inverses ($n = 9, 12, 29, 63, 79, 139$); $72$ $I(qd+1,d)$ ball LPs \& $126$-shore $I(7,2)$ census; $G_{25}$ witness; maximal-seed $H_0$ \& $C_n$ guard checks & Zero-gap $3qr \le 4|V|$ ($\forall q \ge 2$) \& $25qr \le 32|V|$ ($q \ge 5800$) (Thm.~\ref{thm:zero-gap-allq}); $4$-rung local-sign refutation (Thm.~\ref{thm:four-rung}); $I(qd+1,d)$ LP closed forms (Thm.~\ref{thm:interval-costs}); $G_{25}$ witness (Thm.~\ref{thm:sncq-positive}); maximal-seed \& $C_n$ guard (Prop.~\ref{prop:res-injection-walls}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Open problems}
+
+\begin{problem}[Non-Edge Negativity of $N^{-1}$ on Saturated Bilateral Antichains]\label{op:nonedge-neg}
+By Theorem~\ref{thm:four-rung}, no local sign pattern on $\{i, i \to j, j \to i\}$ rules out $B = (I + qA - J)^{-1} \ge 0$ on saturated bilateral antichains in $\QFree(q)$, forcing negatives onto non-edges with sum $< -n/q$ (Theorem~\ref{thm:trace-deficit}(3)). At $q = 3$, can the minimax separator $P^{\mathsf T}x \le 0$ ($P = 2N + N^{\mathsf T}$) of Theorem~\ref{thm:signed-inverse-core}(4) be coupled to $A^2 \circ A^{\mathsf T} = 0$ to force a negative non-edge entry (or singularity of $N$) across all $2$-strongly-connected SBAs?
+\end{problem}
+
+\begin{problem}[Cooperative Reducible Shores on $2$-Strongly-Connected Irregular Digraphs]\label{op:cooperative-shores}
+Theorem~\ref{thm:nonvt-closures}(2) closes exact weighted $\CH(q)$ across all $1$-sums and block-cacti, while Theorem~\ref{thm:interval-costs}(3) exhibits cooperative equality $\cost(C; \one) = |F|$ on shortest $(q + 1)$-cycles despite exterior double receivers. On a $2$-strongly-connected irregular $\QFree(q)$ digraph with positive primal--dual laws $(u, v)$, when does Bilateral Cut-Flow Conservation~\eqref{eq:bilateral-flow} guarantee a proper nonempty shore $K$ with $\cost(K; u) \le u(F)$?
+\end{problem}
+
+\begin{problem}[Global Template Detection and Mixed Light-to-Light Discrepancy at $q = 3$]\label{op:template-detect}
+Theorem~\ref{thm:two-weight-cleanup} cleans a weighted edit-distance neighborhood of every fixed $I(qd + 1, d)$, and Theorem~\ref{thm:antipodal-elim} eliminates purely antipodal uncovered sets at $q = 3, m = 4$ for every load $\ge 4 + \varepsilon$ ($\varepsilon \ge 0$) without hypothesis~(4). Can hypothesis~(4) be dropped for general mixed uncovered sets carrying illegal light-to-light arcs at load $\ge m$, and must an order-minimal weighted $\CH(3)$ failure without a reducible shore admit a detectable outer interval or recursive lexicographic core?
+\end{problem}
+
+\begin{problem}[Non-Uniform Price-Variance Beyond $\kappa = \frac{1}{100}$ and Small-Radius Flag-SOS]\label{op:nonuniform-smallradius}
+Can pointwise ball-growth (Theorem~\ref{thm:ball-growth}) be lifted to variable dwell times $z_u \in [0, 1]$ (Remark~\ref{rem:nonuniform-dwell}) to improve~\eqref{eq:aiyi-100} past $\kappa = \frac{1}{100}$? Conversely, for uniform $\CH(q)$, can small-scale multi-radius Flag-SOS ($s_1 \ll \frac{1}{3}$) or auxiliary feedback-arc relations break the fixed-radius $3\ln(3/2) \approx 1.2164/q$ envelope (Remark~\ref{rem:quantile-envelope}) unconditionally via exact Bareiss certificates?
+\end{problem}
+
+%======================================================================
+\begin{thebibliography}{99}
+
+\bibitem{AGHL26}
+J.~Ai, G.~Gutin, Hao, and Liu,
+\emph{Preprint on the Caccetta--H\"aggkvist conjecture and additive girth bounds},
+\texttt{arXiv:2612.37087}, December~2026.
+
+\bibitem{AY26}
+J.~Ai and Yi,
+\emph{On the Bermond--Thomassen conjecture for large $k$},
+preprint, \texttt{arXiv:2612.36586}, December~2026.
+
+\bibitem{AGKS26}
+Arendacz, A.~Grzesik, Kuc, and Sikora,
+\emph{Preprint on additive girth bounds for the Caccetta--H\"aggkvist conjecture},
+\url{https://hexagonmath.org/pdf/2612.04042v1}, December~2026.
+
+\bibitem{BCCT26}
+R.~Bourneuf, P.~Charbit, S.~Coulomb, and S.~Thomass\'e,
+\emph{A short proof of Seymour's Second Neighborhood Conjecture},
+preprint, \texttt{arXiv:2611.32872}, November~2026.
+
+\bibitem{CH78}
+L.~Caccetta and R.~H\"aggkvist,
+\emph{On minimal digraphs with given girth},
+in \emph{Proceedings of the Ninth Southeastern Conference on Combinatorics, Graph Theory, and Computing},
+Congr.\ Numer.\ \textbf{21} (1978), 181--187.
+
+\bibitem{CSS08}
+M.~Chudnovsky, P.~Seymour, and B.~Sullivan,
+\emph{Cycles in dense digraphs},
+Combinatorica \textbf{28} (2008), no.~1, 1--18.
+
+\bibitem{CGFS86}
+F.~R.~K.~Chung, R.~L.~Graham, P.~Frankl, and J.~B.~Shearer,
+\emph{Some intersection theorems for ordered sets and graphs},
+J.\ Combin.\ Theory Ser.\ A \textbf{43} (1986), no.~1, 23--37.
+
+\bibitem{CS83}
+V.~Chv\'atal and E.~Szemer\'edi,
+\emph{Short cycles in directed graphs},
+J.\ Combin.\ Theory Ser.\ B \textbf{35} (1983), no.~3, 323--327.
+
+\bibitem{Cor26CH}
+Correia,
+\emph{Triangle-free digraphs and the $0.33837$ threshold},
+research note (2026), \url{https://www.tomdco.com/research/caccetta-haggkvist-triangles-033837}.
+
+\bibitem{Grz17}
+A.~Grzesik,
+\emph{On the Caccetta--H\"aggkvist conjecture with a forbidden transitive tournament},
+Electron.\ J.\ Combin.\ \textbf{24} (2017), no.~2, Paper~\#P2.19.
+
+\bibitem{HHK07}
+P.~Hamburger, P.~Haxell, and A.~Kostochka,
+\emph{On directed triangles in digraphs},
+Electron.\ J.\ Combin.\ \textbf{14} (2007), Note~N19.
+
+\bibitem{Ham81a}
+Y.~O.~Hamidoune,
+\emph{Quelques probl\`emes de connexit\'e dans les graphes orient\'es},
+J.\ Combin.\ Theory Ser.\ B \textbf{30} (1981), no.~1, 1--10.
+
+\bibitem{Ham81b}
+Y.~O.~Hamidoune,
+\emph{An application of connectivity theory in graphs to factorizations of elements in groups},
+European J.\ Combin.\ \textbf{2} (1981), no.~4, 349--355.
+
+\bibitem{Ham87}
+Y.~O.~Hamidoune,
+\emph{A note on minimal directed graphs with given girth},
+J.\ Combin.\ Theory Ser.\ B \textbf{43} (1987), no.~3, 343--348.
+
+\bibitem{HKN17}
+J.~Hladk\'y, D.~Kr\'al', and S.~Norin,
+\emph{Counting flags in triangle-free digraphs},
+Combinatorica \textbf{37} (2017), no.~1, 49--76 (arXiv:0908.2791).
+
+\bibitem{Karp78}
+R.~M.~Karp,
+\emph{A characterization of the minimum cycle mean in a digraph},
+Discrete Math.\ \textbf{23} (1978), no.~3, 309--311.
+
+\bibitem{Liu26}
+Liu,
+\emph{Preprint on additive girth bounds ($g \le \lfloor n/r \rfloor + 4$)},
+\url{https://hexagonmath.org/2612.04285v2}, December~2026.
+
+\bibitem{Nish88}
+T.~Nishimura,
+\emph{Short cycles in digraphs},
+Discrete Math.\ \textbf{72} (1988), no.~1--3, 295--298.
+
+\bibitem{Raz07}
+A.~A.~Razborov,
+\emph{Flag algebras},
+J.\ Symbolic Logic \textbf{72} (2007), no.~4, 1239--1282.
+
+\bibitem{Raz13}
+A.~A.~Razborov,
+\emph{On the Caccetta--H\"aggkvist conjecture with forbidden subgraphs},
+J.\ Graph Theory \textbf{74} (2013), no.~2, 236--248 (arXiv:1107.2247).
+
+\bibitem{Sea19}
+T.~Seacrest,
+\emph{Seymour's second neighborhood conjecture for subsets of vertices},
+preprint, \texttt{arXiv:1808.06293}, 2019.
+
+\bibitem{Shen98}
+J.~Shen,
+\emph{Directed triangles in digraphs},
+J.\ Combin.\ Theory Ser.\ B \textbf{74} (1998), no.~2, 405--407.
+
+\bibitem{Shen00}
+J.~Shen,
+\emph{On the girth of digraphs},
+Discrete Math.\ \textbf{211} (2000), no.~1--3, 167--181.
+
+\bibitem{Shen02}
+J.~Shen,
+\emph{On the Caccetta--H\"aggkvist conjecture},
+Graphs Combin.\ \textbf{18} (2002), no.~3, 645--654.
+
+\bibitem{Sul06}
+B.~D.~Sullivan,
+\emph{A summary of problems and results related to the Caccetta--H\"aggkvist conjecture},
+preprint, \texttt{arXiv:math/0605646}, 2006.
+
+\bibitem{Xiang26}
+Xiang,
+\emph{Preprint on order-six flag algebra bounds ($677/2000$)},
+\url{https://hexagonmath.org/2612.00396v1}, December~2026.
+
+\end{thebibliography}
+
+\end{document}

@@ -300,10 +300,11 @@ sovereign v2.0 \texttt{DATG.Core} engines (\texttt{GaloisResidual},
 \medskip
 \noindent\textbf{Part~IX} (Sections~\ref{sec:p9-erdos-szekely}--\ref{sec:p9-formal-core})
 executes the multi-conjecture applications and documents the complete
-twenty-engine Lean~4.35 formal architecture (extending Part~VIII's
+twenty-two-engine Lean~4.35 formal architecture (extending Part~VIII's
 fourteen foundational engines with \texttt{DiscreteConvexity},
 \texttt{DirectedTreewidth}, \texttt{BlossomMatching}, \texttt{FlagSOS},
-\texttt{SpectralGap}, and \texttt{PlanarDuality}): Erd\H{o}s--Sz\'ekely
+\texttt{SpectralGap}, \texttt{PlanarDuality}, \texttt{SignedSupport},
+and \texttt{MeasuredStability}): Erd\H{o}s--Sz\'ekely
 strong-prime renormalization, all-$c \in (0, \frac{1}{2}]$ prime
 extension, bilinear energy polarization, round back-jump, semicomplete
 multipartite, and Singer $\mathrm{Sin}(q)$ closures, exact
@@ -318,7 +319,9 @@ and weighted tournament absorbing kings; Neumann-Lara
 $(2,2)$-directed-cactus rigidity (citing Harutyunyan--Mohar),
 orientation-aware fractional covers including exact planar $3$-tree
 supremum $\sup \vchi_f = 2$, kernel-certified oriented partial $4$-trees
-$\vchi_f \le \frac{7}{3}$ ($211$-state automaton), all planar $3$-apex
+$\vchi_f \le \frac{7}{3}$ ($211$-state automaton), all $3$-colorable
+simple planar orientations $\vchi_f \le \frac{12}{5}$ ($\le 2$ without
+bichromatic $\vec{C}_4$), all planar $3$-apex
 $K_4$-minor-free $\vchi_f \le \frac{39}{16}$ (cyclic $\frac{7}{3}$,
 transitive $\frac{349}{146}$), $\mathrm{MAD} \le 5 \implies \frac{42}{17}$,
 $4$-color no-$\vec{C}_4 \implies \frac{12}{5}$, finite-gap Borodin
@@ -326,8 +329,11 @@ stability, planar $\nu_{\vec{C}_3} \le 2$ yielding $\frac{7}{3}$
 ($\nu_{\vec{C}_3} \le 3 \implies \frac{119}{48}$), shared-arc Tuza
 gluing, and the Singer $2$-stable refutation; planar oriented
 $\vec{C}_3$-total unimodularity (laminar-tree network matrix), unified
-$\phi$-rounding, and a zero-4CT proof of weighted planar undirected
-Tuza; Woodall modular peeling ($\min(\rho, \rho^\rev) \le 2$),
+$\phi$-rounding, zero-4CT weighted planar undirected Tuza, weighted
+private-arc oriented $\vec{C}_3$-Tuza $\tau \le \frac{3}{2}\nu$,
+self-contained Staton $\frac{5}{14}$, and zero-private-arc
+multiplicity-$\le 2$ oriented $\vec{C}_3$-Tuza ($\tau \le \frac{3}{2}\nu$,
+$\tau^* \le \frac{7}{5}\nu$); Woodall modular peeling ($\min(\rho, \rho^\rev) \le 2$),
 non-tight cross-free peeling, planar dual FAS-partitioning,
 $3$-degenerate and triangle-free planar dual exact Woodall $k = 3$,
 exact $\le 2$ bridge-component $(1,2)$-peel Woodall $k = 3$, planar
@@ -340,15 +346,21 @@ all-$q$ Caccetta--H\"aggkvist exports, pointwise ball-growth
 ($10000 qr \le 13863|V|$ all $q \ge 2$; $3qr \le 4|V|$ for $q \le 17$),
 non-normal SVD exact closure ($\sigma_2 \le \frac{1}{2}d \Rightarrow qd+1 \le |V|$),
 pure-kernel \texttt{FlagSOSCert}~$\Q$~$4$ ($2500 r \le 897|V|$,
-zero-gap $3(3k)r \le 4|V|$), and \textup{SNC}$(q)$ $1$-fragment spanning
-theorems; and the complete $40$-file ($38$ proof-module),
-$2{,}425$-theorem Lean~4.35 formal catalog together with the three
+zero-gap $3(3k)r \le 4|V|$), amplification and inverse-positivity
+equivalences ($N = I + qA - J$), trace-deficit $\CH(2)$ and $q=3$
+\textup{SNC} separation, mod-$q$ and Gordan exact-load rigidity,
+non-VT $1$-sum and block-cactus weighted $\CH(q)$ closures, two-weight
+cyclic-interval stability cleanup and sharp $\varepsilon \ge 0$
+antipodal elimination, all-$q$ and $C_{13}$ fixed-point residual
+refutations, and \textup{SNC}$(q)$ $1$-fragment spanning
+theorems; and the complete $46$-file ($43$ proof-module),
+$2{,}649$-theorem Lean~4.35 formal catalog together with all five
 submission-ready standalone manuscripts.
 
 \medskip
 \noindent\textbf{Appendices~A and~B} catalog both the sovereign
-twenty-engine \texttt{DATG.Core} + six-pillar \texttt{DATG.Targets.*}
-library ($124{,}432$ proof-module LoC, $2{,}425$ kernel theorems;
+twenty-two-engine \texttt{DATG.Core} + six-pillar \texttt{DATG.Targets.*}
+library ($144{,}761$ proof-module LoC, $2{,}649$ kernel theorems;
 Section~\ref{sec:p9-formal-core}) and the $69$-module legacy
 Caccetta--H\"aggkvist library ($238{,}768$ LoC), and record the exact
 open problems and quantitative thresholds remaining across

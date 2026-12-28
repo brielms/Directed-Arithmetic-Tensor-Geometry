@@ -1,19 +1,21 @@
 # Universal DATG Treatise (`Directed Arithmetic Tensor Geometry`)
 
 - `datg.tex` — Master LaTeX entry point (`amsart`, TikZ, `pdflatex`- and `tectonic`-compatible)
-- `sections/` — Modular chapter/part `.tex` files (`Parts I–IX` + appendices & `129` references; synchronized with the **20-engine sovereign DATG v3.0** formal architecture)
-- `datg.pdf` — Compiled PDF snapshot (`307` pp., `0` TeX errors, `0` overfulls, `0` undefined references/citations, `0` multiply-defined labels)
+- `sections/` — Modular chapter/part `.tex` files (`Parts I–IX` + appendices & `129` references; synchronized with the **22-engine sovereign DATG v3.1** formal architecture)
+- `datg.pdf` — Compiled PDF snapshot (`308` pp., `0` TeX errors, `0` overfulls, `0` undefined references/citations, `0` multiply-defined labels)
 
-### Formal & Manuscript Sync (DATG v3.0)
+### Formal & Manuscript Sync (DATG v3.1)
 
-- **Sovereign `DATG` Lean 4.35 library:** `43` Lean files, `136,352` total LoC (`136,153` proof LoC), **`2,456` kernel-verified theorems** (`3,697` build jobs, `0` warnings under `-DwarningAsError=true`, `bad = 0`, strictly `[propext, Classical.choice, Quot.sound]`):
-  - `DATG.Core` (**20 purified maximum-generality engines + `Bridges`**): `82,966` proof LoC, `2,053` theorems
-  - `DATG.Targets.*` (6 populated pillars: `CH`, `ES`, `Woodall`, `NL`, `Tuza`, `SNC`): `52,253` proof LoC, `401` theorems
-  - `DATG.Capstone`: `934` LoC, `2` theorems (`datg_core_master_showcase` [`98` live conjuncts] + `datg_pillars_loaded`)
-- **Standalone submission-ready manuscripts (`papers/`):**
+- **Sovereign `DATG` Lean 4.35 library:** `46` Lean files (`43` proof modules + `3` root aggregators), `144,980` total LoC (`144,761` proof LoC), **`2,649` kernel-verified theorems** (`3,700` build jobs, `0` warnings under `-DwarningAsError=true`, `bad = 0`, strictly `[propext, Classical.choice, Quot.sound]`):
+  - `DATG.Core` (**22 purified maximum-generality engines + `TracialSOSSextic` + `Bridges`**): `87,783` proof LoC, `2,185` module theorems (`+1` root sentinel = `2,186`)
+  - `DATG.Targets.*` (6 populated pillars: `CH`, `ES`, `Woodall`, `NL`, `Tuza`, `SNC`): `55,844` proof LoC, `461` theorems
+  - `DATG.Capstone`: `1,134` LoC, `2` theorems (`datg_core_master_showcase` [`111` live conjuncts] + `datg_pillars_loaded`)
+- **All 5 standalone submission-ready manuscripts (`papers/`):**
   - `papers/tuza/planar_c3_tu_tuza_and_neumann_lara.pdf` (`21` pp.)
   - `papers/erdos_szekely/strong_prime_renormalization_erdos_szekely.pdf` (`20` pp., 100% Lean-4.35-certified)
   - `papers/snc/galois_residuals_and_weighted_snc.pdf` (`18` pp., 100% Lean-4.35-certified)
+  - `papers/allq_ch/allq_caccetta_haggkvist_flag_svd_signed_inverse.pdf` (`24` pp., 10 Lean modules + exact-integer certificates)
+  - `papers/woodall/exact_woodall_k3_matroids_and_planar_duality.pdf` (`19` pp., Lean-4.35-certified + Rank-5 exact certificates)
 
 ### Local Build
 ```bash

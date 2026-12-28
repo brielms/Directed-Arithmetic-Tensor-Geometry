@@ -764,12 +764,121 @@ theorem datg_core_master_showcase :
           (Int.cast : ℤ → ℝ))⁻¹ i j) →
         ∀ {i j : V}, i ≠ j →
         0 < (((1 : Matrix V V ℤ) + q • A - DATG.Core.SignedSupport.allOnes).map
-          (Int.cast : ℤ → ℝ))⁻¹ i j) := by
+          (Int.cast : ℤ → ℝ))⁻¹ i j) ∧
+    (∀ {q : ℕ}, 2 ≤ q →
+        (DATG.Targets.CH.SignedInverseAndStability.UniversalCH q ↔
+          DATG.Targets.CH.SignedInverseAndStability.UniversalCHAdditiveError q) ∧
+        (DATG.Targets.CH.SignedInverseAndStability.UniversalCH q ↔
+          DATG.Targets.CH.SignedInverseAndStability.UniversalCHSublinearError q) ∧
+        (DATG.Targets.CH.SignedInverseAndStability.UniversalCH q ↔
+          DATG.Targets.CH.SignedInverseAndStability.UniversalWeightedCH q)) ∧
+    (∀ {q : ℕ}, 2 ≤ q →
+        (DATG.Targets.CH.SignedInverseAndStability.UniversalCH q ↔
+          ¬ ∃ (n : ℕ) (D : DATG.Core.Coverage.Digraph (Fin n)),
+            0 < n ∧ DATG.Core.GaloisResidual.QFree D q ∧
+            IsUnit (DATG.Targets.CH.SignedInverseAndStability.chSignedMat D q).det ∧
+            ∀ i j : Fin n, 0 ≤ (DATG.Targets.CH.SignedInverseAndStability.chSignedMat D q)⁻¹ i j)) ∧
+    (DATG.Targets.CH.SignedInverseAndStability.UniversalCH 2 ∧
+        DATG.Targets.CH.SignedInverseAndStability.UniversalWeightedCH 2) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        {D : DATG.Core.Coverage.Digraph V},
+        DATG.Core.GaloisResidual.QFree D 3 →
+        DATG.Core.SignedSupport.IsMinimalPosSupport
+          (DATG.Targets.CH.SignedInverseAndStability.chSignedMat D 3) →
+        let B : Matrix V V ℝ := (DATG.Targets.CH.SignedInverseAndStability.chSignedMat D 3)⁻¹
+        let u : V → ℝ := B *ᵥ fun _ => 1
+        let v : V → ℝ := Bᵀ *ᵥ fun _ => 1
+        let T : ℝ := ∑ i : V, u i
+        2 ≤ ∑ i : V, |v i - u i| ∧
+        (∃ j : V, u j + 3 * DATG.Core.MeasuredStability.mass u
+            (DATG.Core.MeasuredStability.inNbhd D j) ≤ T - 2 ∧
+          1 ≤ DATG.Core.MeasuredStability.mass u
+            (DATG.Core.MeasuredStability.outNbhd D j) -
+            DATG.Core.MeasuredStability.mass u
+              (DATG.Core.MeasuredStability.inNbhd D j)) ∧
+        (∃ k : V, v k + 3 * DATG.Core.MeasuredStability.mass v
+            (DATG.Core.MeasuredStability.outNbhd D k) ≤ T - 2 ∧
+          1 ≤ DATG.Core.MeasuredStability.mass v
+            (DATG.Core.MeasuredStability.inNbhd D k) -
+            DATG.Core.MeasuredStability.mass v
+              (DATG.Core.MeasuredStability.outNbhd D k)) ∧
+        2 < T) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] (D : DATG.Core.Coverage.Digraph V) {q : ℕ},
+        2 ≤ q →
+        ∀ w : V → ℝ, (∑ v : V, w v) ≠ 0 →
+        DATG.Targets.CH.SignedInverseAndStability.chLoadMat D q *ᵥ w =
+          (fun _ => ∑ v : V, w v) →
+        Fintype.card V ≡ 1 [MOD q] ∧ ∀ v : V, w v ≠ 0) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {D : DATG.Core.Coverage.Digraph V} {q : ℕ},
+        2 ≤ q → ∀ {v : V} {A B : Finset V},
+        DATG.Targets.CH.SignedInverseAndStability.IsOneSum D v A B →
+        DATG.Targets.CH.SignedInverseAndStability.HereditaryWeightedCH (D.induce (insert v A)) q →
+        DATG.Targets.CH.SignedInverseAndStability.HereditaryWeightedCH (D.induce (insert v B)) q →
+        DATG.Targets.CH.SignedInverseAndStability.HereditaryWeightedCH D q ∧
+        DATG.Targets.CH.SignedInverseAndStability.WeightedCH D q) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        {D : DATG.Core.Coverage.Digraph V},
+        DATG.Core.GaloisResidual.QFree D 3 →
+        DATG.Core.SignedSupport.IsMinimalPosSupport
+          (DATG.Targets.CH.SignedInverseAndStability.chSignedMat D 3) →
+        let B := (DATG.Targets.CH.SignedInverseAndStability.chSignedMat D 3)⁻¹
+        let u : V → ℝ := B *ᵥ fun _ => 1
+        let v : V → ℝ := Bᵀ *ᵥ fun _ => 1
+        let T : ℝ := ∑ i : V, u i
+        let w : V → ℝ := fun x => (4 / T) * u x
+        let p : V → ℝ := fun x => (4 / T) * v x
+        ¬ ∃ K : Fin 4 → Finset V,
+          (Pairwise fun i j => Disjoint (K i) (K j)) ∧
+          (∀ i, 1 - DATG.Core.MeasuredStability.cleanupEta 3 1 ≤
+              DATG.Core.MeasuredStability.mass w (K i) ∧
+            DATG.Core.MeasuredStability.mass w (K i) ≤
+              1 + DATG.Core.MeasuredStability.cleanupEta 3 1) ∧
+          (Finset.univ \ Finset.univ.biUnion K).Nonempty ∧
+          DATG.Core.MeasuredStability.mass w (Finset.univ \ Finset.univ.biUnion K) ≤
+            DATG.Core.MeasuredStability.cleanupEta 3 1 ∧
+          (∀ i j, DATG.Core.MeasuredStability.CyclicIntervalRel 4 1 i j →
+            ∀ x ∈ K i, DATG.Core.MeasuredStability.mass w
+              (K j \ DATG.Core.MeasuredStability.outNbhd D x) ≤
+              DATG.Core.MeasuredStability.cleanupEta 3 1) ∧
+          (∀ i j, DATG.Core.MeasuredStability.CyclicIntervalRel 4 1 i j →
+            ∀ y ∈ K j, DATG.Core.MeasuredStability.mass w
+              (K i \ DATG.Core.MeasuredStability.inNbhd D y) ≤
+              DATG.Core.MeasuredStability.cleanupEta 3 1) ∧
+          (∀ i j, DATG.Core.MeasuredStability.CyclicIntervalRel 4 1 i j →
+            ∀ x ∈ K i, DATG.Core.MeasuredStability.mass p
+              (K j \ DATG.Core.MeasuredStability.outNbhd D x) ≤
+              DATG.Core.MeasuredStability.cleanupEta 3 1) ∧
+          (∀ x ∈ Finset.univ \ Finset.univ.biUnion K,
+            (DATG.Core.MeasuredStability.visOut D w K
+                (DATG.Core.MeasuredStability.cleanupEta 3 1) x = {0, 2} ∧
+              DATG.Core.MeasuredStability.visIn D p K
+                (DATG.Core.MeasuredStability.cleanupEta 3 1) x = {0, 2}) ∨
+            (DATG.Core.MeasuredStability.visOut D w K
+                (DATG.Core.MeasuredStability.cleanupEta 3 1) x = {1, 3} ∧
+              DATG.Core.MeasuredStability.visIn D p K
+                (DATG.Core.MeasuredStability.cleanupEta 3 1) x = {1, 3}))) ∧
+    (let G := DATG.Targets.CH.SignedInverseAndStability.circCycle 13
+     let H := DATG.Targets.CH.SignedInverseAndStability.circ134 13
+     DATG.Core.GaloisResidual.Subdigraph G H ∧
+     DATG.Core.GaloisResidual.QFree G 3 ∧
+     DATG.Core.GaloisResidual.QFree H 3 ∧
+     (∀ i : Fin 13, DATG.Core.GaloisResidual.galoisResidualSet G H i =
+       {i, DATG.Core.MeasuredStability.cycShift i 3}) ∧
+     DATG.Core.GaloisResidual.galoisResidualExpand G H = H ∧
+     (∀ i : Fin 13,
+       let R := DATG.Core.GaloisResidual.galoisResidualSet G H i
+       let b1 := DATG.Core.GaloisResidual.expansion G R
+       let b2 := (DATG.Core.GaloisResidual.reachBall G 2 R \
+         DATG.Core.GaloisResidual.closedOut G R).card
+       let b3 := (DATG.Core.GaloisResidual.reachBall G 3 R \
+         DATG.Core.GaloisResidual.reachBall G 2 R).card
+       b1 = 2 ∧ b2 = 2 ∧ b3 = 1 ∧ b2 + b3 = 3 ∧ b2 + b3 < 2 * b1)) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro R A _ _ _ _ M
     exact DATG.Core.DPCG.vonNeumann_minimax M
   · intro V _ _ D hsf hdeg
@@ -996,6 +1105,21 @@ theorem datg_core_master_showcase :
       w p hw hp K hK hw_l hp_l hw_c hp_c hw_u hp_u hw_lo hw_li hp_lo hp_li hdisc
   · intro V _ _ A q hq hu hnn i j hij
     exact DATG.Core.SignedSupport.strict_offdiag_pos_of_mod_q A hq hu hnn hij
+  · intro q hq
+    exact DATG.Targets.CH.SignedInverseAndStability.ch_amplification_equivalence hq
+  · intro q hq
+    exact DATG.Targets.CH.SignedInverseAndStability.ch_iff_no_inv_nonneg hq
+  · exact DATG.Targets.CH.SignedInverseAndStability.ch_q2_via_trace_deficit
+  · intro V _ _ _ D hQ3 hmin
+    exact DATG.Targets.CH.SignedInverseAndStability.ch3_minimal_failure_snc_separation hQ3 hmin
+  · intro V _ _ D q hq w hsum hEq
+    exact (DATG.Targets.CH.SignedInverseAndStability.exact_load_mod_q_order D hq).2.2 w hsum hEq
+  · intro V _ _ D q hq v A B h1 hG1 hG2
+    exact DATG.Targets.CH.SignedInverseAndStability.oneSum_weighted_ch_closure hq h1 hG1 hG2
+  · intro V _ _ _ D hQ hmin
+    exact DATG.Targets.CH.SignedInverseAndStability.ch3_minimal_failure_no_purely_antipodal_uncovered
+      hQ hmin
+  · exact DATG.Targets.CH.SignedInverseAndStability.c13_fixed_point_residual_refutation
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
 theorem datg_pillars_loaded :
