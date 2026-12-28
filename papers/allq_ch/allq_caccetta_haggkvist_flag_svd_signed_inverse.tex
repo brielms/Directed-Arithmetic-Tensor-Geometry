@@ -287,9 +287,9 @@ Then $R_1 \subseteq R_2$, $R_2$ is oriented ($2k_2 < q$), and \emph{no directed 
 Certificate & Theory / Size & Bareiss $LDL^{\mathsf T}$ Blocks & Deg.\ Mults & Pointwise Bound & Verification \\
 \midrule
 \texttt{CERT\_CH3\_M4} & $\vec{C}_3$-free, $M = 4$ ($32/549$ classes) & $2$ blocks ($k=2, m=3$): $[9, 8]$ & $25$ ($k=1, m=3$) & $\frac{897}{2500} = 0.3588$ ($-352350 \le -60000$) & \textbf{Lean~4.35} + zero-float \\
-\texttt{CERT\_CH3\_M5} & $\vec{C}_3$-free, $M = 5$ ($317/30535$ classes) & $6$ blocks ($k=3, m=4$): $[27, 24, 22, 21, 22, 20]$ & $549$ ($k=1, m=4$) & $\frac{69}{200} = 0.3450$ ($-195460 \le -24000$) & Exact-integer zero-float \\
-\texttt{CERT\_MIX\_43} & $(R_1, R_2)$, $M = 4$ ($459/10125$ classes) & $3$ blocks ($k=2, m=3$): $[25, 21, 22]$ & $2 \times 111$ ($k=1, m=3$) & $(\frac{337}{1000}, \frac{364}{1000})$ ($-161976 \le -24000$) & Exact-integer zero-float \\
-\texttt{CERT\_MIX\_128} & $(R_1, R_2)$, $M = 4$ ($459/10125$ classes) & $3$ blocks ($k=2, m=3$): $[25, 21, 22]$ & $2 \times 111$ ($k=1, m=3$) & $(\frac{301}{1000}, \frac{369}{1000})$ ($-334720 \le -24000$) & Exact-integer zero-float \\
+\texttt{CERT\_CH3\_M5} & $\vec{C}_3$-free, $M = 5$ ($317/30535$ classes) & $6$ blocks ($k=3, m=4$): $[27, 24, 22, 21, 22, 20]$ & $549$ ($k=1, m=4$) & $\frac{69}{200} = 0.3450$ ($-195460 \le -24000$) & \textbf{Lean~4.35} + zero-float \\
+\texttt{CERT\_MIX\_43} & $(R_1, R_2)$, $M = 4$ ($459/10125$ classes) & $3$ blocks ($k=2, m=3$): $[25, 21, 22]$ & $2 \times 111$ ($k=1, m=3$) & $(\frac{337}{1000}, \frac{364}{1000})$ ($-161976 \le -24000$) & \textbf{Lean~4.35} + zero-float \\
+\texttt{CERT\_MIX\_128} & $(R_1, R_2)$, $M = 4$ ($459/10125$ classes) & $3$ blocks ($k=2, m=3$): $[25, 21, 22]$ & $2 \times 111$ ($k=1, m=3$) & $(\frac{301}{1000}, \frac{369}{1000})$ ($-334720 \le -24000$) & \textbf{Lean~4.35} + zero-float \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -331,7 +331,7 @@ At $\rho = c/q$ and $k/q \to s \in (0, 1)$, \eqref{eq:ball-growth} gives $1 - e^
 \section{Non-Normal Singular Values and Complex Schur-Trace Closures}\label{sec:spectral}
 %======================================================================
 
-Regular digraphs are rarely normal ($AA^{\mathsf T} \ne A^{\mathsf T}A$), yet complex Schur unitary triangularization yields sharp spectral $\CH(q)$ closures for arbitrary \emph{non-normal} $d$-regular $\QFree(q)$ digraphs, completely formalized in \texttt{DATG.\allowbreak Core.\allowbreak SpectralGap} ($3{,}090$ LoC, $138$ theorems) and \texttt{DATG.\allowbreak Targets.\allowbreak CH.\allowbreak BallGrowthAndSpectral}.
+Regular digraphs are rarely normal ($AA^{\mathsf T} \ne A^{\mathsf T}A$), yet complex Schur unitary triangularization yields sharp spectral $\CH(q)$ closures for arbitrary \emph{non-normal} $d$-regular $\QFree(q)$ digraphs, completely formalized in \texttt{DATG.\allowbreak Core.\allowbreak SpectralGap} ($3{,}722$ LoC, $141$ theorems) and \texttt{DATG.\allowbreak Targets.\allowbreak CH.\allowbreak BallGrowthAndSpectral}.
 
 Let $D = (V, A)$ be a $d$-regular digraph on $n = |V|$ vertices with adjacency matrix $A \in \{0, 1\}^{V \times V}$, deflated matrix $B := A - \frac{d}{n} J$, second singular value $\sigma_2(A) := \sigma_1(B) = \max_{\|x\|_2 = 1} \|Bx\|_2$, and non-Perron spectral radius $\rho_2(A) := \max_{2 \le i \le n} |\lambda_i(A)|$.
 
@@ -588,7 +588,7 @@ Let $q \ge 2$ and let $G$ be any finite digraph on $n$ vertices ($M = I + qA$, $
 \begin{enumerate}
   \item \emph{(Mod-$q$ nonvanishing and order congruence.)} The unique solution $w = M^{-1}\one \in \Z_{(q)}^V$ obeys $w_v \equiv 1 \pmod q$ in $\Z_{(q)}$ for every $v \in V$ \textup{(}so $w_v \ne 0$ everywhere\textup{)}. Moreover $\det(N) \equiv 1 - n \pmod q$ and $\one^{\mathsf T} M^{-1}\one \equiv n \pmod q$, so any nonzero solution $M w = w(V)\one$ with $w(V) \ne 0$ forces $n \equiv 1 \pmod q$.
   \item \emph{(Zero-slack strict-violation lemma.)} If $z > 0$ obeys $N z \ge 0$ with $(N z)_x > 0$ at some vertex $x$, then $G$ admits a \emph{strict} weighted $\CH(q)$ violation $z' \ge 0$ with $N z' > 0$.
-  \item \emph{(Exact-extremizer rigidity.)} If $G \in \QFree(q)$ admits $w > 0$ with $N w = 0$ and weighted $\CH(q)$ holds through order $n$, then $n \equiv 1 \pmod q$, $p = (M^{\mathsf T})^{-1}\one > 0$ automatically, and $G$ is strongly connected, saturated $\QFree(q)$, and a bilateral antichain.
+  \item \emph{(Exact-extremizer rigidity.)} If $G \in \QFree(q)$ admits $w > 0$ with $N w = 0$ and weighted $\CH(q)$ holds on all $\QFree(q)$ digraphs of order $\le n$, then $n \equiv 1 \pmod q$, $p = (M^{\mathsf T})^{-1}\one > 0$ automatically, and $G$ is strongly connected, saturated $\QFree(q)$, and a bilateral antichain (if weighted $\CH(q)$ is assumed only on $G$ and its proper induced subgraphs, the same proof still yields $n \equiv 1 \pmod q$, $p > 0$, strong connectivity, and bilateral antichain, while saturation requires weighted $\CH(q)$ on supergraphs of order $n$).
 \end{enumerate}
 \end{theorem}
 
@@ -602,7 +602,7 @@ Let $q \ge 2$ and let $G$ be any finite digraph on $n$ vertices ($M = I + qA$, $
 
 \subsection{Weighted shore replacement-LP duality and non-VT exact \texorpdfstring{$\CH(q)$}{CH(q)} closures}
 
-For any proper nonempty shore partition $V = K \sqcup F$ and weight $w \ge 0$, any $z \ge 0$ on $K$ with $M_{KK} z \ge M_{KF} w_F$ and $\one_K^{\mathsf T} z \le w(F)$ leaves $w_K + z$ strictly violating~\eqref{eq:weighted-ch} on $G[K]$. Define $\cost(K; w) := \min\{\one_K^{\mathsf T} z : z \ge 0,\ M_{KK} z \ge M_{KF} w_F\}$. Finite covering--packing strong LP duality in \texttt{DATG.\allowbreak Core.\allowbreak SignedSupport} (\texttt{real\us lp\us covering\us packing\us duality} and \texttt{shore\us replacement\us lp\us duality}) yields attainment and the dual identity
+For any proper nonempty shore partition $V = K \sqcup F$ and weight $w \ge 0$ strictly violating~\eqref{eq:weighted-ch} on $G$, any $z \ge 0$ on $K$ with $M_{KK} z \ge M_{KF} w_F$ and $\one_K^{\mathsf T} z \le w(F)$ leaves $w_K + z$ strictly violating~\eqref{eq:weighted-ch} on $G[K]$. Define $\cost(K; w) := \min\{\one_K^{\mathsf T} z : z \ge 0,\ M_{KK} z \ge M_{KF} w_F\}$. Finite covering--packing strong LP duality in \texttt{DATG.\allowbreak Core.\allowbreak SignedSupport} (\texttt{real\us lp\us covering\us packing\us duality} and \texttt{shore\us replacement\us lp\us duality}) yields attainment and the dual identity
 \begin{equation}\label{eq:shore-dual}
   \cost(K; w) \;=\; \max\left\{\sum_{f \in F} w_f \cdot q\,\lambda(I_f \cap K) \;:\; \lambda \ge 0,\ \lambda_u + q\,\lambda(I_u \cap K) \le 1\ \ (\forall u \in K)\right\}.
 \end{equation}
@@ -623,7 +623,7 @@ On $G = I(qd + 1, d)$ ($q \ge 3$, $d \ge 1$) with $w = \one$ and closed forward 
   strictly exceeding $|F|$ except at $(k = q - 1, d = 1)$ where $\cost = q = |F|$.
   \item \emph{(Forward-ball retention $K = B_k(0)$, $|F| = (q - k)d$.)} $\cost(B_k(0); \one) = qd \ge |F|$, with equality only at $k = 0$.
   \item \emph{(Cooperative shortest $(q + 1)$-cycle shore.)} For $K = C := \{0, d, 2d, \dots, qd\}$ ($|F| = q(d - 1)$), $\cost(C; \one) = q(d - 1) = |F|$ for all $q \ge 3, d \ge 1$, attaining exact cooperative equality even though for $d \ge 2$ the $d - 1$ exterior vertices $\{1, \dots, d - 1\} \subseteq F$ are double receivers of $C$.
-  \item \emph{(Equality-shore rigidity.)} On any exact weighted $\CH(q)$ extremizer $(G, w)$ \textup{(}assuming weighted $\CH(q)$ on proper induced subgraphs\textup{)}, every proper shore $K$ satisfies $\cost(K; w) \ge w(F)$, with equality only if $G[K]$ is itself an exact $\CH(q)$ extremizer \textup{(}$|K| \equiv 1 \pmod q$, strongly connected, saturated, bilateral antichain\textup{)}.
+  \item \emph{(Equality-shore rigidity.)} On any exact weighted $\CH(q)$ extremizer $(G, w)$ \textup{(}assuming weighted $\CH(q)$ on all $\QFree(q)$ digraphs of order $< |V|$\textup{)}, every proper shore $K$ satisfies $\cost(K; w) \ge w(F)$, with equality only if $G[K]$ is itself an exact $\CH(q)$ extremizer \textup{(}$|K| \equiv 1 \pmod q$, strongly connected, saturated, bilateral antichain; assuming weighted $\CH(q)$ only on proper induced subgraphs of $G$ still yields $\cost(K; w) \ge w(F)$, $|K| \equiv 1 \pmod q$, strong connectivity, and bilateral antichain\textup{)}.
 \end{enumerate}
 \end{theorem}
 
@@ -648,7 +648,7 @@ For any digraph $G$ and proper nonempty shore $V = K \sqcup F$, we have $\cost(K
 Let $q \ge 2$ and let $(G, u, v)$ be an order-minimal weighted $\CH(q)$ failure normalized as in~\eqref{eq:primal-dual}.
 \begin{enumerate}
   \item \emph{(Common-successor closure.)} For every nonempty $H_0 \subseteq V$ with $\delta^+(H_0) \ge 1$, its \emph{split receivers} $S(H_0) := \{f \in V \setminus H_0 : I_f \cap H_0 \ne \emptyset,\ \bigcap_{i \in I_f \cap H_0}(O_i \cap H_0) = \emptyset\}$ satisfy $H_0 \cup \fwd_{G - H_0}(S(H_0)) = V$ \textup{(}and symmetrically in $G^{\rev}$ for $\delta^-(H_0) \ge 1$\textup{)}.
-  \item \emph{(Cut-vertex dichotomy and exact weighted $\CH(q)$ for all $1$-sums / block-cacti.)} If $v \in V$ is a strong cut-vertex \textup{(}$V \setminus \{v\} = A \sqcup B$, $A, B \ne \emptyset$, no arcs $A \to B$\textup{)}, then necessarily $O_v \subseteq B$ and $I_v \subseteq A$. Thus no $1$-sum $G_1 \cup_v G_2$ can be order-minimal, and \textbf{exact weighted $\CH(q)$ holds for every $\QFree(q)$ block-cactus \textup{(}arbitrary tree of $1$-sums\textup{)} whose $2$-strongly-connected blocks satisfy weighted $\CH(q)$} \textup{(}e.g., arbitrary $1$-sum trees of VT, Cayley, half-gap regular, or small blocks\textup{)}.
+  \item \emph{(Cut-vertex dichotomy and exact weighted $\CH(q)$ for all $1$-sums / block-cacti.)} If $v \in V$ is a strong cut-vertex \textup{(}$V \setminus \{v\} = A \sqcup B$, $A, B \ne \emptyset$, no arcs $A \to B$\textup{)}, then necessarily $O_v \subseteq B$ and $I_v \subseteq A$. Thus no $1$-sum $G_1 \cup_v G_2$ can be order-minimal, and \textbf{exact weighted $\CH(q)$ holds for every $\QFree(q)$ block-cactus \textup{(}arbitrary tree of $1$-sums\textup{)} whose leaf blocks satisfy weighted $\CH(q)$} \textup{(}hereditarily for hereditary closure in \texttt{SignedInverseAndStability}, or directly per block via $1$-sum restriction, covering arbitrary $1$-sum trees of VT, Cayley, half-gap regular, or small blocks\textup{)}.
   \item \emph{(Matching-separator closure.)} $G$ admits no partition $V = A \sqcup S \sqcup B$ ($A, B \ne \emptyset$, no arcs $A \to B$) where every $b \in B$ with $I_b \cap S \ne \emptyset$ obeys $\bigcap_{s \in I_b \cap S}(O_s \cap (A \cup S)) \ne \emptyset$.
   \item \emph{(Sharp degree-$1$ rigidity.)} $d^-(f) = 1$ ($I_f = \{i\}$) forces $d^+(i) = 1$ ($O_i = \{f\}$), and symmetrically $d^+(i) = 1$ forces $d^-(f) = 1$ \textup{(}sharp on the SBA exact extremizer $C_4[1, 1, C_4, 1]$\textup{)}.
   \item \emph{(Cooperative tight-subgraph cutoff.)} For every proper nonempty $K \subsetneq V$ admitting $\pi \ge 0$ with $\one_K^{\mathsf T}\pi = 1$ and $M_{KK}\pi \ge \one_K$ \textup{(}singletons, induced $C_{q+1}$, $I(qd+1, d)$, or tight lexicographic powers\textup{)},
@@ -811,9 +811,10 @@ for every fractional $k$-cover $(\mathcal{F}, \alpha)$ of $V$ by nonempty proper
 \begin{proposition}[Universal Vacuity of~\eqref{eq:shearer-obs} and True Columnwise Farkas Dual]\label{prop:shearer-vacuity}
 \leavevmode
 \begin{enumerate}
-  \item Under~\eqref{eq:hcontract}, $b_w(S) \ge 1$ for every nonempty proper $S \subsetneq V$. Hence for \emph{every} fractional $k$-cover $(\mathcal{F}, \alpha)$ by nonempty proper sets, the slack in~\eqref{eq:shearer-obs} is identically
+  \item Under~\eqref{eq:hcontract}, $b_w(S) > 0$ for every nonempty proper $S \subsetneq V$ (and $b_w(S) \ge 1$ when $w : V \to \N$). Hence for \emph{every} fractional $k$-cover $(\mathcal{F}, \alpha)$ by nonempty proper sets, the slack in~\eqref{eq:shearer-obs} is identically
   \[
-    \sum_{v \in V} (c_v - k)\,w(v) + q\sum_{S \in \mathcal{F}} \alpha_S\,b_w(S) \;\ge\; q\sum_{S \in \mathcal{F}} \alpha_S \;>\; 0,
+    \sum_{v \in V} (c_v - k)\,w(v) + q\sum_{S \in \mathcal{F}} \alpha_S\,b_w(S) \;>\; 0
+    \qquad\Bigl(\ge q\sum_{S \in \mathcal{F}} \alpha_S \text{ for } w : V \to \N\Bigr),
   \]
   so \textbf{no} fractional $k$-cover can ever contradict~\eqref{eq:shearer-obs} \textup{(}nor its unweakened form, nor its restriction to any proper $T \subsetneq V$\textup{)}.
   \item By Farkas's lemma,~\eqref{eq:hcontract} is infeasible for $w \in \R_{\ge 0}^V$ iff there exists $\alpha \ge 0, \alpha \ne 0$ obeying
@@ -867,7 +868,7 @@ For $H \in \Ext_q(G)$ and $R = G \setminus H$, put $\Phi_w(H) := \sum_v w_v\,b_w
 \end{proposition}
 
 \begin{proof}
-For~(1), take $y \in \partial_G^+ R_v$. If $y \notin H_v$, then $y \in \partial_G^+ H_v$ (and $y \nrightarrow_H v$ for $q \ge 3$). If $y \in H_v$ ($v \to_H y$), $y \notin R_v$ gives $u \in I_v^G$ with $y \notin H_u$; $y \nrightarrow_H u$ by $\QFree(q)$ ($q \ge 3$), so $\{u, y\}$ is missing in $H$. Maximality gives $y \to_H^\ell u$ ($2 \le \ell \le q - 1$); appending $u \to_G v$ forces $\dist_H(y, v) = q$. Mapping $(v, y) \mapsto (y, v)$ is disjoint from Case~1 and lands in $2 \le \dist_H(a, b) \le q$. Part~(2) is direct polynomial evaluation.
+For~(1), at $q = 2$ maximal $H \in \Ext_2(G)$ is a tournament and weighted saturation-contraction gives $\Phi_w(G \setminus H) \le \Phi_w(H)$ directly (zero extra sum). For $q \ge 3$, take $y \in \partial_G^+ R_v$. If $y \notin H_v$, then $y \in \partial_G^+ H_v$ (and $y \nrightarrow_H v$ for $q \ge 3$). If $y \in H_v$ ($v \to_H y$), $y \notin R_v$ gives $u \in I_v^G$ with $y \notin H_u$; $y \nrightarrow_H u$ by $\QFree(q)$ ($q \ge 3$), so $\{u, y\}$ is missing in $H$. Maximality gives $y \to_H^\ell u$ ($2 \le \ell \le q - 1$); appending $u \to_G v$ forces $\dist_H(y, v) = q$. Mapping $(v, y) \mapsto (y, v)$ is disjoint from Case~1 and lands in $2 \le \dist_H(a, b) \le q$. Part~(2) is direct polynomial evaluation.
 \end{proof}
 
 Could a \emph{non-averaging} selector still extract a single vertex $i$ at every fixed point $F_G(H) = H$ obeying
@@ -889,7 +890,7 @@ Fix any $q \ge 3$.
 \begin{proof}
 (1) All jumps lie in $[1, L]$ with $qL < n$, so $G, H \in \QFree(q)$. Since $S$ has $t + 1$ runs of length $d + 1$ separated by single holes and a long final gap, $x + [0, d] \subseteq S \iff x \in U$, so $R_0 = U$ and $R_0^{+G} = S$. Shell~$1$ fills the $t$ holes plus $d$ steps past the last run (size $t + d$), while shells $2, \dots, q - 1$ advance by $d$ without wraparound since $t(d + 2) + qd \le qL < n$.
 
-(2) Put $S_0 := \{0, 1, 3, 4, 7\}$ and $E := 7 - S_0 = \{0, 3, 4, 6, 7\}$. Induction on $k \ge 2$ gives $kE = [0, 7k] \setminus \{1, 2, 5\}$, hence $(q - 1)S_0 = [0, n - 2] \setminus \{n - 3, n - 4, n - 7\}$, whose negation modulo $n$ is the exact complement of $S_0$---certifying $\QFree(q)$ and arc-maximality of $H_0$. Finally $S_0 \cap (S_0 - 1) = \{0, 3\} = (S_0 \setminus \{7\}) \cap ((S_0 \setminus \{7\}) - 1)$, so $F_G(H_0) = H = F_G(H)$. The blow-up has left side $\le 5qs < 8(q - 1)s \le$ right side.
+(2) Put $S_0 := \{0, 1, 3, 4, 7\}$ and $E := 7 - S_0 = \{0, 3, 4, 6, 7\}$. Induction on $k \ge 2$ gives $kE = [0, 7k] \setminus \{1, 2, 5\}$, hence $(q - 1)S_0 = [0, n - 2] \setminus \{n - 3, n - 4, n - 7\}$, whose negation modulo $n$ equals $\Z_n \setminus \{1, 3, 4, 7\}$ (the exact complement of the four open jumps $S_0 \setminus \{0\}$)---certifying $\QFree(q)$ and arc-maximality of $H_0$. Finally $S_0 \cap (S_0 - 1) = \{0, 3\} = (S_0 \setminus \{7\}) \cap ((S_0 \setminus \{7\}) - 1)$, so $F_G(H_0) = H = F_G(H)$. The blow-up has left side $\le 5qs < 8(q - 1)s \le$ right side.
 
 (3) Write $D_i := \{i\} \cup O_i^H$, so $R_i = D_{i-1} \cap D_i$ and $D_i = R_i \cup (R_i + 1)$. Each run start of $D_i$ lies in $R_i$, hence inside an old run of $D_{i-1}$, carrying its remaining suffix plus the next point. Thus the run count is nonincreasing around $C_n$, hence constant; each old run advances its endpoint by $+1$, so $E_i := D_i \setminus R_i$ obeys $E_i = E_{i-1} + 1$. In Boolean composition ($C$ the closed unit step), $D = RC = CR$, giving $D^{q-1} = C^{q-1}R^{q-1}$ whose columns are unions of intervals of length $\ge q$. By maximality and $\QFree(q)$, $\Z_n \setminus D_i$ is column $i$ of $D^{q-1}$ minus the run endpoint $\{i\}$, so every hole of $D_i$ has length $\ge q - 1$. Thus shell $j$ ($1 \le j \le q$) is identically $E_i + (j - 1) = E_0 + i + j - 1$, equalizing all unweighted shell sizes and all global weighted shell sums.
 
@@ -930,7 +931,7 @@ Status / Module & Identifiers / Exact Verification Scope & Paper Results \\
 \midrule
 \textbf{Lean~4.35} \texttt{DATG.\allowbreak Targets.\allowbreak CH.\allowbreak Signed\allowbreak Inverse\allowbreak And\allowbreak Stability} ($3{,}591$ LoC, $60$ thms) & \texttt{ch\us amplification\us equivalence}, \texttt{ch\us iff\us no\us inv\us nonneg}, \texttt{ch\us trace\us deficit\us identities}, \texttt{ch\us q2\us via\us trace\us deficit}, \texttt{ch3\us minimal\us failure\us snc\us separation}, \texttt{exact\us load\us mod\us q\us order}, \texttt{exact\us load\us gordan\us rigidity}, \texttt{oneSum\us weighted\us ch\us closure}, \texttt{blockCactus\us weighted\us ch\us closure}, \texttt{ch3\us no\us purely\us antipodal\us uncovered}, \texttt{c13\us fixed\us point\us residual\us refutation} & Amplification, inverse-positivity, trace-deficit \& $\CH(2)$, $q=3$ separation, mod-$q$ \& Gordan rigidity, $1$-sum/block-cactus, degree-$1$, bilateral flow, antipodal $\varepsilon \ge 0$ \& $C_{13}$ refutation (Thms.~\ref{thm:amplification}--\ref{thm:trace-deficit}, \ref{thm:modq-rigidity}, \ref{thm:universal-shores}--\ref{thm:nonvt-closures}, \ref{thm:two-weight-cleanup}, \ref{thm:antipodal-elim}, \ref{thm:res-refutation}) \\
 \midrule
-\textbf{Prose + exact-integer zero-float certificates} (pure stdlib Python) & $4$-rung SBA cyclotomic inverses ($n = 9, 12, 29, 63, 79, 139$); $126$-shore $I(7,2)$ census; $G_{25}$ witness; maximal-seed $H_0$ \& $C_n$ guard checks & $4$-rung local-sign refutation (Thm.~\ref{thm:four-rung}); $G_{25}$ witness (Thm.~\ref{thm:sncq-positive}); maximal-seed \& $C_n$ guard (Prop.~\ref{prop:res-injection-walls}) \\
+\textbf{Prose + exact-integer zero-float certificates} (pure stdlib Python) & Odd-cycle metric barrier \& Fourier limit; $4$-rung SBA cyclotomic inverses ($n = 9, 12, 29, 63, 79, 139$); $126$-shore $I(7,2)$ census; $G_{25}$ witness; maximal-seed $H_0$, $d,t$-thin-shell, \& $C_n$ guard checks & Metric/Fourier barriers (\S\ref{sec:ball-flag}, \S\ref{sec:spectral}); $4$-rung local-sign refutation (Thm.~\ref{thm:four-rung}); $G_{25}$ witness (Thm.~\ref{thm:sncq-positive}); residual injection, maximal-seed, \& $C_n$ guard (Prop.~\ref{prop:res-injection-walls}, Thm.~\ref{thm:res-refutation}) \\
 \bottomrule
 \end{tabular}
 \end{table}

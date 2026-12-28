@@ -42,6 +42,8 @@ jobs:
         run: python3 -u -B -W error -c "import pathlib, subprocess, sys; files=[str(p) for p in sorted(pathlib.Path('studies').rglob('*.py'))]; sys.exit(subprocess.call([sys.executable, '-u', '-B', '-W', 'error', 'tools/audit_zero_float.py', '--ast-only', *files]))"
       - name: Run all studies verify_*.py suites
         run: python3 -u -B -W error tools/audit_zero_float.py studies/
+      - name: Run Rank-5 cographic 3-way partition & eligibility audit
+        run: python3 -u -B -W error tools/audit_zero_float.py studies/targets/woodall/helium_b3_rank5_and_planar_3fas/check_rank5_cographic_instant.py
 
   build-lean:
     name: Lean 4.35 Build & Hygiene
@@ -65,10 +67,19 @@ jobs:
           restore-keys: |
             datg-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-
             datg-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
-      - name: Build DATG library
-        run: lake build
-      - name: Kernel Lean.collectAxioms audit across full DATG library
+      - name: Build DATG library (fail on DATG warnings)
         run: |
+          set -o pipefail
+          lake build 2>&1 | tee /tmp/lake_build.log
+          if grep -nE '^(warning: )?DATG(/|\.lean).*warning:' /tmp/lake_build.log; then
+            echo "DATG warnings detected during lake build!"
+            exit 1
+          fi
+      - name: Verify Capstone with -DwarningAsError=true
+        run: lake env lean -DwarningAsError=true DATG/Capstone.lean
+      - name: Kernel Lean.collectAxioms & module-origin audit across full DATG library
+        run: |
+          EXPECTED_MODS="$(python3 -c 'import pathlib; mods = sorted(["DATG"] + [p.with_suffix("").as_posix().replace("/", ".") for p in pathlib.Path("DATG").rglob("*.lean")]); print(len(mods))')"
           cat > /tmp/ci_datg_axiom_audit.lean << 'EOF'
           import Lean
           import DATG
@@ -77,28 +88,42 @@ jobs:
           #eval show MetaM Unit from do
             let env ← getEnv
             let allowed : List Name := [`propext, `Classical.choice, `Quot.sound]
-            let mut total : Nat := 0
+            let datgMods := env.header.moduleNames.toList.filter (fun m => m == `DATG || m.toString.startsWith "DATG.")
+            let mut publicTotal : Nat := 0
+            let mut originTotal : Nat := 0
             let mut bad : List String := []
             let mut used : List Name := []
             for (n, info) in env.constants.map₁ do
+              let isOriginDATG :=
+                match env.getModuleIdxFor? n with
+                | some idx =>
+                  let m := env.header.moduleNames[idx.toNat]!
+                  m == `DATG || m.toString.startsWith "DATG."
+                | none => false
               let s := n.toString
-              if s.startsWith "DATG." && !n.isInternalDetail && !isPrivateName n then
+              let isPublicDATG := s.startsWith "DATG." && !n.isInternalDetail && !isPrivateName n
+              if isOriginDATG || isPublicDATG then
                 match info with
+                | .axiomInfo _ =>
+                  bad := bad ++ [s!"forbidden axiom declaration {n}"]
                 | .thmInfo _ =>
                   let axs ← Lean.collectAxioms n
-                  total := total + 1
+                  if isOriginDATG then originTotal := originTotal + 1
+                  if isPublicDATG then publicTotal := publicTotal + 1
                   for ax in axs do
                     if !used.contains ax then used := used ++ [ax]
                     if !allowed.contains ax then bad := bad ++ [s!"{n} uses {ax}"]
                 | _ => pure ()
-            IO.println s!"[CI KERNEL AXIOM AUDIT] thms={total} used={used} bad={bad.length}"
-            if total == 0 then throwError "No DATG theorems found!"
+            IO.println s!"[CI KERNEL AXIOM AUDIT] mods={datgMods.length} public_thms={publicTotal} origin_thms={originTotal} used={used} bad={bad.length}"
+            if publicTotal == 0 || originTotal == 0 then throwError "No DATG theorems found!"
             if !bad.isEmpty then
               for b in bad.take 10 do IO.println s!"  BAD: {b}"
               throwError "Forbidden axioms detected!"
           EOF
-          lake env lean /tmp/ci_datg_axiom_audit.lean
+          OUT="$(lake env lean -DwarningAsError=true /tmp/ci_datg_axiom_audit.lean)"
+          echo "$OUT"
           rm -f /tmp/ci_datg_axiom_audit.lean
+          echo "$OUT" | grep -q "mods=${EXPECTED_MODS} " || { echo "Module count mismatch: expected ${EXPECTED_MODS}"; exit 1; }
       - name: Save DATG .lake/build cache
         if: ${{ success() && steps.restore_cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v4
@@ -107,7 +132,7 @@ jobs:
           key: datg-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-${{ hashFiles('DATG.lean', 'DATG/**/*.lean') }}
 
   build-paper:
-    name: Build DATG Treatise PDF
+    name: Build DATG Treatise & 5 Papers PDFs
     if: ${{ inputs.run_paper }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -117,19 +142,50 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-pictures texlive-science texlive-fonts-recommended cm-super
-      - name: Compile treatise/datg.tex
-        working-directory: treatise
+      - name: Compile treatise/datg.tex & all 5 standalone papers/*/*.tex and audit final logs
         run: |
-          pdflatex -interaction=nonstopmode -halt-on-error datg.tex
-          pdflatex -interaction=nonstopmode -halt-on-error datg.tex
-      - name: Compile all 5 standalone papers/*/*.tex
-        run: |
-          for tex in papers/*/*.tex; do
-            dir="$(dirname "$tex")"
-            base="$(basename "$tex")"
-            echo "[CI TeX] Compiling $tex ..."
-            (cd "$dir" && pdflatex -interaction=nonstopmode -halt-on-error "$base" >/dev/null && pdflatex -interaction=nonstopmode -halt-on-error "$base" >/dev/null)
-          done
+          python3 -u -B - << 'PY'
+          import pathlib, re, subprocess, sys
+          docs = [pathlib.Path("treatise/datg.tex")] + sorted(pathlib.Path("papers").rglob("*.tex"))
+          assert len(docs) == 6, f"Expected 6 TeX documents, found {len(docs)}"
+          bad_pat = re.compile(r"Undefined|Multiply-defined|Rerun to get|! ")
+          failed = False
+          for tex in docs:
+              print(f"[CI TeX] Compiling {tex} ...", flush=True)
+              for run_idx in (1, 2, 3):
+                  res = subprocess.run(
+                      ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", tex.name],
+                      cwd=tex.parent,
+                      capture_output=True,
+                      text=True,
+                  )
+                  if res.returncode != 0:
+                      print(f"[CI TeX FAIL] {tex} pass {run_idx} exited {res.returncode}", file=sys.stderr)
+                      print(res.stdout[-2000:], file=sys.stderr)
+                      failed = True
+                      break
+                  log_path = tex.with_suffix(".log")
+                  if run_idx >= 2 and log_path.exists():
+                      if "Rerun to get" not in log_path.read_text(encoding="utf-8", errors="replace"):
+                          break
+              log_path = tex.with_suffix(".log")
+              if log_path.exists():
+                  log_lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
+                  issues = [
+                      ln for ln in log_lines
+                      if bad_pat.search(ln)
+                      and "hyperref" not in ln
+                      and "PDF version" not in ln
+                  ]
+                  if issues:
+                      print(f"[CI TeX LOG FAIL] {tex}: {len(issues)} unresolved reference/label/error warnings", file=sys.stderr)
+                      for ln in issues[:20]:
+                          print("  ", ln, file=sys.stderr)
+                      failed = True
+                  else:
+                      print(f"[CI TeX PASS] {tex} (0 undefined/multiply-defined/rerun warnings)")
+          sys.exit(1 if failed else 0)
+          PY
       - name: Upload compiled PDF artifacts
         uses: actions/upload-artifact@v4
         with:

@@ -417,15 +417,17 @@ def main():
                 tot_sub += 1
                 ok = has_good_complement_cographic(11, new_e)
                 if ok is None:
-                    continue
+                    raise AssertionError(f"Empty cographic basis set at v0={v0} h0={h0} sub={pick}")
                 if not ok:
                     if not is_strict_cographic(11, new_e):
                         continue
                     vb += 1
                     tot_bad += 1
                     print(f"  !!! ALL-BAD STRICT COGRAPHIC v0={v0} h0={h0} sub={pick} !!!", flush=True)
-        print(f"  v0={v0}, e0={e0}, s={s}: H0={len(levels[v0])}, subs={vs}, ALL-BAD={vb}", flush=True)
-    print(f"TOTAL STRICT RANK-5 COGRAPHIC: subdivisions={tot_sub}, ALL-BAD={tot_bad}")
+        assert vb == 0, f"Found {vb} strict all-bad cographic candidates at v0={v0}!"
+        print(f"  v0={v0}, e0={e0}, s={s}: H0={len(levels[v0])}, cands={vs}, STRICT_ALL_BAD={vb}", flush=True)
+    assert tot_sub == 8970 and tot_bad == 0
+    print(f"TOTAL STRICT RANK-5 COGRAPHIC: candidates={tot_sub}, STRICT_ALL_BAD={tot_bad}")
 
 
 if __name__ == "__main__":

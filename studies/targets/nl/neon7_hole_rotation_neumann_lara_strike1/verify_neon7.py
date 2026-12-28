@@ -1344,9 +1344,15 @@ def suite2_fractional_and_operadic():
     )
     assert max_w_dag == Fraction(2, 3)
 
-    # 2. Verify Theorem 2.2 (Exact Minimal-Order Rigidity at chi_f = 2)
-    # (a) All 1,024 labeled 5-tournaments have a(T) >= 3 (hence chi_f <= 5/3)
+    # 2. Verify Theorem 2.2 (Exact Order-5 Sharp Bound 7/4 & Minimal-Order Rigidity at chi_f = 2)
+    # (a) Exhaustive classification of all 1,024 labeled 5-tournaments:
+    #     840 have a transitive 4-set (chi_f <= 3/2),
+    #     144 have no transitive 4-set and satisfy chi_f <= 5/3 (5 transitive triples at weight 1/3),
+    #      40 are relabelings of T_5* = C_3[1, C_3, 1] achieving sharp chi_f = 7/4 (< 2)!
     pairs5 = [(u, v) for u in range(5) for v in range(u + 1, 5)]
+    cnt_t4 = 0
+    cnt_53 = 0
+    cnt_74 = 0
     for mask in range(1 << 10):
         adj = [0] * 5
         for i, (u, v) in enumerate(pairs5):
@@ -1354,12 +1360,43 @@ def suite2_fractional_and_operadic():
                 adj[u] |= 1 << v
             else:
                 adj[v] |= 1 << u
-        has3 = any(
-            is_acyclic(adj, (1 << a) | (1 << b) | (1 << c), 5)
-            for a, b, c in itertools.combinations(range(5), 3)
+        has4 = any(
+            is_acyclic(adj, (1 << a) | (1 << b) | (1 << c) | (1 << d), 5)
+            for a, b, c, d in itertools.combinations(range(5), 4)
         )
-        assert has3
-    # Verify exact chi_f = 5/3 on I(5, 2) and planar 4-wheel W_4!
+        if has4:
+            cnt_t4 += 1
+        else:
+            cf_t, _, _ = exact_chi_f(adj, 5)
+            if cf_t == Fraction(5, 3):
+                cnt_53 += 1
+            elif cf_t == Fraction(7, 4):
+                cnt_74 += 1
+            else:
+                raise AssertionError(f"Unexpected 5-tournament chi_f={cf_t} at mask={mask}")
+    assert cnt_t4 == 840 and cnt_53 == 144 and cnt_74 == 40 and cnt_t4 + cnt_53 + cnt_74 == 1024
+
+    # Explicit primal (weight 1/4) and dual ((2,2,1,1,1)/7) certificates on T_5* = C_3[1, C_3, 1]
+    t5_star = [0] * 5
+    for u, v in [(0, 2), (0, 3), (0, 4), (2, 1), (3, 1), (4, 1), (1, 0), (2, 3), (3, 4), (4, 2)]:
+        t5_star[u] |= 1 << v
+    cf_t5s, _, _ = exact_chi_f(t5_star, 5)
+    assert cf_t5s == Fraction(7, 4)
+    w_t5s = [Fraction(2, 7), Fraction(2, 7), Fraction(1, 7), Fraction(1, 7), Fraction(1, 7)]
+    assert sum(w_t5s) == 1
+    assert max(
+        sum(w_t5s[v] for v in range(5) if (m >> v) & 1)
+        for m in range(1, 32) if is_acyclic(t5_star, m, 5)
+    ) == Fraction(4, 7)
+    primal_t5s = [(0, 1), (0, 2, 3), (0, 3, 4), (0, 4, 2), (1, 2, 3), (1, 3, 4), (1, 4, 2)]
+    for s in primal_t5s:
+        m = sum(1 << v for v in s)
+        assert is_acyclic(t5_star, m, 5)
+    for v in range(5):
+        assert sum(Fraction(1, 4) for s in primal_t5s if v in s) == 1
+    assert len(primal_t5s) * Fraction(1, 4) == Fraction(7, 4)
+
+    # Verify exact chi_f = 5/3 on I(5, 2) and planar 4-wheel W_4
     i52 = circulant(5, [1, 2])
     cf_i52, _, _ = exact_chi_f(i52, 5)
     assert cf_i52 == Fraction(5, 3)

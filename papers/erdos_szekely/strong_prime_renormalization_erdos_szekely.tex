@@ -148,7 +148,7 @@ Let $B$ be a finite loopless digraph on $[m]$ and $H_1, \dots, H_m$ nonempty fin
 
 \subsection{Coupled-polytope bypass substitution and Quadruple Universal Equivalence}
 
-The results of Theorems~\ref{thm:bypass-comp} and~\ref{thm:renorm-quadruple} are completely machine-checked in Lean~4.35 (\texttt{DATG.Core.DPCG}, \texttt{DATG.Core.HoleRotation}, \texttt{DATG.Core.Coverage}).
+The main structural inequalities of Theorems~\ref{thm:bypass-comp} and~\ref{thm:renorm-quadruple} (including full-credit coupled-polytope substitution~\eqref{eq:comp-gcov}, universal independent-set floors, half-credit substitution lower bounds, blow-up renormalization, and Quadruple Universal Equivalence) are machine-checked in Lean~4.35 (\texttt{DATG.Core.DPCG}, \texttt{DATG.Core.HoleRotation}, \texttt{DATG.Core.Coverage}).
 
 \begin{theorem}[Exact bypass composition law and universal independent-set floor]\label{thm:bypass-comp}
 Let $D = B[H_1, \dots, H_m]$ ($n_i = |V(H_i)| \ge 1$).
@@ -182,7 +182,7 @@ Summing $f(v)\Delta_{U, f}(v)$ (resp.\ $f(v)\Delta_{U, f}^{(1/2)}(v)$) over $v \
   \qquad
   \sum_{v \in U} f(v)\,\Delta_{U, f}^{(1/2)}(v) = \sum_{\{x,y\}: x \leftrightarrow y \text{ in } U} f(x) f(y) \ge 0.
 \end{equation}
-Greedily choosing $v_r \in U_r$ maximizing $\Delta_{U_r, f}$ (resp.\ $\Delta_{U_r, f}^{(1/2)}$) and setting $U_{r+1} := U_r \setminus N_{H[U_r]}[v_r]$ builds $S = \{v_1, \dots, v_s\} \in \mathcal{I}^+(H)$ partitioning $V(H)$ into $N_{H[U_r]}[v_r]$; summing over $r$ yields $f(B_H(S)) \ge \frac{1}{2} + \frac{1}{2n_H}$ and $h_f(S) \ge \frac{1}{2}$.
+Greedily choosing $v_r \in U_r$ maximizing $\Delta_{U_r, f}$ builds $S_F \in \mathcal{I}^+(H)$ partitioning $V(H)$ into $N_{H[U_r]}[v_r]$ with $f(B_H(S_F)) \ge \frac{1}{2} + \frac{1}{2n_H}$; running the same peeling with $\Delta_{U_r, f}^{(1/2)}$ separately yields $S_H \in \mathcal{I}^+(H)$ with $h_f(S_H) \ge \frac{1}{2}$ (note that $S_F$ and $S_H$ can be distinct, as witnessed by $T_5^* = C_3[1, C_3, 1]$ at $f = (35, 32, 11, 11, 11)/100$).
 \end{proof}
 
 We next pair the rotational-tournament blow-up limit with the matching-orientation decomposition and all-$t$ localized trimming inequality (compare Ai, Gutin, Liu, and Meng~\cite{AiGutinLiuMeng2026} for the $q_2 \le n/2 \iff \gamma_{\mathrm{cov}} \ge \frac{1}{2}$ leg). Write $T_{2k+1}^{\mathrm{rot}} := \Cay(\Z_{2k+1}, \{1, \dots, k\})$.
@@ -263,9 +263,9 @@ Substitution closure in Theorem~\ref{thm:renorm-quadruple}(2) is pinned to the f
 \[
   p \to a, \qquad a \to b, c, e, \qquad b \to c, \qquad c \to e, \qquad e \to s_i \to i \;\;(i \in C_*).
 \]
-Clearly $|V(D^*)| = 2n + 6$, $D^*$ is oriented iff $D$ is, and $D^*$ is strongly connected (passing between $x$ and $p$ via a positive return walk through $x$ in $D$). For primality, recall that any proper nontrivial module $M$ in a strong digraph must have common outside predecessors and successors: every $s_i$ has unique predecessor $e$ and distinct unique successor $i$, preventing $s_i$ or $e$ from entering $M$; $a$ has unique predecessor $p$ and is the sole out-neighbor of $p$ pointing into $\{b, c, e\}$, excluding $a$; $b$ has unique successor $c$ (predecessors $\{a, b\}$) and $c$ has unique successor $e$ (predecessors $\{a, c\}$), excluding $b, c$; and any two vertices of $C_*$ are distinguished by their private $s_i$. Thus $D^*$ is module-prime.
+Clearly $|V(D^*)| = 2n + 6$, $D^*$ is oriented iff $D$ is, and $D^*$ is strongly connected (passing between $x$ and $p$ via a positive return walk through $x$ in $D$). For primality, recall that any proper nontrivial module $M$ in a strong digraph must have common outside predecessors and successors: every $s_i$ has unique predecessor $e$ and distinct unique successor $i$, preventing $s_i$ or $e$ from entering $M$; $a$ has unique predecessor $p$ and is the sole out-neighbor of $p$ pointing into $\{b, c, e\}$, excluding $a$; $b$ has unique successor $c$ (predecessor set $\{a\}$) and $c$ has unique successor $e$ (predecessor set $\{a, b\}$), excluding $b, c$; and any two vertices of $C_*$ are distinguished by their private $s_i$. Thus $D^*$ is module-prime.
 
-No $Q^* \in \QK_2(D^*)$ can contain $a$: independence would forbid $b, c, e$, which is the entire set reachable from $b$ in $\le 2$ steps! Hence every old vertex $v \in V(D)$ must reach $Q^* \cap C_*$ within $2$ steps (the sole exit from $C_*$ is $p \to a$ and $v \ne p$). Projecting $Q^* \cap C_*$ to $D$ by identifying $p$ with $x$ yields $Q \in \QK_2(D)$ preserving $Q \cap V(D)$ and $I_D(Q)$ identically, proving ``$\le$'' in~\eqref{eq:prime-ext-preserve}. Conversely, any $Q \in \QK_2(D)$ lifts to $Q_{C_*} \in \QK_2(C_*)$ (taking both $x, p$ iff $x \in Q$); removing from $V(D^*) \setminus C_*$ all $s_i$ with $i \in Q_{C_*}$ and taking any QK on the remaining exterior (which still omits $a$ since $b, c, e$ remain) produces $Q^* \in \QK_2(D^*)$ matching $Q$ and $I_D(Q)$ on $V(D)$, proving~\eqref{eq:prime-ext-preserve}.
+No $Q^* \in \QK_2(D^*)$ can contain $a$: independence would forbid $b, c, e$, which is the entire set reachable from $b$ in $\le 2$ steps! Hence every old vertex $v \in V(D)$ must reach $Q^* \cap C_*$ within $2$ steps (the sole exit from $C_*$ is $p \to a$ and $v \ne p$). Projecting $Q^* \cap C_*$ to $D$ by identifying $p$ with $x$ yields $Q \in \QK_2(D)$ satisfying $Q^* \cap V(D) \subseteq Q$ and $I_{D^*}(Q^*) \cap V(D) \subseteq I_D(Q)$ (note strict inclusion $Q^* \cap V(D) \subsetneq Q$ can occur when $p \in Q^*$, $x \notin Q^*$), which by $f, \lambda \ge 0$ proves ``$\le$'' in~\eqref{eq:prime-ext-preserve}. Conversely, any $Q \in \QK_2(D)$ lifts to $Q_{C_*} \in \QK_2(C_*)$ (taking both $x, p$ iff $x \in Q$); removing from $V(D^*) \setminus C_*$ all $s_i$ with $i \in Q_{C_*}$ and taking any QK on the remaining exterior (which still omits $a$ since $b, c, e$ remain) produces $Q^* \in \QK_2(D^*)$ matching $Q$ and $I_D(Q)$ identically on $V(D)$, proving~\eqref{eq:prime-ext-preserve}.
 
 (2) $\textup{(a)} \Rightarrow \textup{(b)}$: Part~(1) lifts $\gamma_{\mathrm{cov}}^{(1/2)} \ge c$ to all strong digraphs (including $K_1$ at $\frac{1}{2} \ge c$), and condensation closure (Theorem~\ref{thm:renorm-quadruple}(2)) extends it to all digraphs. $\textup{(b)} \Rightarrow \textup{(c)}$: Lemma~\ref{lem:trimming}(3) gives $|P| \le \frac{|H|}{2} + |C| + (1 - c)|J| \le (1 - c)n$ (since $c \le \frac{1}{2}$). $\textup{(c)} \Rightarrow \textup{(b)} \Rightarrow \textup{(a)}$: private-source inflation on rational $f$ gives $\gamma_{\mathrm{cov}} \ge c$ on all sink-free digraphs, and Theorem~\ref{thm:renorm-quadruple}(1) pushes $\gamma_{\mathrm{cov}}^{(1/2)} \ge c$ to all digraphs.
 \end{proof}
@@ -290,7 +290,7 @@ No $Q^* \in \QK_2(D^*)$ can contain $a$: independence would forbid $b, c, e$, wh
 \begin{proof}
 (1) In $D^\op$, $O_{D^\op}(X) = I_D(X)$, so $b_{D^\op, f}(Q) = f(I_D(Q))$ (as $Q$ is independent) and $Q^+ = B_D(Q)$. Because $Q \in \QK_2(D)$, $O_{D^\op}(Q^+) \cup Q^+ = B_D^2(Q) = V$, so $b_{D^\op, f}(Q^+) = f(V \setminus B_D(Q)) = f(V) - f(Q) - f(I_D(Q))$. Thus $b_{D^\op, f}(Q^+) \le b_{D^\op, f}(Q) \iff f(V) \le f(Q) + 2f(I_D(Q)) = 2h_f(Q)$.
 
-(2) Direct evaluation of $I_2(v) \setminus I_1(v)$ in $D^\op$ ($2 \to 1 \to 0 \to 2$): at $0$, $M^2 < M$ fails; at $1$, $M < M^2$ fails; at $2$, $M^2 > 1$ succeeds uniquely, yet $h_f(\{2\}) = \frac{1 + M/2}{M^2 + M + 1} \to 0$.
+(2) Direct evaluation of $I_2(v) \setminus I_1(v)$ in $D^\op$ ($2 \to 1 \to 0 \to 2$): at $0$, $1 < M$ fails; at $1$, $M < M^2$ fails; at $2$, $M^2 > 1$ succeeds uniquely, yet $h_f(\{2\}) = \frac{1 + M/2}{M^2 + M + 1} \to 0$.
 
 (3) Fix $v \in V$ and put $W := V \setminus B_D(\{v\})$. By minimality, pick $R \in \QK_2(D[W])$ with $h_f(R) \ge \frac{1}{2}f(W)$. If $v \notin I_D(R)$, then $R \cup \{v\} \in \QK_2(D)$ achieves $h_f \ge \frac{1}{2} + \frac{1}{2}f(I_D(v)) \ge \frac{1}{2}$, contradiction. Thus $v \in I_D(R)$ (giving $\delta^+(D_{\mathrm{asym}}) \ge 1$ and $R \in \QK_2(D)$), so $\frac{1}{2} > h_f(R) \ge \frac{1}{2}(1 - f(v) - f(I_D(v))) + f(v) + f(I_D(v) \cap I_D(R))$, yielding $f(I_D(v)) > f(v)$.
 \end{proof}
@@ -308,7 +308,7 @@ Call a digraph $D$ \emph{half-asymmetric quasi-transitive (HAQT)} if $a \to b \t
 \begin{theorem}[HAQT and universal semicomplete multipartite $\gamma_{\mathrm{cov}}^{(1/2)} \ge \frac{1}{2}$ closures]\label{thm:haqt-multipartite}
 \leavevmode
 \begin{enumerate}
-  \item \emph{(HAQT greedy-king closure.)} For every finite nonempty HAQT digraph $D$ of order $n$ and every $f \in \Delta(V)$, greedy peeling of $(\Delta_{U,f}(v), |B_U(\{v\})|)$ (resp.\ with $\Delta^{(1/2)}$) yields $Q_0 \in \QK_2(D)$ with $f(B_D(Q_0)) \ge \frac{1}{2} + \frac{1}{2n}$ and $h_f(Q_0) \ge \frac{1}{2}$; hence $\gamma_{\mathrm{cov}}^{(1/2)}(D) \ge \frac{1}{2}$.
+  \item \emph{(HAQT greedy-king closure.)} For every finite nonempty HAQT digraph $D$ of order $n$ and every $f \in \Delta(V)$, greedy peeling of $(\Delta_{U,f}(v), |B_U(\{v\})|)$ yields $Q_F \in \QK_2(D)$ with $f(B_D(Q_F)) \ge \frac{1}{2} + \frac{1}{2n}$, while greedy peeling of $(\Delta_{U,f}^{(1/2)}(v), |B_U(\{v\})|)$ yields $Q_H \in \QK_2(D)$ with $h_f(Q_H) \ge \frac{1}{2}$ (in general $Q_F$ and $Q_H$ must be chosen separately); hence $\gamma_{\mathrm{cov}}(D) \ge \frac{1}{2} + \frac{1}{2n}$ and $\gamma_{\mathrm{cov}}^{(1/2)}(D) \ge \frac{1}{2}$.
   \item \emph{(Universal semicomplete multipartite closure.)} For \emph{every} finite semicomplete $r$-partite digraph $D = (V_1 \sqcup \dots \sqcup V_r, A)$ ($r \ge 1$, arbitrary non-uniform part sizes, non-homogeneous orientations, digons and sinks allowed), putting $\mathcal{K} := \{i \in [r] : V_i \in \QK_2(D)\}$, every $f \in \Delta(V)$ satisfies
     \begin{equation}\label{eq:multipartite-halfcov}
       \max_{i \in \mathcal{K}} h_f(V_i) \;\ge\; \frac{1}{2},
@@ -486,7 +486,7 @@ Here $v^2(v+t) \ge 0$, $A > 0$, and expanding $4AC - B^2$ in $w := t - 2 \ge 0$ 
 \section{Exact \texorpdfstring{$\Delta^- \le 5 \Rightarrow \lfloor n/2 \rfloor$}{Delta- <= 5 => floor(n/2)}, \texorpdfstring{$v_{\mathrm{QK}} \le \frac{19}{30}$}{v_QK <= 19/30}, and Explicit \texorpdfstring{$\Omega(n / (d^{1/3}\log(2d)))$}{Omega(n/(d^{1/3} log(2d)))} (Lean~4.35 Certified)}\label{sec:frontier}
 %======================================================================
 
-Every theorem in this section has been completely machine-checked from first principles in Lean~4.35 (\texttt{DATG.Targets.ES.IndegreeFive}, $10{,}061$ LoC, $39$ kernel-verified theorems, zero warnings, standard axioms only), in addition to exhaustive exact-rational zero-float audits on small orders (Section~\ref{sec:audit-open}). Throughout, $D = (V, A)$ is a finite loopless sink-free digraph of order $n$ with digons allowed and unbounded $\Delta^+$.
+Every theorem in this section has been machine-checked from first principles in Lean~4.35 (\texttt{DATG.\allowbreak Targets.\allowbreak ES.\allowbreak Indegree\allowbreak Five}, $7{,}102$ LoC, $24$ public theorems, atop \texttt{Core.HoleRotation} and \texttt{Core.Coverage}, zero warnings, standard axioms only), in addition to exhaustive exact-rational zero-float audits on small orders (Section~\ref{sec:audit-open}). Throughout, $D = (V, A)$ is a finite loopless sink-free digraph of order $n$ with digons allowed and unbounded $\Delta^+$.
 
 \subsection{Exact $\Delta^-(D) \le 5 \implies q_2(D) \le \lfloor n/2 \rfloor$}\label{subsec:delta5}
 
@@ -616,7 +616,7 @@ Finally, starting from $H$, take $t = \lfloor x/8 \rfloor$ maximal QK deletions 
 
 \subsection{Asymmetric $\Delta^- \le 8$ half-bound, $\Delta^- \le 2$ coverage, and weighted absorbing kings}
 
-We also record the Lean~4.35 kernel-verified extensions collected in \texttt{DATG.\allowbreak Targets.\allowbreak ES.\allowbreak Asymmetric\allowbreak IndegreeEight} ($3{,}694$ LoC, $26$ public theorems, zero warnings, standard axioms only), combining a sharpened minimum-QK pruning lemma with Lemma~\ref{lem:two-color-loops} and the bilinear energy polarization~\eqref{eq:pol-energy}.
+We also record the Lean~4.35 kernel-verified extensions collected in \texttt{DATG.\allowbreak Targets.\allowbreak ES.\allowbreak Asymmetric\allowbreak IndegreeEight} ($3{,}556$ LoC, $27$ public theorems, zero warnings, standard axioms only), combining a sharpened minimum-QK pruning lemma with Lemma~\ref{lem:two-color-loops} and the bilinear energy polarization~\eqref{eq:pol-energy}.
 
 \begin{theorem}[Asymmetric $\Delta^- \le 8$ half-bound, $\Delta^- \le 2$ coverage, and weighted absorbing kings]\label{thm:asym-indeg8}
 \leavevmode
@@ -640,14 +640,14 @@ Part~(1) sharpens~\eqref{eq:pruning} via the dual disabled-set cap $|\mathrm{Dis
 \section{Formal Verification Audit and Open Problems}\label{sec:audit-open}
 %======================================================================
 
-Table~\ref{tab:audit} records our complete Lean~4.35 kernel verification across all ten modules covering \emph{every} theorem of this paper (including Kautz $K(d,k)$, all prime-power Singer digraphs $\mathrm{Sin}(q)$ via a full formal proof of Singer's 1938 theorem, SNC-witness separation, and minimal-failure Collatz--Wielandt anatomy, plus spectral regular bounds and five \textup{NL}$\Rightarrow$\textup{ES-QK} lifts). All ten Lean modules compile under Lean~4.35.0 and Mathlib with exit code~$0$, \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{native\_decide}, and axiom footprints strictly inside $\{\texttt{propext},\ \texttt{Classical.choice},\ \texttt{Quot.sound}\}$, totaling \textbf{$699$ kernel-verified theorems across $37{,}596$ lines of Lean} (within the broader \texttt{DATG} formal library).
+Table~\ref{tab:audit} records our Lean~4.35 kernel verification across all ten modules covering the principal theorems of this paper (including Kautz $K(d,k)$, all prime-power Singer digraphs $\mathrm{Sin}(q)$ via a full formal proof of Singer's 1938 theorem, SNC-witness separation, and minimal-failure Collatz--Wielandt anatomy, plus spectral regular bounds and five \textup{NL}$\Rightarrow$\textup{ES-QK} lifts; half-credit coupled-polytope substitution equality~\eqref{eq:comp-ghalf} is formalized as a lower bound in \texttt{Coverage} alongside full-credit equality in \texttt{DPCG}). All ten Lean modules compile under Lean~4.35.0 and Mathlib with exit code~$0$, \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{native\_decide}, and axiom footprints strictly inside $\{\texttt{propext},\ \texttt{Classical.choice},\ \texttt{Quot.sound}\}$, totaling \textbf{$699$ public theorem declarations across $37{,}596$ lines of Lean} (within the broader \texttt{DATG} formal library).
 
 \begin{table}[htbp]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3.2pt}
 \renewcommand{\arraystretch}{0.94}
-\caption{Complete verification audit across all ten Lean~4.35 kernel-verified modules ($100\%$ of paper theorems).}\label{tab:audit}
+\caption{Verification audit across all ten Lean~4.35 kernel-verified modules covering the principal theorems of Paper~2.}\label{tab:audit}
 \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}>{\raggedright\arraybackslash}p{0.37\textwidth}@{}}
 \toprule
 Status / Module & Identifiers / Verification Scope & Theorems Covered \\

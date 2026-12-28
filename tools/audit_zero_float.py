@@ -23,11 +23,19 @@ STDLIB_NAMES = getattr(sys, "stdlib_module_names", frozenset({
 }))
 
 
-def audit_ast(path: pathlib.Path) -> tuple[int, list[str]]:
+def audit_ast(path: pathlib.Path, seen: set[pathlib.Path] | None = None) -> tuple[int, list[str]]:
+    resolved = path.resolve()
+    if seen is None:
+        seen = set()
+    if resolved in seen:
+        return 0, []
+    seen.add(resolved)
+
     src = path.read_text(encoding="utf-8")
     tree = ast.parse(src, filename=str(path))
     errors: list[str] = []
     node_count = 0
+    sibling_imports: list[pathlib.Path] = []
 
     for node in ast.walk(tree):
         node_count += 1
@@ -46,13 +54,28 @@ def audit_ast(path: pathlib.Path) -> tuple[int, list[str]]:
         elif isinstance(node, ast.Import):
             for alias in node.names:
                 root = alias.name.split(".")[0]
-                if root not in STDLIB_NAMES and not path.parent.joinpath(f"{root}.py").is_file():
+                sib = path.parent.joinpath(f"{root}.py")
+                if root in STDLIB_NAMES:
+                    continue
+                elif sib.is_file():
+                    sibling_imports.append(sib)
+                else:
                     errors.append(f"{path}:{node.lineno}: non-stdlib import `{alias.name}`")
         elif isinstance(node, ast.ImportFrom):
             if node.level == 0 and node.module:
                 root = node.module.split(".")[0]
-                if root not in STDLIB_NAMES and not path.parent.joinpath(f"{root}.py").is_file():
+                sib = path.parent.joinpath(f"{root}.py")
+                if root in STDLIB_NAMES:
+                    continue
+                elif sib.is_file():
+                    sibling_imports.append(sib)
+                else:
                     errors.append(f"{path}:{node.lineno}: non-stdlib import `{node.module}`")
+
+    for sib in sibling_imports:
+        sib_nodes, sib_errs = audit_ast(sib, seen)
+        node_count += sib_nodes
+        errors.extend(sib_errs)
 
     return node_count, errors
 
@@ -71,6 +94,10 @@ def collect_targets(args: list[str]) -> list[pathlib.Path]:
 
 
 def main(argv: list[str]) -> int:
+    if not __debug__:
+        print("Refusing to run audit_zero_float.py under Python optimization (-O / PYTHONOPTIMIZE).", file=sys.stderr)
+        return 2
+
     run_scripts = True
     paths: list[str] = []
     for arg in argv[1:]:
@@ -85,8 +112,8 @@ def main(argv: list[str]) -> int:
 
     targets = collect_targets(paths)
     if not targets:
-        print("No verify_*.py scripts found — audit trivially passed (0 files).")
-        return 0
+        print("No target Python scripts found — failing closed (0 files).", file=sys.stderr)
+        return 1
 
     all_ok = True
     for script in targets:
@@ -101,18 +128,21 @@ def main(argv: list[str]) -> int:
         if run_scripts:
             env = dict(os.environ)
             env["OMP_NUM_THREADS"] = "1"
+            env.pop("PYTHONOPTIMIZE", None)
+            pre_pycache = set(script.parent.rglob("__pycache__"))
             proc = subprocess.run(
                 [sys.executable, "-u", "-B", "-W", "error", str(script)],
                 env=env,
                 check=False,
             )
-            pycache = list(script.parent.rglob("__pycache__"))
+            post_pycache = set(script.parent.rglob("__pycache__"))
+            new_pycache = sorted(post_pycache - pre_pycache)
             if proc.returncode != 0:
                 all_ok = False
                 print(f"[RUN FAIL] {script} exited with code {proc.returncode}", file=sys.stderr)
-            elif pycache:
+            elif new_pycache or post_pycache:
                 all_ok = False
-                print(f"[HYGIENE FAIL] {script} created __pycache__: {pycache}", file=sys.stderr)
+                print(f"[HYGIENE FAIL] {script} has __pycache__ artifacts: {sorted(post_pycache)}", file=sys.stderr)
             else:
                 print(f"[RUN PASS] {script} (exit 0, 0 warnings, 0 __pycache__)")
 

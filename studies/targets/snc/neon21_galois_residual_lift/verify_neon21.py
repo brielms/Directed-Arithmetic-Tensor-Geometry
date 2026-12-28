@@ -322,7 +322,67 @@ def verify_block_1_allq_galois_residual():
 
 
 def verify_block_2_ext3_obstructions():
-    print("[Block 2] Sharp Ext_3(G) Bifurcation & Minimal Obstruction Witnesses")
+    print("[Block 2] Sharp 4-5-6 Ext_3(G) Bifurcation & Minimal Obstruction Witnesses")
+
+    # 2a0. Exhaustive check over ALL labeled QFree(3) pairs (G, H) for orders n = 1..4
+    # Confirming 0 failures at n <= 3, and at n = 4: 24 disconnected maximal failures,
+    # 0 weakly connected maximal failures, and 0 global Phi_1-minimizer failures!
+    def is_weakly_connected(n, adj):
+        if n <= 1:
+            return True
+        seen = {0}
+        stack = [0]
+        while stack:
+            u = stack.pop()
+            for v in range(n):
+                if v not in seen and (adj[u][v] or adj[v][u]):
+                    seen.add(v)
+                    stack.append(v)
+        return len(seen) == n
+
+    max_fails_by_n = {}
+    weak_max_fails_by_n = {}
+    min_fails_by_n = {}
+    for n in (1, 2, 3, 4):
+        pairs = [(u, v) for u in range(n) for v in range(u + 1, n)]
+        m_fail = w_fail = g_fail = 0
+        for choices in itertools.product((0, 1, 2), repeat=len(pairs)):
+            G = [[False] * n for _ in range(n)]
+            for (u, v), c in zip(pairs, choices):
+                if c == 1:
+                    G[u][v] = True
+                elif c == 2:
+                    G[v][u] = True
+            if not is_qfree(n, G, 3):
+                continue
+            exts = enumerate_ext_q(n, G, 3)
+            p1s = [phi_sets(n, G, [closed_out_pt(n, H, v) for v in range(n)], b1) for H in exts]
+            mp = min(p1s)
+            wk = is_weakly_connected(n, G)
+            for i, H in enumerate(exts):
+                is_max = is_maximal_in_ext_q(n, H, 3)
+                is_min = (p1s[i] == mp)
+                if is_max or is_min:
+                    pR = phi_sets(n, G, galois_residual_k_sets(n, G, H, 1), b1)
+                    if pR > p1s[i]:
+                        if is_max:
+                            m_fail += 1
+                            if wk:
+                                w_fail += 1
+                        if is_min:
+                            g_fail += 1
+        max_fails_by_n[n] = m_fail
+        weak_max_fails_by_n[n] = w_fail
+        min_fails_by_n[n] = g_fail
+    assert max_fails_by_n == {1: 0, 2: 0, 3: 0, 4: 24}
+    assert weak_max_fails_by_n == {1: 0, 2: 0, 3: 0, 4: 0}
+    assert min_fails_by_n == {1: 0, 2: 0, 3: 0, 4: 0}
+    G4 = from_arcs(4, [(0, 1), (1, 2)])
+    H4 = from_arcs(4, [(0, 1), (1, 2), (2, 3), (3, 0)])
+    assert is_qfree(4, G4, 3) and is_supergraph(4, G4, H4) and is_maximal_in_ext_q(4, H4, 3)
+    assert phi_sets(4, G4, [closed_out_pt(4, H4, v) for v in range(4)], b1) == 2
+    assert phi_sets(4, G4, galois_residual_k_sets(4, G4, H4, 1), b1) == 3
+    print("  PASS exhaustive n<=4 QFree(3): max fails={1:0,2:0,3:0,4:24}, weak=0, global-min=0; witness (G_4,H_4) Phi_1 2<3")
 
     # 2a. Exhaustive check on all strongly connected QFree(3) digraphs on n <= 5
     # n = 4: only C_4 (already verified, |Ext_3| = 1)
@@ -630,6 +690,8 @@ def verify_block_6_es_qk_duality_and_decoupling():
     C7 = make_cycle(7)
     H_inc = from_arcs(7, to_arcs(7, C7) + [(0, 5)])
     assert is_oriented(7, H_inc) and is_supergraph(7, C7, H_inc)
+    qks_H_inc = all_qks(7, H_inc)
+    assert frozenset({2, 5}) in qks_H_inc and frozenset({0, 3}) not in qks_H_inc
     Rp_inc = expand_k_adj(7, C7, galois_residual_k_sets(7, C7, H_inc, 1), 1)
     qH_inc, qRp_inc = q2_val(7, H_inc), q2_val(7, Rp_inc)
     assert qH_inc == 2 and qRp_inc == 3

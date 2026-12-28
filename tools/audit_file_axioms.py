@@ -19,24 +19,28 @@ open Lean in
   let prefixStr := "{NS}."
   let allowed : List Name := [`propext, `Classical.choice, `Quot.sound]
   let mut checked : Nat := 0
+  let mut checkedAll : Nat := 0
   let mut used : List Name := []
   let mut bad : List String := []
   for (n, info) in env.constants.map₂ do
-    let s := n.toString
-    if s.startsWith prefixStr && !n.isInternalDetail && !isPrivateName n then
-      match info with
-      | .thmInfo _ =>
-        let axs ← Lean.collectAxioms n
+    match info with
+    | .axiomInfo _ =>
+      bad := bad ++ [s!"local axiom declaration {n}"]
+    | .thmInfo _ =>
+      let axs ← Lean.collectAxioms n
+      checkedAll := checkedAll + 1
+      let s := n.toString
+      if s.startsWith prefixStr && !n.isInternalDetail && !isPrivateName n then
         checked := checked + 1
-        for ax in axs do
-          if !used.contains ax then
-            used := used ++ [ax]
-          if !allowed.contains ax then
-            bad := bad ++ [s!"{n} uses forbidden axiom {ax}"]
-      | _ => pure ()
-  IO.println s!"[KERNEL AXIOM AUDIT] prefix={prefixStr} thms={checked} used={used} bad={bad.length}"
+      for ax in axs do
+        if !used.contains ax then
+          used := used ++ [ax]
+        if !allowed.contains ax then
+          bad := bad ++ [s!"{n} uses forbidden axiom {ax}"]
+    | _ => pure ()
+  IO.println s!"[KERNEL AXIOM AUDIT] prefix={prefixStr} public_thms={checked} all_local_thms={checkedAll} used={used} bad={bad.length}"
   if checked == 0 then
-    throwError "No theorems found under prefix {prefixStr}"
+    throwError "No public theorems found under prefix {prefixStr}"
   if !bad.isEmpty then
     for b in bad.take 10 do
       IO.println s!"  BAD: {b}"
@@ -49,8 +53,11 @@ def main(argv: list[str]) -> int:
     if len(argv) != 3:
         print("Usage: audit_file_axioms.py <lean_file> <namespace>", file=sys.stderr)
         return 2
-    lean_path = pathlib.Path(argv[1])
+    lean_path = pathlib.Path(argv[1]).resolve()
     ns = argv[2]
+    if not all(part.isidentifier() for part in ns.split(".")):
+        print(f"Invalid namespace: {ns!r}", file=sys.stderr)
+        return 2
     src = lean_path.read_text(encoding="utf-8")
     epilog = AUDIT_EPILOG.replace("{NS}", ns)
     combined = "import Lean\n" + src + "\n" + epilog
@@ -62,18 +69,28 @@ def main(argv: list[str]) -> int:
     try:
         repo_root = pathlib.Path(__file__).resolve().parent.parent
         default_wsl = pathlib.Path("/home/brielms/code/datg-check")
-        work_dir = os.environ.get(
-            "DATG_CHECK_DIR",
-            str(default_wsl) if default_wsl.is_dir() else str(repo_root),
-        )
+        if "DATG_CHECK_DIR" in os.environ:
+            work_dir = os.environ["DATG_CHECK_DIR"]
+        elif repo_root.joinpath(".lake", "build").is_dir():
+            work_dir = str(repo_root)
+        elif default_wsl.is_dir():
+            work_dir = str(default_wsl)
+        else:
+            work_dir = str(repo_root)
         lock_file = os.environ.get("DATG_LEAN_LOCK", "/tmp/datg_lean.lock")
+        print(f"[KERNEL AXIOM AUDIT] work_dir={work_dir} file={lean_path} ns={ns}")
         cmd = (
             'export PATH="$HOME/.elan/bin:$PATH"; '
-            f'cd "{work_dir}"; '
             f'exec 9>"{lock_file}"; flock 9; '
-            f"lake env lean {tmp_path}"
+            f'lake env lean -DwarningAsError=true "{tmp_path}"'
         )
-        proc = subprocess.run(["bash", "-lc", cmd], capture_output=True, text=True, check=False)
+        proc = subprocess.run(
+            ["bash", "-lc", cmd],
+            cwd=work_dir,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
         if proc.stdout:
             print(proc.stdout.strip())
         if proc.stderr:

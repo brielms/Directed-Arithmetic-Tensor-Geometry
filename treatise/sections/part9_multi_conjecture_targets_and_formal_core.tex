@@ -286,17 +286,19 @@ $\Delta^+(D)$.
     pairwise incomparable across the infinite strong-prime oriented
     families $\mathcal{T}_{\mathrm{skew}}(k)$, $\mathrm{Sin}(q)$, and
     $\mathcal{R}_{\mathrm{skew}}(k)$.
-  \item \emph{(Asymmetric $\Delta^- \le 8, \Delta^-_{\mathrm{asym}} \le 5$ half-bound, $\Delta^- \le 2$ coverage, private sources, and weighted tournament kings.)}
+  \item \emph{(Asymmetric $\Delta^- \le 8, \Delta^-_{\mathrm{asym}} \le 5$ short-cycle-free half-bound, $\Delta^- \le 2$ coverage, private sources, and weighted tournament kings.)}
     Sharpening minimum-QK pruning to
     $dE + (d-1)\tau + \sigma \le (d-1)y + \delta$ and
     $(d+1)E + d\tau + \sigma + u' \le dy + s'$ (for all $d \ge 2$,
     digons permitted, $\Delta^+$ unbounded) yields the Lean-verified
-    exact half-bound
+    exact half-bound: for $d \in \{5, 6, 7, 8\}$,
     \begin{equation}\label{eq:p9-es-d8-asym5}
-      \Delta^-(D) \le 8,\;\Delta^-_{\mathrm{asym}}(D) \le 5
+      \Delta^-(D) \le d,\;\Delta^-_{\mathrm{asym}}(D) \le 5,\;
+      \text{no all-}5\text{ asym.\ cycle of length } \ell \text{ with } 2\ell < d + 1
       \;\Longrightarrow\; q_2(D) \le \lfloor n/2 \rfloor
     \end{equation}
-    (with explicit asymmetric-triangle- and $C_4$-free corollaries),
+    (vacuous at $d = 5$; forbidding all-$5$ asymmetric $\vec{C}_3$ at
+    $d \in \{6, 7\}$ and $\vec{C}_3, \vec{C}_4$ at $d = 8$),
     uniform half-credit $|V(G)| \le |R_0| + 2|I_G(R_0)|$ and fractional
     coverage $\gamma_{\mathrm{cov}}(G) \ge \frac{1}{2}$ for all
     loopless $\Delta^-(G) \le 2$ digraphs (sinks and digons allowed),
@@ -416,8 +418,11 @@ Let $H$ be any minimal $3$-dichromatic oriented graph.
     $\Ldim \le 1 \implies \vchi \le 2$, planar
     $\nu_{\vec{C}_3} \le 3 \implies \vchi_f \le \frac{119}{48}$, and
     the $\mathrm{RingC}_4(2m)$ uniform two-color refutation.
-  \item \emph{(Exact order-$6$ rigidity and exact planar $3$-tree supremum $= 2$.)}
-    Every oriented graph on $n \le 5$ vertices has $\vchi_f \le \frac{5}{3}$,
+  \item \emph{(Exact order-$5$ sharp bound $\frac{7}{4}$, order-$6$ rigidity, and exact planar $3$-tree supremum $= 2$.)}
+    Every oriented graph on $n \le 5$ vertices has
+    $\vchi_f \le \frac{7}{4} < 2$ (sharp on $T_5^* = C_3[1, C_3, 1]$,
+    with dual weight $(2,2,1,1,1)/7$ and primal weight $\frac{1}{4}$ on
+    $\{a,b\}$ and the six mixed triples),
     and on $n = 6$ vertices $\vchi_f(D) \le 2$ with equality iff
     $D \cong QR_7 - 0$. Recursively embedding weighted Apollonian
     pair-blocker gadgets $H_k$ into directed triangles yields planar
@@ -431,8 +436,11 @@ Let $H$ be any minimal $3$-dichromatic oriented graph.
     \end{equation}
   \item \emph{(Exact $1$-stable classification vs.\ Singer $2$-stable refutation at $\vomega \le 2$.)}
     A finite oriented graph has $\Ldim(\mathcal{O}_D) \le 1$ iff it
-    decomposes into global sinks plus a blown-up line digraph
-    $\vec{L}(G_0)$ (plus optional sources), forcing $\vchi(D) \le 2$.
+    decomposes into global sinks plus a subdigraph $D[Z]$ where each
+    vertex has an outgoing class and at most one incoming class
+    (equivalently, a blown-up line digraph $\vec{L}(G_0)$ plus sources
+    having pairwise disjoint out-neighborhoods in $Z$), forcing
+    $\vchi(D) \le 2$.
     Conversely, for every prime power $q \ge 2$, the Singer
     projective-plane oriented graph $\mathrm{Sin}(q)$ satisfies
     $\VCdim = \Ldim = \OPidx = 2$ and
@@ -504,10 +512,10 @@ Tuza's conjecture without using the Four-Color Theorem.
     ($\sigma(i) = 2i \bmod 5$) pulls back two planar orientations
     $D_1, D_2$ with $K_3(G) = \mathcal{T}_{\vec{C}_3}(D_1) \sqcup \mathcal{T}_{\vec{C}_3}(D_2)$,
     giving via~\eqref{eq:p9-planar-c3-tu} an elementary zero-4CT proof
-    (Lean~4.35 verified directly on \texttt{CombMap} via algebraic
-    zero-topology Heawood planar $5$-coloring in
-    \texttt{DATG.Core.PlanarDuality} and \texttt{DATG.Targets.Tuza},
-    discharging all abstract coloring hypotheses) of weighted
+    (algebraic zero-topology Heawood planar $5$-coloring on
+    \texttt{CombMap} in \texttt{DATG.Core.PlanarDuality} plus the
+    pullback wrapper in \texttt{DATG.Targets.Tuza} given the planar
+    triangle incidence system) of weighted
     planar Tuza's conjecture (unweighted: Tuza \cite{Tuza1990};
     weighted for $4$-colorable graphs via 4CT: Chapuy et al.\
     \cite{ChapuyEtAl2014}):
@@ -524,9 +532,11 @@ Tuza's conjecture without using the Four-Color Theorem.
     random $2$-coloring rounding (undirected) at $t \sim \mathrm{Unif}[\frac{1}{3}, \frac{1}{2}]$
     prove in Lean~4.35 for \emph{both} weighted oriented $\vec{C}_3$-Tuza
     and weighted undirected $K_3$-Tuza that
-    $\tau(c) \le \lfloor \sum_e c_e \phi(x_e) \rfloor \le 2\tau^*(c)$
-    for every feasible fractional cover $x$. Whenever $x_e \le \frac{1}{3}$
-    everywhere (all arc- or edge-transitive graphs), this strictly
+    $\tau(c) \le \lfloor \sum_e c_e \phi(x_e) \rfloor \le 2\sum_e c_e x_e$
+    for every feasible fractional cover $x$ (hence
+    $\tau(c) \le 2\tau^*(c)$ at optimality). Whenever an optimal cover
+    satisfies $x_e \le \frac{1}{3}$ everywhere (all cost-preserving
+    arc- or edge-transitive graphs), this strictly
     sharpens Krivelevich's $2\tau^*$ bound \cite{Krivelevich1995}
     (compare \cite{ChapuyEtAl2014}) to
     $\tau \le \lfloor \frac{3}{2}\tau^* \rfloor$ (asymptotically sharp
@@ -665,9 +675,9 @@ capacities $w \in \Z_{\ge 0}^A$ and finite $\tau := \tau_{\dicut}(D, w) \ge k \g
     combining bases across tight restrictions.
   \item \emph{(Rank-$\le 4$ removable bases, exact Woodall $k = 3$ for $\min(\rho, \rho^\rev) \le 4$, Rank-$5$ tight-split reduction, and the $36$-vertex $G_{012}$ obstruction.)}
     Formalized in \texttt{DATG.\allowbreak Targets.\allowbreak Woodall.\allowbreak Rank4And5} ($9{,}932$ LoC,
-    $56$ theorems): every loopless matroid of rank at most $4$ with at
-    least three disjoint bases admits a removable basis whose deletion
-    preserves a strong flip pair, yielding exact Woodall $k = 3$
+    $56$ theorems): every loopless matroid of rank at most $4$ whose
+    ground set partitions into three bases admits a removable basis whose
+    deletion preserves a strong flip pair, yielding exact Woodall $k = 3$
     unconditionally whenever $\min(\rho(3, D), \rho(3, D^\rev)) \le 4$
     (hence whenever $N_{\ne 0}(3, D) \le 9$, with a positive-weighted
     corollary). At rank~$5$, tight-split reduction isolates the
@@ -1087,10 +1097,10 @@ kernel-verified theorems, \texttt{0} warnings under
 \texttt{unsafe}, \texttt{0} custom axioms, and
 \texttt{Lean.collectAxioms} strictly inside
 $\{\texttt{propext},\ \texttt{Classical.choice},\ \texttt{Quot.sound}\}$),
-alongside the $69$-module legacy all-$q$ Caccetta--H\"aggkvist archive
-(\texttt{LeanCH.DATG}, $238{,}768$ LoC, plus $1{,}662$-LoC
-\texttt{Capstone.lean}, $3$ master unconditional showcases, $18$
-explicitly isolated open goals):
+alongside the separate historical $69$-module legacy all-$q$
+Caccetta--H\"aggkvist archive (\texttt{LeanCH.DATG}, $238{,}768$ LoC,
+outside this snapshot build, plus $1{,}662$-LoC \texttt{Capstone.lean},
+$3$ master unconditional showcases, $18$ explicitly isolated open goals):
 \begin{enumerate}
   \item \textbf{Purified \texttt{DATG.Core} ($28$ maximum-generality engines + \texttt{TracialSOSSextic} + \texttt{Bridges}):}
     $132{,}689$ proof-module LoC and $2{,}901$ module theorems (plus the
@@ -1185,7 +1195,7 @@ Module & LoC & Thms & Core / target mathematical scope \\
 \texttt{Targets.ES.\allowbreak RenormalizationClosures} & $1{,}617$ & $10$ & Semicomplete $r$-partite, $4$-/$3$-colorable KP closures, universal round back-jump $\pi$-cycle $\gamma_{\mathrm{cov}}^{(1/2)} \ge \frac{1}{2}$ \\
 \texttt{Targets.ES.\allowbreak TotalBipartite} & $2{,}146$ & $53$ & $\mathrm{TB}_{2k+1}$, $v_{\mathrm{QK}} \le \max(\frac{1}{2}, 1 - \frac{4}{3d})$, $\frac{58}{105}n$, $(d+7)q_2 \le (d+3)n$, semicomplete multipartite $\gamma_{\mathrm{cov}}^{(1/2)} \ge \frac{1}{2}$ \\
 \texttt{Targets.ES.\allowbreak IndegreeFive} & $7{,}102$ & $24$ & $\Delta^- \le 5 \Rightarrow q_2 \le \lfloor n/2\rfloor$, $\Delta^- \le 4 \Rightarrow v_{\mathrm{QK}} \le \frac{19}{30}$, all-$c$ strong-prime, $n - q_2 \ge 2^{-601} n / (d^{1/3}\ln(2d))$ \\
-\texttt{Targets.ES.\allowbreak AsymmetricIndegreeEight} & $3{,}556$ & $27$ & $\Delta^- \le 8, \Delta^-_{\mathrm{asym}} \le 5 \Rightarrow q_2 \le \lfloor n/2\rfloor$, $\Delta^- \le 2$ $\gamma_{\mathrm{cov}} \ge \frac{1}{2}$, private sources, wtd.\ tournament king \\
+\texttt{Targets.ES.\allowbreak AsymmetricIndegreeEight} & $3{,}556$ & $27$ & $\Delta^- \le d \le 8, \Delta^-_{\mathrm{asym}} \le 5$ (no short all-$5$ asym.\ cycle) $\Rightarrow q_2 \le \lfloor n/2\rfloor$, $\Delta^- \le 2$ $\gamma_{\mathrm{cov}} \ge \frac{1}{2}$, private sources \\
 \texttt{Targets.ES.\allowbreak ClosuresAndPaper2Complete} & $5{,}106$ & $54$ & Line/Kautz $K(d,k)$, full prime-power Singer $\mathrm{Sin}(q)$, spectral regular ES-QK, $5$ \textup{NL}$\Rightarrow$\textup{ES-QK} lifts, Paper~2 $100\%$ \\
 \texttt{Targets.Woodall} & $319$ & $14$ & $k=2$, $st$-series--parallel, $\min(\rho,\rho^\rev)\le 1$, biregular/star-dom., single-source/sink, cross-free non-tight Woodall \\
 \texttt{Targets.Woodall.\allowbreak ExactK3} & $3{,}065$ & $23$ & $3$-deg./$\triangle$-free planar dual Woodall $k=3$, partial $3$-trees, $\tau_{\mathrm{fv}} \le 2$, $\le 2$-comp.\ $(1,2)$-peel, $\mathrm{bc}=0$ \\
@@ -1212,7 +1222,7 @@ monograph under \texttt{papers/}:
     Zero-4CT Weighted Planar Tuza, Partial-$4$-Tree Neumann-Lara, and
     Oriented $\vec{C}_3$-Tuza $\frac{3}{2}$}
     (\texttt{papers/\allowbreak tuza/\allowbreak planar\_\allowbreak c3\_\allowbreak tu\_\allowbreak tuza\_\allowbreak and\_\allowbreak neumann\_\allowbreak lara.pdf},
-    $21$~pp., Lean~4.35 certified across \texttt{Planar\allowbreak Duality}
+    $22$~pp., Lean~4.35 certified across \texttt{Planar\allowbreak Duality}
     (algebraic planar $5$-coloring), \texttt{Independent\allowbreak Sets},
     \texttt{Directed\allowbreak Treewidth},
     \texttt{Partial\allowbreak Four\allowbreak Trees}+\texttt{Cert},
@@ -1224,18 +1234,19 @@ monograph under \texttt{papers/}:
     and Total-Bipartite Slot-Burning for the Erd\H{o}s--Sz\'ekely
     Small Quasi-Kernel Conjecture}
     (\texttt{papers/\allowbreak erdos\_\allowbreak szekely/\allowbreak strong\_\allowbreak prime\_\allowbreak renormalization\_\allowbreak erdos\_\allowbreak szekely.pdf},
-    $20$~pp., literal $100\%$ Lean~4.35 certified across $10$ modules,
-    $37{,}596$ LoC, $699$ theorems).
+    $20$~pp., principal theorems Lean~4.35 certified across $10$ modules,
+    $37{,}596$ LoC, $699$ public theorems).
   \item \emph{All-$q$ Left-Galois Residuals, Weighted Submodular-Hall
     Saturation, and a Zero-Blowup Formal Proof of Real-Weighted
     Seymour's Second Neighborhood Theorem}
     (\texttt{papers/\allowbreak snc/\allowbreak galois\_\allowbreak residuals\_\allowbreak and\_\allowbreak weighted\_\allowbreak snc.pdf},
-    $18$~pp., $100\%$ Lean~4.35 certified).
+    $18$~pp., positive engine \& sign-inversion Lean~4.35 certified;
+    $4$--$5$--$6$ finite obstructions exact-integer verified).
   \item \emph{All-$q$ Caccetta--H\"aggkvist Bounds via Exact-Rational
     Flag-SOS, Non-Normal Singular Values, Signed-Inverse Minimax, and
     Two-Weight Interval Stability}
     (\texttt{papers/\allowbreak allq\_\allowbreak ch/\allowbreak allq\_\allowbreak caccetta\_\allowbreak haggkvist\_\allowbreak flag\_\allowbreak svd\_\allowbreak signed\_\allowbreak inverse.pdf},
-    $24$~pp., pure-kernel Lean~4.35 certified across $12$ modules
+    $25$~pp., pure-kernel Lean~4.35 certified across $12$ modules
     including \texttt{FlagSOSCertData}+\texttt{FlagSOSCerts} ($200r \le 69|V|$,
     all-$q$ zero-gap $3qr \le 4|V|$, $25qr \le 32|V|$),
     \texttt{SpectralGap}, \texttt{SignedSupport},
@@ -1244,10 +1255,11 @@ monograph under \texttt{papers/}:
   \item \emph{Exact Woodall $k = 3$ via Planar Duality, Bridge-Component
     Peeling, and Rank-$5$ Matroid Packing}
     (\texttt{papers/\allowbreak woodall/\allowbreak exact\_\allowbreak woodall\_\allowbreak k3\_\allowbreak matroids\_\allowbreak and\_\allowbreak planar\_\allowbreak duality.pdf},
-    $19$~pp., Lean~4.35 certified across \texttt{PlanarDuality},
+    $20$~pp., Lean~4.35 certified across \texttt{PlanarDuality},
     \texttt{LucchesiYounger}, \texttt{CutFlow}, \texttt{MatroidIntersection},
     \texttt{Woodall}, \texttt{Woodall.ExactK3}, and
     \texttt{Woodall.Rank4And5} ($\min(\rho, \rho^\rev) \le 4$,
     Rank-$5$ tight-split reduction, $36$v $G_{012}$ refutation),
-    complemented by exact-integer Rank-$5$ certificates).
+    complemented by exact-integer Rank-$5$ graphic ($525/525$) and
+    cographic ($6{,}359/6{,}359$ eligible) certificates).
 \end{enumerate}

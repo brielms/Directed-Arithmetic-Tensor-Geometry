@@ -530,7 +530,12 @@ def verify_cubic8_and_cographic_note():
                 u += 1
                 v_start = u + 1
             if u == 8:
-                full = D + list(es)
+                full = D + D + list(es)
+                deg = [0] * 8
+                for a, b in full:
+                    deg[a] += 1
+                    deg[b] += 1
+                assert all(x == 3 for x in deg) and len(full) == 12
                 if is_2ec(8, full):
                     seen_d.add(canon_fast(8, full))
                 return

@@ -218,42 +218,76 @@ def has_good_exact_general(e0, bases0, s_mask):
     return False
 
 
+def skeleton_ranks(e0, bases0):
+    """Exact cographic rank r(mask) = max_{b in bases0} popcount(b & mask) for all proper nonempty skeleton supports."""
+    ranks = [0] * (1 << e0)
+    b_list = list(bases0)
+    for mask in range(1, (1 << e0) - 1):
+        best = 0
+        for b in b_list:
+            c = (b & mask).bit_count()
+            if c > best:
+                best = c
+                if best == 5:
+                    break
+        ranks[mask] = best
+    return ranks
+
+
+def min_proper_slack(e0, ranks0, s_mask):
+    """Exact min_{empty != X subsetneq E} (3 * r_{M*(H)}(X) - |X|).
+    Parallel duplication leaves cographic rank invariant, so the worst subset X on each
+    proper nonempty skeleton support takes all copies of every selected skeleton edge.
+    A proper subset supported on all e0 skeleton edges has rank 5 and |X| <= 14 (slack >= 1).
+    """
+    best = 1
+    for mask in range(1, (1 << e0) - 1):
+        sz = mask.bit_count() + (mask & s_mask).bit_count()
+        sl = 3 * ranks0[mask] - sz
+        if sl < best:
+            best = sl
+    return best
+
+
 def main():
-    from check_rank5_cographic_clean import gen_cubic_2ec, gen_all_h0, max_parallel_class_cographic, is_strict_cographic
+    from check_rank5_cographic_clean import gen_cubic_2ec, gen_all_h0
     print("=== INSTANT EXHAUSTIVE RANK-5 COGRAPHIC CHECK (Theorem 4.1) ===")
     by_v = gen_cubic_2ec()
     levels = gen_all_h0(by_v[8])
-    tot_sub = tot_s3 = tot_s2 = tot_gen = tot_bad = 0
+    expected_rows = {
+        8: (1394, 613, 512, 269, 1010, 80, 35),
+        7: (2827, 652, 1326, 849, 1686, 292, 0),
+        6: (3827, 760, 1818, 1249, 2483, 95, 0),
+        5: (867, 126, 502, 239, 600, 28, 0),
+        4: (55, 8, 42, 5, 50, 0, 0),
+    }
+    tot_sub = tot_strict = tot_tight = tot_inelig = 0
+    tot_s3 = tot_s2 = tot_gen_pass = tot_bad = 0
     for v0 in (8, 7, 6, 5, 4):
         e0 = v0 + 4
         s = 15 - e0
-        vs = vs3 = vs2 = vg = vb = 0
+        vs = v_strict = v_tight = v_inelig = 0
+        vs3 = vs2 = vg_pass = vb = 0
         for h0 in sorted(levels[v0]):
             bases0 = cographic_bases_h0(v0, h0)
-            # Quick check: max parallel class in H_0 (Wait: if a parallel class in H_0 has size >= 3,
-            # subdividing any edge in it would make size >= 4; if it has size 2, subdividing either edge makes size 3!)
-            # Compute parallel classes of M*(H_0) once!
-            par_pairs = []
             par = list(range(e0))
             def find(x):
                 while par[x] != x: x = par[x]
                 return x
             for i, j in combinations(range(e0), 2):
-                # i, j parallel in M*(H_0) iff no basis contains both!
                 mij = (1 << i) | (1 << j)
                 if not any((b & mij) == mij for b in bases0):
                     ri, rj = find(i), find(j)
                     if ri != rj:
                         par[ri] = rj
             cls_sz = Counter(find(i) for i in range(e0))
-            # If ANY class already has size >= 3, strictness is impossible for ALL subdivisions!
             if max(cls_sz.values()) >= 3:
                 continue
-            # Also edges in a size-2 parallel class CANNOT be subdivided (would create size-3 class!)
             forbidden = {i for i in range(e0) if cls_sz[find(i)] == 2}
             allowed = [i for i in range(e0) if i not in forbidden]
             if len(allowed) < s:
                 continue
+            ranks0 = skeleton_ranks(e0, bases0)
             sub_seen = set()
             for pick in combinations(allowed, s):
                 sset = set(pick)
@@ -263,29 +297,43 @@ def main():
                 sub_seen.add(key)
                 s_mask = sum(1 << i for i in pick)
                 vs += 1; tot_sub += 1
+                sl = min_proper_slack(e0, ranks0, s_mask)
+                if sl < 0:
+                    v_inelig += 1; tot_inelig += 1
+                    continue
+                if sl > 0:
+                    v_strict += 1; tot_strict += 1
+                else:
+                    v_tight += 1; tot_tight += 1
                 if has_good_via_3_pairs(e0, bases0, s_mask):
                     vs3 += 1; tot_s3 += 1
                     continue
                 if has_good_via_2_pairs(e0, bases0, s_mask):
                     vs2 += 1; tot_s2 += 1
                     continue
-                # Full exact check!
-                vg += 1; tot_gen += 1
                 if has_good_exact_general(e0, bases0, s_mask):
+                    vg_pass += 1; tot_gen_pass += 1
                     continue
-                # Check if actually strict 3-base!
-                new_e = []
-                nxt = v0
-                for i, (u, v) in enumerate(h0):
-                    if i in sset:
-                        new_e.append((u, nxt)); new_e.append((nxt, v)); nxt += 1
-                    else:
-                        new_e.append((u, v))
-                if is_strict_cographic(11, new_e):
-                    vb += 1; tot_bad += 1
-                    print(f"  !!! ALL-BAD STRICT COGRAPHIC v0={v0} h0={h0} pick={pick} !!!")
-        print(f"  v0={v0} e0={e0} s={s}: subs={vs} (3pair={vs3}, 2pair={vs2}, gen={vg}), STRICT_ALL_BAD={vb}", flush=True)
-    print(f"TOTAL STRICT RANK-5 COGRAPHIC: subs={tot_sub} (3pair={tot_s3}, 2pair={tot_s2}, gen={tot_gen}), STRICT_ALL_BAD={tot_bad}")
+                vb += 1; tot_bad += 1
+                print(f"  !!! ELIGIBLE ALL-BAD COGRAPHIC v0={v0} slack={sl} h0={h0} pick={pick} !!!")
+        assert (vs, v_strict, v_tight, v_inelig, vs3, vs2, vg_pass) == expected_rows[v0], (
+            f"Row mismatch at v0={v0}: got {(vs, v_strict, v_tight, v_inelig, vs3, vs2, vg_pass)}"
+        )
+        assert vb == 0, f"Found {vb} eligible counterexamples at v0={v0}!"
+        print(
+            f"  v0={v0} e0={e0} s={s}: cands={vs} (strict={v_strict}, tight={v_tight}, inelig={v_inelig}) "
+            f"| good={vs3+vs2+vg_pass} (3pair={vs3}, 2pair={vs2}, 945pair={vg_pass}), ELIG_BAD={vb}",
+            flush=True,
+        )
+    assert tot_sub == 8970 and tot_strict == 2159 and tot_tight == 4200 and tot_inelig == 2611
+    assert tot_strict + tot_tight + tot_inelig == tot_sub
+    assert tot_s3 == 5829 and tot_s2 == 495 and tot_gen_pass == 35
+    assert tot_s3 + tot_s2 + tot_gen_pass == tot_strict + tot_tight == 6359
+    assert tot_bad == 0
+    print(
+        f"TOTAL RANK-5 COGRAPHIC: cands={tot_sub} = {tot_strict} strict + {tot_tight} tight + {tot_inelig} inelig "
+        f"| ALL {tot_s3+tot_s2+tot_gen_pass}/6359 ELIGIBLE PASS (3pair={tot_s3}, 2pair={tot_s2}, 945pair={tot_gen_pass}), ELIG_BAD={tot_bad}"
+    )
 
 
 if __name__ == "__main__":

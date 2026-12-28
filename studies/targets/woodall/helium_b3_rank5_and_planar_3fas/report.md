@@ -67,20 +67,20 @@ Let $H_0$ be obtained by suppressing all degree-2 vertices of $H$, with $v_0$ ve
 
 Every 2-edge-connected loopless cubic multigraph on $v\in\{2,4,6,8\}$ vertices arises from $\theta=K_2^{(3)}$ ($v=2$) by: (M1) inserting a digon on an edge (= 2-sum with $\theta$), (M2) subdividing two distinct edges and joining the new vertices, or (M3) 2-summing two smaller such graphs ($4+4$ at $v=8$). This yields `2, 5, 16` isomorphism classes at $v=4,6,8$ — independently verified in `verify_b3.py` `[4]` by classifying doubled-edge matchings $d\in\{0,1,2,3,4\}$ (`5 + 4 + 4 + 2 + 1 = 16`). Contracting non-loop edges down to $v_0\in\{7,6,5,4\}$ yields `16, 23, 39, 24, 13` (115 total) 2-vertex-connected loopless $H_0$ classes (and allowing non-2vc intermediates gives zero additional 2vc classes at any level).
 
-Subdividing an edge of $H_0$ simply duplicates that element into a parallel pair in $M^*(H_0)$. Filtering out $H_0$ classes with a parallel class of size $\ge 3$ and forbidding subdivisions inside any size-2 parallel class (which would create a size-3 class), `check_rank5_cographic_instant.py` exhaustively tested all **8,970** candidate subdivisions:
+Subdividing an edge of $H_0$ simply duplicates that element into a parallel pair in $M^*(H_0)$. Filtering out $H_0$ classes with a parallel class of size $\ge 3$ and forbidding subdivisions inside any size-2 parallel class (which would create a size-3 class), `check_rank5_cographic_instant.py` exhaustively classifies all **8,970** candidate subdivisions by minimum proper nonempty slack $s(H) := \min_{\emptyset \ne X \subsetneq E}(3r_{M^*(H)}(X) - |X|)$ into **2,159 strict** ($s > 0$), **4,200 tight 3-base-partitionable** ($s = 0$), and **2,611 ineligible** ($s < 0$, cannot partition into 3 bases, outside the hypothesis of Theorem 4):
 
-| $v_0$ | $e_0$ | $s$ | $|H_0|$ (2vc) | Subdivisions tested | Good via 3-pair shortcut | Good via 2-pair shortcut | Good via general check | Strict all-bad |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 8 | 12 | 3 | 16 | 1,394 | 1,010 | 80 | 304 | **0** |
-| 7 | 11 | 4 | 23 | 2,827 | 1,686 | 292 | 849 | **0** |
-| 6 | 10 | 5 | 39 | 3,827 | 2,483 | 95 | 1,249 | **0** |
-| 5 | 9 | 6 | 24 | 867 | 600 | 28 | 239 | **0** |
-| 4 | 8 | 7 | 13 | 55 | 50 | 0 | 5 | **0** |
-| **Total** | | | **115** | **8,970** | **5,829** | **495** | **2,646** | **0** |
+| $v_0$ | $e_0$ | $s$ | $|H_0|$ (2vc) | Candidates | Strict ($s>0$) | Tight ($s=0$) | Ineligible ($s<0$) | Good: 3-pair / 2-pair / 945-pair | Eligible all-bad |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 8 | 12 | 3 | 16 | 1,394 | 613 | 512 | 269 | 1,010 / 80 / 35 | **0** |
+| 7 | 11 | 4 | 23 | 2,827 | 652 | 1,326 | 849 | 1,686 / 292 / 0 | **0** |
+| 6 | 10 | 5 | 39 | 3,827 | 760 | 1,818 | 1,249 | 2,483 / 95 / 0 | **0** |
+| 5 | 9 | 6 | 24 | 867 | 126 | 502 | 239 | 600 / 28 / 0 | **0** |
+| 4 | 8 | 7 | 13 | 55 | 8 | 42 | 5 | 50 / 0 / 0 | **0** |
+| **Total** | | | **115** | **8,970** | **2,159** | **4,200** | **2,611** | **5,829 / 495 / 35 (= 6,359)** | **0** |
 
-The 3-pair shortcut picks $B$ disjoint from 3 parallel pairs $P_1,P_2,P_3$ (leaving a rank-2 2-base matroid on 4 elements after 3 applications of rank-1 gluing, always good by Astra #117 §4.1); the 2-pair shortcut leaves a rank-3 2-base matroid on 6 elements and verifies it is not $K_4$; the general check lifts all bases of $M^*(H_0)$ to $M^*(H)$ and tests all 945 pairings. Every single one of the 8,970 subdivisions succeeded. $\square$
+The 3-pair shortcut picks $B$ disjoint from 3 parallel pairs $P_1,P_2,P_3$ (leaving a rank-2 2-base matroid on 4 elements after 3 applications of rank-1 gluing, always good by Astra #117 §4.1); the 2-pair shortcut leaves a rank-3 2-base matroid on 6 elements and verifies it is not $K_4$; the general check lifts all bases of $M^*(H_0)$ to $M^*(H)$ and tests all 945 pairings. Every single one of the **6,359/6,359** eligible 3-base-partitionable subdivisions succeeded (`0` eligible counterexamples; the 2,611 ineligible candidates have $3r(X) < |X|$ and cannot partition into 3 bases). $\square$
 
-*(Audit note: `verify_b3.py` passes `audit_zero_float.py` with 0 floats, 0 `/`, stdlib-only, exit 0, 0 warnings, 0 `__pycache__`, and verifies the independent cubic-$v=8$ count `5+4+4+2+1=16` in ~12s; the full 116-second 8,970-subdivision sweep lives in `check_rank5_cographic_instant.py`, which uses only Python stdlib + sibling module `check_rank5_cographic_clean.py`, with 0 floats and 0 `/`.)*
+*(Audit note: `verify_b3.py` passes `audit_zero_float.py` with 0 floats, 0 `/`, stdlib-only, exit 0, 0 warnings, 0 `__pycache__`, and verifies the independent cubic-$v=8$ count `5+4+4+2+1=16` in ~12s; the full 8,970-subdivision three-way partition and 6,359-eligible certification lives in `check_rank5_cographic_instant.py` and `check_rank5_cographic_clean.py`, both asserting exact partition counts and failing hard on any eligible counterexample.)*
 
 ### 2.4 Why Astra #117's Rank-4 Proof Method Breaks at Rank 5 (Proposition 5)
 
