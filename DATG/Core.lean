@@ -21,12 +21,16 @@ import DATG.Core.SpectralGap
 import DATG.Core.PlanarDuality
 import DATG.Core.SignedSupport
 import DATG.Core.MeasuredStability
+import DATG.Core.SchurMonotonicity
+import DATG.Core.LayeredGirth
+import DATG.Core.DirectedConnectivity
+import DATG.Core.RegularityStability
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (22 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (26 Purified Engines + Bridges)
 
-Unified root aggregator importing all twenty-two maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all twenty-six maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic` and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
 `[propext, Classical.choice, Quot.sound]`).
@@ -175,13 +179,39 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     load averaging (`partition_interval_inner_closure`), averaged weighted edit-distance core
     extraction (`twoWeight_interval_cleanup_of_edit_distance`), and explicit 9-vertex sharpness
     obstruction at `q = 3` (`discrepancy_guard_necessary_at_three`).
-23. `DATG.Core.Bridges`: Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`,
+23. `DATG.Core.SchurMonotonicity`: General non-`Z` Banachiewicz block inversion & Schur-complement
+    inverse-positivity closure (`schurComp_inv_nonneg`, `schurComp_inv_strict_offdiag_pos`),
+    Crabtree–Haynsworth iterated quotient law (`crabtree_haynsworth_inv_nonneg`), Collatz
+    monotonicity, full 5-way Fiedler–Pták `M`-matrix equivalences
+    (`fiedler_ptak_m_matrix_equivalences`), non-`Z` Berman–Plemmons regular & weak-regular
+    splittings (`berman_plemmons_regular_splitting`) + Varga/Woźnicki comparisons, Gershgorin /
+    Brauer / Ostrowski spectral localization, and Schur-compressed trace-deficit witness laws.
+24. `DATG.Core.LayeredGirth`: Weighted & unweighted directed distance layers, root-averaged
+    out-ball/in-ball duality, exact `r = 1, 2` & Hamidoune vertex-transitive global girth,
+    Shen (2000) exact high-girth threshold (`high_girth_qFree_exact_bound`, `g ≤ max(⌈n/r⌉, 2r-2)`),
+    weighted slope-1 global girth (`weighted_slope_one_girth_bound`, `g ≤ W/r + 6√(W/r) + 37`),
+    universal weighted blow-up lifting, and real-weighted `k`-step ball doubling via distance
+    powers (`exists_real_weighted_kStep_ball_doubling`).
+25. `DATG.Core.DirectedConnectivity`: SCC condensation DAG, Directed Ear Decomposition
+    (`stronglyConnected_iff_hasEarDecomp`), Dirac–Lovász minimal strong digraphs (`|A| ≤ 2|V| - 2`),
+    capacitated Ford–Fulkerson + Arc- & Vertex-Weighted Directed Menger (`directed_menger_vertex`),
+    Mader's Directed Splitting-Off (1982, Frank 1989; balanced & globally Eulerian arbitrary local
+    requirements `complete_splitting_off_eulerian_local`), `1`-cut leaf blocks & unconditional
+    `minimal_support_no_oneCut_block`, exact `2`-cut crossing girth, and `2`-variable dual LP
+    collapse (`twoCut_block_shore_duality`) bridged to `SignedSupport`.
+26. `DATG.Core.RegularityStability`: Multi-channel bounded `[0, 1]`-kernel Szemerédi Regularity
+    (`multiKernel_regularity_lemma`) & Directed Szemerédi Regularity (`directed_regularity_lemma`),
+    all-`q` Directed Cycle Counting & Removal (`directed_qfree_removal_lemma`) bridged to `FlagSOS`,
+    Andrásfai–Erdős–Sós (`andrasfai_erdos_sos`), sharp Füredi–Mantel & Erdős–Simonovits stability,
+    and the Regularity–Stability–Exactness pipeline into `MeasuredStability`
+    (`uniform_block_density_contradicts_excess`).
+27. `DATG.Core.Bridges`: Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`,
     `hrEquivCov`), exact invariant preservation, & pure minimax–coverage equalities.
 -/
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all twenty-two purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all twenty-six purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

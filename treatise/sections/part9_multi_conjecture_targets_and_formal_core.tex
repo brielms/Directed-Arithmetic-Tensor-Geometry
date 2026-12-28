@@ -825,15 +825,17 @@ For every integer $q \ge 2$ and finite nonempty $D = (V, A) \in \QFree(q)$:
 
 \section{The kernel-verified Lean~4.35 formal architecture and standalone manuscripts}\label{sec:p9-formal-core}
 
-\subsection{Eight additional maximum-generality core engines (\textup{DATG} v3.1)}\label{subsec:p9-v3-core-engines}
+\subsection{Twelve additional maximum-generality core engines (\textup{DATG} v3.2)}\label{subsec:p9-v3-core-engines}
 
 Building on the fourteen foundational \texttt{DATG.Core} engines of
 Part~VIII (Sections~\ref{sec:p8-dpcg-operad}--\ref{sec:p8-v2-core-engines}),
-the v3.1 formal kernel adds eight sovereign, conjecture-independent
+the v3.2 formal kernel adds twelve sovereign, conjecture-independent
 engines covering discrete convex analysis, structural treewidth,
 non-bipartite matching polytopes, finite flag-algebra sum-of-squares,
 spectral expansion, topological map duality, signed-support inverse
-positivity, and measured cyclic-interval stability.
+positivity, measured cyclic-interval stability, non-$Z$ Schur
+monotonicity, weighted layered girth, directed connectivity and
+splitting-off, and multi-channel regularity--stability.
 
 \begin{enumerate}
   \item \emph{\texttt{DATG.Core.DiscreteConvexity} ($2{,}660$ LoC, $81$ theorems).}
@@ -915,14 +917,51 @@ positivity, and measured cyclic-interval stability.
     weighted-partition load averaging, averaged edit-distance core
     extraction, and an explicit $9$-vertex sharpness witness for the
     $q = 3$ discrepancy guard.
+  \item \emph{\texttt{DATG.Core.SchurMonotonicity} ($3{,}467$ LoC, $102$ theorems).}
+    Establishes Banachiewicz block inversion and non-$Z$ Schur-complement
+    inverse-positivity closure (preserving strict off-diagonal positivity
+    and Crabtree--Haynsworth iterated quotients without any $Z$-matrix
+    sign assumption), Collatz inverse-monotonicity, full five-way
+    Fiedler--Pt\'ak $M$-matrix equivalences (proving minimal positive
+    support is strictly non-$Z$), non-$Z$ Berman--Plemmons regular and
+    weak-regular splittings with Varga and Wo\'znicki comparisons,
+    Gershgorin, Brauer, and Ostrowski spectral localization, and
+    Schur-compressed non-$Z$ trace-deficit witness laws.
+  \item \emph{\texttt{DATG.Core.LayeredGirth} ($4{,}666$ LoC, $142$ theorems).}
+    Formalizes weighted and unweighted directed distance layers,
+    root-averaged out-ball/in-ball duality, exact $r = 1, 2$ and
+    Hamidoune vertex-transitive global girth, Shen's exact high-girth
+    threshold ($g \le \max\{\lceil n/r \rceil, 2r - 2\}$ and
+    $n \ge 2r^2 - 3r + 1$), weighted slope-$1$ global girth
+    ($g \le W/r + 6\sqrt{W/r} + 37$ and $(1 + \delta)W/r + O(1/\delta)$),
+    universal weighted blow-up lifting, and real-weighted $k$-step ball
+    doubling via distance powers.
+  \item \emph{\texttt{DATG.Core.DirectedConnectivity} ($5{,}311$ LoC, $150$ theorems).}
+    Develops SCC condensation DAGs, directed ear decomposition,
+    Dirac--Lov\'asz minimal strongly connected digraphs
+    ($|A| \le 2|V| - 2$), capacitated Ford--Fulkerson with arc-disjoint
+    and vertex-weighted directed Menger's theorems, Mader's directed
+    splitting-off (balanced and globally Eulerian arbitrary local
+    connectivity requirements), $1$-cut leaf blocks with unconditional
+    non-minimality of nonnegative $1$-cut block matrices, exact $2$-cut
+    crossing girth, and $2$-variable dual LP collapse bridged to
+    \texttt{SignedSupport}.
+  \item \emph{\texttt{DATG.Core.RegularityStability} ($4{,}692$ LoC, $76$ theorems).}
+    Proves the multi-channel bounded $[0, 1]$-kernel and directed
+    Szemer\'edi regularity lemmas, all-$q$ directed cycle counting and
+    removal lemmas bridged directly to \texttt{FlagSOS}, classical
+    Andr\'asfai--Erd\H{o}s--S\'os ($\delta > 2n/5$) and sharp
+    F\"uredi--Mantel / Erd\H{o}s--Simonovits stability, and the
+    regularity--stability--exactness pipeline snapping uniform block
+    densities directly into \texttt{MeasuredStability}.
 \end{enumerate}
 
 \subsection{Complete formal catalog and standalone manuscripts}\label{subsec:p9-formal-catalog}
 
 Directed Arithmetic Tensor Geometry is backed by a sovereign,
-maximum-generality Lean~4.35.0 formalization (\texttt{DATG}, $46$ Lean
-files comprising $43$ proof modules plus three root aggregators,
-$144{,}761$ proof-module LoC, $144{,}980$ total LoC, $2{,}649$
+maximum-generality Lean~4.35.0 formalization (\texttt{DATG}, $50$ Lean
+files comprising $47$ proof modules plus three root aggregators,
+$163{,}047$ proof-module LoC, $163{,}296$ total LoC, $3{,}119$
 kernel-verified theorems, \texttt{0} warnings under
 \texttt{-DwarningAsError=true}, \texttt{0} \texttt{sorry}, \texttt{0}
 \texttt{admit}, \texttt{0} \texttt{native\_decide}, \texttt{0} custom
@@ -933,13 +972,13 @@ alongside the $69$-module legacy all-$q$ Caccetta--H\"aggkvist archive
 \texttt{Capstone.lean}, $3$ master unconditional showcases, $18$
 explicitly isolated open goals):
 \begin{enumerate}
-  \item \textbf{Purified \texttt{DATG.Core} ($22$ maximum-generality engines + \texttt{TracialSOSSextic} + \texttt{Bridges}):}
-    $87{,}783$ proof-module LoC and $2{,}185$ module theorems (plus the
-    root sentinel \texttt{DATG.Core}, totaling $2{,}186$), keeping every
+  \item \textbf{Purified \texttt{DATG.Core} ($26$ maximum-generality engines + \texttt{TracialSOSSextic} + \texttt{Bridges}):}
+    $105{,}919$ proof-module LoC and $2{,}655$ module theorems (plus the
+    root sentinel \texttt{DATG.Core}, totaling $2{,}656$), keeping every
     foundation at its widest natural level of abstraction with zero
     conjecture-specific specialization.
   \item \textbf{Populated \texttt{DATG.Targets.*} ($6$ target pillars + \texttt{DATG.Capstone}):}
-    $56{,}978$ LoC and $463$ theorems across \texttt{CH} (including
+    $57{,}128$ LoC and $463$ theorems across \texttt{CH} (including
     \texttt{V2Strike}, \texttt{BallGrowth\allowbreak AndSpectral}, and
     \texttt{Signed\allowbreak Inverse\allowbreak And\allowbreak Stability}),
     \texttt{ES} (including \texttt{Renormalization\allowbreak Closures},
@@ -950,14 +989,14 @@ explicitly isolated open goals):
     \texttt{Partial\allowbreak Four\allowbreak TreesCert}, and
     \texttt{Three\allowbreak Color\allowbreak Planar}), \texttt{Tuza} (including
     \texttt{Oriented\allowbreak Tuza\allowbreak Three\allowbreak Halves}), and
-    \texttt{SNC}, bundled with \texttt{DATG.Core} in the $1{,}134$-LoC
-    \texttt{DATG.Capstone} ($2$ theorems: the $111$-conjunct
+    \texttt{SNC}, bundled with \texttt{DATG.Core} in the $1{,}284$-LoC
+    \texttt{DATG.Capstone} ($2$ theorems: the $125$-conjunct
     \texttt{datg\_core\_\allowbreak master\_\allowbreak showcase} and
     \texttt{datg\_pillars\_\allowbreak loaded}).
 \end{enumerate}
 
 Table~\ref{tab:p9-formal-architecture} indexes the complete sovereign
-\texttt{DATG} v3.1 formal library (with legacy \texttt{LeanCH.DATG}
+\texttt{DATG} v3.2 formal library (with legacy \texttt{LeanCH.DATG}
 Modules~1--69 indexed in Appendix~\ref{app:lean}).
 
 {\scriptsize
@@ -965,7 +1004,7 @@ Modules~1--69 indexed in Appendix~\ref{app:lean}).
 \setlength{\LTpre}{6pt}
 \setlength{\LTpost}{6pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.31\textwidth}>{\raggedleft\arraybackslash}p{0.075\textwidth}>{\raggedleft\arraybackslash}p{0.06\textwidth}>{\raggedright\arraybackslash}p{0.505\textwidth}@{}}
-\caption{Complete Lean~4.35 formal architecture of sovereign \textup{DATG} v3.1 ($46$ Lean files, $43$ proof modules, $144{,}761$ proof-module LoC, $2{,}649$ kernel theorems, $0$ warnings, strictly $[\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}]$).}\label{tab:p9-formal-architecture}\\
+\caption{Complete Lean~4.35 formal architecture of sovereign \textup{DATG} v3.2 ($50$ Lean files, $47$ proof modules, $163{,}047$ proof-module LoC, $3{,}119$ kernel theorems, $0$ warnings, strictly $[\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}]$).}\label{tab:p9-formal-architecture}\\
 \toprule
 Module & LoC & Thms & Core / target mathematical scope \\
 \midrule
@@ -976,7 +1015,7 @@ Module & LoC & Thms & Core / target mathematical scope \\
 \endhead
 \bottomrule
 \endfoot
-\multicolumn{4}{@{}l}{\emph{Purified \texttt{DATG.Core} --- 22 engines + \texttt{TracialSOSSextic} + \texttt{Bridges} ($87{,}783$ LoC, $2{,}185$ thms + $1$ sentinel)}} \\
+\multicolumn{4}{@{}l}{\emph{Purified \texttt{DATG.Core} --- 26 engines + \texttt{TracialSOSSextic} + \texttt{Bridges} ($105{,}919$ LoC, $2{,}655$ thms + $1$ sentinel)}} \\
 \midrule
 \texttt{Core.DPCG} & $4{,}077$ & $204$ & Von Neumann minimax, Fulkerson reciprocity, Axiom~(OB), primality, Lorentzian--Burg minimax \& $\mathrm{LBW}$ \\
 \texttt{Core.GaloisResidual} & $2{,}234$ & $71$ & Closure-boundary submodularity, all-$q$ Left-Galois $\mathrm{Ext}_q$, weighted saturation-contraction, Seacrest shell contraction \\
@@ -1001,10 +1040,14 @@ Module & LoC & Thms & Core / target mathematical scope \\
 \texttt{Core.PlanarDuality} & $4{,}794$ & $117$ & Comb.\ maps, Euler--Poincar\'e genus, discharging, planar $6$-color, $90^\circ$-CW dual, Planar Younger (1973) \\
 \texttt{Core.SignedSupport} & $1{,}993$ & $59$ & Minimal-support inverse positivity, modular adjugate, $\rho(BD)<1$ loss law, non-TU shore LP, $\ell_1$ separation \\
 \texttt{Core.MeasuredStability} & $2{,}824$ & $74$ & Cyclic sumset rigidity, link composition, all-$q$ two-weight cleanup, edit-distance core extractor, $G_9$ guard \\
+\texttt{Core.SchurMonotonicity} & $3{,}467$ & $102$ & Non-$Z$ Banachiewicz Schur closure, Crabtree--Haynsworth, Fiedler--Pt\'ak, Berman--Plemmons, Gershgorin/Brauer/Ostrowski \\
+\texttt{Core.LayeredGirth} & $4{,}666$ & $142$ & Weighted layers, Shen high-girth ($g \le \max(\lceil n/r\rceil, 2r-2)$), exact $r=1,2$ \& VT, slope-$1$ wtd.\ girth, $k$-step ball doubling \\
+\texttt{Core.DirectedConnectivity} & $5{,}311$ & $150$ & SCC DAG, ear decomp., directed arc/vertex Menger, Mader splitting-off, $1$-cut block exclusion, $2$-cut dual LP collapse \\
+\texttt{Core.RegularityStability} & $4{,}692$ & $76$ & Multi-kernel \& directed regularity, all-$q$ cycle counting/removal (\texttt{FlagSOS}), Andr\'asfai--Erd\H{o}s--S\'os, stability--exactness \\
 \texttt{Core.Bridges} & $600$ & $35$ & Lossless canonical bijections (\texttt{dpcgEquivHR}, \texttt{dpcgEquivCov}, \texttt{hrEquivCov}) \& minimax--coverage equalities \\
-\textbf{Subtotal \texttt{DATG.Core}} & $\mathbf{87{,}783}$ & $\mathbf{2{,}185}$ & \textbf{Zero conjecture-specific assumptions} ($+1$ root sentinel \texttt{DATG.Core} $= 2{,}186$). \\
+\textbf{Subtotal \texttt{DATG.Core}} & $\mathbf{105{,}919}$ & $\mathbf{2{,}655}$ & \textbf{Zero conjecture-specific assumptions} ($+1$ root sentinel \texttt{DATG.Core} $= 2{,}656$). \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{Populated \texttt{DATG.Targets.*} --- 6 target pillars + \texttt{DATG.Capstone} ($56{,}978$ LoC, $463$ thms)}} \\
+\multicolumn{4}{@{}l}{\emph{Populated \texttt{DATG.Targets.*} --- 6 target pillars + \texttt{DATG.Capstone} ($57{,}128$ LoC, $463$ thms)}} \\
 \midrule
 \texttt{Targets.CH} & $838$ & $28$ & Absorbing-tube \& target-shell cloning, Galois-residual, Hamidoune VT/Cayley/$\kappa_1$, and Ai--Yi Lemma~4.1 $\CH(q)$ exports \\
 \texttt{Targets.CH.\allowbreak V2Strike} & $651$ & $16$ & $\kappa = \frac{1}{100}$ Ai--Yi, $25qr \le 38|V|$, golden-ratio $q=3$, $\kappa_{1,w}$, Shearer \textup{SNC}$(q)$, normal disk SOS \\
@@ -1023,9 +1066,9 @@ Module & LoC & Thms & Core / target mathematical scope \\
 \texttt{Targets.Tuza} & $1{,}688$ & $42$ & Planar oriented $\vec{C}_3$-TU, $I(5,2)$ $\det=2$, Kempe 5-color, zero-4CT wtd.\ planar Tuza, sharp $\phi$-rounding \\
 \texttt{Targets.Tuza.\allowbreak OrientedTuzaThreeHalves} & $10{,}260$ & $22$ & Weighted private-arc oriented $\vec{C}_3$-Tuza $\frac{3}{2}$, self-contained Staton $\frac{5}{14}$, zero-private mult-$\le 2$ ($\frac{3}{2}$, $\frac{7}{5}$), hybrid gluing \\
 \texttt{Targets.SNC} & $141$ & $5$ & Zero-blowup integer-weighted, real-weighted, and unweighted \textup{SNC} + \texttt{DPCG.SimpleDigraph} bridges \\
-\texttt{DATG.Capstone} & $1{,}134$ & $2$ & \texttt{datg\_core\_master\_showcase} ($111$ master conjuncts) + \texttt{datg\_pillars\_loaded} \\
+\texttt{DATG.Capstone} & $1{,}284$ & $2$ & \texttt{datg\_core\_master\_showcase} ($125$ master conjuncts) + \texttt{datg\_pillars\_loaded} \\
 \midrule
-\textbf{Grand Total (\texttt{DATG})} & $\mathbf{144{,}761}$ & $\mathbf{2{,}649}$ & \textbf{$43$ proof modules ($46$ files w/\ aggregators, $+$ legacy $69$-mod.\ \texttt{LeanCH.DATG}); $0$ warnings, std.\ axioms.} \\
+\textbf{Grand Total (\texttt{DATG})} & $\mathbf{163{,}047}$ & $\mathbf{3{,}119}$ & \textbf{$47$ proof modules ($50$ files w/\ aggregators, $+$ legacy $69$-mod.\ \texttt{LeanCH.DATG}); $0$ warnings, std.\ axioms.} \\
 \end{longtable}
 }
 

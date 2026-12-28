@@ -4,7 +4,7 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all twenty-two purified
+Re-exports and witnesses headline kernel-verified theorems across all twenty-six purified
 `DATG.Core` engines and all six populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
 `NL`, `Tuza`, `SNC`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
@@ -872,13 +872,135 @@ theorem datg_core_master_showcase :
          DATG.Core.GaloisResidual.closedOut G R).card
        let b3 := (DATG.Core.GaloisResidual.reachBall G 3 R \
          DATG.Core.GaloisResidual.reachBall G 2 R).card
-       b1 = 2 ∧ b2 = 2 ∧ b3 = 1 ∧ b2 + b3 = 3 ∧ b2 + b3 < 2 * b1)) := by
+       b1 = 2 ∧ b2 = 2 ∧ b3 = 1 ∧ b2 + b3 = 3 ∧ b2 + b3 < 2 * b1)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {M : Matrix V V ℝ},
+        DATG.Core.SchurMonotonicity.IsInvNonneg M → ∀ (S : Finset V),
+        IsUnit (DATG.Core.SignedSupport.principalSub M Sᶜ).det →
+        DATG.Core.SchurMonotonicity.IsInvNonneg (DATG.Core.SchurMonotonicity.schurComp M S)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {M : Matrix V V ℝ},
+        IsUnit M.det → ∀ (S : Finset V),
+        IsUnit (DATG.Core.SignedSupport.principalSub M Sᶜ).det →
+        (∀ i j : V, i ≠ j → 0 < M⁻¹ i j) →
+        ∀ i j : {x : V // x ∈ S}, i ≠ j →
+          0 < (DATG.Core.SchurMonotonicity.schurComp M S)⁻¹ i j) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {M : Matrix V V ℝ},
+        DATG.Core.SchurMonotonicity.IsZMatrix M →
+        (DATG.Core.SchurMonotonicity.IsInvNonneg M ↔
+          ∃ x : V → ℝ, (∀ i, 0 < x i) ∧ ∀ i, 0 < (M *ᵥ x) i) ∧
+        (DATG.Core.SchurMonotonicity.IsInvNonneg M ↔
+          DATG.Core.SignedSupport.HasStrictPosWitness M) ∧
+        (DATG.Core.SchurMonotonicity.IsInvNonneg M ↔
+          ∀ S : Finset V, S.Nonempty →
+            DATG.Core.SchurMonotonicity.IsInvNonneg (DATG.Core.SignedSupport.principalSub M S)) ∧
+        (DATG.Core.SchurMonotonicity.IsInvNonneg M ↔
+          ∀ S : Finset V, S.Nonempty → 0 < (DATG.Core.SignedSupport.principalSub M S).det)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V] {M P Q : Matrix V V ℝ},
+        DATG.Core.SchurMonotonicity.IsRegularSplitting M P Q →
+        (DATG.Core.SchurMonotonicity.IsInvNonneg M ↔
+          DATG.Core.SignedSupport.HasStrictPosWitness M) ∧
+        (DATG.Core.SchurMonotonicity.IsInvNonneg M ↔
+          DATG.Core.SpectralPerron.perronRoot (P⁻¹ * Q) < 1) ∧
+        (DATG.Core.SpectralPerron.perronRoot (P⁻¹ * Q) =
+          DATG.Core.SpectralPerron.perronRoot (Q * P⁻¹)) ∧
+        (DATG.Core.SchurMonotonicity.IsInvNonneg M ↔
+          ∀ i j : V, Filter.Tendsto (fun k : ℕ => ((P⁻¹ * Q) ^ k) i j) Filter.atTop (nhds 0))) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        (G : DATG.Core.Coverage.Digraph V) {r q : ℕ},
+        1 ≤ r → (∀ v : V, r ≤ DATG.Core.LayeredGirth.outDeg G v) →
+        2 * r - 2 ≤ q → DATG.Core.GaloisResidual.QFree G q →
+        r * q + 1 ≤ Fintype.card V) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        (G : DATG.Core.Coverage.Digraph V) {w : V → ℝ},
+        (∀ v, 0 ≤ w v) → 0 < DATG.Core.LayeredGirth.totalWeight w →
+        ∀ {r : ℝ}, 0 < r → (∀ v, 0 < w v → r ≤ DATG.Core.LayeredGirth.wOutDeg G w v) →
+        ∃ m : ℕ, 1 ≤ m ∧
+          (m : ℝ) ≤ DATG.Core.LayeredGirth.totalWeight w / r +
+            6 * Real.sqrt (DATG.Core.LayeredGirth.totalWeight w / r) + 37 ∧
+          DATG.Core.GaloisResidual.HasCycleOfLen G m) ∧
+    (∀ {V : Type*} [Fintype V] [Nonempty V]
+        (G : DATG.Core.Coverage.Digraph V) {q t : ℕ},
+        DATG.Core.GaloisResidual.QFree G q → 1 ≤ t → 2 * t ≤ q →
+        ∀ {w : V → ℝ}, (∀ v, 0 ≤ w v) →
+        ∃ u : V,
+          DATG.Core.LayeredGirth.wSet w (DATG.Core.LayeredGirth.outBall G u t \ {u}) ≤
+            DATG.Core.LayeredGirth.wSet w
+              (DATG.Core.LayeredGirth.outBall G u (2 * t) \ DATG.Core.LayeredGirth.outBall G u t) ∧
+          2 * DATG.Core.LayeredGirth.wSet w (DATG.Core.LayeredGirth.outBall G u t \ {u}) ≤
+            DATG.Core.LayeredGirth.wSet w (DATG.Core.LayeredGirth.outBall G u (2 * t) \ {u})) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        (D : DATG.Core.Coverage.Digraph V),
+        D.IsStronglyConnected ↔ DATG.Core.DirectedConnectivity.HasEarDecomp D) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        (D : DATG.Core.Coverage.Digraph V) {s t : V},
+        s ≠ t → ¬ D.adj s t → ∀ (k : ℕ),
+        (∃ P : Fin k → List V, DATG.Core.DirectedConnectivity.IsInternallyDisjointPaths D s t k P) ↔
+          ∀ W : Finset V, DATG.Core.DirectedConnectivity.IsSTVertexSep D s t W → k ≤ W.card) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        (G : DATG.Core.DirectedConnectivity.CapDigraph V) (z : V),
+        (∀ w : V, DATG.Core.DirectedConnectivity.outCap G w =
+          DATG.Core.DirectedConnectivity.inCap G w) →
+        ∃ G' : DATG.Core.DirectedConnectivity.CapDigraph V,
+          DATG.Core.DirectedConnectivity.inCap G' z = 0 ∧
+          DATG.Core.DirectedConnectivity.outCap G' z = 0 ∧
+          (∀ w : V, DATG.Core.DirectedConnectivity.outCap G' w =
+            DATG.Core.DirectedConnectivity.inCap G' w) ∧
+          ∀ x y : V, x ≠ z → y ≠ z → x ≠ y →
+            DATG.Core.DirectedConnectivity.localArcConn G' x y =
+              DATG.Core.DirectedConnectivity.localArcConn G x y) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        {M : Matrix V V ℝ} {a b : V} {A B : Finset V},
+        (∀ i j : V, 0 ≤ M i j) → (∀ i ∈ insert a (insert b A), 0 < M i i) →
+        DATG.Core.DirectedConnectivity.IsTwoCutBlockMatrix M a b A B →
+        ∀ {w : V → ℝ}, (∀ j ∈ B, 0 ≤ w j) →
+        let K : Finset V := insert a (insert b A)
+        ∃ (zStar : V → ℝ) (lamA lamB : ℝ),
+          DATG.Core.SignedSupport.IsReplacement M K w zStar ∧
+          0 ≤ lamA ∧ 0 ≤ lamB ∧
+          (∀ j ∈ K, lamA * M a j + lamB * M b j ≤ 1) ∧
+          DATG.Core.SignedSupport.minReplacementCost M K w = ∑ i ∈ K, zStar i ∧
+          ∑ i ∈ K, zStar i = lamA * (∑ j ∈ B, M a j * w j) + lamB * (∑ j ∈ B, M b j * w j)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V]
+        (G : DATG.Core.Coverage.Digraph V) {ε : ℝ}, 0 < ε →
+        ∀ {m₀ : ℕ}, 1 ≤ m₀ → m₀ ≤ Fintype.card V →
+        ∃ P : Finpartition (Finset.univ : Finset V),
+          P.IsEquipartition ∧ m₀ ≤ P.parts.card ∧
+          P.parts.card ≤ DATG.Core.RegularityStability.multiRegBound 2 ε m₀ ∧
+          (((P.parts ×ˢ P.parts).filter
+              (fun p => ¬ (DATG.Core.RegularityStability.IsKernelRegular
+                  (DATG.Core.RegularityStability.dirKernel G) ε p.1 p.2 ∧
+                DATG.Core.RegularityStability.IsKernelRegular
+                  (DATG.Core.RegularityStability.dirKernel G) ε p.2 p.1))).card : ℝ) ≤
+            ε * (P.parts.card : ℝ) ^ 2 ∧
+          (∑ p ∈ (P.parts ×ˢ P.parts).filter
+              (fun p => ¬ (DATG.Core.RegularityStability.IsKernelRegular
+                  (DATG.Core.RegularityStability.dirKernel G) ε p.1 p.2 ∧
+                DATG.Core.RegularityStability.IsKernelRegular
+                  (DATG.Core.RegularityStability.dirKernel G) ε p.2 p.1)),
+              (p.1.card : ℝ) * (p.2.card : ℝ)) ≤
+            ε * (Fintype.card V : ℝ) ^ 2) ∧
+    (∀ {q : ℕ}, 3 ≤ q → ∀ {δ : ℝ}, 0 < δ →
+        ∃ η : ℝ, 0 < η ∧
+          ∀ {V : Type*} [Fintype V] [DecidableEq V] (G : DATG.Core.Coverage.Digraph V),
+            (∀ m, 2 ≤ m → m ≤ q →
+              (DATG.Core.RegularityStability.simpleDirCycleCount G m : ℝ) <
+                η * (Fintype.card V : ℝ) ^ m) →
+            ∃ G' : DATG.Core.Coverage.Digraph V,
+              DATG.Core.GaloisResidual.Subdigraph G' G ∧
+              ((DATG.Core.GaloisResidual.arcSet G \
+                DATG.Core.GaloisResidual.arcSet G').card : ℝ) ≤
+                δ * (Fintype.card V : ℝ) ^ 2 ∧
+              DATG.Core.GaloisResidual.QFree G' q) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V),
+        DATG.Core.RegularityStability.IsTriangleFree G →
+        (∀ v : V, 2 * Fintype.card V < 5 * DATG.Core.RegularityStability.sDeg G v) →
+        DATG.Core.RegularityStability.IsBipartite G) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro R A _ _ _ _ M
     exact DATG.Core.DPCG.vonNeumann_minimax M
   · intro V _ _ D hsf hdeg
@@ -1120,6 +1242,34 @@ theorem datg_core_master_showcase :
     exact DATG.Targets.CH.SignedInverseAndStability.ch3_minimal_failure_no_purely_antipodal_uncovered
       hQ hmin
   · exact DATG.Targets.CH.SignedInverseAndStability.c13_fixed_point_residual_refutation
+  · intro V _ _ M hM S hD
+    exact DATG.Core.SchurMonotonicity.schurComp_inv_nonneg hM S hD
+  · intro V _ _ M hM S hD hoff i j hij
+    exact DATG.Core.SchurMonotonicity.schurComp_inv_strict_offdiag_pos hM S hD hoff i j hij
+  · intro V _ _ M hZ
+    exact DATG.Core.SchurMonotonicity.fiedler_ptak_m_matrix_equivalences hZ
+  · intro V _ _ _ M P Q hs
+    exact DATG.Core.SchurMonotonicity.berman_plemmons_regular_splitting hs
+  · intro V _ _ _ G r q hr hdeg hq hQ
+    exact DATG.Core.LayeredGirth.high_girth_qFree_exact_bound G hr hdeg hq hQ
+  · intro V _ _ G w hw hW r hr hdeg
+    exact DATG.Core.LayeredGirth.weighted_slope_one_girth_bound G hw hW hr hdeg
+  · intro V _ _ G q t hQ ht h2t w hw
+    exact DATG.Core.LayeredGirth.exists_real_weighted_kStep_ball_doubling G hQ ht h2t hw
+  · intro V _ _ _ D
+    exact DATG.Core.DirectedConnectivity.stronglyConnected_iff_hasEarDecomp D
+  · intro V _ _ D s t hst hnadj k
+    exact DATG.Core.DirectedConnectivity.directed_menger_vertex D hst hnadj k
+  · intro V _ _ G z heul
+    exact DATG.Core.DirectedConnectivity.complete_splitting_off_eulerian_local G z heul
+  · intro V _ _ M a b A B hM hdiag hblk w hwB
+    exact DATG.Core.DirectedConnectivity.twoCut_block_shore_duality hM hdiag hblk hwB
+  · intro V _ _ G ε hε m₀ hm₀ hn
+    exact DATG.Core.RegularityStability.directed_regularity_lemma G hε hm₀ hn
+  · intro q hq δ hδ
+    exact DATG.Core.RegularityStability.directed_qfree_removal_lemma hq hδ
+  · intro V _ _ G htf hminDeg
+    exact DATG.Core.RegularityStability.andrasfai_erdos_sos G htf hminDeg
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
 theorem datg_pillars_loaded :

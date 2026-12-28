@@ -1,12 +1,12 @@
 # DATG Formal Library Catalog
 
-Complete verified manifest of all **46 Lean 4.35.0 modules** under `DATG/` (`3,700` build jobs, `0` warnings under `-DwarningAsError=true`, `0` `sorry`, `0` `admit`, `0` `native_decide`, `0` custom axioms; full-kernel `Lean.collectAxioms` strictly inside `[propext, Classical.choice, Quot.sound]`, `bad = 0`).
+Complete verified manifest of all **50 Lean 4.35.0 modules** under `DATG/` (`3,708` build jobs, `0` warnings under `-DwarningAsError=true`, `0` `sorry`, `0` `admit`, `0` `native_decide`, `0` custom axioms; full-kernel `Lean.collectAxioms` strictly inside `[propext, Classical.choice, Quot.sound]`, `bad = 0`).
 
-## Kernel-Verified Totals (`144,980` Total LoC · `144,761` Proof LoC · `2,649` Kernel Theorems)
+## Kernel-Verified Totals (`163,296` Total LoC · `163,047` Proof LoC · `3,119` Kernel Theorems)
 
 ---
 
-### Layer 1: Sovereign General `DATG.Core` — 22 Maximum-Generality Engines + `Bridges` (`87,783` Proof LoC · `2,185` Theorems)
+### Layer 1: Sovereign General `DATG.Core` — 26 Maximum-Generality Engines + `Bridges` (`105,919` Proof LoC · `2,655` Theorems)
 
 Every `DATG.Core` engine is purified to its **widest natural mathematical generality** — zero conjecture-specific names, types, or specializations live in `DATG.Core`.
 
@@ -18,8 +18,9 @@ Every `DATG.Core` engine is purified to its **widest natural mathematical genera
 | [`DATG.Core.DiscreteConvexity`](Core/DiscreteConvexity.lean) | `2,660` | `81` | **Lovász Extension & Lovász's Theorem (1983)** (convexity iff submodularity, Edmonds base-polyhedron support formula, & exact submodular minimization duality via `DPCG`), **Murota–Fujishige $L^\natural$-Convexity**, **Murota–Shioura $M^\natural$-Convexity**, **Frank's Discrete Separation Theorem (1982)**, & **Exact Integer Discrete Fenchel Duality (Murota 1998)** |
 | [`DATG.Core.SignedSupport`](Core/SignedSupport.lean) | `1,993` | `59` | Principal-support minimality (`IsMinimalPosSupport`), inverse monotonicity & invertibility with $L^{-1} \ge 0$, simultaneous primal/dual equations, hereditary family equivalence, bilateral antichains, modular adjugate strict off-diagonal positivity, exact 4-way matrix-loss contraction $\rho(BD) < 1$ + Sherman–Morrison rank-one threshold, entry-critical trace bounds, non-TU weighted shore replacement-LP strong duality, & primal–dual $\ell_1$ separator gaps |
 | [`DATG.Core.MeasuredStability`](Core/MeasuredStability.lean) | `2,824` | `74` | Cyclic interval templates $I(m, d)$ & exact gap-sumset rigidity, two-law measured relation deterministic link composition, exact all-$q \ge 3, d \ge 1$ two-weight cyclic-interval partition cleanup, weighted-partition load averaging, averaged weighted edit-distance core extraction, & explicit 9-vertex sharpness obstruction at $q = 3$ |
+| [`DATG.Core.SchurMonotonicity`](Core/SchurMonotonicity.lean) | `3,467` | `102` | General non-$Z$ Banachiewicz block inversion & Schur-complement inverse-positivity closure (strict off-diagonal positivity + Crabtree–Haynsworth quotients), Collatz inverse-monotonicity, 5-way **Fiedler–Pták $M$-Matrix Equivalences** (proving minimal positive support is strictly non-$Z$), non-$Z$ **Berman–Plemmons** regular/weak-regular splittings + Varga/Woźnicki comparisons, Gershgorin/Brauer/Ostrowski spectral localization, & Schur-compressed non-$Z$ trace-deficit witness laws |
 
-#### Flows, Cuts, Matroids & Matchings
+#### Flows, Cuts, Connectivity, Matroids & Matchings
 | Module | LoC | Kernel Thms | General Mathematical Scope |
 | :--- | ---: | ---: | :--- |
 | [`DATG.Core.CutFlow`](Core/CutFlow.lean) | `5,519` | `159` | Birkhoff dicut indicator modularity, tight-dicut & $k$-arc splitting, bipartite dicut–indep duality, $st$-series–parallel `(min, +)` semiring laws, homogenization, **Robbins (1939) Strong Orientation**, integral flow rounding, reversal duality, modular peeling, Gupta cover-index, **Edmonds (1973) Disjoint Spanning Out-Arborescences**, exact-ceiling circular $r$-flow $\lceil \tau/r \rceil$, & general clutter Period-$Q$ Ehrhart dilation |
@@ -27,6 +28,7 @@ Every `DATG.Core` engine is purified to its **widest natural mathematical genera
 | [`DATG.Core.LucchesiYounger`](Core/LucchesiYounger.lean) | `2,470` | `52` | Cross-free uncrossing (real compactness & pure-`ℕ`), cross-free signed-cut TU, **Edmonds–Giles** submodular/supermodular flow integrality, **Frank** crossing-supermodular dual rounding, **Full Capacitated & Unweighted Lucchesi–Younger Min-Max Theorem (1978)** ($\tau_{\mathrm{dj}} = \nu_{\mathrm{dc}}$), unconditional fractional Woodall ($\nu^*_{\mathrm{dj}} = \tau_{\mathrm{dc}}$), & non-tight cross-free peeling |
 | [`DATG.Core.MatroidIntersection`](Core/MatroidIntersection.lean) | `3,478` | `111` | Self-contained finite matroids & polymatroids, **Edmonds's Matroid Intersection (1970)** (+ Kőnig, Spanning Arborescence, & Rado), **Edmonds's Matroid Union / Covering / Base-Packing (1965)** (+ Tutte–Nash-Williams tree packing), **Polymatroid Greedy & Integer/Real Polymatroid Intersection**, & `GaloisResidual`/`CutFlow`/`LucchesiYounger` bridges |
 | [`DATG.Core.BlossomMatching`](Core/BlossomMatching.lean) | `11,135` | `138` | **Berge (1957)** augmenting paths, **Tutte–Berge Min-Max (1958)**, **Tutte 1-Factor (1947)**, **Gallai–Edmonds Structure (1964/65)**, **Balinski Half-Integrality (1965)** & sharp $\frac32$ gap, bipartite collapse to `TotalUnimodularity` + `DPCG` bridge, **Edmonds's Matching Polytope & Weighted Blossom Strong Duality (1965)**, capacitated $b$-matching odd-cut blossom polytope, & **Tutte's Capacitated $b$-Factor Theorem (1952)** |
+| [`DATG.Core.DirectedConnectivity`](Core/DirectedConnectivity.lean) | `5,311` | `150` | SCC condensation DAG, **Directed Ear Decomposition**, Dirac–Lovász minimal strongly connected digraphs ($|A| \le 2|V|-2$), capacitated Ford–Fulkerson + **Arc- & Vertex-Weighted Directed Menger**, **Mader's Directed Splitting-Off (1982, Frank 1989)** (balanced & globally Eulerian arbitrary local requirements), `1`-cut leaf blocks & unconditional non-minimality of nonnegative `1`-cut block matrices, exact `2`-cut crossing girth, & `2`-variable dual LP collapse bridged to `SignedSupport` |
 
 #### Spectral, Non-Normal Operator, Algebraic & Flag-SOS Engines
 | Module | LoC | Kernel Thms | General Mathematical Scope |
@@ -47,8 +49,10 @@ Every `DATG.Core` engine is purified to its **widest natural mathematical genera
 | [`DATG.Core.HoleRotation`](Core/HoleRotation.lean) | `3,470` | `106` | Richardson asymmetric-DAG kernel theorem, universal hole-rotation & cyclic lap-rotation dynamics, zero-exception All-$k$ Asymmetric Hole-Rotation $k$-Coloring, Lovász $\frac45$-Brooks, Independent Support Principle, deficiency matching & all-$t$ localized trimming, & `HasFracAcyclicCover` |
 | [`DATG.Core.Coverage`](Core/Coverage.lean) | `4,240` | `105` | Chvátal–Lovász quasi-kernel existence (1974), Landau's King theorem (1953) via Bilinear Energy Polarization, universal independent-set coverage floor, blow-up renormalization sandwich, localized trimming, hereditary renormalization bridge, & Quadruple Universal Strong-Prime Equivalence |
 | [`DATG.Core.EntropicLLL`](Core/EntropicLLL.lean) | `2,640` | `101` | Finite **Asymmetric Lopsided Lovász Local Lemma** (+ symmetric LLL), **Shearer's Exact Independence-Polynomial Criterion (1985)** (sufficiency & Möbius-inversion hard-core necessity), finite **Shannon Entropy** (strong subadditivity & `DPCG` KL bridge), **Shearer's Entropy Lemma (1986)**, **Shearer Projection Counting**, & **Loomis–Whitney** |
+| [`DATG.Core.LayeredGirth`](Core/LayeredGirth.lean) | `4,666` | `142` | Weighted & unweighted directed distance layers, root-averaged out-ball/in-ball duality, exact $r = 1, 2$ & Hamidoune vertex-transitive global girth, **Shen (2000) Exact High-Girth Threshold** ($g \le \max(\lceil n/r\rceil, 2r-2)$ & $n \ge 2r^2-3r+1$), **weighted slope-1 global girth** ($g \le W/r + 6\sqrt{W/r} + 37$ & $(1+\delta)W/r + O(1/\delta)$) + universal blow-up lifting, & **real-weighted $k$-step ball doubling** via distance powers |
+| [`DATG.Core.RegularityStability`](Core/RegularityStability.lean) | `4,692` | `76` | **Multi-Channel Bounded `[0, 1]`-Kernel & Directed Szemerédi Regularity**, **All-$q$ Directed Cycle Counting & Removal** bridged to `FlagSOS`, **Andrásfai–Erdős–Sós ($\delta > \frac25 n$)**, sharp Füredi–Mantel & Erdős–Simonovits stability, & the **Regularity–Stability–Exactness Pipeline** into `MeasuredStability` |
 | [`DATG.Core.Bridges`](Core/Bridges.lean) | `600` | `35` | Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`, `hrEquivCov`), exact invariant preservation, & pure minimax–coverage equalities |
-| **Subtotal `DATG.Core`** | **`87,783`** | **`2,185`** | **`24` proof files + `DATG.Core` root sentinel (`187` LoC, `+1` thm)** |
+| **Subtotal `DATG.Core`** | **`105,919`** | **`2,655`** | **`28` proof files + `DATG.Core` root sentinel (`217` LoC, `+1` thm)** |
 
 ---
 
@@ -73,5 +77,5 @@ Every `DATG.Core` engine is purified to its **widest natural mathematical genera
 | [`DATG.Targets.Tuza`](Targets/Tuza.lean) | `1,688` | `42` | **Planar Oriented $\vec{C}_3$-TU** + $I(5,2)$ $\det=2$ sharpness, **Kempe 5-Coloring**, $K_5$ 2-orientation triple partition, exact $3$-colorable planar Tuza, **Zero-4CT Weighted Undirected Planar Tuza**, & unified sharp piecewise-linear $\phi$-rounding ($\lfloor\frac32\tau^*\rfloor$) |
 | [`DATG.Targets.Tuza.OrientedTuzaThreeHalves`](Targets/Tuza/OrientedTuzaThreeHalves.lean) | `10,260` | `22` | **Weighted & unweighted private-arc oriented $\vec C_3$-Tuza $\tau \le \frac32\nu$** (powered by `BlossomMatching`), self-contained **Staton's $\frac5{14}$ theorem (1979)** via Heckman–Thomas (2001), **zero-private-arc multiplicity-$\le 2$ oriented $\vec C_3$-Tuza** ($\tau \le \frac32\nu$ & $\tau^* \le \frac75\nu$), & 3-piece hybrid shared-arc gluing |
 | [`DATG.Targets.SNC`](Targets/SNC.lean) | `141` | `5` | Self-contained, zero-blowup **Integer-Weighted, Real-Weighted, & Unweighted Seymour's Second Neighborhood Theorem** + `DPCG.SimpleDigraph` bridges in 141 lines directly specializing `DATG.Core.GaloisResidual` at $q=2$ |
-| [`DATG.Capstone`](Capstone.lean) | `1,134` | `2` | Master Multi-Target Capstone (`datg_core_master_showcase` — **111 live kernel-verified conjuncts** across all 22 Core engines & 6 Target pillars — + `datg_pillars_loaded`) |
-| **Grand Total** | **`144,980`** | **`2,649`** | **`46` Lean files (`144,761` proof LoC + `219` aggregators) · `0` warnings · `bad = 0`** |
+| [`DATG.Capstone`](Capstone.lean) | `1,284` | `2` | Master Multi-Target Capstone (`datg_core_master_showcase` — **125 live kernel-verified conjuncts** across all 26 Core engines & 6 Target pillars — + `datg_pillars_loaded`) |
+| **Grand Total** | **`163,296`** | **`3,119`** | **`50` Lean files (`163,047` proof LoC + `249` aggregators) · `0` warnings · `bad = 0`** |
