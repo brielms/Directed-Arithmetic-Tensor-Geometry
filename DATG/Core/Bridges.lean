@@ -28,7 +28,9 @@ Pure representation-equivalence and multi-engine unification layer across `DATG.
    `cov_gammaCov_eq_dpcg_gammaCov`, `hasHalfCovGe_iff_le_dpcg_gammaCovHalf`, and
    `cov_gammaHalfCov_eq_dpcg_gammaCovHalf`.
 4. **Grand Canonical Unification Across All Core Graph/Digraph Representations:**
-   - `Coverage.Digraph ↔ CutFlow.MultiDigraph` (`covToMulti`, `multiToCov`) and
+   - `Coverage.Digraph ↔ CutFlow.MultiDigraph` (`covToMulti` delegating to
+     `DirectedConnectivity.toMultiDigraph`, `multiToCov`), fiberwise weighted capacity bridge
+     `multiToCapWeighted` preserving cuts and divergence, and
      `Coverage.Digraph ↔ DirectedConnectivity.CapDigraph` (`covToCap`, `capToCov`).
    - Underlying `SimpleGraph` unification across `HoleRotation`, `Coverage`, `DPCG`, `CutFlow`,
      and `PlanarDuality.CombMap.toSimpleGraph`.
@@ -37,9 +39,15 @@ Pure representation-equivalence and multi-engine unification layer across `DATG.
    - `AdditiveStructure.IsVertexTransitive ↔ LayeredGirth.IsVertexTransitive`.
    - `DirectedConnectivity.dirGirth = LayeredGirth.dirGirth` and exact `GaloisResidual.QFree`
      characterizations.
-5. **Flagship Four-Engine Corollary — Alon–Tarsi (1992) Planar Bipartite 3-List-Colorability:**
-   `planar_bipartite_three_list_colorable`, fusing `PlanarDuality` × `CutFlow` ×
-   `MatroidIntersection` × `CombinatorialNullstellensatz`.
+5. **Flagship Four-Engine Corollaries — Strict Bounded-Outdegree Orientations, Variable-List-Size
+   `(b(v) + 1)`-Choosability, & Alon–Tarsi (1992) Planar Bipartite 3-List-Colorability:**
+   - `triangleFree_planar_exists_two_forest_cover`,
+     `planar_bipartite_exists_strict_orientation_outDeg_le_two`,
+     `exists_strict_orientation_outDeg_le_iff` (Hakimi–Rado–Hall via `MatroidIntersection`),
+     `alon_tarsi_strict_orientation_variable_list_colorable`,
+     `bipartite_variable_list_colorable_of_edge_density_le`, and
+     `planar_bipartite_three_list_colorable`, fusing `PlanarDuality` × `CutFlow` ×
+     `MatroidIntersection` × `CombinatorialNullstellensatz`.
 -/
 
 namespace DATG.Core.Bridges
@@ -628,11 +636,13 @@ variable {V A : Type*}
 abbrev CovArc (D : Coverage.Digraph V) : Type _ :=
   {e : V × V // D.adj e.1 e.2}
 
-/-- Canonical simple-multidigraph embedding `Coverage.Digraph → CutFlow.MultiDigraph`. -/
-def covToMulti (D : Coverage.Digraph V) : CutFlow.MultiDigraph V (CovArc D) where
-  src e := e.1.1
-  tgt e := e.1.2
-  loopless e h := D.loopless e.1.1 (h ▸ e.2)
+/-- Canonical simple-multidigraph embedding `Coverage.Digraph → CutFlow.MultiDigraph`,
+delegating directly to `DirectedConnectivity.toMultiDigraph`. -/
+def covToMulti (D : Coverage.Digraph V) : CutFlow.MultiDigraph V (CovArc D) :=
+  DirectedConnectivity.toMultiDigraph D
+
+@[simp] theorem covToMulti_eq_directedConnectivity_toMultiDigraph (D : Coverage.Digraph V) :
+    covToMulti D = DirectedConnectivity.toMultiDigraph D := rfl
 
 /-- Underlying simple digraph projection `CutFlow.MultiDigraph → Coverage.Digraph`. -/
 def multiToCov (H : CutFlow.MultiDigraph V A) : Coverage.Digraph V where
@@ -700,27 +710,126 @@ theorem covToCap_cap_le_one (D : Coverage.Digraph V) (u v : V) :
   ext u v
   rfl
 
+/-- Fiberwise weighted capacity-sum bridge `CutFlow.MultiDigraph → DirectedConnectivity.CapDigraph`:
+aggregates arc weights `w` over all parallel arcs sharing endpoints `(u, v)`, preserving all cut
+capacities, vertex in/out capacities, and net divergences. -/
+noncomputable def multiToCapWeighted [Fintype A] [DecidableEq V]
+    (H : CutFlow.MultiDigraph V A) (w : A → ℕ) : DirectedConnectivity.CapDigraph V where
+  cap u v := ∑ a ∈ Finset.univ.filter (fun a : A => H.src a = u ∧ H.tgt a = v), w a
+  loopless v := by
+    have hemp : Finset.univ.filter (fun a : A => H.src a = v ∧ H.tgt a = v) = ∅ := by
+      ext a
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
+      rintro ⟨h1, h2⟩
+      exact H.loopless a (h1.trans h2.symm)
+    simp [hemp]
+
+/-- Fiberwise weighted capacity aggregation preserves every cut capacity exactly. -/
+theorem multiToCapWeighted_cutCap_eq [Fintype V] [DecidableEq V] [Fintype A]
+    (H : CutFlow.MultiDigraph V A) (w : A → ℕ) (S : Finset V) :
+    DirectedConnectivity.cutCap (multiToCapWeighted H w) S = CutFlow.cutCap H w S := by
+  dsimp only [DirectedConnectivity.cutCap, DirectedConnectivity.crossCap, multiToCapWeighted,
+    CutFlow.cutCap, CutFlow.dicut]
+  rw [← Finset.sum_product']
+  symm
+  have hfib := Finset.sum_fiberwise_of_maps_to
+    (s := CutFlow.outArcs H S) (t := S ×ˢ Sᶜ)
+    (g := fun a : A => (H.src a, H.tgt a)) (f := w)
+    (fun a ha => by
+      rcases CutFlow.mem_outArcs.mp ha with ⟨h1, h2⟩
+      exact Finset.mem_product.mpr ⟨h1, Finset.mem_compl.mpr h2⟩)
+  rw [← hfib]
+  refine Finset.sum_congr rfl fun p hp => ?_
+  rcases Finset.mem_product.mp hp with ⟨hp1, hp2⟩
+  refine Finset.sum_congr ?_ fun _ _ => rfl
+  ext a
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, CutFlow.mem_outArcs, Prod.ext_iff]
+  constructor
+  · rintro ⟨_, h1, h2⟩; exact ⟨h1, h2⟩
+  · rintro ⟨h1, h2⟩; exact ⟨⟨h1 ▸ hp1, h2 ▸ Finset.mem_compl.mp hp2⟩, h1, h2⟩
+
+/-- Fiberwise weighted capacity aggregation preserves every vertex out-capacity. -/
+theorem multiToCapWeighted_outCap_eq [Fintype V] [DecidableEq V] [Fintype A]
+    (H : CutFlow.MultiDigraph V A) (w : A → ℕ) (v : V) :
+    DirectedConnectivity.outCap (multiToCapWeighted H w) v =
+      ∑ a ∈ Finset.univ.filter (fun a : A => H.src a = v), w a := by
+  dsimp only [DirectedConnectivity.outCap, multiToCapWeighted]
+  symm
+  have hfib := Finset.sum_fiberwise_of_maps_to
+    (s := Finset.univ.filter (fun a : A => H.src a = v)) (t := (Finset.univ : Finset V))
+    (g := H.tgt) (f := w) (fun _ _ => Finset.mem_univ _)
+  rw [← hfib]
+  refine Finset.sum_congr rfl fun u _ => ?_
+  refine Finset.sum_congr ?_ fun _ _ => rfl
+  ext a
+  simp
+
+/-- Fiberwise weighted capacity aggregation preserves every vertex in-capacity. -/
+theorem multiToCapWeighted_inCap_eq [Fintype V] [DecidableEq V] [Fintype A]
+    (H : CutFlow.MultiDigraph V A) (w : A → ℕ) (v : V) :
+    DirectedConnectivity.inCap (multiToCapWeighted H w) v =
+      ∑ a ∈ Finset.univ.filter (fun a : A => H.tgt a = v), w a := by
+  dsimp only [DirectedConnectivity.inCap, multiToCapWeighted]
+  symm
+  have hfib := Finset.sum_fiberwise_of_maps_to
+    (s := Finset.univ.filter (fun a : A => H.tgt a = v)) (t := (Finset.univ : Finset V))
+    (g := H.src) (f := w) (fun _ _ => Finset.mem_univ _)
+  rw [← hfib]
+  refine Finset.sum_congr rfl fun u _ => ?_
+  refine Finset.sum_congr ?_ fun _ _ => rfl
+  ext a
+  simp [and_comm]
+
+/-- Fiberwise weighted capacity aggregation preserves integer net vertex divergence. -/
+theorem multiToCapWeighted_divergence_eq [Fintype V] [DecidableEq V] [Fintype A]
+    (H : CutFlow.MultiDigraph V A) (w : A → ℕ) (v : V) :
+    (DirectedConnectivity.outCap (multiToCapWeighted H w) v : ℤ) -
+      (DirectedConnectivity.inCap (multiToCapWeighted H w) v : ℤ) =
+    (∑ a ∈ Finset.univ.filter (fun a : A => H.src a = v), (w a : ℤ)) -
+      (∑ a ∈ Finset.univ.filter (fun a : A => H.tgt a = v), (w a : ℤ)) := by
+  rw [multiToCapWeighted_outCap_eq, multiToCapWeighted_inCap_eq, Nat.cast_sum, Nat.cast_sum]
+
+/-- Unit-weight fiberwise aggregation on `covToMulti D` recovers `covToCap D` identically. -/
+@[simp] theorem multiToCapWeighted_covToMulti_unit [Fintype V] [DecidableEq V]
+    (D : Coverage.Digraph V) :
+    multiToCapWeighted (covToMulti D) (fun _ => 1) = covToCap D := by
+  ext u v
+  change (∑ a ∈ Finset.univ.filter (fun a : CovArc D =>
+      (covToMulti D).src a = u ∧ (covToMulti D).tgt a = v), (1 : ℕ)) =
+    if D.adj u v then 1 else 0
+  by_cases huv : D.adj u v
+  · simp only [huv, ↓reduceIte]
+    have hsing : Finset.univ.filter (fun a : CovArc D =>
+        (covToMulti D).src a = u ∧ (covToMulti D).tgt a = v) = {⟨(u, v), huv⟩} := by
+      ext ⟨⟨x, y⟩, hxy⟩
+      rw [Finset.mem_filter, Finset.mem_singleton]
+      simp [covToMulti, DirectedConnectivity.toMultiDigraph]
+    rw [hsing, Finset.sum_singleton]
+  · simp only [huv, ↓reduceIte]
+    have hemp : Finset.univ.filter (fun a : CovArc D =>
+        (covToMulti D).src a = u ∧ (covToMulti D).tgt a = v) = ∅ := by
+      ext ⟨⟨x, y⟩, hxy⟩
+      rw [Finset.mem_filter]
+      simp only [Finset.mem_univ, true_and, Finset.notMem_empty, iff_false, covToMulti,
+        DirectedConnectivity.toMultiDigraph]
+      rintro ⟨rfl, rfl⟩
+      exact huv hxy
+    rw [hemp, Finset.sum_empty]
+
 /-- Exact cut-capacity equality between `covToCap` and `CutFlow.outArcs` of `covToMulti`. -/
 theorem covToCap_cutCap_eq_outArcs_card [Fintype V] [DecidableEq V]
     (D : Coverage.Digraph V) (S : Finset V) :
     DirectedConnectivity.cutCap (covToCap D) S = (CutFlow.outArcs (covToMulti D) S).card := by
-  dsimp only [DirectedConnectivity.cutCap, DirectedConnectivity.crossCap, covToCap]
-  rw [← Finset.sum_product']
-  have hsum : ∑ p ∈ S ×ˢ Sᶜ, (if D.adj p.1 p.2 then (1 : ℕ) else 0) =
-      ((S ×ˢ Sᶜ).filter fun p => D.adj p.1 p.2).card := by
-    rw [Finset.sum_boole, Nat.cast_id]
-  rw [hsum]
-  refine Finset.card_bij (fun p hp => ⟨p, (Finset.mem_filter.mp hp).2⟩) ?_ ?_ ?_
-  · intro p hp
-    rcases Finset.mem_filter.mp hp with ⟨hpS, _⟩
-    rcases Finset.mem_product.mp hpS with ⟨h1, h2⟩
-    exact CutFlow.mem_outArcs.mpr ⟨h1, Finset.mem_compl.mp h2⟩
-  · intro _ _ _ _ h
-    exact congrArg Subtype.val h
-  · intro e he
-    rcases CutFlow.mem_outArcs.mp he with ⟨h1, h2⟩
-    refine ⟨e.1, Finset.mem_filter.mpr
-      ⟨Finset.mem_product.mpr ⟨h1, Finset.mem_compl.mpr h2⟩, e.2⟩, rfl⟩
+  rw [← multiToCapWeighted_covToMulti_unit D, multiToCapWeighted_cutCap_eq]
+  simp [CutFlow.cutCap, CutFlow.dicut]
+
+/-- Exact cut-capacity equality between `covToCap` and `DirectedConnectivity.outArcsSimple`. -/
+theorem covToCap_cutCap_eq_outArcsSimple_card [Fintype V] [DecidableEq V]
+    (D : Coverage.Digraph V) (S : Finset V) :
+    DirectedConnectivity.cutCap (covToCap D) S = (DirectedConnectivity.outArcsSimple D S).card := by
+  rw [← multiToCapWeighted_covToMulti_unit D, multiToCapWeighted_cutCap_eq,
+    covToMulti_eq_directedConnectivity_toMultiDigraph]
+  exact DirectedConnectivity.cutCap_toMultiDigraph_unit D S
 
 end MultiAndCapBridges
 
@@ -1335,33 +1444,23 @@ theorem exists_outDeg_le_one_orientation_of_isForest {V B : Type*}
         simpa [ori, Function.update_of_ne hbb0] using hor
       exact (Finset.card_le_card hsub).trans (hori' w)
 
-/-- **Planar Bipartite `2`-Arboricity & Out-Degree-`≤ 2` Orientation Theorem:**
-Every finite simple planar bipartite combinatorial map admits an orientation `D_ori` of
-`M.toSimpleGraph` with every vertex having out-degree at most `2` (proved by fusing
-`PlanarDuality` × `CutFlow` × `MatroidIntersection.edmonds_matroid_covering_iff`). -/
-theorem planar_bipartite_exists_orientation_outDeg_le_two
+/-- **Triangle-Free Planar 2-Forest Covering Theorem (Nash-Williams / Edmonds Arboricity ≤ 2):**
+Every finite simple triangle-free planar oriented combinatorial map admits a partition of its
+edge set (`M₀.FwdDarts`) into two disjoint spanning forests of `orientedCombMapToMultiDigraph M₀ hS`. -/
+theorem triangleFree_planar_exists_two_forest_cover
     {D : Type*} [Fintype D] [DecidableEq D]
-    (M : PlanarDuality.CombMap D)
-    (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
-    (hBip : ∃ φ : M.Vertex → Bool, ∀ u v : M.Vertex, M.toSimpleGraph.Adj u v → φ u ≠ φ v) :
-    ∃ D_ori : Coverage.Digraph M.Vertex,
-      (∀ u v : M.Vertex, M.toSimpleGraph.Adj u v ↔ D_ori.adj u v ∨ D_ori.adj v u) ∧
-      (∀ v : M.Vertex, CombinatorialNullstellensatz.outDeg D_ori v ≤ 2) := by
-  rcases hBip with ⟨φ, hφ⟩
-  let eD : D ≃ Fin (Fintype.card D) := Fintype.equivFin D
-  let M₀ : PlanarDuality.OrientedCombMap D :=
-    { toCombMap := M
-      dir := fun d => decide ((eD d).val < (eD (M.α d)).val)
-      dir_α := fun d => by
-        have hne : (eD d).val ≠ (eD (M.α d)).val := fun h =>
-          (M.α_ne d).symm (eD.injective (Fin.ext h))
-        rw [M.α_invol]
-        by_cases hlt : (eD d).val < (eD (M.α d)).val
-        · have hnot : ¬ (eD (M.α d)).val < (eD d).val := by omega
-          simp [hlt, hnot]
-        · have hgt : (eD (M.α d)).val < (eD d).val := by omega
-          simp [hlt, hgt] }
-  let H : CutFlow.MultiDigraph M.Vertex M₀.FwdDarts := orientedCombMapToMultiDigraph M₀ hS
+    (M₀ : PlanarDuality.OrientedCombMap D)
+    (hP : M₀.IsPlanarMap) (hS : M₀.IsSimpleMap)
+    (htf : ∀ d₁ d₂ d₃ : D,
+      M₀.vertOf (M₀.α d₁) = M₀.vertOf d₂ →
+      M₀.vertOf (M₀.α d₂) = M₀.vertOf d₃ →
+      M₀.vertOf (M₀.α d₃) ≠ M₀.vertOf d₁) :
+    let H : CutFlow.MultiDigraph M₀.Vertex M₀.FwdDarts := orientedCombMapToMultiDigraph M₀ hS
+    ∃ F₀ F₁ : Finset M₀.FwdDarts,
+      Disjoint F₀ F₁ ∧ F₀ ∪ F₁ = Finset.univ ∧
+      MatroidIntersection.IsForest H F₀ ∧ MatroidIntersection.IsForest H F₁ := by
+  let M : PlanarDuality.CombMap D := M₀.toCombMap
+  let H : CutFlow.MultiDigraph M₀.Vertex M₀.FwdDarts := orientedCombMapToMultiDigraph M₀ hS
   have hrank_cond : ∀ A : Finset M₀.FwdDarts, A.card ≤ 2 * (MatroidIntersection.graphicMatroid H).rank A := by
     intro A
     rw [MatroidIntersection.graphicMatroid_rank H A]
@@ -1393,17 +1492,7 @@ theorem planar_bipartite_exists_orientation_outDeg_le_two
       have he1 : M.vertOf (M.α x₁.1) = M.vertOf x₂.1 := by simpa [hα'] using (hV' (M'.α x₁) x₂).mp h12
       have he2 : M.vertOf (M.α x₂.1) = M.vertOf x₃.1 := by simpa [hα'] using (hV' (M'.α x₂) x₃).mp h23
       have he3 : M.vertOf (M.α x₃.1) = M.vertOf x₁.1 := by simpa [hα'] using (hV' (M'.α x₃) x₁).mp h31
-      have ha1 : M.toSimpleGraph.Adj (M.vertOf x₁.1) (M.vertOf x₂.1) :=
-        (M.toSimpleGraph_adj_iff_of_simple hS).mpr ⟨x₁.1, rfl, he1⟩
-      have ha2 : M.toSimpleGraph.Adj (M.vertOf x₂.1) (M.vertOf x₃.1) :=
-        (M.toSimpleGraph_adj_iff_of_simple hS).mpr ⟨x₂.1, rfl, he2⟩
-      have ha3 : M.toSimpleGraph.Adj (M.vertOf x₃.1) (M.vertOf x₁.1) :=
-        (M.toSimpleGraph_adj_iff_of_simple hS).mpr ⟨x₃.1, rfl, he3⟩
-      have c1 := hφ _ _ ha1
-      have c2 := hφ _ _ ha2
-      have c3 := hφ _ _ ha3
-      cases h1 : φ (M.vertOf x₁.1) <;> cases h2 : φ (M.vertOf x₂.1) <;> cases h3 : φ (M.vertOf x₃.1) <;>
-        simp_all
+      exact htf x₁.1 x₂.1 x₃.1 he1 he2 he3
     have hM'_edge_bound := triangleFree_planar_numEdges_le_two_mul_sub_comps M' hP' hM'_simple hM'_tf
     have hdisj_kept : Disjoint (A.image Subtype.val) (A.image fun e : M₀.FwdDarts => M.α e.1) := by
       rw [Finset.disjoint_left]
@@ -1579,6 +1668,7 @@ theorem planar_bipartite_exists_orientation_outDeg_le_two
       rw [hM'_V]; exact Finset.card_le_univ VA
     rw [hnumComps_eq]
     rw [hM'_E] at hM'_edge_bound
+    change A.card ≤ 2 * (Fintype.card M.Vertex - (M'.numComps + (Fintype.card M.Vertex - M'.numVertices)))
     omega
   obtain ⟨f, hf_ind, hf_cov⟩ :=
     (MatroidIntersection.edmonds_matroid_covering_iff (MatroidIntersection.graphicMatroid H) 2).mpr hrank_cond
@@ -1587,14 +1677,68 @@ theorem planar_bipartite_exists_orientation_outDeg_le_two
   have hF₀ : MatroidIntersection.IsForest H F₀ := hf_ind 0
   have hF₁ : MatroidIntersection.IsForest H F₁ :=
     (MatroidIntersection.graphicMatroid H).indep_subset Finset.sdiff_subset (hf_ind 1)
-  have hcov01 : ∀ e : M₀.FwdDarts, e ∈ F₀ ∨ e ∈ F₁ := fun e => by
+  have hdisj : Disjoint F₀ F₁ := Finset.disjoint_sdiff
+  have hunion : F₀ ∪ F₁ = Finset.univ := by
+    ext e
+    simp only [Finset.mem_union, Finset.mem_univ, iff_true, F₀, F₁, Finset.mem_sdiff]
     have hmem : e ∈ Finset.univ.biUnion f := hf_cov ▸ Finset.mem_univ e
     rcases Finset.mem_biUnion.mp hmem with ⟨i, _, hi⟩
     by_cases h0 : e ∈ f 0
     · exact Or.inl h0
     · fin_cases i
       · exact Or.inl hi
-      · exact Or.inr (Finset.mem_sdiff.mpr ⟨hi, h0⟩)
+      · exact Or.inr ⟨hi, h0⟩
+  exact ⟨F₀, F₁, hdisj, hunion, hF₀, hF₁⟩
+
+/-- **Planar Bipartite Strict Single-Direction Out-Degree-`≤ 2` Orientation Theorem:**
+Every finite simple planar bipartite combinatorial map admits a **strict** (digon-free, single-direction)
+orientation `D_ori` of `M.toSimpleGraph` (`D_ori.IsOriented`, every undirected edge oriented in strictly
+one direction) with every vertex having out-degree at most `2`. -/
+theorem planar_bipartite_exists_strict_orientation_outDeg_le_two
+    {D : Type*} [Fintype D] [DecidableEq D]
+    (M : PlanarDuality.CombMap D)
+    (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
+    (hBip : ∃ φ : M.Vertex → Bool, ∀ u v : M.Vertex, M.toSimpleGraph.Adj u v → φ u ≠ φ v) :
+    ∃ D_ori : Coverage.Digraph M.Vertex,
+      (∀ u v : M.Vertex, M.toSimpleGraph.Adj u v ↔ D_ori.adj u v ∨ D_ori.adj v u) ∧
+      D_ori.IsOriented ∧
+      (∀ u v : M.Vertex, M.toSimpleGraph.Adj u v → (D_ori.adj u v ↔ ¬ D_ori.adj v u)) ∧
+      (∀ v : M.Vertex, CombinatorialNullstellensatz.outDeg D_ori v ≤ 2) := by
+  rcases hBip with ⟨φ, hφ⟩
+  let eD : D ≃ Fin (Fintype.card D) := Fintype.equivFin D
+  let M₀ : PlanarDuality.OrientedCombMap D :=
+    { toCombMap := M
+      dir := fun d => decide ((eD d).val < (eD (M.α d)).val)
+      dir_α := fun d => by
+        have hne : (eD d).val ≠ (eD (M.α d)).val := fun h =>
+          (M.α_ne d).symm (eD.injective (Fin.ext h))
+        rw [M.α_invol]
+        by_cases hlt : (eD d).val < (eD (M.α d)).val
+        · have hnot : ¬ (eD (M.α d)).val < (eD d).val := by omega
+          simp [hlt, hnot]
+        · have hgt : (eD (M.α d)).val < (eD d).val := by omega
+          simp [hlt, hgt] }
+  let H : CutFlow.MultiDigraph M.Vertex M₀.FwdDarts := orientedCombMapToMultiDigraph M₀ hS
+  have htf : ∀ d₁ d₂ d₃ : D,
+      M₀.vertOf (M₀.α d₁) = M₀.vertOf d₂ →
+      M₀.vertOf (M₀.α d₂) = M₀.vertOf d₃ →
+      M₀.vertOf (M₀.α d₃) ≠ M₀.vertOf d₁ := by
+    intro d₁ d₂ d₃ h12 h23 h31
+    have ha1 : M.toSimpleGraph.Adj (M.vertOf d₁) (M.vertOf d₂) :=
+      (M.toSimpleGraph_adj_iff_of_simple hS).mpr ⟨d₁, rfl, h12⟩
+    have ha2 : M.toSimpleGraph.Adj (M.vertOf d₂) (M.vertOf d₃) :=
+      (M.toSimpleGraph_adj_iff_of_simple hS).mpr ⟨d₂, rfl, h23⟩
+    have ha3 : M.toSimpleGraph.Adj (M.vertOf d₃) (M.vertOf d₁) :=
+      (M.toSimpleGraph_adj_iff_of_simple hS).mpr ⟨d₃, rfl, h31⟩
+    have c1 := hφ _ _ ha1
+    have c2 := hφ _ _ ha2
+    have c3 := hφ _ _ ha3
+    cases h1 : φ (M.vertOf d₁) <;> cases h2 : φ (M.vertOf d₂) <;> cases h3 : φ (M.vertOf d₃) <;>
+      simp_all
+  obtain ⟨F₀, F₁, _, hunion01, hF₀, hF₁⟩ :=
+    triangleFree_planar_exists_two_forest_cover M₀ hP hS htf
+  have hcov01 : ∀ e : M₀.FwdDarts, e ∈ F₀ ∨ e ∈ F₁ := fun e =>
+    Finset.mem_union.mp (hunion01 ▸ Finset.mem_univ e)
   obtain ⟨ori₀, hori₀⟩ := exists_outDeg_le_one_orientation_of_isForest H F₀.card F₀ rfl hF₀
   obtain ⟨ori₁, hori₁⟩ := exists_outDeg_le_one_orientation_of_isForest H F₁.card F₁ rfl hF₁
   let ori : M₀.FwdDarts → Bool := fun e => if e ∈ F₀ then ori₀ e else ori₁ e
@@ -1606,8 +1750,8 @@ theorem planar_bipartite_exists_orientation_outDeg_le_two
         rcases h with ⟨_, h1, h2⟩ | ⟨_, h1, h2⟩
         · exact H.loopless e (h1.trans h2.symm)
         · exact H.loopless e (h2.trans h1.symm) }
-  refine ⟨D_ori, ?_, ?_⟩
-  · intro u v
+  have hadj_undir : ∀ u v : M.Vertex, M.toSimpleGraph.Adj u v ↔ D_ori.adj u v ∨ D_ori.adj v u := by
+    intro u v
     have hsimp := orientedCombMap_multiUnderlying_eq_toSimpleGraph M₀ hS
     have hadj_iff : M.toSimpleGraph.Adj u v ↔
         ∃ e : M₀.FwdDarts, (H.src e = u ∧ H.tgt e = v) ∨ (H.src e = v ∧ H.tgt e = u) := by
@@ -1627,7 +1771,39 @@ theorem planar_bipartite_exists_orientation_outDeg_le_two
       · exact ⟨e, Or.inr ⟨hs, ht⟩⟩
       · exact ⟨e, Or.inr ⟨hs, ht⟩⟩
       · exact ⟨e, Or.inl ⟨hs, ht⟩⟩
-  · intro v
+  have huniq_dart : ∀ (e₁ e₂ : M₀.FwdDarts),
+      ((H.src e₁ = H.src e₂ ∧ H.tgt e₁ = H.tgt e₂) ∨
+       (H.src e₁ = H.tgt e₂ ∧ H.tgt e₁ = H.src e₂)) → e₁ = e₂ := by
+    intro e₁ e₂ hor
+    rcases hor with ⟨hs, ht⟩ | ⟨h1, h2⟩
+    · exact Subtype.ext (hS.2 e₁.1 e₂.1 hs ht)
+    · exfalso
+      have h1' : M.vertOf e₁.1 = M.vertOf (M.α e₂.1) := h1
+      have h2' : M.vertOf (M.α e₁.1) = M.vertOf (M.α (M.α e₂.1)) := by
+        rw [M.α_invol]; exact h2
+      have hαeq : e₁.1 = M.α e₂.1 := hS.2 e₁.1 (M.α e₂.1) h1' h2'
+      have hd1 : M₀.dir e₁.1 = true := e₁.2
+      have hd2 : M₀.dir (M.α e₂.1) = false := by rw [M₀.dir_α, e₂.2]; rfl
+      rw [hαeq] at hd1
+      exact Bool.noConfusion (hd1.symm.trans hd2)
+  have hori_strict : D_ori.IsOriented := by
+    rintro u v ⟨e₁, h₁⟩ ⟨e₂, h₂⟩
+    have heq : e₁ = e₂ := by
+      rcases h₁ with ⟨_, hs1, ht1⟩ | ⟨_, ht1, hs1⟩ <;>
+        rcases h₂ with ⟨_, hs2, ht2⟩ | ⟨_, ht2, hs2⟩
+      · exact huniq_dart e₁ e₂ (Or.inr ⟨hs1.trans ht2.symm, ht1.trans hs2.symm⟩)
+      · exact huniq_dart e₁ e₂ (Or.inl ⟨hs1.trans hs2.symm, ht1.trans ht2.symm⟩)
+      · exact huniq_dart e₁ e₂ (Or.inl ⟨hs1.trans hs2.symm, ht1.trans ht2.symm⟩)
+      · exact huniq_dart e₁ e₂ (Or.inr ⟨hs1.trans ht2.symm, ht1.trans hs2.symm⟩)
+    subst heq
+    rcases h₁ with ⟨ho1, hs1, ht1⟩ | ⟨ho1, ht1, hs1⟩ <;>
+      rcases h₂ with ⟨ho2, hs2, ht2⟩ | ⟨ho2, ht2, hs2⟩
+    · exact H.loopless e₁ (hs1.trans ht2.symm)
+    · exact Bool.noConfusion (ho1.symm.trans ho2)
+    · exact Bool.noConfusion (ho1.symm.trans ho2)
+    · exact H.loopless e₁ (hs1.trans ht2.symm)
+  have hout_le2 : ∀ v : M.Vertex, CombinatorialNullstellensatz.outDeg D_ori v ≤ 2 := by
+    intro v
     let outE : Finset M₀.FwdDarts := Finset.univ.filter fun e =>
       (ori e = true ∧ H.src e = v) ∨ (ori e = false ∧ H.tgt e = v)
     have hout_le : CombinatorialNullstellensatz.outDeg D_ori v ≤ outE.card := by
@@ -1660,6 +1836,268 @@ theorem planar_bipartite_exists_orientation_outDeg_le_two
       _ ≤ outE₀.card + outE₁.card := Finset.card_union_le outE₀ outE₁
       _ ≤ 1 + 1 := Nat.add_le_add (hori₀ v) (hori₁ v)
       _ = 2 := rfl
+  refine ⟨D_ori, hadj_undir, hori_strict, ?_, hout_le2⟩
+  intro u v huv
+  constructor
+  · exact hori_strict u v
+  · intro hnv
+    exact ((hadj_undir u v).mp huv).resolve_right hnv
+
+/-- **Planar Bipartite `2`-Arboricity & Out-Degree-`≤ 2` Orientation Theorem:**
+Every finite simple planar bipartite combinatorial map admits an orientation `D_ori` of
+`M.toSimpleGraph` with every vertex having out-degree at most `2` (proved by fusing
+`PlanarDuality` × `CutFlow` × `MatroidIntersection.edmonds_matroid_covering_iff`). -/
+theorem planar_bipartite_exists_orientation_outDeg_le_two
+    {D : Type*} [Fintype D] [DecidableEq D]
+    (M : PlanarDuality.CombMap D)
+    (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
+    (hBip : ∃ φ : M.Vertex → Bool, ∀ u v : M.Vertex, M.toSimpleGraph.Adj u v → φ u ≠ φ v) :
+    ∃ D_ori : Coverage.Digraph M.Vertex,
+      (∀ u v : M.Vertex, M.toSimpleGraph.Adj u v ↔ D_ori.adj u v ∨ D_ori.adj v u) ∧
+      (∀ v : M.Vertex, CombinatorialNullstellensatz.outDeg D_ori v ≤ 2) := by
+  obtain ⟨D_ori, hadj, _, _, hout⟩ :=
+    planar_bipartite_exists_strict_orientation_outDeg_le_two M hP hS hBip
+  exact ⟨D_ori, hadj, hout⟩
+
+/-- Number of undirected edges of `G` with both endpoints in `S`. -/
+noncomputable def inducedEdgeCard {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) (S : Finset V) : ℕ :=
+  (G.edgeFinset.filter fun e => ∀ v ∈ e, v ∈ S).card
+
+/-- Free matroid on a finite ground type `E` (every subset is independent, `rank S = |S|`). -/
+def freeMatroid (E : Type*) [Fintype E] [DecidableEq E] : MatroidIntersection.FinMatroid E where
+  Indep _ := True
+  indep_empty := trivial
+  indep_subset _ _ := trivial
+  indep_aug _ _ hlt := by
+    obtain ⟨e, he⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
+    exact ⟨e, Finset.mem_sdiff.mpr he, trivial⟩
+
+@[simp] theorem freeMatroid_rank {E : Type*} [Fintype E] [DecidableEq E] (S : Finset E) :
+    (freeMatroid E).rank S = S.card :=
+  (freeMatroid E).rank_eq_card_iff_indep.mpr trivial
+
+/-- **Hakimi–Rado–Hall Bounded-Outdegree Strict Orientation Equivalence:**
+A finite simple graph `G` admits a strict single-direction orientation `D_ori` (`D_ori.IsOriented`,
+every edge oriented in strictly one direction, zero digons) with `d^+(v) ≤ b(v)` for all `v` if
+and only if `inducedEdgeCard G S ≤ ∑ v ∈ S, b v` for every vertex subset `S`.
+Proved directly from `MatroidIntersection.rado_transversal_iff_of_matroid_intersection` on vertex
+slots `(v, i)` (`i < b v`). -/
+theorem exists_strict_orientation_outDeg_le_iff {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) (b : V → ℕ) :
+    (∃ D_ori : Coverage.Digraph V,
+      (∀ u v : V, G.Adj u v ↔ D_ori.adj u v ∨ D_ori.adj v u) ∧
+      D_ori.IsOriented ∧
+      (∀ u v : V, G.Adj u v → (D_ori.adj u v ↔ ¬ D_ori.adj v u)) ∧
+      (∀ v : V, CombinatorialNullstellensatz.outDeg D_ori v ≤ b v)) ↔
+    ∀ S : Finset V, inducedEdgeCard G S ≤ ∑ v ∈ S, b v := by
+  constructor
+  · rintro ⟨D_ori, hadj, _, _, hout⟩ S
+    let A_S : Finset (V × V) := (S ×ˢ S).filter fun p => D_ori.adj p.1 p.2
+    have hsub : G.edgeFinset.filter (fun e => ∀ v ∈ e, v ∈ S) ⊆
+        A_S.image (fun p : V × V => s(p.1, p.2)) := by
+      intro e he
+      rcases Finset.mem_filter.mp he with ⟨heG, heS⟩
+      induction e using Sym2.ind with
+      | _ u v =>
+        have huv : G.Adj u v := G.mem_edgeFinset.mp heG
+        have huS : u ∈ S := heS u (Sym2.mem_mk_left u v)
+        have hvS : v ∈ S := heS v (Sym2.mem_mk_right u v)
+        rcases (hadj u v).mp huv with h1 | h2
+        · exact Finset.mem_image.mpr
+            ⟨(u, v), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨huS, hvS⟩, h1⟩, rfl⟩
+        · exact Finset.mem_image.mpr
+            ⟨(v, u), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hvS, huS⟩, h2⟩, Sym2.eq_swap⟩
+    have hcard_A : A_S.card ≤ ∑ v ∈ S, CombinatorialNullstellensatz.outDeg D_ori v := by
+      have hfib : A_S.card = ∑ v ∈ S, (A_S.filter fun p => p.1 = v).card :=
+        Finset.card_eq_sum_card_fiberwise (fun p hp => (Finset.mem_product.mp (Finset.mem_filter.mp hp).1).1)
+      rw [hfib]
+      refine Finset.sum_le_sum fun v _ => ?_
+      have hinj : (A_S.filter fun p => p.1 = v).card ≤
+          (Finset.univ.filter fun w : V => D_ori.adj v w).card := by
+        refine Finset.card_le_card_of_injOn Prod.snd (fun p hp => ?_) (fun p₁ hp₁ p₂ hp₂ h => ?_)
+        · rcases Finset.mem_filter.mp hp with ⟨hpA, hp1⟩
+          exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp1 ▸ (Finset.mem_filter.mp hpA).2⟩
+        · exact Prod.ext ((Finset.mem_filter.mp hp₁).2.trans (Finset.mem_filter.mp hp₂).2.symm) h
+      exact hinj
+    calc inducedEdgeCard G S
+        ≤ (A_S.image fun p : V × V => s(p.1, p.2)).card := Finset.card_le_card hsub
+      _ ≤ A_S.card := Finset.card_image_le
+      _ ≤ ∑ v ∈ S, CombinatorialNullstellensatz.outDeg D_ori v := hcard_A
+      _ ≤ ∑ v ∈ S, b v := Finset.sum_le_sum fun v _ => hout v
+  · intro hdens
+    let ι := {e : Sym2 V // e ∈ G.edgeFinset}
+    let Slot := Σ v : V, Fin (b v)
+    let fam : ι → Finset Slot := fun e => Finset.univ.filter fun x : Slot => x.1 ∈ e.1
+    have hrado : ∀ J : Finset ι, J.card ≤ (freeMatroid Slot).rank (J.biUnion fam) := by
+      intro J
+      rw [freeMatroid_rank]
+      let U : Finset V := Finset.univ.filter fun v : V => ∃ e ∈ J, v ∈ e.1
+      have hbi : J.biUnion fam = Finset.univ.filter (fun x : Slot => x.1 ∈ U) := by
+        ext x
+        simp only [Finset.mem_biUnion, fam, U, Finset.mem_filter, Finset.mem_univ, true_and]
+      have hslot_card : (Finset.univ.filter (fun x : Slot => x.1 ∈ U)).card = ∑ v ∈ U, b v := by
+        have hfib := Finset.card_eq_sum_card_fiberwise (s := Finset.univ.filter (fun x : Slot => x.1 ∈ U))
+          (t := U) (f := Sigma.fst) (fun x hx => (Finset.mem_filter.mp hx).2)
+        rw [hfib]
+        refine Finset.sum_congr rfl fun v hv => ?_
+        have hbij : ((Finset.univ.filter (fun x : Slot => x.1 ∈ U)).filter fun x : Slot => x.1 = v).card =
+            (Finset.univ : Finset (Fin (b v))).card := by
+          refine Finset.card_bij (fun x hx => (Finset.mem_filter.mp hx).2 ▸ x.2) ?_ ?_ ?_
+          · intro _ _; exact Finset.mem_univ _
+          · intro x₁ hx₁ x₂ hx₂ heq
+            have h1 : x₁.1 = v := (Finset.mem_filter.mp hx₁).2
+            have h2 : x₂.1 = v := (Finset.mem_filter.mp hx₂).2
+            cases x₁ with
+            | mk v₁ i₁ =>
+              cases x₂ with
+              | mk v₂ i₂ =>
+                dsimp only at h1 h2 heq
+                subst h1; subst h2
+                congr
+          · intro i _
+            exact ⟨⟨v, i⟩, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩, rfl⟩, rfl⟩
+        rw [hbij, Finset.card_univ, Fintype.card_fin]
+      have hJ_sub : J.image Subtype.val ⊆ G.edgeFinset.filter fun e => ∀ v ∈ e, v ∈ U := by
+        intro e he
+        rcases Finset.mem_image.mp he with ⟨e', he'J, rfl⟩
+        exact Finset.mem_filter.mpr ⟨e'.2, fun v hv => Finset.mem_filter.mpr ⟨Finset.mem_univ v, e', he'J, hv⟩⟩
+      calc J.card = (J.image Subtype.val).card := (Finset.card_image_of_injective J Subtype.val_injective).symm
+        _ ≤ inducedEdgeCard G U := Finset.card_le_card hJ_sub
+        _ ≤ ∑ v ∈ U, b v := hdens U
+        _ = (J.biUnion fam).card := by rw [hbi, hslot_card]
+    obtain ⟨f, hf_mem, hf_inj, _⟩ :=
+      (MatroidIntersection.rado_transversal_iff_of_matroid_intersection (freeMatroid Slot) fam).mpr hrado
+    have hf_end : ∀ e : ι, (f e).1 ∈ e.1 := fun e => (Finset.mem_filter.mp (hf_mem e)).2
+    let D_ori : Coverage.Digraph V :=
+      { adj := fun u v => ∃ e : ι, e.1 = s(u, v) ∧ (f e).1 = u
+        loopless := fun v ⟨e, he, _⟩ => by
+          have hadj : G.Adj v v := by
+            have hm := G.mem_edgeFinset.mp e.2
+            rwa [he, SimpleGraph.mem_edgeSet] at hm
+          exact G.loopless.irrefl v hadj }
+    have hadj_iff : ∀ u v : V, G.Adj u v ↔ D_ori.adj u v ∨ D_ori.adj v u := by
+      intro u v
+      constructor
+      · intro huv
+        let e : ι := ⟨s(u, v), G.mem_edgeFinset.mpr huv⟩
+        rcases Sym2.mem_iff.mp (hf_end e) with h1 | h2
+        · exact Or.inl ⟨e, rfl, h1⟩
+        · exact Or.inr ⟨e, Sym2.eq_swap, h2⟩
+      · rintro (⟨e, he, _⟩ | ⟨e, he, _⟩)
+        · have hm := G.mem_edgeFinset.mp e.2
+          rwa [he, SimpleGraph.mem_edgeSet] at hm
+        · have hm := G.mem_edgeFinset.mp e.2
+          rw [he, SimpleGraph.mem_edgeSet] at hm
+          exact hm.symm
+    have hori : D_ori.IsOriented := by
+      rintro u v ⟨e₁, he₁, hf₁⟩ ⟨e₂, he₂, hf₂⟩
+      have heq : e₁ = e₂ := Subtype.ext (he₁.trans (Sym2.eq_swap.trans he₂.symm))
+      have huv : u = v := hf₁.symm.trans ((congrArg (fun x => (f x).1) heq).trans hf₂)
+      subst huv
+      exact D_ori.loopless u ⟨e₁, he₁, hf₁⟩
+    have hout : ∀ v : V, CombinatorialNullstellensatz.outDeg D_ori v ≤ b v := by
+      intro v
+      let outV : Finset V := Finset.univ.filter fun w : V => D_ori.adj v w
+      have hsig : ∀ (x : Slot) (hx : x.1 = v), (⟨v, hx ▸ x.2⟩ : Slot) = x :=
+        fun ⟨_, _⟩ hx => by subst hx; rfl
+      have hcard_le : Fintype.card {w : V // w ∈ outV} ≤ Fintype.card (Fin (b v)) := by
+        let edgeOf : {w : V // w ∈ outV} → ι := fun w =>
+          ⟨s(v, w.1), G.mem_edgeFinset.mpr ((hadj_iff v w.1).mpr (Or.inl (Finset.mem_filter.mp w.2).2))⟩
+        have hf_fst : ∀ w : {w : V // w ∈ outV}, (f (edgeOf w)).1 = v := fun w => by
+          rcases (Finset.mem_filter.mp w.2).2 with ⟨e', he', hf'⟩
+          have : edgeOf w = e' := Subtype.ext he'.symm
+          rw [this]; exact hf'
+        let g : {w : V // w ∈ outV} → Fin (b v) := fun w => hf_fst w ▸ (f (edgeOf w)).2
+        have hg_mk : ∀ w : {w : V // w ∈ outV}, (⟨v, g w⟩ : Slot) = f (edgeOf w) := fun w =>
+          hsig (f (edgeOf w)) (hf_fst w)
+        refine Fintype.card_le_of_injective g ?_
+        intro w₁ w₂ heq
+        have hfeq : f (edgeOf w₁) = f (edgeOf w₂) := by
+          rw [← hg_mk w₁, ← hg_mk w₂, heq]
+        have he12 : edgeOf w₁ = edgeOf w₂ := hf_inj hfeq
+        have hsym : s(v, w₁.1) = s(v, w₂.1) := congrArg Subtype.val he12
+        rcases Sym2.eq_iff.mp hsym with ⟨_, hw⟩ | ⟨hvw2, _⟩
+        · exact Subtype.ext hw
+        · exact False.elim (D_ori.loopless v (hvw2 ▸ (Finset.mem_filter.mp w₂.2).2))
+      have hout_eq : CombinatorialNullstellensatz.outDeg D_ori v = outV.card := by
+        unfold CombinatorialNullstellensatz.outDeg
+        congr 1; ext w; simp [outV]
+      rw [hout_eq]
+      simpa [Fintype.card_coe, Fintype.card_fin] using hcard_le
+    exact ⟨D_ori, hadj_iff, hori, fun u v huv => ⟨hori u v, fun hnv => ((hadj_iff u v).mp huv).resolve_right hnv⟩, hout⟩
+
+/-- **Alon–Tarsi Variable-List-Size `(b(v) + 1)`-List-Colorability from Strict Orientation:**
+If a finite simple graph `G` admits a strict single-direction orientation `D_ori` with out-degree
+`d^+(v) ≤ b(v)` and unbalanced Eulerian subgraphs (`|EE(D_ori)| ≠ |EO(D_ori)|`), then `G` is
+properly `L`-list-colorable for EVERY vertex-varying list assignment `L` with `|L v| ≥ b(v) + 1`. -/
+theorem alon_tarsi_strict_orientation_variable_list_colorable
+    {V α : Type*} [Fintype V] [DecidableEq V] [DecidableEq α]
+    (G : SimpleGraph V) (b : V → ℕ)
+    (D_ori : Coverage.Digraph V)
+    (hadj : ∀ u v : V, G.Adj u v ↔ D_ori.adj u v ∨ D_ori.adj v u)
+    (_hori : D_ori.IsOriented)
+    (hout : ∀ v : V, CombinatorialNullstellensatz.outDeg D_ori v ≤ b v)
+    (heul : (CombinatorialNullstellensatz.evenEulerian D_ori).card ≠
+      (CombinatorialNullstellensatz.oddEulerian D_ori).card)
+    (L : V → Finset α) (hL : ∀ v : V, b v + 1 ≤ (L v).card) :
+    ∃ c : V → α,
+      (∀ v : V, c v ∈ L v) ∧
+      (∀ u v : V, G.Adj u v → c u ≠ c v) := by
+  have hL' : ∀ v : V, CombinatorialNullstellensatz.outDeg D_ori v + 1 ≤ (L v).card :=
+    fun v => by have := hout v; have := hL v; omega
+  obtain ⟨c, hcL, hcprop⟩ :=
+    CombinatorialNullstellensatz.alon_tarsi_list_coloring D_ori heul L hL'
+  refine ⟨c, hcL, fun u v huv => ?_⟩
+  rcases (hadj u v).mp huv with h1 | h2
+  · exact hcprop u v h1
+  · exact (hcprop v u h2).symm
+
+/-- **Rado–Hall + Alon–Tarsi Bipartite Variable-List-Size `(b(v) + 1)`-Choosability Theorem:**
+For every finite bipartite simple graph `G` and vertex budget `b : V → ℕ` obeying the induced-edge
+density condition `inducedEdgeCard G S ≤ ∑ v ∈ S, b v` for all `S`:
+1. `G` admits a strict single-direction orientation `D_ori` with `outDeg D_ori v ≤ b v` for all `v`, and
+2. `G` is properly `L`-list-colorable for EVERY vertex-varying list assignment `L` with
+   `b(v) + 1 ≤ (L v).card`. -/
+theorem bipartite_variable_list_colorable_of_edge_density_le
+    {V α : Type*} [Fintype V] [DecidableEq V] [DecidableEq α]
+    (G : SimpleGraph V)
+    (hBip : ∃ φ : V → Bool, ∀ u v : V, G.Adj u v → φ u ≠ φ v)
+    (b : V → ℕ)
+    (hdens : ∀ S : Finset V, inducedEdgeCard G S ≤ ∑ v ∈ S, b v)
+    (L : V → Finset α) (hL : ∀ v : V, b v + 1 ≤ (L v).card) :
+    ∃ c : V → α,
+      (∀ v : V, c v ∈ L v) ∧
+      (∀ u v : V, G.Adj u v → c u ≠ c v) := by
+  obtain ⟨D_ori, hori_iff, _, _, hout⟩ :=
+    (exists_strict_orientation_outDeg_le_iff G b).mpr hdens
+  have hBip_D : CombinatorialNullstellensatz.IsBipartite D_ori := by
+    rcases hBip with ⟨φ, hφ⟩
+    exact ⟨φ, fun u v huv => hφ u v ((hori_iff u v).mpr (Or.inl huv))⟩
+  have hL' : ∀ v : V, CombinatorialNullstellensatz.outDeg D_ori v + 1 ≤ (L v).card :=
+    fun v => by have := hout v; have := hL v; omega
+  obtain ⟨c, hcL, hcprop⟩ :=
+    CombinatorialNullstellensatz.alon_tarsi_bipartite_list_coloring D_ori hBip_D L hL'
+  refine ⟨c, hcL, fun u v huv => ?_⟩
+  rcases (hori_iff u v).mp huv with h1 | h2
+  · exact hcprop u v h1
+  · exact (hcprop v u h2).symm
+
+/-- **Planar Bipartite Variable-List-Size `(b(v) + 1)`-List-Colorability Specialization:**
+If a finite simple planar bipartite combinatorial map satisfies `inducedEdgeCard M.toSimpleGraph S ≤ ∑ v ∈ S, b v`
+for all `S`, then `M` is `(b(v) + 1)`-list-colorable for any vertex-varying lists `L`. -/
+theorem planar_bipartite_variable_list_colorable
+    {D : Type*} [Fintype D] [DecidableEq D] {α : Type*} [DecidableEq α]
+    (M : PlanarDuality.CombMap D)
+    (_hP : M.IsPlanarMap) (_hS : M.IsSimpleMap)
+    (hBip : ∃ φ : M.Vertex → Bool, ∀ u v : M.Vertex, M.toSimpleGraph.Adj u v → φ u ≠ φ v)
+    (b : M.Vertex → ℕ)
+    (hdens : ∀ S : Finset M.Vertex, inducedEdgeCard M.toSimpleGraph S ≤ ∑ v ∈ S, b v)
+    (L : M.Vertex → Finset α) (hL : ∀ v : M.Vertex, b v + 1 ≤ (L v).card) :
+    ∃ c : M.Vertex → α,
+      (∀ v : M.Vertex, c v ∈ L v) ∧
+      (∀ u v : M.Vertex, M.toSimpleGraph.Adj u v → c u ≠ c v) :=
+  bipartite_variable_list_colorable_of_edge_density_le M.toSimpleGraph hBip b hdens L hL
 
 /-- **Alon–Tarsi Theorem (1992) — Planar Bipartite 3-List-Colorability:**
 Every finite simple planar bipartite combinatorial map `M` is `3`-list-colorable: for every list
@@ -1674,19 +2112,10 @@ theorem planar_bipartite_three_list_colorable
     ∃ c : M.Vertex → α,
       (∀ v : M.Vertex, c v ∈ L v) ∧
       (∀ u v : M.Vertex, M.toSimpleGraph.Adj u v → c u ≠ c v) := by
-  obtain ⟨D_ori, hori_iff, hout⟩ :=
-    planar_bipartite_exists_orientation_outDeg_le_two M hP hS hBip
-  have hBip_D : CombinatorialNullstellensatz.IsBipartite D_ori := by
-    rcases hBip with ⟨φ, hφ⟩
-    exact ⟨φ, fun u v huv => hφ u v ((hori_iff u v).mpr (Or.inl huv))⟩
-  have hL' : ∀ v : M.Vertex, CombinatorialNullstellensatz.outDeg D_ori v + 1 ≤ (L v).card :=
-    fun v => by have h1 := hout v; have h2 := hL v; omega
-  obtain ⟨c, hcL, hcprop⟩ :=
-    CombinatorialNullstellensatz.alon_tarsi_bipartite_list_coloring D_ori hBip_D L hL'
-  refine ⟨c, hcL, fun u v huv => ?_⟩
-  rcases (hori_iff u v).mp huv with h1 | h2
-  · exact hcprop u v h1
-  · exact (hcprop v u h2).symm
+  have hdens : ∀ S : Finset M.Vertex, inducedEdgeCard M.toSimpleGraph S ≤ ∑ _v ∈ S, (2 : ℕ) :=
+    (exists_strict_orientation_outDeg_le_iff M.toSimpleGraph (fun _ => 2)).mp
+      (planar_bipartite_exists_strict_orientation_outDeg_le_two M hP hS hBip)
+  exact planar_bipartite_variable_list_colorable M hP hS hBip (fun _ => 2) hdens L hL
 
 end AlonTarsiPlanarBipartite
 

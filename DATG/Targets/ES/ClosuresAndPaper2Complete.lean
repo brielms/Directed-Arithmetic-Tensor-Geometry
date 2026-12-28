@@ -12,6 +12,7 @@ import DATG.Core.SpectralGap
 import DATG.Core.SpectralPerron
 import DATG.Core.Coverage
 import DATG.Core.Bridges
+import DATG.Core.EntropicLLL
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Dimension.Finrank
@@ -44,6 +45,24 @@ Paper 2 (`erdos_szekely`) together with all instant `NL ⇒ ES-QK` closures, spe
      `spectral_regular_es_qk_bound`.
 4. **Block 4 — Helium B5 Corollary 2.1 Structural Floors:**
    - `deltaIn_six_asym_le_five_structural_floors`.
+5. **Block 5 — Paper 2 100% Coupled-Polytope Closure, `T₅*` Witness Separation, Statement Exports,
+   Singer Independent-Set Bound, Equivariant Minimax, & Shearer/LLL `ES-QK`:**
+   - `paper2_affine_coupled_polytope_master`, `paper2_prodLex_coupled_polytope_master`,
+     `paper2_dirCycle_blowup_es_qk_master`, `iterC3Blowup_vecChiF_eq`.
+   - `haqt_full_vs_half_witness_separation` on `T₅* = C₃[1, C₃, 1]` at `(35, 32, 11, 11, 11) / 100`.
+   - `minimal_halfCov_counterexample_anatomy_of_weight`,
+     `minimal_halfCov_counterexample_anatomy_for_given_weight`,
+     `orientedC3_exact_invariants_and_limit`, `tournament_lex_maximizer_weighted_absorbing_king`,
+     `haqt_lex_maximizer_half_king`.
+   - `singer_indep_sqrt_bound`, `singer_qk_sqrt_bound`,
+     `singer_prime_power_complete_with_sqrt_indep_bound`.
+   - `vertexTransitive_gammaCov_eq_max_closedIn_ratio`,
+     `vertexTransitive_gammaHalfCov_eq_max_halfCard_ratio`, `es_qk_of_vertexTransitive_uniform`,
+     `es_qk_of_abelianCayley_uniform`, `colTransitive_qkCov_eq_kappa`.
+   - `es_qk_of_shearer_acyclic_kColoring`, `es_qk_of_shearer_acyclic_twoColoring`,
+     `es_qk_of_symmetric_lll_acyclic_kColoring`, `es_qk_of_symmetric_lll_acyclic_twoColoring`,
+     `es_qk_of_symmetric_lll_exp_acyclic_twoColoring`,
+     `es_qk_of_symmetric_lll_exp_qFree_twoColoring`.
 -/
 
 namespace DATG.Targets.ES.ClosuresAndPaper2Complete
@@ -5102,5 +5121,1494 @@ theorem deltaIn_six_asym_le_five_structural_floors (D : HoleRotation.Digraph V)
     by linarith only [hEq1', hce, hy_def, hu_Z', hL_tri, hE_tri, horb_part, hmiss_le_τ, hδ5, hu_ge1]⟩
 
 end HeliumB5Corollary21
+
+/-! ==========================================================================
+## Block 5: Complete Paper 2 Coupled-Polytope Certification, `T₅*` HAQT
+Witness Separation, Statement-Level Upgrades, Singer `≤ (q + 1)√q - q`
+Bound, Equivariant Minimax, & Shearer / Symmetric LLL `ES-QK` Closures
+========================================================================== -/
+
+/-! ### Block 5A: Paper 2 Affine Self-Credit Coupled-Polytope Master (100% Paper 2 Closure) -/
+
+section Paper2AffineCoupledPolytopeMaster
+
+/-- **Paper 2 Master Affine Self-Credit Coupled-Polytope Substitution Theorem:**
+Simultaneously certifies exact coupled-polytope minimax equality and attainment for
+`γ_cov^(λ)(B[H])` at ANY `λ ∈ [0, 1]`, together with its full-credit (`λ = 1`) and half-credit
+(`λ = 1 / 2`) Paper 2 specializations on arbitrary nonempty lexicographic substitutions `B[H]`. -/
+theorem paper2_affine_coupled_polytope_master
+    {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    {α : ι → Type*} [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] [∀ i, Nonempty (α i)]
+    (B : Coverage.Digraph ι) (H : ∀ i, Coverage.Digraph (α i))
+    {lam : ℝ} (hlam0 : 0 ≤ lam) (hlam1 : lam ≤ 1) :
+    ((B.lex H).gammaAffineCov lam =
+      sSup {t : ℝ |
+        ∃ (μ : Coverage.Digraph.ProbLaw B.QKSub)
+          (π : ∀ i, Coverage.Digraph.ProbLaw (H i).QKSub)
+          (σ : ∀ i, Coverage.Digraph.ProbLaw (H i).IndepSub),
+          t = Finset.univ.inf' Coverage.Digraph.univ_sigma_nonempty fun x : Σ i, α i =>
+            Coverage.Digraph.baseInProb B μ x.1 +
+            Coverage.Digraph.baseStrictProb B μ x.1 * Coverage.Digraph.affineMarginal (H x.1) lam (π x.1) x.2 +
+            Coverage.Digraph.baseBypassProb B μ x.1 * Coverage.Digraph.affineMarginal (H x.1) lam (σ x.1) x.2} ∧
+      ∃ (μ : Coverage.Digraph.ProbLaw B.QKSub)
+        (π : ∀ i, Coverage.Digraph.ProbLaw (H i).QKSub)
+        (σ : ∀ i, Coverage.Digraph.ProbLaw (H i).IndepSub),
+        ∀ x : Σ i, α i,
+          (B.lex H).gammaAffineCov lam ≤
+            Coverage.Digraph.baseInProb B μ x.1 +
+            Coverage.Digraph.baseStrictProb B μ x.1 * Coverage.Digraph.affineMarginal (H x.1) lam (π x.1) x.2 +
+            Coverage.Digraph.baseBypassProb B μ x.1 * Coverage.Digraph.affineMarginal (H x.1) lam (σ x.1) x.2) ∧
+    ((B.lex H).gammaCov =
+      sSup {t : ℝ |
+        ∃ (μ : Coverage.Digraph.ProbLaw B.QKSub)
+          (π : ∀ i, Coverage.Digraph.ProbLaw (H i).QKSub)
+          (σ : ∀ i, Coverage.Digraph.ProbLaw (H i).IndepSub),
+          t = Finset.univ.inf' Coverage.Digraph.univ_sigma_nonempty fun x : Σ i, α i =>
+            Coverage.Digraph.baseInProb B μ x.1 +
+            Coverage.Digraph.baseStrictProb B μ x.1 * Coverage.Digraph.affineMarginal (H x.1) 1 (π x.1) x.2 +
+            Coverage.Digraph.baseBypassProb B μ x.1 * Coverage.Digraph.affineMarginal (H x.1) 1 (σ x.1) x.2} ∧
+      ∃ (μ : Coverage.Digraph.ProbLaw B.QKSub)
+        (π : ∀ i, Coverage.Digraph.ProbLaw (H i).QKSub)
+        (σ : ∀ i, Coverage.Digraph.ProbLaw (H i).IndepSub),
+        ∀ x : Σ i, α i,
+          (B.lex H).gammaCov ≤
+            Coverage.Digraph.baseInProb B μ x.1 +
+            Coverage.Digraph.baseStrictProb B μ x.1 * Coverage.Digraph.affineMarginal (H x.1) 1 (π x.1) x.2 +
+            Coverage.Digraph.baseBypassProb B μ x.1 * Coverage.Digraph.affineMarginal (H x.1) 1 (σ x.1) x.2) ∧
+    ((B.lex H).gammaHalfCov =
+      sSup {t : ℝ |
+        ∃ (μ : Coverage.Digraph.ProbLaw B.QKSub)
+          (π : ∀ i, Coverage.Digraph.ProbLaw (H i).QKSub)
+          (σ : ∀ i, Coverage.Digraph.ProbLaw (H i).IndepSub),
+          t = Finset.univ.inf' Coverage.Digraph.univ_sigma_nonempty fun x : Σ i, α i =>
+            Coverage.Digraph.baseInProb B μ x.1 +
+            Coverage.Digraph.baseStrictProb B μ x.1 * Coverage.Digraph.affineMarginal (H x.1) (1 / 2) (π x.1) x.2 +
+            Coverage.Digraph.baseBypassProb B μ x.1 * Coverage.Digraph.affineMarginal (H x.1) (1 / 2) (σ x.1) x.2} ∧
+      ∃ (μ : Coverage.Digraph.ProbLaw B.QKSub)
+        (π : ∀ i, Coverage.Digraph.ProbLaw (H i).QKSub)
+        (σ : ∀ i, Coverage.Digraph.ProbLaw (H i).IndepSub),
+        ∀ x : Σ i, α i,
+          (B.lex H).gammaHalfCov ≤
+            Coverage.Digraph.baseInProb B μ x.1 +
+            Coverage.Digraph.baseStrictProb B μ x.1 * Coverage.Digraph.affineMarginal (H x.1) (1 / 2) (π x.1) x.2 +
+            Coverage.Digraph.baseBypassProb B μ x.1 * Coverage.Digraph.affineMarginal (H x.1) (1 / 2) (σ x.1) x.2) :=
+  ⟨paper2_affine_coupled_polytope_substitution B H hlam0 hlam1,
+   paper2_full_cov_coupled_polytope_substitution B H,
+   paper2_half_cov_coupled_polytope_substitution B H⟩
+
+/-- **Paper 2 Uniform Blow-Up Coupled-Polytope Master (`B.prodLex H`):**
+Simultaneously packages exact coupled-polytope equalities for `gammaAffineCov lam` (`λ ∈ [0, 1]`),
+`gammaCov` (`λ = 1`), and `gammaHalfCov` (`λ = 1 / 2`) on uniform lexicographic products. -/
+theorem paper2_prodLex_coupled_polytope_master
+    {V W : Type*} [Fintype V] [DecidableEq V] [Nonempty V] [Fintype W] [DecidableEq W] [Nonempty W]
+    (B : Coverage.Digraph V) (H : Coverage.Digraph W)
+    {lam : ℝ} (hlam0 : 0 ≤ lam) (hlam1 : lam ≤ 1) :
+    (B.prodLex H).gammaAffineCov lam =
+      sSup {t : ℝ |
+        ∃ (μ : Coverage.Digraph.ProbLaw B.QKSub) (π : V → Coverage.Digraph.ProbLaw H.QKSub)
+          (σ : V → Coverage.Digraph.ProbLaw H.IndepSub),
+          t = Finset.univ.inf' Finset.univ_nonempty fun x : V × W =>
+            Coverage.Digraph.baseInProb B μ x.1 +
+            Coverage.Digraph.baseStrictProb B μ x.1 * Coverage.Digraph.affineMarginal H lam (π x.1) x.2 +
+            Coverage.Digraph.baseBypassProb B μ x.1 * Coverage.Digraph.affineMarginal H lam (σ x.1) x.2} ∧
+    (B.prodLex H).gammaCov =
+      sSup {t : ℝ |
+        ∃ (μ : Coverage.Digraph.ProbLaw B.QKSub) (π : V → Coverage.Digraph.ProbLaw H.QKSub)
+          (σ : V → Coverage.Digraph.ProbLaw H.IndepSub),
+          t = Finset.univ.inf' Finset.univ_nonempty fun x : V × W =>
+            Coverage.Digraph.baseInProb B μ x.1 +
+            Coverage.Digraph.baseStrictProb B μ x.1 * Coverage.Digraph.affineMarginal H 1 (π x.1) x.2 +
+            Coverage.Digraph.baseBypassProb B μ x.1 * Coverage.Digraph.affineMarginal H 1 (σ x.1) x.2} ∧
+    (B.prodLex H).gammaHalfCov =
+      sSup {t : ℝ |
+        ∃ (μ : Coverage.Digraph.ProbLaw B.QKSub) (π : V → Coverage.Digraph.ProbLaw H.QKSub)
+          (σ : V → Coverage.Digraph.ProbLaw H.IndepSub),
+          t = Finset.univ.inf' Finset.univ_nonempty fun x : V × W =>
+            Coverage.Digraph.baseInProb B μ x.1 +
+            Coverage.Digraph.baseStrictProb B μ x.1 * Coverage.Digraph.affineMarginal H (1 / 2) (π x.1) x.2 +
+            Coverage.Digraph.baseBypassProb B μ x.1 * Coverage.Digraph.affineMarginal H (1 / 2) (σ x.1) x.2} := by
+  refine ⟨Coverage.Digraph.prodLex_gammaAffineCov_coupled_polytope_eq B H hlam0 hlam1, ?_,
+    paper2_prodLex_half_cov_coupled_polytope_substitution B H⟩
+  rw [← (B.prodLex H).gammaAffineCov_one]
+  exact Coverage.Digraph.prodLex_gammaAffineCov_coupled_polytope_eq B H zero_le_one le_rfl
+
+end Paper2AffineCoupledPolytopeMaster
+
+/-! ### Block 5B: `Fin 5` HAQT Full-Credit vs Half-Credit Witness Separation (`T₅* = C₃[1, C₃, 1]`) -/
+
+section HAQTWitnessSeparation
+
+/-- The extremal 5-vertex tournament `T₅* = C₃[1, C₃, 1]` on `Fin 5`:
+`1 → 0`, `0 → {2, 3, 4} → 1`, and `2 → 3 → 4 → 2`. -/
+def t5StarDigraph : Coverage.Digraph (Fin 5) where
+  adj u v :=
+    (u = 1 ∧ v = 0) ∨
+    (u = 0 ∧ (v = 2 ∨ v = 3 ∨ v = 4)) ∨
+    ((u = 2 ∨ u = 3 ∨ u = 4) ∧ v = 1) ∨
+    (u = 2 ∧ v = 3) ∨ (u = 3 ∧ v = 4) ∨ (u = 4 ∧ v = 2)
+  loopless v h := by
+    fin_cases v <;> simp at h
+
+/-- Exact rational separating probability vector `f = (35, 32, 11, 11, 11) / 100` on `Fin 5`. -/
+noncomputable def t5StarWeight : Fin 5 → ℝ
+  | ⟨0, _⟩ => 35 / 100
+  | ⟨1, _⟩ => 32 / 100
+  | ⟨2, _⟩ => 11 / 100
+  | ⟨3, _⟩ => 11 / 100
+  | ⟨4, _⟩ => 11 / 100
+
+lemma t5StarDigraph_isTournament : t5StarDigraph.IsTournament := by
+  intro u v huv
+  fin_cases u <;> fin_cases v <;> simp_all [t5StarDigraph]
+
+lemma t5StarDigraph_isHAQT : t5StarDigraph.IsHAQT :=
+  t5StarDigraph_isTournament.isSemicomplete.isQuasiTransitive.isHAQT
+
+private def t5StarEquivBlowup :
+    Fin 5 ≃ Σ i : Fin 3, Fin (if i = 1 then 3 else 1) where
+  toFun
+    | ⟨0, _⟩ => ⟨0, ⟨0, by decide⟩⟩
+    | ⟨1, _⟩ => ⟨2, ⟨0, by decide⟩⟩
+    | ⟨2, _⟩ => ⟨1, ⟨0, by decide⟩⟩
+    | ⟨3, _⟩ => ⟨1, ⟨1, by decide⟩⟩
+    | ⟨4, _⟩ => ⟨1, ⟨2, by decide⟩⟩
+  invFun
+    | ⟨⟨0, _⟩, _⟩ => 0
+    | ⟨⟨1, _⟩, ⟨0, _⟩⟩ => 2
+    | ⟨⟨1, _⟩, ⟨1, _⟩⟩ => 3
+    | ⟨⟨1, _⟩, ⟨2, _⟩⟩ => 4
+    | ⟨⟨2, _⟩, _⟩ => 1
+  left_inv x := by fin_cases x <;> rfl
+  right_inv x := by
+    rcases x with ⟨i, a⟩
+    fin_cases i <;> fin_cases a <;> rfl
+
+/-- `t5StarDigraph` is isomorphic to `C₃[1, C₃, 1]` and hence has exact fractional dichromatic
+number `vecChiF(T₅*) = 7 / 4`. -/
+theorem t5StarDigraph_vecChiF_eq : t5StarDigraph.vecChiF = 7 / 4 := by
+  let α : Fin 3 → Type := fun i => Fin (if i = 1 then 3 else 1)
+  let H : ∀ i : Fin 3, Coverage.Digraph (α i) := fun i =>
+    if h : i = 1 then h ▸ Coverage.Digraph.dirCycle 3 else Coverage.Digraph.empty (α i)
+  have hcomap : t5StarDigraph = ((Coverage.Digraph.dirCycle 3).lex H).comap t5StarEquivBlowup := by
+    apply Coverage.Digraph.ext
+    intro u v
+    fin_cases u <;> fin_cases v <;>
+      simp [t5StarDigraph, Coverage.Digraph.comap, Coverage.Digraph.lex,
+        Coverage.Digraph.dirCycle, Coverage.Digraph.empty, H, t5StarEquivBlowup]
+  rw [hcomap, Coverage.Digraph.comap_vecChiF]
+  exact cycle3_blowup_1_C3_1_vecChiF.1
+
+private lemma t5Star_inN_singletons :
+    t5StarDigraph.inN {0} = {1} ∧
+    t5StarDigraph.inN {1} = {2, 3, 4} ∧
+    t5StarDigraph.inN {2} = {0, 4} ∧
+    t5StarDigraph.inN {3} = {0, 2} ∧
+    t5StarDigraph.inN {4} = {0, 3} := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
+    (ext u; fin_cases u <;> simp [Coverage.Digraph.mem_inN, t5StarDigraph])
+
+private lemma t5Star_closedIn_singletons :
+    t5StarDigraph.closedIn {0} = {0, 1} ∧
+    t5StarDigraph.closedIn {1} = {1, 2, 3, 4} ∧
+    t5StarDigraph.closedIn {2} = {0, 2, 4} ∧
+    t5StarDigraph.closedIn {3} = {0, 2, 3} ∧
+    t5StarDigraph.closedIn {4} = {0, 3, 4} := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
+    (ext u; fin_cases u <;> simp [Coverage.Digraph.mem_closedIn, t5StarDigraph])
+
+private lemma t5Star_singleton_isQK (v : Fin 5) : t5StarDigraph.IsQuasiKernel {v} := by
+  refine ⟨t5StarDigraph.isIndep_singleton v, Finset.eq_univ_iff_forall.mpr fun u => ?_⟩
+  rcases t5Star_closedIn_singletons with ⟨hc0, hc1, hc2, hc3, hc4⟩
+  fin_cases v
+  · change u ∈ t5StarDigraph.closedIn (t5StarDigraph.closedIn {0})
+    rw [hc0]
+    fin_cases u
+    · exact t5StarDigraph.subset_closedIn _ (by simp)
+    · exact t5StarDigraph.subset_closedIn _ (by simp)
+    · exact (t5StarDigraph.mem_closedIn).mpr (Or.inr ⟨1, by simp, by simp [t5StarDigraph]⟩)
+    · exact (t5StarDigraph.mem_closedIn).mpr (Or.inr ⟨1, by simp, by simp [t5StarDigraph]⟩)
+    · exact (t5StarDigraph.mem_closedIn).mpr (Or.inr ⟨1, by simp, by simp [t5StarDigraph]⟩)
+  · change u ∈ t5StarDigraph.closedIn (t5StarDigraph.closedIn {1})
+    rw [hc1]
+    fin_cases u
+    · exact (t5StarDigraph.mem_closedIn).mpr (Or.inr ⟨2, by simp, by simp [t5StarDigraph]⟩)
+    · exact t5StarDigraph.subset_closedIn _ (by simp)
+    · exact t5StarDigraph.subset_closedIn _ (by simp)
+    · exact t5StarDigraph.subset_closedIn _ (by simp)
+    · exact t5StarDigraph.subset_closedIn _ (by simp)
+  · change u ∈ t5StarDigraph.closedIn (t5StarDigraph.closedIn {2})
+    rw [hc2]
+    fin_cases u
+    · exact t5StarDigraph.subset_closedIn _ (by simp)
+    · exact (t5StarDigraph.mem_closedIn).mpr (Or.inr ⟨0, by simp, by simp [t5StarDigraph]⟩)
+    · exact t5StarDigraph.subset_closedIn _ (by simp)
+    · exact (t5StarDigraph.mem_closedIn).mpr (Or.inr ⟨4, by simp, by simp [t5StarDigraph]⟩)
+    · exact t5StarDigraph.subset_closedIn _ (by simp)
+  · change u ∈ t5StarDigraph.closedIn (t5StarDigraph.closedIn {3})
+    rw [hc3]
+    fin_cases u
+    · exact t5StarDigraph.subset_closedIn _ (by simp)
+    · exact (t5StarDigraph.mem_closedIn).mpr (Or.inr ⟨0, by simp, by simp [t5StarDigraph]⟩)
+    · exact t5StarDigraph.subset_closedIn _ (by simp)
+    · exact t5StarDigraph.subset_closedIn _ (by simp)
+    · exact (t5StarDigraph.mem_closedIn).mpr (Or.inr ⟨2, by simp, by simp [t5StarDigraph]⟩)
+  · change u ∈ t5StarDigraph.closedIn (t5StarDigraph.closedIn {4})
+    rw [hc4]
+    fin_cases u
+    · exact t5StarDigraph.subset_closedIn _ (by simp)
+    · exact (t5StarDigraph.mem_closedIn).mpr (Or.inr ⟨0, by simp, by simp [t5StarDigraph]⟩)
+    · exact (t5StarDigraph.mem_closedIn).mpr (Or.inr ⟨3, by simp, by simp [t5StarDigraph]⟩)
+    · exact t5StarDigraph.subset_closedIn _ (by simp)
+    · exact t5StarDigraph.subset_closedIn _ (by simp)
+
+private lemma t5Star_scores :
+    (∑ v : Fin 5, t5StarWeight v = 1) ∧
+    (∑ v ∈ t5StarDigraph.closedIn {0}, t5StarWeight v = 67 / 100) ∧
+    (∑ v ∈ t5StarDigraph.closedIn {1}, t5StarWeight v = 65 / 100) ∧
+    (∑ v ∈ t5StarDigraph.closedIn {2}, t5StarWeight v = 57 / 100) ∧
+    (∑ v ∈ t5StarDigraph.closedIn {3}, t5StarWeight v = 57 / 100) ∧
+    (∑ v ∈ t5StarDigraph.closedIn {4}, t5StarWeight v = 57 / 100) ∧
+    (t5StarDigraph.halfWeight t5StarWeight {0} = 99 / 200) ∧
+    (t5StarDigraph.halfWeight t5StarWeight {1} = 98 / 200) ∧
+    (t5StarDigraph.halfWeight t5StarWeight {2} = 103 / 200) ∧
+    (t5StarDigraph.halfWeight t5StarWeight {3} = 103 / 200) ∧
+    (t5StarDigraph.halfWeight t5StarWeight {4} = 103 / 200) := by
+  rcases t5Star_inN_singletons with ⟨hi0, hi1, hi2, hi3, hi4⟩
+  rcases t5Star_closedIn_singletons with ⟨hc0, hc1, hc2, hc3, hc4⟩
+  have hsum : ∑ v : Fin 5, t5StarWeight v = 1 := by
+    rw [Fin.sum_univ_five]
+    norm_num [t5StarWeight]
+  refine ⟨hsum, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hc0]; norm_num [t5StarWeight]
+  · rw [hc1]; norm_num [t5StarWeight]
+  · rw [hc2]; norm_num [t5StarWeight]
+  · rw [hc3]; norm_num [t5StarWeight]
+  · rw [hc4]; norm_num [t5StarWeight]
+  · rw [Coverage.Digraph.halfWeight, hi0]; norm_num [t5StarWeight]
+  · rw [Coverage.Digraph.halfWeight, hi1]; norm_num [t5StarWeight]
+  · rw [Coverage.Digraph.halfWeight, hi2]; norm_num [t5StarWeight]
+  · rw [Coverage.Digraph.halfWeight, hi3]; norm_num [t5StarWeight]
+  · rw [Coverage.Digraph.halfWeight, hi4]; norm_num [t5StarWeight]
+
+/-- **HAQT Full-Credit vs Half-Credit Witness Separation Theorem (`Fin 5`, Exact Arithmetic):**
+On the HAQT tournament `T₅* = C₃[1, C₃, 1]` with probability vector
+`f = (35, 32, 11, 11, 11) / 100`:
+1. `T₅*` is a tournament (hence HAQT) with `vecChiF(T₅*) = 7 / 4`.
+2. There exists a QK `Q_F = {0}` clearing the HAQT full-credit floor
+   `f(B(Q_F)) = 67 / 100 ≥ (1 / 2 + 1 / (2 * 5)) * f(V) = 60 / 100`.
+3. There exists a QK `Q_H = {2}` clearing the HAQT half-credit floor
+   `h_f(Q_H) = 103 / 200 ≥ (1 / 2) * f(V) = 100 / 200`.
+4. **Strict Separation:** NO quasi-kernel (and indeed NO nonempty independent set!) `Q` clears
+   both the HAQT full-credit floor `3 / 5` and the HAQT half-credit floor `1 / 2` simultaneously,
+   certifying that HAQT must quantify `∃ Q_F` and `∃ Q_H` separately! -/
+theorem haqt_full_vs_half_witness_separation :
+    t5StarDigraph.IsTournament ∧
+    t5StarDigraph.IsHAQT ∧
+    t5StarDigraph.vecChiF = 7 / 4 ∧
+    (∀ v : Fin 5, 0 < t5StarWeight v) ∧
+    (∑ v : Fin 5, t5StarWeight v = 1) ∧
+    (∃ Q_F : Finset (Fin 5), t5StarDigraph.IsQuasiKernel Q_F ∧
+      (1 / 2 + 1 / (2 * (Fintype.card (Fin 5) : ℝ))) * (∑ v : Fin 5, t5StarWeight v) ≤
+        ∑ v ∈ t5StarDigraph.closedIn Q_F, t5StarWeight v) ∧
+    (∃ Q_H : Finset (Fin 5), t5StarDigraph.IsQuasiKernel Q_H ∧
+      (1 / 2 : ℝ) * (∑ v : Fin 5, t5StarWeight v) ≤ t5StarDigraph.halfWeight t5StarWeight Q_H) ∧
+    (¬ ∃ Q : Finset (Fin 5), t5StarDigraph.IsQuasiKernel Q ∧
+      (1 / 2 + 1 / (2 * (Fintype.card (Fin 5) : ℝ))) * (∑ v : Fin 5, t5StarWeight v) ≤
+        ∑ v ∈ t5StarDigraph.closedIn Q, t5StarWeight v ∧
+      (1 / 2 : ℝ) * (∑ v : Fin 5, t5StarWeight v) ≤ t5StarDigraph.halfWeight t5StarWeight Q) ∧
+    (¬ ∃ S : Finset (Fin 5), S.Nonempty ∧ t5StarDigraph.IsIndep S ∧
+      (1 / 2 + 1 / (2 * (Fintype.card (Fin 5) : ℝ))) * (∑ v : Fin 5, t5StarWeight v) ≤
+        ∑ v ∈ t5StarDigraph.closedIn S, t5StarWeight v ∧
+      (1 / 2 : ℝ) * (∑ v : Fin 5, t5StarWeight v) ≤ t5StarDigraph.halfWeight t5StarWeight S) := by
+  rcases t5Star_scores with ⟨hsum, hf0, hf1, hf2, hf3, hf4, hh0, hh1, hh2, hh3, hh4⟩
+  have hpos : ∀ v : Fin 5, 0 < t5StarWeight v := fun v => by
+    fin_cases v <;> norm_num [t5StarWeight]
+  have hno_indep : ¬ ∃ S : Finset (Fin 5), S.Nonempty ∧ t5StarDigraph.IsIndep S ∧
+      (1 / 2 + 1 / (2 * (Fintype.card (Fin 5) : ℝ))) * (∑ v : Fin 5, t5StarWeight v) ≤
+        ∑ v ∈ t5StarDigraph.closedIn S, t5StarWeight v ∧
+      (1 / 2 : ℝ) * (∑ v : Fin 5, t5StarWeight v) ≤ t5StarDigraph.halfWeight t5StarWeight S := by
+    rintro ⟨S, hSne, hSind, hfull, hhalf⟩
+    have hcard1 : S.card = 1 :=
+      le_antisymm (t5StarDigraph.semicomplete_indep_card_le_one t5StarDigraph_isTournament.isSemicomplete hSind)
+        hSne.card_pos
+    obtain ⟨v, rfl⟩ := Finset.card_eq_one.mp hcard1
+    rw [hsum, Fintype.card_fin] at hfull
+    rw [hsum] at hhalf
+    fin_cases v
+    · change (1 / 2 : ℝ) * 1 ≤ t5StarDigraph.halfWeight t5StarWeight {0} at hhalf
+      rw [hh0] at hhalf; norm_num at hhalf
+    · change (1 / 2 : ℝ) * 1 ≤ t5StarDigraph.halfWeight t5StarWeight {1} at hhalf
+      rw [hh1] at hhalf; norm_num at hhalf
+    · change (1 / 2 + 1 / (2 * (5 : ℕ))) * 1 ≤ ∑ v ∈ t5StarDigraph.closedIn {2}, t5StarWeight v at hfull
+      rw [hf2] at hfull; norm_num at hfull
+    · change (1 / 2 + 1 / (2 * (5 : ℕ))) * 1 ≤ ∑ v ∈ t5StarDigraph.closedIn {3}, t5StarWeight v at hfull
+      rw [hf3] at hfull; norm_num at hfull
+    · change (1 / 2 + 1 / (2 * (5 : ℕ))) * 1 ≤ ∑ v ∈ t5StarDigraph.closedIn {4}, t5StarWeight v at hfull
+      rw [hf4] at hfull; norm_num at hfull
+  refine ⟨t5StarDigraph_isTournament, t5StarDigraph_isHAQT, t5StarDigraph_vecChiF_eq, hpos, hsum,
+    ⟨{0}, t5Star_singleton_isQK 0, by rw [hsum, hf0, Fintype.card_fin]; norm_num⟩,
+    ⟨{2}, t5Star_singleton_isQK 2, by rw [hsum, hh2]; norm_num⟩,
+    fun ⟨Q, hQ, hf, hh⟩ => hno_indep ⟨Q, t5StarDigraph.nonempty_of_isQuasiKernel hQ, hQ.1, hf, hh⟩,
+    hno_indep⟩
+
+end HAQTWitnessSeparation
+
+/-! ### Block 5C: Paper 2 Statement-Level Upgrades — Arbitrary Violating-Weight Anatomy,
+Exact `C₃` Game Values & Limit, Directed-Cycle Blowup Family, & Explicit Lex-Maximizer King -/
+
+section Paper2StatementUpgrades
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+
+/-- **Upgraded Minimal-Counterexample Anatomy for ANY Violating Weight `f` (Induced-Subgraph Minimality):**
+Given ANY finite nonempty digraph `D` whose every proper induced subdigraph satisfies
+`HasHalfCovGe (1 / 2)` and ANY nonnegative weight `f : V → ℝ` strictly violating half-credit
+(`∀ Q ∈ QK(D), h_f(Q) < (1 / 2) * ∑ f`), THAT EXACT weight `f` satisfies the strict entrywise
+Collatz–Wielandt inequality `f v < ((adjMatrix D)ᵀ *ᵥ f) v` for every vertex `v`, and `D` is
+strongly connected, kernel-free, of order `≥ 2`, with `(asymCov D).SinkFree`,
+`1 < perronRoot (adjMatrix D)`, and acyclic in-degree-`1` locus `D[V_{1⁻}]`. -/
+theorem minimal_halfCov_counterexample_anatomy_of_weight [Nonempty V] (D : Coverage.Digraph V)
+    (f : V → ℝ) (hf_nn : ∀ v : V, 0 ≤ f v)
+    (hf_lt : ∀ Q : Finset V, D.IsQuasiKernel Q → D.halfWeight f Q < (1 / 2 : ℝ) * ∑ v : V, f v)
+    (hind_half : ∀ W : Finset V, W.card < Fintype.card V → (D.induce W).HasHalfCovGe (1 / 2 : ℝ)) :
+    D.IsStronglyConnected ∧
+    (∀ K : Finset V, ¬ D.IsKernel K) ∧
+    2 ≤ Fintype.card V ∧
+    (asymCov D).SinkFree ∧
+    1 < perronRoot (adjMatrix D) ∧
+    (covToHR D).IsAcyclic (Finset.univ.filter fun v : V => (D.inN {v}).card = 1) ∧
+    (∀ v : V, f v < ((adjMatrix D)ᵀ *ᵥ f) v) := by
+  have hfail : ¬ D.HasHalfCovGe (1 / 2 : ℝ) := by
+    intro hcov
+    obtain ⟨Q, hQ, hge⟩ := hcov f hf_nn
+    linarith [hf_lt Q hQ]
+  have hStrong : D.IsStronglyConnected := by
+    by_contra hnot
+    obtain ⟨C, hCout, hCne, hClt⟩ := D.exists_proper_nonempty_outClosed_of_not_strong hnot
+    have hC_half : (D.induce C).HasHalfCovGe (1 / 2 : ℝ) := hind_half C hClt
+    have hR_half : ∀ X : Finset V, X ⊆ Finset.univ \ C → (D.induce X).HasHalfCovGe (1 / 2 : ℝ) := by
+      intro X hX
+      have hXlt : X.card < Fintype.card V := by
+        have hle : X.card ≤ (Finset.univ \ C).card := Finset.card_le_card hX
+        rw [Finset.card_sdiff_of_subset (Finset.subset_univ C), Finset.card_univ] at hle
+        have hpos : 0 < C.card := hCne.card_pos
+        omega
+      exact hind_half X hXlt
+    exact hfail (D.outClosed_condensation_halfCov hCout (by norm_num) hC_half hR_half)
+  have hKerFree : ∀ K : Finset V, ¬ D.IsKernel K := fun K hK =>
+    hfail fun g hg => ⟨K, D.isQuasiKernel_of_isKernel hK, halfWeight_ge_half_of_isKernel D hK hg⟩
+  have hCard2 : 2 ≤ Fintype.card V := by
+    by_contra hlt
+    have h1 : Fintype.card V = 1 := by have := Fintype.card_pos (α := V); omega
+    have : Subsingleton V := Fintype.card_le_one_iff_subsingleton.mp h1.le
+    obtain ⟨v₀⟩ := ‹Nonempty V›
+    exact hKerFree {v₀} ⟨D.isIndep_singleton v₀, by ext u; simp [Subsingleton.elim u v₀]⟩
+  have hS_pos : 0 < ∑ v : V, f v := by
+    have hnn : 0 ≤ ∑ v : V, f v := Finset.sum_nonneg fun v _ => hf_nn v
+    rcases eq_or_lt_of_le hnn with h0 | hpos
+    · obtain ⟨Q₀, hQ₀⟩ := D.chvatal_lovasz_exists_qk
+      have hlt0 := hf_lt Q₀ hQ₀
+      rw [← h0, mul_zero, Coverage.Digraph.halfWeight] at hlt0
+      have h1 : 0 ≤ ∑ v ∈ D.inN Q₀, f v := Finset.sum_nonneg fun v _ => hf_nn v
+      have h2 : 0 ≤ ∑ v ∈ Q₀, f v := Finset.sum_nonneg fun v _ => hf_nn v
+      linarith
+    · exact hpos
+  have hExpand : ∀ v : V, (∃ r : V, D.adj v r ∧ ¬ D.adj r v) ∧ f v < ∑ u ∈ D.inN {v}, f u := by
+    intro v
+    let W : Finset V := Finset.univ \ D.closedIn {v}
+    have hW_lt : W.card < Fintype.card V := by
+      have hsub : W ⊂ Finset.univ := Finset.ssubset_iff_subset_ne.mpr
+        ⟨Finset.subset_univ W, fun heq =>
+          (Finset.mem_sdiff.mp (heq ▸ Finset.mem_univ v)).2 (D.subset_closedIn {v} (Finset.mem_singleton_self v))⟩
+      simpa using Finset.card_lt_card hsub
+    obtain ⟨R, hR_qk, hR_cov⟩ := (D.hasHalfCovGe_induce_iff).mp (hind_half W hW_lt) f hf_nn
+    have hpart : ∑ u ∈ W, f u + (f v + ∑ u ∈ D.inN {v}, f u) = ∑ u : V, f u := by
+      have h1 : ∑ u ∈ D.closedIn {v}, f u = f v + ∑ u ∈ D.inN {v}, f u := by
+        rw [D.sum_closedIn_of_isIndep (D.isIndep_singleton v), Finset.sum_singleton]
+      have h2 : ∑ u ∈ D.closedIn {v}, f u + ∑ u ∈ W, f u = ∑ u : V, f u := by
+        rw [← Finset.sum_union Finset.disjoint_sdiff, Finset.union_sdiff_of_subset (Finset.subset_univ _)]
+      linarith
+    have hv_inR : v ∈ D.inN R := by
+      by_contra hv_notR
+      let Q : Finset V := insert v R
+      have hv_not_memR : v ∉ R := fun hvR =>
+        (Finset.mem_sdiff.mp (hR_qk.1 hvR)).2 (D.subset_closedIn {v} (Finset.mem_singleton_self v))
+      have hQ_ind : D.IsIndep Q := by
+        intro x hx y hy hadj
+        rcases Finset.mem_insert.mp hx with hxv | hxR <;> rcases Finset.mem_insert.mp hy with hyv | hyR
+        · exact D.loopless _ (hxv ▸ hyv ▸ hadj)
+        · exact hv_notR ((D.mem_inN).mpr ⟨y, hyR, hxv ▸ hadj⟩)
+        · exact (Finset.mem_sdiff.mp (hR_qk.1 hxR)).2
+            ((D.mem_closedIn).mpr (Or.inr ⟨v, Finset.mem_singleton_self v, hyv ▸ hadj⟩))
+        · exact hR_qk.2.1 x hxR y hyR hadj
+      have hQ_qk : D.IsQuasiKernel Q := by
+        refine ⟨hQ_ind, Finset.eq_univ_iff_forall.mpr fun u => ?_⟩
+        by_cases huB : u ∈ D.closedIn {v}
+        · exact D.subset_closedIn _ (D.closedIn_mono (Finset.singleton_subset_iff.mpr (Finset.mem_insert_self v R)) huB)
+        · have huW : u ∈ W := Finset.mem_sdiff.mpr ⟨Finset.mem_univ u, huB⟩
+          have hu2 := hR_qk.2.2 huW
+          rw [Coverage.Digraph.mem_closedInOn] at hu2
+          rcases hu2.1 with h1 | ⟨y, hy, huy⟩
+          · rw [Coverage.Digraph.mem_closedInOn] at h1
+            exact D.subset_closedIn _ (D.closedIn_mono (Finset.subset_insert v R) ((D.mem_closedIn).mpr h1.1))
+          · rw [Coverage.Digraph.mem_closedInOn] at hy
+            exact (D.mem_closedIn).mpr (Or.inr ⟨y, D.closedIn_mono (Finset.subset_insert v R) ((D.mem_closedIn).mpr hy.1), huy⟩)
+      have hdisj_in : Disjoint (D.inN R ∩ W) (D.inN {v}) := Finset.disjoint_left.mpr fun u h1 h2 =>
+        (Finset.mem_sdiff.mp (Finset.mem_inter.mp h1).2).2 (D.inN_subset_closedIn {v} h2)
+      have hsub_in : (D.inN R ∩ W) ∪ D.inN {v} ⊆ D.inN Q := Finset.union_subset
+        (Finset.inter_subset_left.trans (D.inN_mono (Finset.subset_insert v R)))
+        (D.inN_mono (Finset.singleton_subset_iff.mpr (Finset.mem_insert_self v R)))
+      have hsum_in : (∑ u ∈ D.inN R ∩ W, f u) + ∑ u ∈ D.inN {v}, f u ≤ ∑ u ∈ D.inN Q, f u := by
+        rw [← Finset.sum_union hdisj_in]
+        exact Finset.sum_le_sum_of_subset_of_nonneg hsub_in fun u _ _ => hf_nn u
+      have hsum_Q : ∑ u ∈ Q, f u = f v + ∑ u ∈ R, f u := Finset.sum_insert hv_not_memR
+      have hin_nn : 0 ≤ ∑ u ∈ D.inN {v}, f u := Finset.sum_nonneg fun u _ => hf_nn u
+      have hQ_lt := hf_lt Q hQ_qk
+      rw [Coverage.Digraph.halfWeight, hsum_Q] at hQ_lt
+      linarith
+    rcases (D.mem_inN).mp hv_inR with ⟨r, hrR, hvr⟩
+    have hnr : ¬ D.adj r v := fun hrv =>
+      (Finset.mem_sdiff.mp (hR_qk.1 hrR)).2 ((D.mem_closedIn).mpr (Or.inr ⟨v, Finset.mem_singleton_self v, hrv⟩))
+    have hR_global : D.IsQuasiKernel R := by
+      refine ⟨hR_qk.2.1, Finset.eq_univ_iff_forall.mpr fun u => ?_⟩
+      by_cases huB : u ∈ D.closedIn {v}
+      · rcases (D.mem_closedIn).mp huB with huv | ⟨w, hw, huw⟩
+        · rw [Finset.mem_singleton.mp huv]
+          exact D.subset_closedIn _ (D.inN_subset_closedIn R hv_inR)
+        · rw [Finset.mem_singleton.mp hw] at huw
+          exact (D.mem_closedIn).mpr (Or.inr ⟨v, D.inN_subset_closedIn R hv_inR, huw⟩)
+      · have huW : u ∈ W := Finset.mem_sdiff.mpr ⟨Finset.mem_univ u, huB⟩
+        have hu2 := hR_qk.2.2 huW
+        rw [Coverage.Digraph.mem_closedInOn] at hu2
+        rcases hu2.1 with h1 | ⟨y, hy, huy⟩
+        · rw [Coverage.Digraph.mem_closedInOn] at h1
+          exact D.subset_closedIn _ ((D.mem_closedIn).mpr h1.1)
+        · rw [Coverage.Digraph.mem_closedInOn] at hy
+          exact (D.mem_closedIn).mpr (Or.inr ⟨y, (D.mem_closedIn).mpr hy.1, huy⟩)
+    have hv_not_inW : v ∉ D.inN R ∩ W := fun h =>
+      (Finset.mem_sdiff.mp (Finset.mem_inter.mp h).2).2 (D.subset_closedIn {v} (Finset.mem_singleton_self v))
+    have hsub_inR : insert v (D.inN R ∩ W) ⊆ D.inN R :=
+      Finset.insert_subset_iff.mpr ⟨hv_inR, Finset.inter_subset_left⟩
+    have hsum_inR : f v + ∑ u ∈ D.inN R ∩ W, f u ≤ ∑ u ∈ D.inN R, f u := by
+      rw [← Finset.sum_insert hv_not_inW]
+      exact Finset.sum_le_sum_of_subset_of_nonneg hsub_inR fun u _ _ => hf_nn u
+    have hR_lt := hf_lt R hR_global
+    rw [Coverage.Digraph.halfWeight] at hR_lt
+    exact ⟨⟨r, hvr, hnr⟩, by linarith⟩
+  have hAsymSF : (asymCov D).SinkFree := fun v => (hExpand v).1
+  have hCW : ∀ v : V, f v < ((adjMatrix D)ᵀ *ᵥ f) v := fun v => by
+    have hsum_eq : ((adjMatrix D)ᵀ *ᵥ f) v = ∑ u ∈ D.inN {v}, f u := by
+      simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, adjMatrix]
+      have hin : D.inN {v} = Finset.univ.filter (fun u => D.adj u v) := by
+        ext u; simp [Coverage.Digraph.mem_inN]
+      rw [hin, Finset.sum_filter]
+      refine Finset.sum_congr rfl fun u _ => by split_ifs <;> ring
+    rw [hsum_eq]; exact (hExpand v).2
+  have hPerron : 1 < perronRoot (adjMatrix D) := by
+    have hIrr : IsIrreducible (adjMatrix D) :=
+      (isStronglyConnected_iff_isIrreducible_adjMatrix D hCard2).mp hStrong
+    have hf_pos : ∃ v : V, 0 < f v := by
+      by_contra hno; push Not at hno
+      have h0 : ∑ v : V, f v = 0 := Finset.sum_eq_zero fun v _ => le_antisymm (hno v) (hf_nn v)
+      linarith
+    exact one_lt_perronRoot_of_strict_transpose_growth hIrr hf_nn hf_pos hCW
+  have hV1_acyc : (covToHR D).IsAcyclic (Finset.univ.filter fun v : V => (D.inN {v}).card = 1) := by
+    let V1 : Finset V := Finset.univ.filter fun v : V => (D.inN {v}).card = 1
+    have hstep_dec : ∀ {a b : V}, (covToHR D).stepIn V1 a b → f b < f a := by
+      rintro a b ⟨_, hb1, hab⟩
+      have hcard1 : (D.inN {b}).card = 1 := (Finset.mem_filter.mp hb1).2
+      have ha_in : a ∈ D.inN {b} := (D.mem_inN).mpr ⟨b, Finset.mem_singleton_self b, hab⟩
+      obtain ⟨u, hu_eq⟩ := Finset.card_eq_one.mp hcard1
+      have hau : a = u := Finset.mem_singleton.mp (hu_eq ▸ ha_in)
+      have hlt := (hExpand b).2
+      rw [hu_eq, Finset.sum_singleton, ← hau] at hlt
+      exact hlt
+    have htrans_dec : ∀ {a b : V}, Relation.TransGen ((covToHR D).stepIn V1) a b → f b < f a := by
+      intro a b h
+      induction h with
+      | single hab => exact hstep_dec hab
+      | tail _ hbc ih => exact (hstep_dec hbc).trans ih
+    intro v hv
+    exact lt_irrefl (f v) (htrans_dec hv)
+  exact ⟨hStrong, hKerFree, hCard2, hAsymSF, hPerron, hV1_acyc, hCW⟩
+
+/-- **Full Minimum-Order Counterexample Anatomy for ANY Given Violating Weight `f`:**
+Strengthens `minimal_halfCov_counterexample_anatomy` to quantify over any given violating weight
+`f`, retaining `D.IsPrime` alongside `∀ v, f v < ((adjMatrix D)ᵀ *ᵥ f) v`. -/
+theorem minimal_halfCov_counterexample_anatomy_for_given_weight [Nonempty V] (D : Coverage.Digraph V)
+    (f : V → ℝ) (hf_nn : ∀ v : V, 0 ≤ f v)
+    (hf_lt : ∀ Q : Finset V, D.IsQuasiKernel Q → D.halfWeight f Q < (1 / 2 : ℝ) * ∑ v : V, f v)
+    (hmin : ∀ (m : ℕ), m < Fintype.card V → ∀ (G : Coverage.Digraph (Fin m)),
+      G.HasHalfCovGe (1 / 2 : ℝ)) :
+    D.IsStronglyConnected ∧
+    D.IsPrime ∧
+    (∀ K : Finset V, ¬ D.IsKernel K) ∧
+    2 ≤ Fintype.card V ∧
+    (asymCov D).SinkFree ∧
+    1 < perronRoot (adjMatrix D) ∧
+    (covToHR D).IsAcyclic (Finset.univ.filter fun v : V => (D.inN {v}).card = 1) ∧
+    (∀ v : V, f v < ((adjMatrix D)ᵀ *ᵥ f) v) := by
+  have hfail : ¬ D.HasHalfCovGe (1 / 2 : ℝ) := fun hcov => by
+    obtain ⟨Q, hQ, hge⟩ := hcov f hf_nn
+    linarith [hf_lt Q hQ]
+  have hPrime := (minimal_halfCov_counterexample_anatomy D hfail hmin).2.1
+  have hind : ∀ W : Finset V, W.card < Fintype.card V → (D.induce W).HasHalfCovGe (1 / 2 : ℝ) := by
+    intro W hWlt
+    let eW : Fin W.card ≃ {v : V // v ∈ W} := (Fintype.equivFinOfCardEq (Fintype.card_coe W)).symm
+    exact ((D.induce W).comap_hasHalfCovGe eW).mp (hmin W.card hWlt ((D.induce W).comap eW))
+  obtain ⟨hStrong, hKer, hCard2, hAsym, hPer, hV1, hCW⟩ :=
+    minimal_halfCov_counterexample_anatomy_of_weight D f hf_nn hf_lt hind
+  exact ⟨hStrong, hPrime, hKer, hCard2, hAsym, hPer, hV1, hCW⟩
+
+/-- **Exact Game Values & Asymptotic Scalar Limit on Oriented `C₃`:**
+Completes `snc_witness_separation_C3` with:
+1. Exact half-credit game value `orientedC3.gammaHalfCov = 1 / 2` (upper bound from uniform `f ≡ 1/3`),
+2. Exact full-credit game value `orientedC3.gammaCov = 2 / 3`,
+3. Exact fractional dichromatic number `orientedC3.vecChiF = 3 / 2`, and
+4. Explicit scalar limit `lim_{M → ∞} h_{f_M}({2}) = 0`: for every `ε > 0` there exists `M₀ > 1`
+   such that `∀ M ≥ M₀`, `orientedC3.halfWeight (f_M) {2} < ε`. -/
+theorem orientedC3_exact_invariants_and_limit :
+    orientedC3.gammaHalfCov = 1 / 2 ∧
+    orientedC3.gammaCov = 2 / 3 ∧
+    orientedC3.vecChiF = 3 / 2 ∧
+    ∀ ε : ℝ, 0 < ε → ∃ M₀ : ℝ, 1 < M₀ ∧ ∀ M : ℝ, M₀ ≤ M →
+      let Z : ℝ := M ^ 2 + M + 1
+      let f : Fin 3 → ℝ := fun i => if i = 0 then M ^ 2 / Z else if i = 1 then 1 / Z else M / Z
+      orientedC3.halfWeight f {2} < ε := by
+  have hTour : orientedC3.IsTournament := fun u v huv => by
+    fin_cases u <;> fin_cases v <;> simp_all [orientedC3]
+  have hqk_sing : ∀ Q : Finset (Fin 3), orientedC3.IsQuasiKernel Q → ∃ v : Fin 3, Q = {v} := fun Q hQ => by
+    have h1 : Q.card = 1 :=
+      le_antisymm (orientedC3.semicomplete_indep_card_le_one hTour.isSemicomplete hQ.1)
+        (orientedC3.nonempty_of_isQuasiKernel hQ).card_pos
+    exact Finset.card_eq_one.mp h1
+  have hin_card : ∀ v : Fin 3, (orientedC3.inN {v}).card = 1 := fun v => by
+    have hin : ∀ x : Fin 3, (orientedC3.inN {x}) = {⟨(x.val + 2) % 3, by omega⟩} := fun x => by
+      ext u; fin_cases x <;> fin_cases u <;> simp [Coverage.Digraph.mem_inN, orientedC3]
+    rw [hin v, Finset.card_singleton]
+  have hcl_card : ∀ v : Fin 3, (orientedC3.closedIn {v}).card = 2 := fun v => by
+    have hdisj := orientedC3.disjoint_inN_of_isIndep (orientedC3.isIndep_singleton v)
+    rw [Coverage.Digraph.closedIn, Finset.card_union_of_disjoint hdisj, Finset.card_singleton, hin_card v]
+  have hgam_half : orientedC3.gammaHalfCov = 1 / 2 := by
+    apply le_antisymm
+    · have hhas : orientedC3.HasHalfCovGe orientedC3.gammaHalfCov :=
+        (orientedC3.hasHalfCovGe_iff_le_gammaHalfCov _).mpr le_rfl
+      obtain ⟨Q, hQ, hcov⟩ := hhas (fun _ => (1 : ℝ)) (fun _ => zero_le_one)
+      obtain ⟨v, rfl⟩ := hqk_sing Q hQ
+      rw [Coverage.Digraph.halfWeight] at hcov
+      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one,
+        hin_card v, Finset.card_singleton] at hcov
+      norm_num at hcov
+      linarith
+    · exact (orientedC3.hasHalfCovGe_iff_le_gammaHalfCov (1 / 2)).mp
+        (orientedC3.haqt_greedy_king_halfCov hTour.isSemicomplete.isQuasiTransitive.isHAQT)
+  have hgam_full : orientedC3.gammaCov = 2 / 3 := by
+    apply le_antisymm
+    · have hhas : orientedC3.HasCovGe orientedC3.gammaCov :=
+        (orientedC3.hasCovGe_iff_le_gammaCov _).mpr le_rfl
+      obtain ⟨Q, hQ, hcov⟩ := hhas (fun _ => (1 : ℝ)) (fun _ => zero_le_one)
+      obtain ⟨v, rfl⟩ := hqk_sing Q hQ
+      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one,
+        hcl_card v] at hcov
+      norm_num at hcov
+      linarith
+    · have hhaqt := orientedC3.haqt_greedy_king_cov hTour.isSemicomplete.isQuasiTransitive.isHAQT
+      simp only [Fintype.card_fin] at hhaqt
+      norm_num at hhaqt
+      exact (orientedC3.hasCovGe_iff_le_gammaCov (2 / 3)).mp hhaqt
+  have hchi : orientedC3.vecChiF = 3 / 2 := by
+    have heq : orientedC3 = Coverage.Digraph.dirCycle 3 := by
+      apply Coverage.Digraph.ext; intro u v; simp [orientedC3, Coverage.Digraph.dirCycle]
+    rw [heq, Coverage.Digraph.dirCycle_vecChiF_eq (by omega)]
+    norm_num
+  refine ⟨hgam_half, hgam_full, hchi, fun ε hε => ?_⟩
+  refine ⟨max 2 (2 / ε), by exact lt_of_lt_of_le (by norm_num : (1 : ℝ) < 2) (le_max_left _ _), fun M hM => ?_⟩
+  have hM2 : (2 : ℝ) ≤ M := (le_max_left _ _).trans hM
+  have hMε : 2 / ε ≤ M := (le_max_right _ _).trans hM
+  have hM1 : (1 : ℝ) < M := by linarith
+  have hhw := (snc_witness_separation_C3 M hM1).2.2.2.2.2.2.2.2.1
+  dsimp only
+  rw [hhw]
+  have hZpos : (0 : ℝ) < M ^ 2 + M + 1 := by nlinarith
+  rw [div_lt_iff₀ hZpos]
+  have h2le : 2 ≤ M * ε := (div_le_iff₀ hε).mp hMε
+  nlinarith
+
+/-- **Paper 2 Directed-Cycle Blowup `vecChiF` & Unified `ES-QK` Master Theorem:**
+For any `k ≥ 2`, any nonempty fibers `H : ∀ i : Fin k, Coverage.Digraph (α i)`, and any sink-free
+spanning subdigraph `D` with `D.asym ⊆ C_k[H]`, setting
+`T = max (max_i vecChiF(H_i), (∑_i vecChiF(H_i)) / (k - 1))`:
+1. Exact blowup invariant: `((dirCycle k).lex H).vecChiF = T`;
+2. Spanning subdigraph bound: `D.asym.vecChiF ≤ T`, `D.HasCovGe (1 / T)`, `1 / T ≤ D.gammaCov`;
+3. When `∀ i, (H i).vecChiF ≤ 2` and `∑ i, (H i).vecChiF ≤ 2 * (k - 1)`, exact `ES-QK` holds:
+   `D.HasCovGe (1 / 2)`, `1 / 2 ≤ D.gammaCov`, and `2 * D.q2 ≤ |V(D)|`! -/
+theorem paper2_dirCycle_blowup_es_qk_master {k : ℕ} (hk : 2 ≤ k)
+    {α : Fin k → Type*} [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] [∀ i, Nonempty (α i)]
+    (H : ∀ i : Fin k, Coverage.Digraph (α i))
+    (D : Coverage.Digraph (Σ i : Fin k, α i))
+    (hsf : D.SinkFree)
+    (hsub : ∀ x y, D.asym.adj x y → ((Coverage.Digraph.dirCycle k).lex H).adj x y) :
+    let T : ℝ := max (Finset.univ.sup' (Coverage.Digraph.univ_fin_nonempty hk) (fun i => (H i).vecChiF))
+      ((∑ i : Fin k, (H i).vecChiF) / ((k : ℝ) - 1))
+    ((Coverage.Digraph.dirCycle k).lex H).vecChiF = T ∧
+    D.asym.vecChiF ≤ T ∧
+    D.HasCovGe (1 / T) ∧
+    1 / T ≤ D.gammaCov ∧
+    ((∀ i : Fin k, (H i).vecChiF ≤ 2) →
+      (∑ i : Fin k, (H i).vecChiF ≤ 2 * ((k : ℝ) - 1)) →
+      D.HasCovGe (1 / 2 : ℝ) ∧ (1 / 2 : ℝ) ≤ D.gammaCov ∧
+        2 * D.q2 ≤ Fintype.card (Σ i : Fin k, α i)) := by
+  intro T
+  have hcov := es_qk_cov_of_asym_subdigraph_dirCycle_lex hk H D hsub
+  exact ⟨Coverage.Digraph.dirCycle_lex_vecChiF_eq hk H, hcov.1, hcov.2.1, hcov.2.2,
+    fun hfib hsum => es_qk_of_asym_subdigraph_dirCycle_lex hk H D hsf hsub hfib hsum⟩
+
+/-- Fiber type constructor for one step of the iterated `C₃[1, ·, 1]` blowup. -/
+def IterC3Step (α : Type) : Fin 3 → Type
+  | ⟨0, _⟩ => Fin 1
+  | ⟨1, _⟩ => α
+  | ⟨2, _⟩ => Fin 1
+
+instance instFintypeIterC3Step (α : Type) [Fintype α] : ∀ i : Fin 3, Fintype (IterC3Step α i)
+  | ⟨0, _⟩ => inferInstanceAs (Fintype (Fin 1))
+  | ⟨1, _⟩ => inferInstanceAs (Fintype α)
+  | ⟨2, _⟩ => inferInstanceAs (Fintype (Fin 1))
+
+instance instDecidableEqIterC3Step (α : Type) [DecidableEq α] :
+    ∀ i : Fin 3, DecidableEq (IterC3Step α i)
+  | ⟨0, _⟩ => inferInstanceAs (DecidableEq (Fin 1))
+  | ⟨1, _⟩ => inferInstanceAs (DecidableEq α)
+  | ⟨2, _⟩ => inferInstanceAs (DecidableEq (Fin 1))
+
+instance instNonemptyIterC3Step (α : Type) [Nonempty α] :
+    ∀ i : Fin 3, Nonempty (IterC3Step α i)
+  | ⟨0, _⟩ => ⟨(0 : Fin 1)⟩
+  | ⟨1, _⟩ => inferInstanceAs (Nonempty α)
+  | ⟨2, _⟩ => ⟨(0 : Fin 1)⟩
+
+private def iterC3StepDigraph {α : Type} (D : Coverage.Digraph α) :
+    ∀ i : Fin 3, Coverage.Digraph (IterC3Step α i)
+  | ⟨0, _⟩ => Coverage.Digraph.empty (Fin 1)
+  | ⟨1, _⟩ => D
+  | ⟨2, _⟩ => Coverage.Digraph.empty (Fin 1)
+
+/-- Recursive vertex type for the infinite iterated `C₃`-blowup tournament family
+`T_{2j+1}^*`: `IterC3Vert 0 = Fin 1`, `IterC3Vert (j + 1) = Σ i : Fin 3, IterC3Step (IterC3Vert j) i`. -/
+def IterC3Vert : ℕ → Type
+  | 0 => Fin 1
+  | j + 1 => Σ i : Fin 3, IterC3Step (IterC3Vert j) i
+
+instance instFintypeIterC3Vert : ∀ j : ℕ, Fintype (IterC3Vert j)
+  | 0 => inferInstanceAs (Fintype (Fin 1))
+  | j + 1 =>
+    letI := instFintypeIterC3Vert j
+    inferInstanceAs (Fintype (Σ i : Fin 3, IterC3Step (IterC3Vert j) i))
+
+instance instDecidableEqIterC3Vert : ∀ j : ℕ, DecidableEq (IterC3Vert j)
+  | 0 => inferInstanceAs (DecidableEq (Fin 1))
+  | j + 1 =>
+    letI := instDecidableEqIterC3Vert j
+    inferInstanceAs (DecidableEq (Σ i : Fin 3, IterC3Step (IterC3Vert j) i))
+
+instance instNonemptyIterC3Vert : ∀ j : ℕ, Nonempty (IterC3Vert j)
+  | 0 => ⟨(0 : Fin 1)⟩
+  | _ + 1 => ⟨⟨(0 : Fin 3), (0 : Fin 1)⟩⟩
+
+/-- Infinite iterated `C₃[1, ·, 1]` tournament family (`j = 0`: `K₁`; `j = 1`: `C₃`;
+`j = 2`: `T₅* = C₃[1, C₃, 1]`; general `j`: order `2j + 1` with `vecChiF = 2 - 2^{-j} < 2`). -/
+def iterC3Digraph : ∀ j : ℕ, Coverage.Digraph (IterC3Vert j)
+  | 0 => Coverage.Digraph.empty (Fin 1)
+  | j + 1 => (Coverage.Digraph.dirCycle 3).lex (iterC3StepDigraph (iterC3Digraph j))
+
+lemma iterC3Vert_card (j : ℕ) : Fintype.card (IterC3Vert j) = 2 * j + 1 := by
+  induction j with
+  | zero => exact Fintype.card_fin 1
+  | succ j ih =>
+    change Fintype.card (Σ i : Fin 3, IterC3Step (IterC3Vert j) i) = 2 * (j + 1) + 1
+    rw [Fintype.card_sigma, Fin.sum_univ_three]
+    change Fintype.card (Fin 1) + Fintype.card (IterC3Vert j) + Fintype.card (Fin 1) =
+      2 * (j + 1) + 1
+    rw [Fintype.card_fin, ih]
+    omega
+
+private lemma empty_fin1_vecChiF : (Coverage.Digraph.empty (Fin 1)).vecChiF = 1 := by
+  apply le_antisymm
+  · rw [← (Coverage.Digraph.empty (Fin 1)).hasFracAcyclicCover_iff_vecChiF_le]
+    let w : Finset (Fin 1) → ℝ := fun S => if S = Finset.univ then 1 else 0
+    refine ⟨w, fun S => by dsimp only [w]; split_ifs <;> norm_num, ?_, ?_, ?_⟩
+    · intro S _ v _ htr
+      have hfalse : ∀ a b : Fin 1,
+          Relation.TransGen (fun x y => x ∈ S ∧ y ∈ S ∧ (Coverage.Digraph.empty (Fin 1)).adj x y) a b →
+            False := fun a b h => by
+        induction h with
+        | single hab => exact hab.2.2
+        | tail _ _ ih => exact ih
+      exact hfalse v v htr
+    · dsimp only [w]; rw [Finset.sum_ite_eq']; simp
+    · intro v
+      have hmem : (Finset.univ : Finset (Fin 1)) ∈ Finset.univ.filter (fun S : Finset (Fin 1) => v ∈ S) :=
+        Finset.mem_filter.2 ⟨Finset.mem_univ _, Finset.mem_univ v⟩
+      calc (1 : ℝ) = w Finset.univ := by simp [w]
+        _ ≤ ∑ S ∈ Finset.univ.filter (fun S : Finset (Fin 1) => v ∈ S), w S :=
+          Finset.single_le_sum (f := w) (fun S _ => by dsimp only [w]; split_ifs <;> norm_num) hmem
+  · exact (Coverage.Digraph.empty (Fin 1)).one_le_vecChiF
+
+/-- **Infinite Sharp Blowup Family (`t_j = 2 - 2^{-j} < 2` on `2j + 1` Vertices):**
+Every iterated `C₃`-blowup `iterC3Digraph j` has order `2j + 1`, exact fractional dichromatic
+number `vecChiF = 2 - (1 / 2)^j < 2`, and (for `j ≥ 1`) satisfies `ES-QK`
+(`HasCovGe (1 / 2)` and `2 * q₂ ≤ 2j + 1`). -/
+theorem iterC3Blowup_vecChiF_eq (j : ℕ) :
+    Fintype.card (IterC3Vert j) = 2 * j + 1 ∧
+    (iterC3Digraph j).vecChiF = 2 - (1 / 2 : ℝ) ^ j ∧
+    (iterC3Digraph j).vecChiF < 2 ∧
+    (1 ≤ j → (iterC3Digraph j).HasCovGe (1 / 2 : ℝ) ∧
+      2 * (iterC3Digraph j).q2 ≤ Fintype.card (IterC3Vert j)) := by
+  have hvec : ∀ m : ℕ, (iterC3Digraph m).vecChiF = 2 - (1 / 2 : ℝ) ^ m := by
+    intro m
+    induction m with
+    | zero =>
+      change (Coverage.Digraph.empty (Fin 1)).vecChiF = 2 - (1 / 2 : ℝ) ^ 0
+      rw [empty_fin1_vecChiF]; norm_num
+    | succ m ih =>
+      let H := iterC3StepDigraph (iterC3Digraph m)
+      have hH0 : (H 0).vecChiF = 1 := empty_fin1_vecChiF
+      have hH1 : (H 1).vecChiF = 2 - (1 / 2 : ℝ) ^ m := ih
+      have hH2 : (H 2).vecChiF = 1 := empty_fin1_vecChiF
+      have hchi := Coverage.Digraph.dirCycle_lex_vecChiF_eq (k := 3) (by omega) H
+      change ((Coverage.Digraph.dirCycle 3).lex H).vecChiF = 2 - (1 / 2 : ℝ) ^ (m + 1)
+      rw [hchi]
+      have hpow_le : (1 / 2 : ℝ) ^ m ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+      have hpow_pos : (0 : ℝ) < (1 / 2 : ℝ) ^ m := by positivity
+      have hsum : ∑ i : Fin 3, (H i).vecChiF = 4 - (1 / 2 : ℝ) ^ m := by
+        rw [Fin.sum_univ_three, hH0, hH1, hH2]; ring
+      have hsup : Finset.univ.sup' (Coverage.Digraph.univ_fin_nonempty (k := 3) (by omega))
+          (fun i : Fin 3 => (H i).vecChiF) = 2 - (1 / 2 : ℝ) ^ m := by
+        apply le_antisymm
+        · refine Finset.sup'_le _ _ fun i _ => ?_
+          fin_cases i
+          · change (H 0).vecChiF ≤ _; rw [hH0]; linarith
+          · change (H 1).vecChiF ≤ _; rw [hH1]
+          · change (H 2).vecChiF ≤ _; rw [hH2]; linarith
+        · rw [← hH1]
+          exact Finset.le_sup' (fun i : Fin 3 => (H i).vecChiF) (Finset.mem_univ 1)
+      rw [hsum, hsup, max_eq_right]
+      · rw [pow_succ]; norm_num; ring
+      · norm_num; linarith
+  have hval := hvec j
+  have hpow_pos : (0 : ℝ) < (1 / 2 : ℝ) ^ j := by positivity
+  refine ⟨iterC3Vert_card j, hval, by linarith, fun hj1 => ?_⟩
+  cases j with
+  | zero => omega
+  | succ m =>
+    have hsf : (iterC3Digraph (m + 1)).SinkFree := by
+      rintro ⟨i, _⟩
+      obtain ⟨i', hii'⟩ := Coverage.Digraph.dirCycle_sinkFree (k := 3) (by omega) i
+      exact ⟨⟨i', Classical.arbitrary _⟩, Or.inl hii'⟩
+    have hes := es_qk_of_vecChiF_le_two (iterC3Digraph (m + 1)) hsf (by linarith)
+    exact ⟨hes.1, hes.2.2⟩
+
+/-- **Explicit Lexicographic-Maximizer Weighted Absorbing King Theorem (Paper 2 Upgrade):**
+For ANY finite nonempty tournament `D`, ANY nonnegative probability weight `f` on `V`, and
+**ANY** vertex `q : V` lexicographically maximizing `(∑ u ∈ D.closedIn {v}, f u, (D.inN {v}).card)`:
+1. `q` is an absorbing king of `D` (`D.IsKing q`),
+2. `(1 / 2) + (1 / 2) * ∑ v, (f v)^2 ≤ ∑ u ∈ D.closedIn {q}, f u`, and
+3. Strictly `(1 / 2) < ∑ u ∈ D.closedIn {q}, f u`! -/
+theorem tournament_lex_maximizer_weighted_absorbing_king [Nonempty V] (D : Coverage.Digraph V)
+    (hT : D.IsTournament) (f : V → ℝ) (hf_nn : ∀ v : V, 0 ≤ f v) (hf_sum : ∑ v : V, f v = 1)
+    {q : V}
+    (hlex : ∀ v : V,
+      (∑ u ∈ D.closedIn {v}, f u) < (∑ u ∈ D.closedIn {q}, f u) ∨
+      ((∑ u ∈ D.closedIn {v}, f u) = (∑ u ∈ D.closedIn {q}, f u) ∧
+        (D.inN {v}).card ≤ (D.inN {q}).card)) :
+    D.IsKing q ∧
+    (1 / 2 : ℝ) + (1 / 2 : ℝ) * (∑ v : V, (f v) ^ 2) ≤ ∑ u ∈ D.closedIn {q}, f u ∧
+    (1 / 2 : ℝ) < ∑ u ∈ D.closedIn {q}, f u := by
+  have hking : D.IsKing q := by
+    refine ⟨D.isIndep_singleton q, ?_⟩
+    ext y
+    refine ⟨fun _ => Finset.mem_univ y, fun _ => ?_⟩
+    by_contra hy_not
+    have hy_not_cl : y ∉ D.closedIn {q} := fun h => hy_not (D.subset_closedIn _ h)
+    have hy_ne_q : y ≠ q := fun h => hy_not_cl (by simp [h])
+    have hnot_yq : ¬ D.adj y q := fun h =>
+      hy_not_cl ((D.mem_closedIn).mpr (Or.inr ⟨q, Finset.mem_singleton_self q, h⟩))
+    have hqy : D.adj q y := (hT y q hy_ne_q).elim (fun h => False.elim (hnot_yq h.1)) (fun h => h.1)
+    have hsub_in : D.inN {q} ⊆ D.inN {y} := by
+      intro x hx
+      rcases (D.mem_inN).mp hx with ⟨z, hz, hxz⟩
+      rw [Finset.mem_singleton.mp hz] at hxz
+      have hxy_ne : x ≠ y := fun h => hy_not_cl (h ▸ (D.mem_closedIn).mpr
+        (Or.inr ⟨q, Finset.mem_singleton_self q, hxz⟩))
+      have hnot_yx : ¬ D.adj y x := fun hyx => hy_not ((D.mem_closedIn).mpr
+        (Or.inr ⟨x, (D.mem_closedIn).mpr
+          (Or.inr ⟨q, Finset.mem_singleton_self q, hxz⟩), hyx⟩))
+      exact (D.mem_inN).mpr
+        ⟨y, Finset.mem_singleton_self y,
+          (hT y x hxy_ne.symm).elim (fun h => False.elim (hnot_yx h.1)) (fun h => h.1)⟩
+    have hq_in_y : q ∈ D.inN {y} := (D.mem_inN).mpr ⟨y, Finset.mem_singleton_self y, hqy⟩
+    have hq_not_in_q : q ∉ D.inN {q} := by simp [D.loopless q]
+    have hdeg_lt : (D.inN {q}).card < (D.inN {y}).card :=
+      Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
+        ⟨hsub_in, fun h => hq_not_in_q (h ▸ hq_in_y)⟩)
+    have hcl_sub : D.closedIn {q} ⊆ D.closedIn {y} := fun x hx => by
+      rcases (D.mem_closedIn).mp hx with hx_eq | ⟨z, hz, hxz⟩
+      · rw [Finset.mem_singleton.mp hx_eq]
+        exact (D.mem_closedIn).mpr (Or.inr ⟨y, Finset.mem_singleton_self y, hqy⟩)
+      · rw [Finset.mem_singleton.mp hz] at hxz
+        exact D.inN_subset_closedIn {y}
+          (hsub_in ((D.mem_inN).mpr ⟨q, Finset.mem_singleton_self q, hxz⟩))
+    have hf_le : ∑ u ∈ D.closedIn {q}, f u ≤ ∑ u ∈ D.closedIn {y}, f u :=
+      Finset.sum_le_sum_of_subset_of_nonneg hcl_sub fun u _ _ => hf_nn u
+    rcases hlex y with hlt | ⟨_, hgle⟩
+    · linarith
+    · omega
+  have hpart : ∀ v : V,
+      ∑ u ∈ D.outN {v} \ D.closedIn {v}, f u = 1 - ∑ u ∈ D.closedIn {v}, f u := by
+    intro v
+    have hunion : D.closedIn {v} ∪ (D.outN {v} \ D.closedIn {v}) = Finset.univ := by
+      ext u
+      simp only [Finset.mem_union, Finset.mem_sdiff, Finset.mem_univ, iff_true]
+      by_cases hu : u ∈ D.closedIn {v}
+      · exact Or.inl hu
+      · right
+        refine ⟨?_, hu⟩
+        have huv : u ≠ v := fun h => hu (by simp [h])
+        have hnot : ¬ D.adj u v := fun h =>
+          hu ((D.mem_closedIn).mpr (Or.inr ⟨v, Finset.mem_singleton_self v, h⟩))
+        exact (D.mem_outN).mpr
+          ⟨v, Finset.mem_singleton_self v,
+            (hT u v huv).elim (fun h => False.elim (hnot h.1)) (fun h => h.1)⟩
+    have hdisj_co : Disjoint (D.closedIn {v}) (D.outN {v} \ D.closedIn {v}) :=
+      Finset.disjoint_left.mpr fun _ h1 h2 => (Finset.mem_sdiff.mp h2).2 h1
+    have hsum := Finset.sum_union hdisj_co (f := f)
+    rw [hunion, hf_sum] at hsum
+    linarith
+  have hid := D.weighted_anchor_identity f
+  have hdig0 : ∑ v : V, ∑ u : V, (if D.adj u v ∧ D.adj v u then f v * f u else 0) = 0 :=
+    Finset.sum_eq_zero fun v _ => Finset.sum_eq_zero fun u _ => by
+      have : ¬ (D.adj u v ∧ D.adj v u) := fun ⟨h1, h2⟩ =>
+        (hT u v (fun h => D.loopless u (h ▸ h1))).elim (fun h => h.2 h2) (fun h => h.2 h1)
+      simp [this]
+  rw [hdig0, add_zero] at hid
+  have hbound : ∑ v : V, (f v) ^ 2 ≤ 2 * (∑ u ∈ D.closedIn {q}, f u) - 1 := by
+    have hstep : ∀ v : V,
+        f v * ((∑ u ∈ D.closedIn {v}, f u) - ∑ u ∈ D.outN {v} \ D.closedIn {v}, f u) ≤
+          f v * (2 * (∑ u ∈ D.closedIn {q}, f u) - 1) := by
+      intro v
+      rw [hpart v]
+      have hmax_v : ∑ u ∈ D.closedIn {v}, f u ≤ ∑ u ∈ D.closedIn {q}, f u := by
+        rcases hlex v with hlt | ⟨heq, _⟩
+        · exact le_of_lt hlt
+        · exact le_of_eq heq
+      exact mul_le_mul_of_nonneg_left (by linarith) (hf_nn v)
+    calc ∑ v : V, (f v) ^ 2
+        = ∑ v : V, f v * ((∑ u ∈ D.closedIn {v}, f u) - ∑ u ∈ D.outN {v} \ D.closedIn {v}, f u) := hid.symm
+      _ ≤ ∑ v : V, f v * (2 * (∑ u ∈ D.closedIn {q}, f u) - 1) :=
+          Finset.sum_le_sum fun v _ => hstep v
+      _ = (∑ v : V, f v) * (2 * (∑ u ∈ D.closedIn {q}, f u) - 1) := (Finset.sum_mul _ _ _).symm
+      _ = 2 * (∑ u ∈ D.closedIn {q}, f u) - 1 := by rw [hf_sum, one_mul]
+  have hsq_pos : 0 < ∑ v : V, (f v) ^ 2 := by
+    have hex_pos : ∃ v : V, 0 < f v := by
+      by_contra hnone; push Not at hnone
+      have h0 : ∑ v : V, f v = 0 := Finset.sum_eq_zero fun v _ => le_antisymm (hnone v) (hf_nn v)
+      linarith
+    rcases hex_pos with ⟨v₀, hv₀⟩
+    exact Finset.sum_pos' (fun v _ => sq_nonneg (f v)) ⟨v₀, Finset.mem_univ v₀, by positivity⟩
+  exact ⟨hking, by linarith, by linarith⟩
+
+/-- **Explicit Lexicographic-Maximizer Half-Credit King Theorem (Semicomplete Digraphs):**
+For ANY finite nonempty semicomplete digraph `D`, ANY nonnegative weight `f`, and ANY vertex `q`
+lexicographically maximizing `(D.deltaHalf Finset.univ f v, (D.closedInPtOn Finset.univ v).card)`,
+`q` is an absorbing king achieving `h_f({q}) ≥ (1 / 2) * ∑ v, f v`. -/
+theorem semicomplete_lex_maximizer_half_king [Nonempty V] (D : Coverage.Digraph V)
+    (hSemi : D.IsSemicomplete) (f : V → ℝ) (hf_nn : ∀ v : V, 0 ≤ f v)
+    {q : V}
+    (hlex : ∀ w : V, D.deltaHalf Finset.univ f w < D.deltaHalf Finset.univ f q ∨
+      (D.deltaHalf Finset.univ f w = D.deltaHalf Finset.univ f q ∧
+        (D.closedInPtOn Finset.univ w).card ≤ (D.closedInPtOn Finset.univ q).card)) :
+    D.IsKing q ∧ (1 / 2 : ℝ) * (∑ v : V, f v) ≤ D.halfWeight f {q} := by
+  have hking : D.IsKing q := by
+    refine ⟨D.isIndep_singleton q, Finset.eq_univ_iff_forall.mpr fun u => ?_⟩
+    by_cases huq : u = q
+    · exact D.subset_closedIn _ (D.subset_closedIn _ (Finset.mem_singleton.mpr huq))
+    · by_cases huq_adj : D.adj u q
+      · exact D.subset_closedIn _ ((D.mem_closedIn).mpr (Or.inr ⟨q, Finset.mem_singleton_self q, huq_adj⟩))
+      · have hqu_adj : D.adj q u := (hSemi u q huq).resolve_left huq_adj
+        exact haqt_lex_max_asymOut_in_twoBall D hSemi.isQuasiTransitive.isHAQT hf_nn hlex
+          (Finset.mem_filter.mpr ⟨Finset.mem_univ u, hqu_adj, huq_adj⟩)
+  have hmax : ∀ w : V, D.deltaHalf Finset.univ f w ≤ D.deltaHalf Finset.univ f q := fun w => by
+    rcases hlex w with hlt | ⟨heq, _⟩
+    · exact hlt.le
+    · exact heq.le
+  have hsum_nn : 0 ≤ ∑ u : V, f u * D.deltaHalf Finset.univ f u := by
+    rw [D.sum_mul_deltaHalf_eq_digons]
+    refine mul_nonneg (by norm_num) (Finset.sum_nonneg fun u _ => Finset.sum_nonneg fun w _ => ?_)
+    split_ifs
+    · exact mul_nonneg (hf_nn u) (hf_nn w)
+    · exact le_rfl
+  have hsum_le : ∑ u : V, f u * D.deltaHalf Finset.univ f u ≤
+      (∑ u : V, f u) * D.deltaHalf Finset.univ f q := by
+    rw [Finset.sum_mul]
+    exact Finset.sum_le_sum fun u _ => mul_le_mul_of_nonneg_left (hmax u) (hf_nn u)
+  have hcu_univ : D.closedUndirOn Finset.univ q = Finset.univ := by
+    ext u; simp only [Coverage.Digraph.closedUndirOn, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
+    by_cases h : u = q
+    · exact Or.inl h
+    · exact Or.inr (hSemi u q h)
+  have hin_eq : D.inOn Finset.univ q = D.inN {q} := by
+    ext u; simp [Coverage.Digraph.inOn, Coverage.Digraph.mem_inN]
+  have hstep := D.inOn_add_half_eq Finset.univ f (Finset.mem_univ q)
+  rw [hcu_univ, hin_eq] at hstep
+  have htot_nn : 0 ≤ ∑ u : V, f u := Finset.sum_nonneg fun u _ => hf_nn u
+  rcases eq_or_lt_of_le htot_nn with h0 | hpos
+  · refine ⟨hking, ?_⟩
+    rw [← h0, mul_zero, Coverage.Digraph.halfWeight]
+    have h1 : 0 ≤ ∑ u ∈ D.inN {q}, f u := Finset.sum_nonneg fun u _ => hf_nn u
+    have h2 : 0 ≤ ∑ u ∈ ({q} : Finset V), f u := Finset.sum_nonneg fun u _ => hf_nn u
+    linarith
+  · have hdh_nn : 0 ≤ D.deltaHalf Finset.univ f q := by nlinarith
+    refine ⟨hking, ?_⟩
+    rw [Coverage.Digraph.halfWeight, Finset.sum_singleton]
+    linarith
+
+end Paper2StatementUpgrades
+
+/-! ### Block 5D: Singer Projective-Plane Independent-Set & QK Bound `≤ (q + 1)√q - q` -/
+
+section SingerSqrtIndepBound
+
+/-- **Singer Projective-Plane Independent-Set Bound (`≤ (q + 1)√q - q`):**
+Instantiating `DATG.Core.DPCG.SimpleDigraph.projective_indep_bound` on Paper 2's oriented Singer
+difference-set digraph `Sin(q)`: EVERY independent set `S` satisfies both
+`(|S| + q)^2 ≤ (q + 1)^2 * q` and `|S| ≤ (q + 1) * √q - q`. -/
+theorem singer_indep_sqrt_bound {q : ℕ} {S' : Finset (ZMod (q ^ 2 + q + 1))}
+    (hS' : IsOrientedSingerDiffSet q S') {S : Finset (ZMod (q ^ 2 + q + 1))}
+    (hS : (singerDigraph S' hS'.2.1).IsIndep S) :
+    (S.card + q) ^ 2 ≤ (q + 1) ^ 2 * q ∧
+    (S.card : ℝ) ≤ ((q : ℝ) + 1) * Real.sqrt (q : ℝ) - (q : ℝ) := by
+  have : NeZero (q ^ 2 + q + 1) := ⟨ne_of_gt (singer_n_pos q)⟩
+  let D := singerDigraph S' hS'.2.1
+  have hcard : Fintype.card (ZMod (q ^ 2 + q + 1)) = q ^ 2 + q + 1 := ZMod.card _
+  have hdeg : ∀ u : ZMod (q ^ 2 + q + 1),
+      (Finset.univ.filter fun w => (covToDPCG D).adj w u).card = q + 1 := fun u => by
+    have heq : (Finset.univ.filter fun w => (covToDPCG D).adj w u) = D.inN {u} := by
+      ext w
+      rw [Finset.mem_filter, Coverage.Digraph.mem_inN]
+      simp [covToDPCG]
+    rw [heq]
+    exact singer_inDeg hS' u
+  have hinter : ∀ u v : ZMod (q ^ 2 + q + 1), u ≠ v →
+      (Finset.univ.filter fun w => (covToDPCG D).adj w u ∧ (covToDPCG D).adj w v).card ≤ 1 := by
+    intro u v huv
+    have heq : (Finset.univ.filter fun w => (covToDPCG D).adj w u ∧ (covToDPCG D).adj w v) =
+        D.inN {u} ∩ D.inN {v} := by
+      ext w
+      rw [Finset.mem_filter, Finset.mem_inter, Coverage.Digraph.mem_inN, Coverage.Digraph.mem_inN]
+      simp [covToDPCG]
+    rw [heq]
+    exact (singer_inter_inN_card hS' huv).le
+  exact (covToDPCG D).projective_indep_bound hcard hdeg hinter hS
+
+/-- **Singer Projective-Plane Quasi-Kernel Bound (`|Q| ≤ (q + 1)√q - q` for ALL QKs):**
+Every quasi-kernel `Q` of `Sin(q)` (and hence `q₂(Sin(q))`) satisfies
+`(|Q| + q)^2 ≤ (q + 1)^2 * q` and `|Q| ≤ (q + 1) * √q - q` — an explicit `O(q^{3/2})` bound on
+every QK despite `vecChiF(Sin(q)) > √q / 2`. -/
+theorem singer_qk_sqrt_bound {q : ℕ} {S' : Finset (ZMod (q ^ 2 + q + 1))}
+    (hS' : IsOrientedSingerDiffSet q S') :
+    (∀ Q : Finset (ZMod (q ^ 2 + q + 1)), (singerDigraph S' hS'.2.1).IsQuasiKernel Q →
+      (Q.card + q) ^ 2 ≤ (q + 1) ^ 2 * q ∧
+      (Q.card : ℝ) ≤ ((q : ℝ) + 1) * Real.sqrt (q : ℝ) - (q : ℝ)) ∧
+    (((singerDigraph S' hS'.2.1).q2 : ℝ) ≤ ((q : ℝ) + 1) * Real.sqrt (q : ℝ) - (q : ℝ)) := by
+  have : NeZero (q ^ 2 + q + 1) := ⟨ne_of_gt (singer_n_pos q)⟩
+  let D := singerDigraph S' hS'.2.1
+  have hQ_all : ∀ Q : Finset (ZMod (q ^ 2 + q + 1)), D.IsQuasiKernel Q →
+      (Q.card + q) ^ 2 ≤ (q + 1) ^ 2 * q ∧
+      (Q.card : ℝ) ≤ ((q : ℝ) + 1) * Real.sqrt (q : ℝ) - (q : ℝ) := fun Q hQ =>
+    singer_indep_sqrt_bound hS' hQ.1
+  obtain ⟨Q₀, hQ₀, hQ₀c⟩ := D.exists_isQuasiKernel_card_eq_q2
+  exact ⟨hQ_all, hQ₀c ▸ (hQ_all Q₀ hQ₀).2⟩
+
+/-- Complete all-prime-power Singer theorem augmented with the projective-incidence
+`(q + 1)√q - q` bound on every independent set and quasi-kernel. -/
+theorem singer_prime_power_complete_with_sqrt_indep_bound (p r : ℕ) [Fact p.Prime] (hr : 1 ≤ r) :
+    let q := p ^ r
+    ∃ (S' : Finset (ZMod (q ^ 2 + q + 1))) (hS' : IsOrientedSingerDiffSet q S'),
+      let D := singerDigraph S' hS'.2.1
+      IsOriented D ∧
+      (∀ x, (D.outN {x}).card = q + 1) ∧
+      (∀ x, (D.inN {x}).card = q + 1) ∧
+      D.IsStronglyConnected ∧
+      D.IsPrime ∧
+      (∀ e : Fin (q ^ 2 + q + 1) ≃ ZMod (q ^ 2 + q + 1), ¬ (D.comap e).IsRound) ∧
+      (3 ≤ q → 2 ≤ D.q2) ∧
+      D.HasHalfCovGe (1 / 2 : ℝ) ∧
+      (1 / 2 : ℝ) ≤ D.gammaHalfCov ∧
+      (∀ θ : ℝ, (covToHR D).HasFracAcyclicCover θ → Real.sqrt (q : ℝ) / 2 < θ) ∧
+      (∀ S : Finset (ZMod (q ^ 2 + q + 1)), D.IsIndep S →
+        (S.card : ℝ) ≤ ((q : ℝ) + 1) * Real.sqrt (q : ℝ) - (q : ℝ)) ∧
+      ((D.q2 : ℝ) ≤ ((q : ℝ) + 1) * Real.sqrt (q : ℝ) - (q : ℝ)) := by
+  intro q
+  obtain ⟨S', hS', h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := singer_prime_power_complete p r hr
+  exact ⟨S', hS', h1, h2, h3, h4, h5, h6, h7, h8, h9, h10,
+    fun S hS => (singer_indep_sqrt_bound hS' hS).2, (singer_qk_sqrt_bound hS').2⟩
+
+end SingerSqrtIndepBound
+
+/-! ### Block 5E: Transitive-Action Equivariant Minimax Averaging for `ES-QK` -/
+
+section EquivariantMinimaxESQK
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+
+omit [Fintype V] [DecidableEq V] in
+/-- Identification of local `IsVertexTransitive` with `DATG.Core.AdditiveStructure.IsVertexTransitive`. -/
+theorem isVertexTransitive_iff_additive (D : Coverage.Digraph V) :
+    IsVertexTransitive D ↔ AdditiveStructure.IsVertexTransitive D := by
+  constructor
+  · intro h x y
+    obtain ⟨σ, hσ, hxy⟩ := h x y
+    exact ⟨⟨σ, fun u v => (hσ u v).symm⟩, hxy⟩
+  · intro h x y
+    obtain ⟨⟨σ, hσ⟩, hxy⟩ := h x y
+    exact ⟨σ, fun u v => (hσ u v).symm, hxy⟩
+
+private def autPermQK (D : Coverage.Digraph V) (g : AdditiveStructure.digraphAutSubgroup D) :
+    Equiv.Perm (DPCG.QKSet (covToDPCG D) 2) where
+  toFun Q :=
+    ⟨Q.1.map g.1.toEmbedding,
+      (dpcgToCov_isQuasiKernel_iff (covToDPCG D) _).mp
+        (aut_isQuasiKernel_map D ⟨g.1, fun u v => (g.2 u v).symm⟩
+          ((dpcgToCov_isQuasiKernel_iff (covToDPCG D) Q.1).mpr Q.2))⟩
+  invFun Q :=
+    ⟨Q.1.map g.1.symm.toEmbedding,
+      (dpcgToCov_isQuasiKernel_iff (covToDPCG D) _).mp
+        (aut_isQuasiKernel_map D ⟨g.1.symm, fun u v => by
+          have := g.2 (g.1.symm u) (g.1.symm v)
+          simpa using this⟩
+          ((dpcgToCov_isQuasiKernel_iff (covToDPCG D) Q.1).mpr Q.2))⟩
+  left_inv Q := by
+    apply Subtype.ext
+    ext v
+    simp
+  right_inv Q := by
+    apply Subtype.ext
+    ext v
+    simp
+
+private def autQKHom (D : Coverage.Digraph V) :
+    AdditiveStructure.digraphAutSubgroup D →* Equiv.Perm (DPCG.QKSet (covToDPCG D) 2) where
+  toFun := autPermQK D
+  map_one' := by
+    ext Q v
+    simp only [autPermQK, Equiv.Perm.one_apply, Equiv.coe_fn_mk, Finset.mem_map,
+      Equiv.toEmbedding_apply, Subgroup.coe_one, exists_eq_right]
+  map_mul' g₁ g₂ := by
+    ext Q v
+    simp only [autPermQK, Equiv.Perm.mul_apply, Equiv.coe_fn_mk, Finset.mem_map,
+      Equiv.toEmbedding_apply, Subgroup.coe_mul]
+    constructor
+    · rintro ⟨x, hx, rfl⟩
+      exact ⟨g₂.1 x, ⟨x, hx, rfl⟩, rfl⟩
+    · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩
+      exact ⟨x, hx, rfl⟩
+
+private lemma aut_closedIn_mem_iff (D : Coverage.Digraph V)
+    (g : AdditiveStructure.digraphAutSubgroup D) (v : V) (Q : Finset V) :
+    g.1 v ∈ D.closedIn (Q.map g.1.toEmbedding) ↔ v ∈ D.closedIn Q := by
+  have hmap : D.inN (Q.map g.1.toEmbedding) = (D.inN Q).map g.1.toEmbedding :=
+    aut_inN_map D ⟨g.1, fun u w => (g.2 u w).symm⟩ Q
+  simp only [Coverage.Digraph.closedIn, Finset.mem_union, hmap, Finset.mem_map,
+    Equiv.toEmbedding_apply, Equiv.apply_eq_iff_eq, exists_eq_right]
+
+/-- **Transitive-Action Equivariant Minimax Characterization of `γ_cov(D)`:**
+Instantiating `DATG.Core.DPCG.transitive_equivariant_minimax_of_hom` on `Aut(D)`, for EVERY
+nonempty vertex-transitive digraph `D`:
+1. The uniform vertex distribution is dual-optimal (`D.gammaCov = colMax (qkCovMatrix D 2) uniform`),
+2. `D.gammaCov = max_{Q ∈ QK(D)} |B_D(Q)| / |V|`, and
+3. There exists an explicit `Q₀ ∈ QK(D)` attaining `D.gammaCov = |B_D(Q₀)| / |V|`. -/
+theorem vertexTransitive_gammaCov_eq_max_closedIn_ratio [Nonempty V] (D : Coverage.Digraph V)
+    (hvt : IsVertexTransitive D) :
+    haveI : Nonempty (DPCG.QKSet (covToDPCG D) 2) := nonempty_qkSet_two (covToDPCG D)
+    D.gammaCov = DPCG.colMax (DPCG.qkCovMatrix (covToDPCG D) 2) DPCG.Simplex.uniform ∧
+    D.gammaCov = Finset.univ.sup' Finset.univ_nonempty
+      (fun Q : DPCG.QKSet (covToDPCG D) 2 => ((D.closedIn Q.1).card : ℝ) / (Fintype.card V : ℝ)) ∧
+    ∃ Q₀ : Finset V, D.IsQuasiKernel Q₀ ∧
+      D.gammaCov = ((D.closedIn Q₀).card : ℝ) / (Fintype.card V : ℝ) := by
+  have : Nonempty (DPCG.QKSet (covToDPCG D) 2) := nonempty_qkSet_two (covToDPCG D)
+  have heqD : dpcgToCov (covToDPCG D) = D := rfl
+  have hEq : ∀ (g : AdditiveStructure.digraphAutSubgroup D) (v : V) (Q : DPCG.QKSet (covToDPCG D) 2),
+      DPCG.qkCovMatrix (covToDPCG D) 2 (g.1 v) (autQKHom D g Q) =
+        DPCG.qkCovMatrix (covToDPCG D) 2 v Q := by
+    intro g v Q
+    unfold DPCG.qkCovMatrix
+    have hcl1 : (covToDPCG D).closedInIter (2 - 1) (autQKHom D g Q).1 =
+        D.closedIn (Q.1.map g.1.toEmbedding) := by
+      simp only [DPCG.SimpleDigraph.closedInIter, ← dpcgToCov_closedIn_eq, heqD, autQKHom, autPermQK,
+        MonoidHom.coe_mk, OneHom.coe_mk, Equiv.coe_fn_mk]
+    have hcl2 : (covToDPCG D).closedInIter (2 - 1) Q.1 = D.closedIn Q.1 := by
+      simp only [DPCG.SimpleDigraph.closedInIter, ← dpcgToCov_closedIn_eq, heqD]
+    simp only [hcl1, hcl2, aut_closedIn_mem_iff D g v Q.1]
+  have htrans : ∀ v₁ v₂ : V, ∃ g : AdditiveStructure.digraphAutSubgroup D,
+      (AdditiveStructure.digraphAutSubgroup D).subtype g v₁ = v₂ :=
+    (isVertexTransitive_iff_additive D).mp hvt
+  obtain ⟨h1, h2⟩ := DPCG.transitive_equivariant_minimax_of_hom
+    (AdditiveStructure.digraphAutSubgroup D).subtype (autQKHom D) hEq htrans
+  have hgam : D.gammaCov = DPCG.gammaCov (covToDPCG D) 2 :=
+    cov_gammaCov_eq_dpcg_gammaCov (covToDPCG D)
+  have hcol : ∀ Q : DPCG.QKSet (covToDPCG D) 2,
+      (Fintype.card V : ℝ)⁻¹ * ∑ v : V, DPCG.qkCovMatrix (covToDPCG D) 2 v Q =
+        ((D.closedIn Q.1).card : ℝ) / (Fintype.card V : ℝ) := fun Q => by
+    unfold DPCG.qkCovMatrix
+    have hcl : (covToDPCG D).closedInIter (2 - 1) Q.1 = D.closedIn Q.1 := by
+      simp only [DPCG.SimpleDigraph.closedInIter, ← dpcgToCov_closedIn_eq, heqD]
+    rw [hcl, ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter,
+      Finset.sum_const, nsmul_eq_mul, mul_one, div_eq_inv_mul]
+  have hsup : Finset.univ.sup' Finset.univ_nonempty
+        (fun Q : DPCG.QKSet (covToDPCG D) 2 =>
+          (Fintype.card V : ℝ)⁻¹ * ∑ v : V, DPCG.qkCovMatrix (covToDPCG D) 2 v Q) =
+      Finset.univ.sup' Finset.univ_nonempty
+        (fun Q : DPCG.QKSet (covToDPCG D) 2 => ((D.closedIn Q.1).card : ℝ) / (Fintype.card V : ℝ)) :=
+    Finset.sup'_congr Finset.univ_nonempty rfl fun Q _ => hcol Q
+  obtain ⟨Q₀, _, hQ₀⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty
+    (fun Q : DPCG.QKSet (covToDPCG D) 2 => ((D.closedIn Q.1).card : ℝ) / (Fintype.card V : ℝ))
+  refine ⟨hgam.trans h1, hgam.trans (h2.trans hsup), Q₀.1,
+    (dpcgToCov_isQuasiKernel_iff (covToDPCG D) Q₀.1).mpr Q₀.2,
+    (hgam.trans (h2.trans hsup)).trans hQ₀⟩
+
+/-- **Transitive-Action Equivariant Minimax Characterization of `γ_cov^(1/2)(D)`:**
+Instantiating `DATG.Core.DPCG.transitive_equivariant_minimax_of_hom` on `qkHalfCovMatrix`, for
+EVERY nonempty vertex-transitive digraph `D`:
+`D.gammaHalfCov = max_{Q ∈ QK(D)} (|I_D(Q)| + (1 / 2) * |Q|) / |V|`, attained by uniform dual mass. -/
+theorem vertexTransitive_gammaHalfCov_eq_max_halfCard_ratio [Nonempty V] (D : Coverage.Digraph V)
+    (hvt : IsVertexTransitive D) :
+    haveI : Nonempty (DPCG.QKSet (covToDPCG D) 2) := nonempty_qkSet_two (covToDPCG D)
+    D.gammaHalfCov = DPCG.colMax (DPCG.qkHalfCovMatrix (covToDPCG D)) DPCG.Simplex.uniform ∧
+    D.gammaHalfCov = Finset.univ.sup' Finset.univ_nonempty
+      (fun Q : DPCG.QKSet (covToDPCG D) 2 =>
+        (((D.inN Q.1).card : ℝ) + (1 / 2 : ℝ) * (Q.1.card : ℝ)) / (Fintype.card V : ℝ)) ∧
+    ∃ Q₀ : Finset V, D.IsQuasiKernel Q₀ ∧
+      D.gammaHalfCov = (((D.inN Q₀).card : ℝ) + (1 / 2 : ℝ) * (Q₀.card : ℝ)) / (Fintype.card V : ℝ) := by
+  have : Nonempty (DPCG.QKSet (covToDPCG D) 2) := nonempty_qkSet_two (covToDPCG D)
+  have hEq : ∀ (g : AdditiveStructure.digraphAutSubgroup D) (v : V) (Q : DPCG.QKSet (covToDPCG D) 2),
+      DPCG.qkHalfCovMatrix (covToDPCG D) (g.1 v) (autQKHom D g Q) =
+        DPCG.qkHalfCovMatrix (covToDPCG D) v Q := by
+    intro g v Q
+    unfold DPCG.qkHalfCovMatrix
+    have hin1 : (covToDPCG D).inNSet (autQKHom D g Q).1 = (D.inN Q.1).map g.1.toEmbedding := by
+      rw [← dpcgToCov_inN_eq]
+      exact aut_inN_map D ⟨g.1, fun u w => (g.2 u w).symm⟩ Q.1
+    have hin2 : (covToDPCG D).inNSet Q.1 = D.inN Q.1 := (dpcgToCov_inN_eq (covToDPCG D) Q.1).symm
+    have hmem_in : g.1 v ∈ (D.inN Q.1).map g.1.toEmbedding ↔ v ∈ D.inN Q.1 := by
+      simp
+    have hmem_Q : g.1 v ∈ (autQKHom D g Q).1 ↔ v ∈ Q.1 := by
+      simp [autQKHom, autPermQK]
+    simp only [hin1, hin2, hmem_in, hmem_Q]
+  have htrans : ∀ v₁ v₂ : V, ∃ g : AdditiveStructure.digraphAutSubgroup D,
+      (AdditiveStructure.digraphAutSubgroup D).subtype g v₁ = v₂ :=
+    (isVertexTransitive_iff_additive D).mp hvt
+  obtain ⟨h1, h2⟩ := DPCG.transitive_equivariant_minimax_of_hom
+    (AdditiveStructure.digraphAutSubgroup D).subtype (autQKHom D) hEq htrans
+  have hgam : D.gammaHalfCov = DPCG.gammaCovHalf (covToDPCG D) :=
+    cov_gammaHalfCov_eq_dpcg_gammaCovHalf (covToDPCG D)
+  have hcol : ∀ Q : DPCG.QKSet (covToDPCG D) 2,
+      (Fintype.card V : ℝ)⁻¹ * ∑ v : V, DPCG.qkHalfCovMatrix (covToDPCG D) v Q =
+        (((D.inN Q.1).card : ℝ) + (1 / 2 : ℝ) * (Q.1.card : ℝ)) / (Fintype.card V : ℝ) := fun Q => by
+    unfold DPCG.qkHalfCovMatrix
+    have hin : (covToDPCG D).inNSet Q.1 = D.inN Q.1 := (dpcgToCov_inN_eq (covToDPCG D) Q.1).symm
+    rw [hin, Finset.sum_add_distrib, ← Finset.mul_sum,
+      ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter,
+      ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter,
+      Finset.sum_const, Finset.sum_const, nsmul_eq_mul, nsmul_eq_mul, mul_one, mul_one]
+    ring
+  have hsup : Finset.univ.sup' Finset.univ_nonempty
+        (fun Q : DPCG.QKSet (covToDPCG D) 2 =>
+          (Fintype.card V : ℝ)⁻¹ * ∑ v : V, DPCG.qkHalfCovMatrix (covToDPCG D) v Q) =
+      Finset.univ.sup' Finset.univ_nonempty
+        (fun Q : DPCG.QKSet (covToDPCG D) 2 =>
+          (((D.inN Q.1).card : ℝ) + (1 / 2 : ℝ) * (Q.1.card : ℝ)) / (Fintype.card V : ℝ)) :=
+    Finset.sup'_congr Finset.univ_nonempty rfl fun Q _ => hcol Q
+  obtain ⟨Q₀, _, hQ₀⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty
+    (fun Q : DPCG.QKSet (covToDPCG D) 2 =>
+      (((D.inN Q.1).card : ℝ) + (1 / 2 : ℝ) * (Q.1.card : ℝ)) / (Fintype.card V : ℝ))
+  refine ⟨hgam.trans h1, hgam.trans (h2.trans hsup), Q₀.1,
+    (dpcgToCov_isQuasiKernel_iff (covToDPCG D) Q₀.1).mpr Q₀.2,
+    (hgam.trans (h2.trans hsup)).trans hQ₀⟩
+
+/-- **Uniform-Adversary `ES-QK` Closure for Vertex-Transitive Sink-Free Digraphs:**
+On any nonempty vertex-transitive sink-free digraph `D` (including Paley & Cayley digraphs),
+exhibiting a single quasi-kernel `Q` with `|B_D(Q)| ≥ |V| / 2` suffices for full weighted
+coverage `HasCovGe D (1 / 2)`, `1 / 2 ≤ D.gammaCov`, and `2 * D.q2 ≤ |V|`. -/
+theorem es_qk_of_vertexTransitive_uniform [Nonempty V] (D : Coverage.Digraph V)
+    (hvt : IsVertexTransitive D) (hsf : D.SinkFree)
+    {Q : Finset V} (hQ : D.IsQuasiKernel Q) (hcard : Fintype.card V ≤ 2 * (D.closedIn Q).card) :
+    D.HasCovGe (1 / 2 : ℝ) ∧ (1 / 2 : ℝ) ≤ D.gammaCov ∧ 2 * D.q2 ≤ Fintype.card V := by
+  have : Nonempty (DPCG.QKSet (covToDPCG D) 2) := nonempty_qkSet_two (covToDPCG D)
+  have hsup := (vertexTransitive_gammaCov_eq_max_closedIn_ratio D hvt).2.1
+  let Q' : DPCG.QKSet (covToDPCG D) 2 := ⟨Q, (dpcgToCov_isQuasiKernel_iff (covToDPCG D) Q).mp hQ⟩
+  have hle : ((D.closedIn Q).card : ℝ) / (Fintype.card V : ℝ) ≤ D.gammaCov := by
+    rw [hsup]
+    exact Finset.le_sup' (fun R : DPCG.QKSet (covToDPCG D) 2 =>
+      ((D.closedIn R.1).card : ℝ) / (Fintype.card V : ℝ)) (Finset.mem_univ Q')
+  have hVpos : (0 : ℝ) < (Fintype.card V : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
+  have hhalf_le : (1 / 2 : ℝ) ≤ ((D.closedIn Q).card : ℝ) / (Fintype.card V : ℝ) := by
+    rw [le_div_iff₀ hVpos]
+    have hr : (Fintype.card V : ℝ) ≤ 2 * ((D.closedIn Q).card : ℝ) := by exact_mod_cast hcard
+    linarith
+  have hgam : (1 / 2 : ℝ) ≤ D.gammaCov := hhalf_le.trans hle
+  have hcov : D.HasCovGe (1 / 2 : ℝ) := (D.hasCovGe_iff_le_gammaCov (1 / 2)).mpr hgam
+  exact ⟨hcov, hgam, D.sinkFree_q2_le_half_of_hasCovGe_half hsf hcov⟩
+
+/-- Abelian Cayley (Paley, circulant, Singer) specialization of `es_qk_of_vertexTransitive_uniform`. -/
+theorem es_qk_of_abelianCayley_uniform {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
+    (S : Finset G) (h0 : (0 : G) ∉ S) (hSne : S.Nonempty)
+    {Q : Finset G} (hQ : (abelianCayley S h0).IsQuasiKernel Q)
+    (hcard : Fintype.card G ≤ 2 * ((abelianCayley S h0).closedIn Q).card) :
+    (abelianCayley S h0).HasCovGe (1 / 2 : ℝ) ∧
+    (1 / 2 : ℝ) ≤ (abelianCayley S h0).gammaCov ∧
+    2 * (abelianCayley S h0).q2 ≤ Fintype.card G := by
+  have hsf : (abelianCayley S h0).SinkFree := fun x => by
+    obtain ⟨s, hs⟩ := hSne
+    exact ⟨x + s, by simp [abelianCayley, hs]⟩
+  exact es_qk_of_vertexTransitive_uniform (abelianCayley S h0)
+    (abelianCayley_isVertexTransitive S h0) hsf hQ hcard
+
+/-- Column-transitive equivariant minimax specialization (`vPrimal_eq_kappa_of_col_transitive`):
+whenever `Aut(D)` acts transitively on `QKSet (covToDPCG D) 2`, the uniform distribution over
+quasi-kernels is primal-optimal (`D.gammaCov = DPCG.kappa (DPCG.qkCovMatrix (covToDPCG D) 2)`). -/
+theorem colTransitive_qkCov_eq_kappa [Nonempty V] (D : Coverage.Digraph V)
+    (hcolTrans : ∀ Q₁ Q₂ : DPCG.QKSet (covToDPCG D) 2,
+      ∃ g : AdditiveStructure.digraphAutSubgroup D, autQKHom D g Q₁ = Q₂) :
+    haveI : Nonempty (DPCG.QKSet (covToDPCG D) 2) := nonempty_qkSet_two (covToDPCG D)
+    D.gammaCov = DPCG.kappa (DPCG.qkCovMatrix (covToDPCG D) 2) := by
+  have : Nonempty (DPCG.QKSet (covToDPCG D) 2) := nonempty_qkSet_two (covToDPCG D)
+  let _ : MulAction (AdditiveStructure.digraphAutSubgroup D) V :=
+    MulAction.compHom V (AdditiveStructure.digraphAutSubgroup D).subtype
+  let _ : MulAction (AdditiveStructure.digraphAutSubgroup D) (DPCG.QKSet (covToDPCG D) 2) :=
+    MulAction.compHom (DPCG.QKSet (covToDPCG D) 2) (autQKHom D)
+  have heqD : dpcgToCov (covToDPCG D) = D := rfl
+  have hEq : ∀ (g : AdditiveStructure.digraphAutSubgroup D) (v : V) (Q : DPCG.QKSet (covToDPCG D) 2),
+      DPCG.qkCovMatrix (covToDPCG D) 2 (g • v) (g • Q) =
+        DPCG.qkCovMatrix (covToDPCG D) 2 v Q := by
+    intro g v Q
+    unfold DPCG.qkCovMatrix
+    have hgQ : (g • Q).1 = Q.1.map g.1.toEmbedding := rfl
+    have hgv : g • v = g.1 v := rfl
+    have hcl1 : (covToDPCG D).closedInIter (2 - 1) (g • Q).1 =
+        D.closedIn (Q.1.map g.1.toEmbedding) := by
+      rw [hgQ]
+      simp only [DPCG.SimpleDigraph.closedInIter, ← dpcgToCov_closedIn_eq, heqD]
+    have hcl2 : (covToDPCG D).closedInIter (2 - 1) Q.1 = D.closedIn Q.1 := by
+      simp only [DPCG.SimpleDigraph.closedInIter, ← dpcgToCov_closedIn_eq, heqD]
+    simp only [hcl1, hcl2, hgv, aut_closedIn_mem_iff D g v Q.1]
+  have hgam : D.gammaCov = DPCG.gammaCov (covToDPCG D) 2 :=
+    cov_gammaCov_eq_dpcg_gammaCov (covToDPCG D)
+  rw [hgam]
+  exact DPCG.vPrimal_eq_kappa_of_col_transitive (G := AdditiveStructure.digraphAutSubgroup D) hEq hcolTrans
+
+end EquivariantMinimaxESQK
+
+/-! ### Block 5F: Shearer & Symmetric LLL Acyclic Coloring → Unified `ES-QK` Closures -/
+
+section ShearerLLLESQK
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+
+omit [Fintype V] [DecidableEq V] in
+private lemma entropicLLL_isAcyclicOn_to_hr_asym (D : Coverage.Digraph V) {S : Finset V}
+    (hA : GaloisResidual.IsAcyclicOn (EntropicLLL.asymDigraph D) S) :
+    (covToHR D).asym.IsAcyclic S := by
+  intro v hv
+  have hreach : ∀ a b : V,
+      Relation.TransGen ((covToHR D).asym.stepIn S) a b →
+        ∃ m : ℕ, 1 ≤ m ∧ a ∈ S ∧ GaloisResidual.ReachInOn (EntropicLLL.asymDigraph D) S m a b := by
+    intro a b h
+    induction h with
+    | @single b' hab =>
+      refine ⟨1, le_rfl, hab.1, hab.1, b', hab.2.2, hab.2.1, rfl⟩
+    | @tail b c _ hbc ih =>
+      obtain ⟨m, hm, haS, hr⟩ := ih
+      have hsnoc : ∀ k : ℕ, ∀ x y z : V,
+          GaloisResidual.ReachInOn (EntropicLLL.asymDigraph D) S k x y →
+          z ∈ S → (EntropicLLL.asymDigraph D).adj y z →
+          GaloisResidual.ReachInOn (EntropicLLL.asymDigraph D) S (k + 1) x z := by
+        intro k
+        induction k with
+        | zero =>
+          intro x y z ⟨hxS, hxy⟩ hzS hyz
+          subst hxy
+          exact ⟨hxS, z, hyz, hzS, rfl⟩
+        | succ k ihk =>
+          intro x y z ⟨hxS, w, hxw, hwy⟩ hzS hyz
+          exact ⟨hxS, w, hxw, ihk w y z hwy hzS hyz⟩
+      exact ⟨m + 1, by omega, haS, hsnoc m a b c hr hbc.2.1 hbc.2.2⟩
+  obtain ⟨m, hm, hvS, hr⟩ := hreach v v hv
+  exact hA v hvS m hm hr
+
+private lemma entropicLLL_acyclicColoring_to_hr_cover (D : Coverage.Digraph V)
+    {k : ℕ} (hk : 1 ≤ k) {χ : V → Fin k}
+    (hχ : EntropicLLL.IsAcyclicColoring (EntropicLLL.asymDigraph D) χ) :
+    (covToHR D).asym.HasFracAcyclicCover (k : ℝ) :=
+  HoleRotation.Digraph.hasFracAcyclicCover_of_isAcyclicColoring hk
+    (fun c => entropicLLL_isAcyclicOn_to_hr_asym D (hχ c))
+
+/-- **Shearer LLL Acyclic `k`-Coloring → Unified `ES-QK` Closure (All `k ≥ 1`, Digons Allowed):**
+If `EntropicLLL.asymDigraph D` satisfies Shearer's independence-polynomial criterion for `k`
+colors on a nonempty sink-free digraph `D`, then ALL FIVE unified `ES-QK` bounds hold:
+`HasCovGe (1 / k)`, `1 / k ≤ D.gammaCov`, `1 / k ≤ DPCG.gammaCov`,
+`DPCG.vQK ≤ max (1 / 2) (1 - 1 / k)`, and `D.q2 ≤ max (1 / 2) (1 - 1 / k) * |V|`. -/
+theorem es_qk_of_shearer_acyclic_kColoring [Nonempty V] (D : Coverage.Digraph V)
+    (hsf : D.SinkFree) {k : ℕ} (hk : 1 ≤ k)
+    {p : EntropicLLL.CycleSupport (EntropicLLL.asymDigraph D) → ℝ} (hp_nn : ∀ C, 0 ≤ p C)
+    (hp : ∀ C : EntropicLLL.CycleSupport (EntropicLLL.asymDigraph D), 1 / (k : ℝ) ^ (C.1.card - 1) ≤ p C)
+    (hpos : ∀ S : Finset (EntropicLLL.CycleSupport (EntropicLLL.asymDigraph D)),
+      0 < EntropicLLL.indepPoly (EntropicLLL.cycleDepGraph (EntropicLLL.asymDigraph D)) p S) :
+    haveI : Nonempty (DPCG.QKSet (covToDPCG D) 2) := nonempty_qkSet_two (covToDPCG D)
+    D.HasCovGe (1 / (k : ℝ)) ∧
+    1 / (k : ℝ) ≤ D.gammaCov ∧
+    1 / (k : ℝ) ≤ DPCG.gammaCov (covToDPCG D) 2 ∧
+    DPCG.vQK (covToDPCG D) 2 ≤ max (1 / 2 : ℝ) (1 - 1 / (k : ℝ)) ∧
+    (D.q2 : ℝ) ≤ max (1 / 2 : ℝ) (1 - 1 / (k : ℝ)) * (Fintype.card V : ℝ) := by
+  have : Nonempty (DPCG.QKSet (covToDPCG D) 2) := nonempty_qkSet_two (covToDPCG D)
+  obtain ⟨χ, hχ⟩ := EntropicLLL.shearer_acyclic_kColoring (EntropicLLL.asymDigraph D) hk hp_nn hp hpos
+  have hcov := entropicLLL_acyclicColoring_to_hr_cover D hk hχ
+  exact @hasFracAcyclicCover_es_qk_master _ _ _ _ (covToHR D)
+    (inferInstance : Fintype (DPCG.QKSet (covToDPCG D) 2))
+    (nonempty_qkSet_two (covToDPCG D)) hsf _ hcov
+
+/-- **Shearer LLL Acyclic `2`-Coloring → Exact `ES-QK` Half-Bound Closure (`k = 2`, Digons Allowed):**
+Under Shearer's `2`-coloring criterion on `EntropicLLL.asymDigraph D` (with `D` nonempty and
+sink-free), ALL FIVE exact `ES-QK` half-bounds hold simultaneously:
+`HasCovGe (1 / 2)`, `1 / 2 ≤ D.gammaCov`, `1 / 2 ≤ DPCG.gammaCov`, `DPCG.vQK ≤ 1 / 2`, and
+`2 * D.q2 ≤ |V|`. -/
+theorem es_qk_of_shearer_acyclic_twoColoring [Nonempty V] (D : Coverage.Digraph V)
+    (hsf : D.SinkFree)
+    {p : EntropicLLL.CycleSupport (EntropicLLL.asymDigraph D) → ℝ} (hp_nn : ∀ C, 0 ≤ p C)
+    (hp : ∀ C : EntropicLLL.CycleSupport (EntropicLLL.asymDigraph D), 1 / (2 : ℝ) ^ (C.1.card - 1) ≤ p C)
+    (hpos : ∀ S : Finset (EntropicLLL.CycleSupport (EntropicLLL.asymDigraph D)),
+      0 < EntropicLLL.indepPoly (EntropicLLL.cycleDepGraph (EntropicLLL.asymDigraph D)) p S) :
+    haveI : Nonempty (DPCG.QKSet (covToDPCG D) 2) := nonempty_qkSet_two (covToDPCG D)
+    D.HasCovGe (1 / 2 : ℝ) ∧
+    (1 / 2 : ℝ) ≤ D.gammaCov ∧
+    (1 / 2 : ℝ) ≤ DPCG.gammaCov (covToDPCG D) 2 ∧
+    DPCG.vQK (covToDPCG D) 2 ≤ (1 / 2 : ℝ) ∧
+    2 * D.q2 ≤ Fintype.card V := by
+  have : Nonempty (DPCG.QKSet (covToDPCG D) 2) := nonempty_qkSet_two (covToDPCG D)
+  have hdirect := EntropicLLL.shearer_gammaCov_ge_half D hp_nn hp hpos
+  have hfull := es_qk_of_shearer_acyclic_kColoring D hsf (k := 2) (by omega) hp_nn
+    (by simpa using hp) hpos
+  have hmax : max (1 / 2 : ℝ) (1 - 1 / ((2 : ℕ) : ℝ)) = 1 / 2 := by norm_num
+  have hvqk : DPCG.vQK (covToDPCG D) 2 ≤ (1 / 2 : ℝ) := hmax ▸ hfull.2.2.2.1
+  have hgam : (1 / 2 : ℝ) ≤ DPCG.gammaCov (covToDPCG D) 2 := by simpa using hfull.2.2.1
+  exact ⟨hdirect.1, hdirect.2.1, hgam, hvqk, hdirect.2.2 hsf⟩
+
+/-- **Sharp Symmetric LLL Acyclic `k`-Coloring → Unified `ES-QK` Closure (`d ≥ 1`, Digons Allowed):**
+If every minimal asymmetric directed cycle has length `≥ m ≥ 1`, overlaps at most `d ≥ 1` others,
+and `1 / k^{m - 1} ≤ (1 - 1 / (d + 1))^d / (d + 1)`, then all five unified `ES-QK` bounds hold. -/
+theorem es_qk_of_symmetric_lll_acyclic_kColoring [Nonempty V] (D : Coverage.Digraph V)
+    (hsf : D.SinkFree) {k m d : ℕ} (hk : 1 ≤ k) (hm : 1 ≤ m) (hd : 1 ≤ d)
+    (hsize : ∀ C : EntropicLLL.CycleSupport (EntropicLLL.asymDigraph D), m ≤ C.1.card)
+    (hdeg : ∀ C : EntropicLLL.CycleSupport (EntropicLLL.asymDigraph D),
+      ((EntropicLLL.cycleDepGraph (EntropicLLL.asymDigraph D)).depNbrs C).card ≤ d)
+    (hbound : 1 / (k : ℝ) ^ (m - 1) ≤ (1 - 1 / ((d : ℝ) + 1)) ^ d / ((d : ℝ) + 1)) :
+    haveI : Nonempty (DPCG.QKSet (covToDPCG D) 2) := nonempty_qkSet_two (covToDPCG D)
+    D.HasCovGe (1 / (k : ℝ)) ∧
+    1 / (k : ℝ) ≤ D.gammaCov ∧
+    1 / (k : ℝ) ≤ DPCG.gammaCov (covToDPCG D) 2 ∧
+    DPCG.vQK (covToDPCG D) 2 ≤ max (1 / 2 : ℝ) (1 - 1 / (k : ℝ)) ∧
+    (D.q2 : ℝ) ≤ max (1 / 2 : ℝ) (1 - 1 / (k : ℝ)) * (Fintype.card V : ℝ) := by
+  have : Nonempty (DPCG.QKSet (covToDPCG D) 2) := nonempty_qkSet_two (covToDPCG D)
+  obtain ⟨χ, hχ⟩ :=
+    EntropicLLL.symmetric_lll_acyclic_kColoring (EntropicLLL.asymDigraph D) hk hm hd hsize hdeg hbound
+  exact @hasFracAcyclicCover_es_qk_master _ _ _ _ (covToHR D)
+    (inferInstance : Fintype (DPCG.QKSet (covToDPCG D) 2))
+    (nonempty_qkSet_two (covToDPCG D)) hsf _
+    (entropicLLL_acyclicColoring_to_hr_cover D hk hχ)
+
+/-- **Sharp Symmetric LLL Acyclic `2`-Coloring → Exact `ES-QK` Half-Bound Closure (`d ≥ 1`):**
+If every minimal asymmetric directed cycle has length `≥ m ≥ 1`, overlaps at most `d ≥ 1` others,
+and `1 / 2^{m - 1} ≤ (1 - 1 / (d + 1))^d / (d + 1)`, then exact `ES-QK` holds (`HasCovGe (1/2)`,
+`1/2 ≤ gammaCov`, `1/2 ≤ DPCG.gammaCov`, `DPCG.vQK ≤ 1/2`, `2 * q₂ ≤ |V|`). -/
+theorem es_qk_of_symmetric_lll_acyclic_twoColoring [Nonempty V] (D : Coverage.Digraph V)
+    (hsf : D.SinkFree) {m d : ℕ} (hm : 1 ≤ m) (hd : 1 ≤ d)
+    (hsize : ∀ C : EntropicLLL.CycleSupport (EntropicLLL.asymDigraph D), m ≤ C.1.card)
+    (hdeg : ∀ C : EntropicLLL.CycleSupport (EntropicLLL.asymDigraph D),
+      ((EntropicLLL.cycleDepGraph (EntropicLLL.asymDigraph D)).depNbrs C).card ≤ d)
+    (hbound : 1 / (2 : ℝ) ^ (m - 1) ≤ (1 - 1 / ((d : ℝ) + 1)) ^ d / ((d : ℝ) + 1)) :
+    haveI : Nonempty (DPCG.QKSet (covToDPCG D) 2) := nonempty_qkSet_two (covToDPCG D)
+    D.HasCovGe (1 / 2 : ℝ) ∧
+    (1 / 2 : ℝ) ≤ D.gammaCov ∧
+    (1 / 2 : ℝ) ≤ DPCG.gammaCov (covToDPCG D) 2 ∧
+    DPCG.vQK (covToDPCG D) 2 ≤ (1 / 2 : ℝ) ∧
+    2 * D.q2 ≤ Fintype.card V := by
+  have : Nonempty (DPCG.QKSet (covToDPCG D) 2) := nonempty_qkSet_two (covToDPCG D)
+  have hfull := es_qk_of_symmetric_lll_acyclic_kColoring D hsf (k := 2) (by omega) hm hd hsize hdeg
+    (by simpa using hbound)
+  have hmax : max (1 / 2 : ℝ) (1 - 1 / ((2 : ℕ) : ℝ)) = 1 / 2 := by norm_num
+  have hcov : D.HasCovGe (1 / 2 : ℝ) := by simpa using hfull.1
+  have hgam : (1 / 2 : ℝ) ≤ D.gammaCov := by simpa using hfull.2.1
+  have hdgam : (1 / 2 : ℝ) ≤ DPCG.gammaCov (covToDPCG D) 2 := by simpa using hfull.2.2.1
+  have hvqk : DPCG.vQK (covToDPCG D) 2 ≤ (1 / 2 : ℝ) := hmax ▸ hfull.2.2.2.1
+  exact ⟨hcov, hgam, hdgam, hvqk, D.sinkFree_q2_le_half_of_hasCovGe_half hsf hcov⟩
+
+/-- **Exponential Symmetric LLL Acyclic `2`-Coloring → Exact `ES-QK` Closure (All `d : ℕ`):**
+If every minimal asymmetric directed cycle has length `≥ m ≥ 1`, overlaps at most `d` others, and
+`e · (d + 1) ≤ 2^{m - 1}`, then all five exact `ES-QK` half-bounds hold. -/
+theorem es_qk_of_symmetric_lll_exp_acyclic_twoColoring [Nonempty V] (D : Coverage.Digraph V)
+    (hsf : D.SinkFree) {m d : ℕ} (hm : 1 ≤ m)
+    (hsize : ∀ C : EntropicLLL.CycleSupport (EntropicLLL.asymDigraph D), m ≤ C.1.card)
+    (hdeg : ∀ C : EntropicLLL.CycleSupport (EntropicLLL.asymDigraph D),
+      ((EntropicLLL.cycleDepGraph (EntropicLLL.asymDigraph D)).depNbrs C).card ≤ d)
+    (hbound : Real.exp 1 * ((d : ℝ) + 1) ≤ (2 : ℝ) ^ (m - 1)) :
+    haveI : Nonempty (DPCG.QKSet (covToDPCG D) 2) := nonempty_qkSet_two (covToDPCG D)
+    D.HasCovGe (1 / 2 : ℝ) ∧
+    (1 / 2 : ℝ) ≤ D.gammaCov ∧
+    (1 / 2 : ℝ) ≤ DPCG.gammaCov (covToDPCG D) 2 ∧
+    DPCG.vQK (covToDPCG D) 2 ≤ (1 / 2 : ℝ) ∧
+    2 * D.q2 ≤ Fintype.card V := by
+  have : Nonempty (DPCG.QKSet (covToDPCG D) 2) := nonempty_qkSet_two (covToDPCG D)
+  have hdirect := EntropicLLL.symmetric_lll_exp_gammaCov_ge_half D hm hsize hdeg hbound
+  have hpos2 : (0 : ℝ) < (2 : ℝ) ^ (m - 1) := by positivity
+  have hbound' : Real.exp 1 * (1 / ((2 : ℕ) : ℝ) ^ (m - 1)) * ((d : ℝ) + 1) ≤ 1 := by
+    have hrew : Real.exp 1 * (1 / ((2 : ℕ) : ℝ) ^ (m - 1)) * ((d : ℝ) + 1) =
+        (Real.exp 1 * ((d : ℝ) + 1)) / (2 : ℝ) ^ (m - 1) := by push_cast; ring
+    rw [hrew, div_le_one hpos2]
+    exact hbound
+  obtain ⟨χ, hχ⟩ :=
+    EntropicLLL.symmetric_lll_exp_acyclic_kColoring (EntropicLLL.asymDigraph D) (k := 2) (by omega)
+      hm hsize hdeg hbound'
+  have hfull : D.HasCovGe (1 / ((2 : ℕ) : ℝ)) ∧
+      1 / ((2 : ℕ) : ℝ) ≤ D.gammaCov ∧
+      1 / ((2 : ℕ) : ℝ) ≤ DPCG.gammaCov (covToDPCG D) 2 ∧
+      DPCG.vQK (covToDPCG D) 2 ≤ max (1 / 2 : ℝ) (1 - 1 / ((2 : ℕ) : ℝ)) ∧
+      (D.q2 : ℝ) ≤ max (1 / 2 : ℝ) (1 - 1 / ((2 : ℕ) : ℝ)) * (Fintype.card V : ℝ) :=
+    @hasFracAcyclicCover_es_qk_master _ _ _ _ (covToHR D)
+      (inferInstance : Fintype (DPCG.QKSet (covToDPCG D) 2))
+      (nonempty_qkSet_two (covToDPCG D)) hsf _
+      (entropicLLL_acyclicColoring_to_hr_cover D (by omega) hχ)
+  have hmax : max (1 / 2 : ℝ) (1 - 1 / ((2 : ℕ) : ℝ)) = 1 / 2 := by norm_num
+  have hdgam : (1 / 2 : ℝ) ≤ DPCG.gammaCov (covToDPCG D) 2 := by simpa using hfull.2.2.1
+  have hvqk : DPCG.vQK (covToDPCG D) 2 ≤ (1 / 2 : ℝ) := hmax ▸ hfull.2.2.2.1
+  exact ⟨hdirect.1, hdirect.2.1, hdgam, hvqk, hdirect.2.2 hsf⟩
+
+/-- **Girth-Specialized Symmetric LLL → Exact `ES-QK` Half-Bound Closure (`QFree` Asymmetric Core):**
+If `EntropicLLL.asymDigraph D` is `QFree(q)`, every minimal asymmetric cycle overlaps at most `d`
+others, and `e · (d + 1) ≤ 2^q`, then all five exact `ES-QK` half-bounds hold. -/
+theorem es_qk_of_symmetric_lll_exp_qFree_twoColoring [Nonempty V] (D : Coverage.Digraph V)
+    (hsf : D.SinkFree) {q d : ℕ}
+    (hq : GaloisResidual.QFree (EntropicLLL.asymDigraph D) q)
+    (hdeg : ∀ C : EntropicLLL.CycleSupport (EntropicLLL.asymDigraph D),
+      ((EntropicLLL.cycleDepGraph (EntropicLLL.asymDigraph D)).depNbrs C).card ≤ d)
+    (hbound : Real.exp 1 * ((d : ℝ) + 1) ≤ (2 : ℝ) ^ q) :
+    haveI : Nonempty (DPCG.QKSet (covToDPCG D) 2) := nonempty_qkSet_two (covToDPCG D)
+    D.HasCovGe (1 / 2 : ℝ) ∧
+    (1 / 2 : ℝ) ≤ D.gammaCov ∧
+    (1 / 2 : ℝ) ≤ DPCG.gammaCov (covToDPCG D) 2 ∧
+    DPCG.vQK (covToDPCG D) 2 ≤ (1 / 2 : ℝ) ∧
+    2 * D.q2 ≤ Fintype.card V :=
+  es_qk_of_symmetric_lll_exp_acyclic_twoColoring D hsf (m := q + 1) (by omega)
+    (fun C => EntropicLLL.min_card_cycleSupport_of_qFree hq (Finset.mem_filter.mp C.2).2)
+    hdeg (by simpa using hbound)
+
+end ShearerLLLESQK
 
 end DATG.Targets.ES.ClosuresAndPaper2Complete

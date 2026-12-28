@@ -1204,13 +1204,27 @@ theorem higher_horizon_es_qk_card {V : Type*} [DecidableEq V] [Fintype V]
     ∃ Q : Finset V, D.IsQuasiKernel t Q ∧ 2 * Q.card ≤ Fintype.card V :=
   D.higher_horizon_es_qk_card ht hsf
 
-/-- Re-export: Quadruple Universal Strong-Prime Equivalence of Erdős–Székely. -/
+/-- Re-export: Quadruple Universal Strong-Prime Equivalence of Erdős–Székely (delegated to
+`DATG.Targets.ES.RenormalizationClosures.quadruple_universal_strong_prime_equivalence`). -/
 theorem quadruple_universal_strong_prime_equivalence :
     (∀ {n : ℕ} (D : DATG.Core.Coverage.Digraph (Fin n)), D.SinkFree → 2 * D.q2 ≤ n) ↔
     (∀ {n : ℕ} (D : DATG.Core.Coverage.Digraph (Fin n)),
       D.IsStronglyConnected → D.IsPrime → D.HasHalfCovGe (1 / 2)) := by
-  have hq := DATG.Core.Coverage.Digraph.quadruple_universal_strong_prime_equivalence
-  exact hq.1.trans (hq.2.1.trans hq.2.2)
+  have hq := DATG.Targets.ES.RenormalizationClosures.quadruple_universal_strong_prime_equivalence
+  have hiff := hq.1.trans (hq.2.1.trans hq.2.2)
+  exact ⟨fun h n D hsc hp => hiff.mp (fun _ G hsf => h G hsf) n D hsc hp,
+    fun h n D hsf => hiff.mpr (fun _ G hsc hp => h G hsc hp) n D hsf⟩
+
+/-- Re-export: Full four-way universal strong-prime equivalence of Erdős–Székely. -/
+theorem quadruple_universal_strong_prime_equivalence_full :
+    let SF_Q2 := ∀ (n : ℕ) (D : DATG.Core.Coverage.Digraph (Fin n)), D.SinkFree → 2 * D.q2 ≤ n
+    let COV_SC := ∀ (n : ℕ) (D : DATG.Core.Coverage.Digraph (Fin n)),
+      D.IsStronglyConnected → D.HasCovGe (1 / 2 : ℝ)
+    let HS_ALL := ∀ (n : ℕ) (D : DATG.Core.Coverage.Digraph (Fin n)), D.HasHalfCovGe (1 / 2 : ℝ)
+    let HS_SP := ∀ (n : ℕ) (D : DATG.Core.Coverage.Digraph (Fin n)),
+      D.IsStronglyConnected → D.IsPrime → D.HasHalfCovGe (1 / 2 : ℝ)
+    (SF_Q2 ↔ COV_SC) ∧ (COV_SC ↔ HS_ALL) ∧ (HS_ALL ↔ HS_SP) :=
+  DATG.Targets.ES.RenormalizationClosures.quadruple_universal_strong_prime_equivalence
 
 /-- Target pillar readiness sentinel for `DATG.Targets.ES`. -/
 theorem es_skeleton_ready : True := trivial

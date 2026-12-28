@@ -10,14 +10,16 @@ import DATG.Targets.CH
 import DATG.Core.FlagSOS
 import DATG.Core.EntropicLLL
 import DATG.Core.MatroidIntersection
+import DATG.Core.LayeredGirth
 import Mathlib.Tactic
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
-# DATG.Targets.CH.FlagSOSCerts — Paper 4 Flag-SOS Breakthroughs, Helium B1 Vacuity, & Neon #36 Circulant LP Closed Forms
+# DATG.Targets.CH.FlagSOSCerts — Paper 4 Flag-SOS Breakthroughs, Helium B1 Vacuity, Neon #36 Circulant LP Closed Forms, Layered-Power Flag-SOS Bounds, & `Fin 25` `SNC(3)` Obstruction
 
-Formalizes all five Flag-SOS, Shearer-vacuity, and circulant-LP theorems with pure-kernel `decide +kernel`
-verification (zero proof holes, strictly standard axioms `[propext, Classical.choice, Quot.sound]`):
+Formalizes all Flag-SOS, Shearer-vacuity, circulant-LP, layered-power inheritance, and finite
+`SNC(3)` obstruction theorems with pure-kernel `decide +kernel` verification (zero proof holes,
+zero native evaluation, strictly standard axioms `[propext, Classical.choice, Quot.sound]`):
 
 1. **`ch_q3_69_200` & `cert_ch3_m5` (`200 * r ≤ 69 * |V|` at `q = 3`, Paper 4 / Helium B2):**
    Exact-rational `DATG.Core.FlagSOS.FlagSOSCert ℚ 5` (`6` integer Gram blocks `[27,24,22,21,22,20]`
@@ -39,14 +41,32 @@ verification (zero proof holes, strictly standard axioms `[propext, Classical.ch
    Shatters the `4 / (3 q)` (`κ = 1/3`) wall for all `q ≥ 5800` via `CERT_MIX_128` at radii
    `k₁ = ⌊7q/25⌋`, `k₂ = ⌊(q - k₁)/2⌋` (`1.28 / q`, effective `κ = 9/25 = 0.360 > 1/3`).
 
-5. **`shearer_polymatroid_hcontract_vacuous` (Helium B1 Theorem 1):**
+5. **`shearer_polymatroid_hcontract_vacuous`, `shearer_polymatroid_hcontract_vacuous_real`,
+   `shearer_polymatroid_subset_dominance_real`, & `hcontract_real_infeasible_iff_exists_columnwise_dual`
+   (Helium B1 Theorem 1 & Real-Weight Positive-Slack / Columnwise Minimax Extensions):**
    Universal vacuity and exact positive-slack dominance identity of the naive polymatroid–Shearer
-   `hcontract` inequality (both weakened and unweakened, plus proper-subset dominance).
+   `hcontract` inequality for both integer weights (unit gap `b_w(S) ≥ 1`) and arbitrary nonnegative
+   real weights (strict positive slack `b_w(S) > 0`, plus `Fin 3` unit-gap separation witness),
+   hypothesis-free subset dominance (dropping unused `hTne`/`hTprop`), and the exact columnwise
+   von Neumann minimax / Farkas alternative.
 
 6. **`circulant_replacement_lp_closed_form` (Neon #36 Theorem 2A):**
    Exact shore replacement-LP closed forms on `I(qd + 1, d)` for all `q ≥ 3, d ≥ 1` (forward-ball
    deletion, forward-ball retention, cooperative shortest `(q + 1)`-cycle shore with double
    receivers, and equality-shore rigidity on exact weighted `CH(q)` extremizers).
+
+7. **`layered_power_flagSOS_three_fourths`, `layered_power_flagSOS_sixtyNine_twoHundredths`,
+   & `layered_power_flagSOS_twentyFive_thirtyTwo` (Layered-Power Inherited Flag-SOS Bounds):**
+   Bridges `DATG.Core.LayeredGirth.digraphPower` directly to the Flag-SOS density engine to inherit
+   simultaneous upper bounds on punctured `t`-step out-balls `r_t = min_v |B_t^+(v) \ {v}|` across
+   all radii (`3 * s * r_t ≤ 4 * |V|`, `200 * r_t ≤ 69 * |V|` for `3 * t ≤ q`, `25 * s * r_t ≤ 32 * |V|`
+   for `5800 ≤ s`, plus two-radius nested-ball and oriented average-ball bounds).
+
+8. **`obstr25SNC3` & `obstr25SNC3_witness` (`Fin 25` `δ⁺ = 4` `SNC(3)` Obstruction Witness):**
+   Explicit strongly connected, oriented, `QFree(3)` digraph on `Fin 25` with minimum out-degree
+   `δ⁺ = 4` attained at `0` and exact distance shells `|N¹(0)| = 4`, `|N²(0)| = 4`, `|N³(0)| = 3`
+   (`|B_3^+(0) \ B_1^+(0)| = 7 < 8 = 2 * d⁺(0)`), establishing the sharp `δ⁺ ≤ 3` vs `δ⁺ = 4`
+   local threshold for unweighted `SNC(3)`.
 -/
 
 namespace DATG.Targets.CH.FlagSOSCerts
@@ -3143,25 +3163,271 @@ theorem shearer_polymatroid_hcontract_vacuous {V : Type*} [Fintype V] [Decidable
   exact ⟨hb_ge1, hslack_eq, ⟨mul_pos hq_pos hα_sum_pos, by nlinarith only [hslack_eq, hcov_nn, hexp_ge, hq_pos]⟩,
     hunweak⟩
 
-/-- **Helium B1 Theorem 1 (Part 3 — Proper-Subset Dominance):**
-Even when restricting `(ℱ, α)` to subsets `S ⊆ T` covering a single proper nonempty subset `T ⊂ V`
-at multiplicity `k > 0`, `hcontract(T)` alone strictly implies
+private lemma sum_closedOut_eq_add_outBoundary_real {V : Type*} [Fintype V] [DecidableEq V]
+    (G : Digraph V) (w : V → ℝ) (X : Finset V) :
+    ∑ y ∈ closedOut G X, w y = (∑ y ∈ X, w y) + ∑ y ∈ outBoundary G X, w y := by
+  have hsub : X ⊆ closedOut G X := DATG.Core.GaloisResidual.subset_closedOut G X
+  have hpart : X ∪ outBoundary G X = closedOut G X := Finset.union_sdiff_of_subset hsub
+  have hdisj : Disjoint X (outBoundary G X) := disjoint_sdiff_self_right
+  rw [← hpart, Finset.sum_union hdisj]
+
+/-- **Positive-Real-Slack Extension of Helium B1 Theorem 1 (Real Weights `w : V → ℝ`):**
+For ANY finite digraph `G`, ANY `q ≥ 2`, ANY nonnegative real weight `w : V → ℝ` obeying strict
+real contraction `hcontract` (NO `QFree` or degree hypothesis!), and ANY fractional `k`-cover
+`(ℱ, α)` of `V` by nonempty proper sets:
+1. Every `S ∈ ℱ` automatically satisfies **strictly positive** real boundary slack
+   `0 < b_w(S) := ∑ y ∈ outBoundary G S, w y` (scale-free; unlike `ℕ`-weights, no unit gap `≥ 1`
+   is implied without normalization).
+2. **Exact algebraic slack identity:**
+   `q * ∑ α S * w(S⁺) - (q - 1) * ∑ α S * w(S) - k * w(V) = ∑ v, (c_v - k) * w(v) + q * ∑ α S * b_w(S)`.
+3. **Strict universal positive real slack & normalized boundary-threshold bound:**
+   `0 < q * ∑ α S * b_w(S) ≤ slack`, and for ANY real lower bound `δ` with `∀ S ∈ ℱ, δ ≤ b_w(S)`
+   (such as `min_{S ∈ ℱ} b_w(S) > 0`, or `δ = 1` for integer weights),
+   `q * δ * ∑ α S ≤ slack`.
+4. **Unweakened real `reachBall` Shearer vacuity:**
+   `k * w(V) ≤ ∑ S ∈ ℱ, α S * w(S^{+q})`. -/
+theorem shearer_polymatroid_hcontract_vacuous_real {V : Type*} [Fintype V] [DecidableEq V]
+    {G : Digraph V} {q : ℕ} (hq : 2 ≤ q) {w : V → ℝ} (hw : ∀ v : V, 0 ≤ w v)
+    (hcontract : ∀ X : Finset V, X.Nonempty → X ≠ Finset.univ →
+      ∑ y ∈ DATG.Core.GaloisResidual.reachBall G q X \ closedOut G X, w y <
+        ((q : ℝ) - 1) * ∑ y ∈ outBoundary G X, w y)
+    (ℱ : Finset (Finset V)) (α : Finset V → ℝ) (k : ℝ)
+    (hproper : ∀ S ∈ ℱ, S.Nonempty ∧ S ≠ Finset.univ)
+    (hα_nn : ∀ S ∈ ℱ, 0 ≤ α S)
+    (hα_pos : ∃ S₀ ∈ ℱ, 0 < α S₀)
+    (hcov : ∀ v : V, k ≤ ∑ S ∈ ℱ, if v ∈ S then α S else 0) :
+    let c : V → ℝ := fun v => ∑ S ∈ ℱ, if v ∈ S then α S else 0
+    (∀ S ∈ ℱ, 0 < ∑ y ∈ outBoundary G S, w y) ∧
+    ((q : ℝ) * (∑ S ∈ ℱ, α S * (∑ y ∈ closedOut G S, w y)) -
+      ((q : ℝ) - 1) * (∑ S ∈ ℱ, α S * (∑ y ∈ S, w y)) -
+      k * (∑ v : V, w v) =
+      (∑ v : V, (c v - k) * w v) +
+        (q : ℝ) * (∑ S ∈ ℱ, α S * (∑ y ∈ outBoundary G S, w y))) ∧
+    (0 < (q : ℝ) * (∑ S ∈ ℱ, α S * (∑ y ∈ outBoundary G S, w y)) ∧
+      (q : ℝ) * (∑ S ∈ ℱ, α S * (∑ y ∈ outBoundary G S, w y)) ≤
+        (q : ℝ) * (∑ S ∈ ℱ, α S * (∑ y ∈ closedOut G S, w y)) -
+          ((q : ℝ) - 1) * (∑ S ∈ ℱ, α S * (∑ y ∈ S, w y)) -
+          k * (∑ v : V, w v) ∧
+      ∀ δ : ℝ, (∀ S ∈ ℱ, δ ≤ ∑ y ∈ outBoundary G S, w y) →
+        (q : ℝ) * δ * (∑ S ∈ ℱ, α S) ≤
+          (q : ℝ) * (∑ S ∈ ℱ, α S * (∑ y ∈ closedOut G S, w y)) -
+            ((q : ℝ) - 1) * (∑ S ∈ ℱ, α S * (∑ y ∈ S, w y)) -
+            k * (∑ v : V, w v)) ∧
+    (k * (∑ v : V, w v) ≤
+      ∑ S ∈ ℱ, α S * (∑ y ∈ DATG.Core.GaloisResidual.reachBall G q S, w y)) := by
+  dsimp only
+  let c : V → ℝ := fun v => ∑ S ∈ ℱ, if v ∈ S then α S else 0
+  have hq1_pos : (0 : ℝ) < (q : ℝ) - 1 := by
+    have h2 : (2 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq
+    linarith
+  have hq_pos : (0 : ℝ) < (q : ℝ) := by linarith
+  have hb_pos : ∀ S ∈ ℱ, 0 < ∑ y ∈ outBoundary G S, w y := by
+    intro S hS
+    rcases hproper S hS with ⟨hSne, hSprop⟩
+    have hlt := hcontract S hSne hSprop
+    have hnn : 0 ≤ ∑ y ∈ DATG.Core.GaloisResidual.reachBall G q S \ closedOut G S, w y :=
+      Finset.sum_nonneg fun y _ => hw y
+    have hmul_pos : 0 < ((q : ℝ) - 1) * ∑ y ∈ outBoundary G S, w y := lt_of_le_of_lt hnn hlt
+    nlinarith only [hmul_pos, hq1_pos]
+  have hswap_cov : ∑ S ∈ ℱ, α S * (∑ y ∈ S, w y) = ∑ v : V, c v * w v := by
+    have h1 : ∀ S ∈ ℱ, α S * (∑ y ∈ S, w y) = ∑ v : V, (if v ∈ S then α S else 0) * w v := by
+      intro S _
+      rw [Finset.mul_sum]
+      calc ∑ y ∈ S, α S * w y
+          = ∑ v ∈ Finset.univ.filter (fun v => v ∈ S), α S * w v := by
+              congr 1; ext v; simp
+        _ = ∑ v : V, if v ∈ S then α S * w v else 0 := Finset.sum_filter _ _
+        _ = ∑ v : V, (if v ∈ S then α S else 0) * w v :=
+              Finset.sum_congr rfl fun v _ => by split_ifs <;> ring
+    rw [Finset.sum_congr rfl h1, Finset.sum_comm]
+    refine Finset.sum_congr rfl fun v _ => by rw [Finset.sum_mul]
+  have hslack_eq : (q : ℝ) * (∑ S ∈ ℱ, α S * (∑ y ∈ closedOut G S, w y)) -
+      ((q : ℝ) - 1) * (∑ S ∈ ℱ, α S * (∑ y ∈ S, w y)) -
+      k * (∑ v : V, w v) =
+      (∑ v : V, (c v - k) * w v) +
+        (q : ℝ) * (∑ S ∈ ℱ, α S * (∑ y ∈ outBoundary G S, w y)) := by
+    have hsum_cl : ∑ S ∈ ℱ, α S * (∑ y ∈ closedOut G S, w y) =
+        (∑ S ∈ ℱ, α S * (∑ y ∈ S, w y)) +
+          ∑ S ∈ ℱ, α S * (∑ y ∈ outBoundary G S, w y) := by
+      rw [← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun S _ => ?_
+      rw [sum_closedOut_eq_add_outBoundary_real G w S, mul_add]
+    have hsub_cov : ∑ v : V, (c v - k) * w v =
+        (∑ v : V, c v * w v) - k * (∑ v : V, w v) := by
+      simp_rw [sub_mul, Finset.sum_sub_distrib, ← Finset.mul_sum]
+    rw [hsum_cl, hsub_cov, ← hswap_cov]
+    ring
+  have hcov_nn : 0 ≤ ∑ v : V, (c v - k) * w v :=
+    Finset.sum_nonneg fun v _ => mul_nonneg (sub_nonneg.mpr (hcov v)) (hw v)
+  have hterm_nn : ∀ S ∈ ℱ, 0 ≤ α S * (∑ y ∈ outBoundary G S, w y) := fun S hS =>
+    mul_nonneg (hα_nn S hS) (le_of_lt (hb_pos S hS))
+  have hsum_b_pos : 0 < ∑ S ∈ ℱ, α S * (∑ y ∈ outBoundary G S, w y) := by
+    obtain ⟨S₀, hS₀, hpos⟩ := hα_pos
+    exact lt_of_lt_of_le (mul_pos hpos (hb_pos S₀ hS₀)) (Finset.single_le_sum hterm_nn hS₀)
+  have hdelta_le : ∀ δ : ℝ, (∀ S ∈ ℱ, δ ≤ ∑ y ∈ outBoundary G S, w y) →
+      (q : ℝ) * δ * (∑ S ∈ ℱ, α S) ≤
+        (q : ℝ) * (∑ S ∈ ℱ, α S * (∑ y ∈ closedOut G S, w y)) -
+          ((q : ℝ) - 1) * (∑ S ∈ ℱ, α S * (∑ y ∈ S, w y)) -
+          k * (∑ v : V, w v) := by
+    intro δ hδ
+    have hmul_sum : δ * (∑ S ∈ ℱ, α S) ≤ ∑ S ∈ ℱ, α S * (∑ y ∈ outBoundary G S, w y) := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_le_sum fun S hS => by
+        have h1 := mul_le_mul_of_nonneg_left (hδ S hS) (hα_nn S hS)
+        linarith only [h1]
+    have hq_mul : (q : ℝ) * (δ * (∑ S ∈ ℱ, α S)) ≤
+        (q : ℝ) * (∑ S ∈ ℱ, α S * (∑ y ∈ outBoundary G S, w y)) :=
+      mul_le_mul_of_nonneg_left hmul_sum hq_pos.le
+    linarith only [hslack_eq, hcov_nn, hq_mul]
+  have hunweak : k * (∑ v : V, w v) ≤
+      ∑ S ∈ ℱ, α S * (∑ y ∈ DATG.Core.GaloisResidual.reachBall G q S, w y) := by
+    have h1 : k * (∑ v : V, w v) ≤ ∑ v : V, c v * w v := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_le_sum fun v _ => mul_le_mul_of_nonneg_right (hcov v) (hw v)
+    have h2 : ∑ S ∈ ℱ, α S * (∑ y ∈ S, w y) ≤
+        ∑ S ∈ ℱ, α S * (∑ y ∈ DATG.Core.GaloisResidual.reachBall G q S, w y) := by
+      refine Finset.sum_le_sum fun S hS => mul_le_mul_of_nonneg_left ?_ (hα_nn S hS)
+      have hsub : S ⊆ DATG.Core.GaloisResidual.reachBall G q S := fun y hy =>
+        DATG.Core.GaloisResidual.mem_reachBall.mpr ⟨y, hy, DATG.Core.GaloisResidual.reachLe_refl G q y⟩
+      exact Finset.sum_le_sum_of_subset_of_nonneg hsub fun y _ _ => hw y
+    linarith only [h1, hswap_cov, h2]
+  exact ⟨hb_pos, hslack_eq, ⟨mul_pos hq_pos hsum_b_pos, by linarith only [hslack_eq, hcov_nn], hdelta_le⟩,
+    hunweak⟩
+
+/-- **Real-Weight vs. Integer Unit-Gap Separation on the Directed Triangle (`C₃` at `q = 3`):**
+Under real contraction alone (without `QFree`), the directed 3-cycle on `Fin 3` with constant
+weight `w ≡ 1 / 4` satisfies strict real `hcontract` on every nonempty proper subset `X`, yet
+every nonempty proper subset has boundary weight `b_w(X) = 1 / 4 < 1`. This certifies why real
+weights yield strict positivity `0 < b_w(S)` rather than the integer discrete unit gap `1 ≤ b_w(S)`. -/
+theorem real_hcontract_unit_gap_separation_c3 :
+    let c3 : Digraph (Fin 3) :=
+      { adj := fun u v => v.val = (u.val + 1) % 3
+        loopless := fun u h => by fin_cases u <;> simp at h }
+    let w : Fin 3 → ℝ := fun _ => (1 / 4 : ℝ)
+    (∀ v : Fin 3, 0 ≤ w v) ∧
+    (∀ X : Finset (Fin 3), X.Nonempty → X ≠ Finset.univ →
+      ∑ y ∈ DATG.Core.GaloisResidual.reachBall c3 3 X \ closedOut c3 X, w y <
+        ((3 : ℕ) - 1 : ℝ) * ∑ y ∈ outBoundary c3 X, w y) ∧
+    (∀ X : Finset (Fin 3), X.Nonempty → X ≠ Finset.univ →
+      ∑ y ∈ outBoundary c3 X, w y = (1 / 4 : ℝ) ∧ ∑ y ∈ outBoundary c3 X, w y < 1) := by
+  let c3 : Digraph (Fin 3) :=
+    { adj := fun u v => v.val = (u.val + 1) % 3
+      loopless := fun u h => by fin_cases u <;> simp at h }
+  let w : Fin 3 → ℝ := fun _ => (1 / 4 : ℝ)
+  have hbd_card : ∀ X : Finset (Fin 3), X.Nonempty → X ≠ Finset.univ →
+      (outBoundary c3 X).card = 1 := by
+    intro X hne hprop
+    have hexact : ∀ a b c : Bool,
+        (a = true ↔ (0 : Fin 3) ∈ X) → (b = true ↔ (1 : Fin 3) ∈ X) → (c = true ↔ (2 : Fin 3) ∈ X) →
+        (outBoundary c3 X).card = 1 := by
+      intro a b c ha hb hc
+      have hXeq : ∀ S : Finset (Fin 3),
+          ((0 : Fin 3) ∈ S ↔ a = true) → ((1 : Fin 3) ∈ S ↔ b = true) → ((2 : Fin 3) ∈ S ↔ c = true) →
+          X = S := fun S h0 h1 h2 => by
+        ext v; fin_cases v
+        · exact ha.symm.trans h0.symm
+        · exact hb.symm.trans h1.symm
+        · exact hc.symm.trans h2.symm
+      cases a <;> cases b <;> cases c
+      · exfalso; rcases hne with ⟨v, hv⟩
+        fin_cases v
+        · exact absurd (ha.mpr hv) (by decide)
+        · exact absurd (hb.mpr hv) (by decide)
+        · exact absurd (hc.mpr hv) (by decide)
+      · have hX : X = {2} := hXeq {2} (by decide) (by decide) (by decide)
+        subst hX
+        have hbd : outBoundary c3 {2} = {0} := by
+          ext v; simp only [mem_outBoundary, Finset.mem_singleton, exists_eq_left, c3]
+          fin_cases v <;> decide
+        rw [hbd, Finset.card_singleton]
+      · have hX : X = {1} := hXeq {1} (by decide) (by decide) (by decide)
+        subst hX
+        have hbd : outBoundary c3 {1} = {2} := by
+          ext v; simp only [mem_outBoundary, Finset.mem_singleton, exists_eq_left, c3]
+          fin_cases v <;> decide
+        rw [hbd, Finset.card_singleton]
+      · have hX : X = {1, 2} := hXeq {1, 2} (by decide) (by decide) (by decide)
+        subst hX
+        have hbd : outBoundary c3 {1, 2} = {0} := by
+          ext v; simp only [mem_outBoundary, Finset.mem_insert, Finset.mem_singleton, c3]
+          fin_cases v <;> decide
+        rw [hbd, Finset.card_singleton]
+      · have hX : X = {0} := hXeq {0} (by decide) (by decide) (by decide)
+        subst hX
+        have hbd : outBoundary c3 {0} = {1} := by
+          ext v; simp only [mem_outBoundary, Finset.mem_singleton, exists_eq_left, c3]
+          fin_cases v <;> decide
+        rw [hbd, Finset.card_singleton]
+      · have hX : X = {0, 2} := hXeq {0, 2} (by decide) (by decide) (by decide)
+        subst hX
+        have hbd : outBoundary c3 {0, 2} = {1} := by
+          ext v; simp only [mem_outBoundary, Finset.mem_insert, Finset.mem_singleton, c3]
+          fin_cases v <;> decide
+        rw [hbd, Finset.card_singleton]
+      · have hX : X = {0, 1} := hXeq {0, 1} (by decide) (by decide) (by decide)
+        subst hX
+        have hbd : outBoundary c3 {0, 1} = {2} := by
+          ext v; simp only [mem_outBoundary, Finset.mem_insert, Finset.mem_singleton, c3]
+          fin_cases v <;> decide
+        rw [hbd, Finset.card_singleton]
+      · exfalso; apply hprop; ext v
+        simp only [Finset.mem_univ, iff_true]
+        fin_cases v
+        · exact ha.mp rfl
+        · exact hb.mp rfl
+        · exact hc.mp rfl
+    exact hexact (decide ((0 : Fin 3) ∈ X)) (decide ((1 : Fin 3) ∈ X)) (decide ((2 : Fin 3) ∈ X))
+      (decide_eq_true_iff) (decide_eq_true_iff) (decide_eq_true_iff)
+  have hrem_le : ∀ X : Finset (Fin 3), X.Nonempty → X ≠ Finset.univ →
+      (DATG.Core.GaloisResidual.reachBall c3 3 X \ closedOut c3 X).card ≤ 1 := by
+    intro X hne hprop
+    have hcl_card : (closedOut c3 X).card = X.card + (outBoundary c3 X).card := by
+      have hsub : X ⊆ closedOut c3 X := DATG.Core.GaloisResidual.subset_closedOut c3 X
+      have hpart : X ∪ outBoundary c3 X = closedOut c3 X := Finset.union_sdiff_of_subset hsub
+      rw [← hpart, Finset.card_union_of_disjoint disjoint_sdiff_self_right]
+    have hX_pos : 1 ≤ X.card := Finset.card_pos.mpr hne
+    have hcl_ge2 : 2 ≤ (closedOut c3 X).card := by rw [hcl_card, hbd_card X hne hprop]; omega
+    have hsub : DATG.Core.GaloisResidual.reachBall c3 3 X \ closedOut c3 X ⊆
+        Finset.univ \ closedOut c3 X := Finset.sdiff_subset_sdiff (Finset.subset_univ _) le_rfl
+    have hle := Finset.card_le_card hsub
+    rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, Fintype.card_fin] at hle
+    omega
+  refine ⟨fun _ => by norm_num [w], fun X hne hprop => ?_, fun X hne hprop => ?_⟩
+  · have h1 : ∑ y ∈ outBoundary c3 X, w y = (1 / 4 : ℝ) := by
+      simp [w, hbd_card X hne hprop]
+    have h2 : ∑ y ∈ DATG.Core.GaloisResidual.reachBall c3 3 X \ closedOut c3 X, w y ≤ (1 / 4 : ℝ) := by
+      simp only [w, Finset.sum_const, nsmul_eq_mul]
+      have hc : ((DATG.Core.GaloisResidual.reachBall c3 3 X \ closedOut c3 X).card : ℝ) ≤ 1 := by
+        exact_mod_cast hrem_le X hne hprop
+      linarith
+    have h3 : ((3 : ℕ) - 1 : ℝ) * ∑ y ∈ outBoundary c3 X, w y = (1 / 2 : ℝ) := by
+      rw [h1]; norm_num
+    linarith only [h2, h3]
+  · have h1 : ∑ y ∈ outBoundary c3 X, w y = (1 / 4 : ℝ) := by
+      simp [w, hbd_card X hne hprop]
+    exact ⟨h1, by rw [h1]; norm_num⟩
+
+/-- **Hypothesis-Free Real-Weighted Subset Dominance (Drops `hTne`, `hTprop`, Allows `w : V → ℝ`):**
+For ANY finite digraph `G`, ANY `q ≥ 1`, ANY nonnegative real weight `w : V → ℝ`, ANY subset
+`T : Finset V` (NO nonemptiness or properness hypotheses needed!), and ANY fractional `k`-cover
+`(ℱ, α)` of `T` by subsets `S ⊆ T` (`k > 0`), the single contraction inequality `hcontract_T`
+strictly implies both boundary dominance and strict polymatroid dominance:
+`k * w(∂⁺T) ≤ ∑_{S ∈ ℱ} α S * w(∂⁺S)` and
 `k * w(T^{+q}) < ∑_{S ∈ ℱ} α S * (q * w(S⁺) - (q - 1) * w(S))`. -/
-theorem shearer_polymatroid_proper_subset_dominance {V : Type*} [Fintype V] [DecidableEq V]
-    {G : Digraph V} {q : ℕ} (hq : 2 ≤ q) (w : V → ℕ)
-    {T : Finset V} (hTne : T.Nonempty) (hTprop : T ≠ Finset.univ)
-    (hcontract_T : ∑ y ∈ DATG.Core.GaloisResidual.reachBall G q T \ closedOut G T, w y < (q - 1) * weightedExpansion G w T)
+theorem shearer_polymatroid_subset_dominance_real {V : Type*} [Fintype V] [DecidableEq V]
+    {G : Digraph V} {q : ℕ} (hq : 1 ≤ q) {w : V → ℝ} (hw : ∀ v : V, 0 ≤ w v)
+    {T : Finset V}
+    (hcontract_T : ∑ y ∈ DATG.Core.GaloisResidual.reachBall G q T \ closedOut G T, w y <
+      ((q : ℝ) - 1) * ∑ y ∈ outBoundary G T, w y)
     (ℱ : Finset (Finset V)) (α : Finset V → ℝ) {k : ℝ} (hk : 0 < k)
     (hsubT : ∀ S ∈ ℱ, S ⊆ T)
     (hα_nn : ∀ S ∈ ℱ, 0 ≤ α S)
     (hcov_T : ∀ v ∈ T, k ≤ ∑ S ∈ ℱ, if v ∈ S then α S else 0) :
-    k * (weightedExpansion G w T : ℝ) ≤ ∑ S ∈ ℱ, α S * (weightedExpansion G w S : ℝ) ∧
-    k * ((DATG.Core.MatroidIntersection.reachBallPolymatroid G q w).rank T : ℝ) <
-      ∑ S ∈ ℱ, α S * ((q : ℝ) * (∑ y ∈ closedOut G S, w y : ℝ) -
-        ((q : ℝ) - 1) * (∑ y ∈ S, w y : ℝ)) := by
-  have _ := hTne
-  have _ := hTprop
-  have hbd_dom : k * (weightedExpansion G w T : ℝ) ≤ ∑ S ∈ ℱ, α S * (weightedExpansion G w S : ℝ) := by
+    k * (∑ y ∈ outBoundary G T, w y) ≤ ∑ S ∈ ℱ, α S * (∑ y ∈ outBoundary G S, w y) ∧
+    k * (∑ y ∈ DATG.Core.GaloisResidual.reachBall G q T, w y) <
+      ∑ S ∈ ℱ, α S * ((q : ℝ) * (∑ y ∈ closedOut G S, w y) -
+        ((q : ℝ) - 1) * (∑ y ∈ S, w y)) := by
+  have hbd_dom : k * (∑ y ∈ outBoundary G T, w y) ≤ ∑ S ∈ ℱ, α S * (∑ y ∈ outBoundary G S, w y) := by
     have hpt : ∀ y ∈ outBoundary G T, k ≤ ∑ S ∈ ℱ, if y ∈ outBoundary G S then α S else 0 := by
       intro y hy
       rcases mem_outBoundary.mp hy with ⟨hy_notT, u, huT, huy⟩
@@ -3174,13 +3440,12 @@ theorem shearer_polymatroid_proper_subset_dominance {V : Type*} [Fintype V] [Dec
         split_ifs
         · exact hα_nn S hS
         · exact le_rfl
-    have h1 : k * (weightedExpansion G w T : ℝ) ≤
-        ∑ y ∈ outBoundary G T, (∑ S ∈ ℱ, if y ∈ outBoundary G S then α S else 0) * (w y : ℝ) := by
-      unfold weightedExpansion
-      rw [Nat.cast_sum, Finset.mul_sum]
-      exact Finset.sum_le_sum fun y hy => mul_le_mul_of_nonneg_right (hpt y hy) (Nat.cast_nonneg _)
-    have h2 : ∑ y ∈ outBoundary G T, (∑ S ∈ ℱ, if y ∈ outBoundary G S then α S else 0) * (w y : ℝ) =
-        ∑ S ∈ ℱ, α S * (∑ y ∈ outBoundary G T ∩ outBoundary G S, (w y : ℝ)) := by
+    have h1 : k * (∑ y ∈ outBoundary G T, w y) ≤
+        ∑ y ∈ outBoundary G T, (∑ S ∈ ℱ, if y ∈ outBoundary G S then α S else 0) * w y := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_le_sum fun y hy => mul_le_mul_of_nonneg_right (hpt y hy) (hw y)
+    have h2 : ∑ y ∈ outBoundary G T, (∑ S ∈ ℱ, if y ∈ outBoundary G S then α S else 0) * w y =
+        ∑ S ∈ ℱ, α S * (∑ y ∈ outBoundary G T ∩ outBoundary G S, w y) := by
       simp_rw [Finset.sum_mul]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun S _ => ?_
@@ -3188,66 +3453,240 @@ theorem shearer_polymatroid_proper_subset_dominance {V : Type*} [Fintype V] [Dec
           (outBoundary G T).filter (fun y => y ∈ outBoundary G S) by ext y; simp,
         Finset.sum_filter]
       refine Finset.sum_congr rfl fun y _ => by split_ifs <;> ring
-    have h3 : ∑ S ∈ ℱ, α S * (∑ y ∈ outBoundary G T ∩ outBoundary G S, (w y : ℝ)) ≤
-        ∑ S ∈ ℱ, α S * (weightedExpansion G w S : ℝ) := by
+    have h3 : ∑ S ∈ ℱ, α S * (∑ y ∈ outBoundary G T ∩ outBoundary G S, w y) ≤
+        ∑ S ∈ ℱ, α S * (∑ y ∈ outBoundary G S, w y) := by
       refine Finset.sum_le_sum fun S hS => mul_le_mul_of_nonneg_left ?_ (hα_nn S hS)
-      unfold weightedExpansion; rw [Nat.cast_sum]
-      exact Finset.sum_le_sum_of_subset_of_nonneg Finset.inter_subset_right fun _ _ _ => Nat.cast_nonneg _
+      exact Finset.sum_le_sum_of_subset_of_nonneg Finset.inter_subset_right fun y _ _ => hw y
     linarith only [h1, h2, h3]
-  have hwT_dom : k * (∑ y ∈ T, (w y : ℝ)) ≤ ∑ S ∈ ℱ, α S * (∑ y ∈ S, (w y : ℝ)) := by
-    have h1 : k * (∑ y ∈ T, (w y : ℝ)) ≤
-        ∑ y ∈ T, (∑ S ∈ ℱ, if y ∈ S then α S else 0) * (w y : ℝ) := by
+  have hwT_dom : k * (∑ y ∈ T, w y) ≤ ∑ S ∈ ℱ, α S * (∑ y ∈ S, w y) := by
+    have h1 : k * (∑ y ∈ T, w y) ≤
+        ∑ y ∈ T, (∑ S ∈ ℱ, if y ∈ S then α S else 0) * w y := by
       rw [Finset.mul_sum]
-      exact Finset.sum_le_sum fun y hy => mul_le_mul_of_nonneg_right (hcov_T y hy) (Nat.cast_nonneg _)
-    have h2 : ∑ y ∈ T, (∑ S ∈ ℱ, if y ∈ S then α S else 0) * (w y : ℝ) =
-        ∑ S ∈ ℱ, α S * (∑ y ∈ S, (w y : ℝ)) := by
+      exact Finset.sum_le_sum fun y hy => mul_le_mul_of_nonneg_right (hcov_T y hy) (hw y)
+    have h2 : ∑ y ∈ T, (∑ S ∈ ℱ, if y ∈ S then α S else 0) * w y =
+        ∑ S ∈ ℱ, α S * (∑ y ∈ S, w y) := by
       simp_rw [Finset.sum_mul]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun S hS => ?_
       have hfilt : T.filter (fun y => y ∈ S) = S := by
         ext y; simp only [Finset.mem_filter, and_iff_right_iff_imp]; exact fun hy => hsubT S hS hy
-      calc ∑ y ∈ T, (if y ∈ S then α S else 0) * (w y : ℝ)
-          = ∑ y ∈ T, if y ∈ S then α S * (w y : ℝ) else 0 :=
+      calc ∑ y ∈ T, (if y ∈ S then α S else 0) * w y
+          = ∑ y ∈ T, if y ∈ S then α S * w y else 0 :=
               Finset.sum_congr rfl fun y _ => by
                 by_cases hy : y ∈ S <;> simp only [hy, ite_true, ite_false, zero_mul]
-        _ = ∑ y ∈ T.filter (fun y => y ∈ S), α S * (w y : ℝ) := (Finset.sum_filter _ _).symm
-        _ = ∑ y ∈ S, α S * (w y : ℝ) := by rw [hfilt]
-        _ = α S * ∑ y ∈ S, (w y : ℝ) := (Finset.mul_sum _ _ _).symm
+        _ = ∑ y ∈ T.filter (fun y => y ∈ S), α S * w y := (Finset.sum_filter _ _).symm
+        _ = ∑ y ∈ S, α S * w y := by rw [hfilt]
+        _ = α S * ∑ y ∈ S, w y := (Finset.mul_sum _ _ _).symm
     linarith only [h1, h2]
-  have hT_lt : ((DATG.Core.MatroidIntersection.reachBallPolymatroid G q w).rank T : ℝ) <
-      (∑ y ∈ T, (w y : ℝ)) + (q : ℝ) * (weightedExpansion G w T : ℝ) := by
+  have hT_lt : ∑ y ∈ DATG.Core.GaloisResidual.reachBall G q T, w y <
+      (∑ y ∈ T, w y) + (q : ℝ) * (∑ y ∈ outBoundary G T, w y) := by
     have hcl_sub : closedOut G T ⊆ DATG.Core.GaloisResidual.reachBall G q T := by
       rw [← DATG.Core.GaloisResidual.reachBall_one_eq_closedOut]
-      intro y hy; rcases DATG.Core.GaloisResidual.mem_reachBall.mp hy with ⟨x, hx, m, hm, hw⟩
-      exact DATG.Core.GaloisResidual.mem_reachBall.mpr ⟨x, hx, m, by omega, hw⟩
+      intro y hy; rcases DATG.Core.GaloisResidual.mem_reachBall.mp hy with ⟨x, hx, m, hm, hwalk⟩
+      exact DATG.Core.GaloisResidual.mem_reachBall.mpr ⟨x, hx, m, by omega, hwalk⟩
     have hsplit : ∑ y ∈ DATG.Core.GaloisResidual.reachBall G q T, w y =
         (∑ y ∈ closedOut G T, w y) + ∑ y ∈ DATG.Core.GaloisResidual.reachBall G q T \ closedOut G T, w y := by
       rw [← Finset.sum_union Finset.disjoint_sdiff, Finset.union_sdiff_of_subset hcl_sub]
-    have hcl_eq := sum_closedOut_eq_add_weightedExpansion G w T
-    have hnat : ∑ y ∈ DATG.Core.GaloisResidual.reachBall G q T, w y < (∑ y ∈ T, w y) + q * weightedExpansion G w T := by
-      have hq_eq : q * weightedExpansion G w T =
-          weightedExpansion G w T + (q - 1) * weightedExpansion G w T := by
-        have h : q = 1 + (q - 1) := by omega
-        conv_lhs => rw [h, add_mul, one_mul]
-      omega
-    simpa only [DATG.Core.MatroidIntersection.reachBallPolymatroid, Nat.cast_add, Nat.cast_mul,
-      Nat.cast_sum] using (Nat.cast_lt (α := ℝ)).mpr hnat
-  have hrhs_eq : ∑ S ∈ ℱ, α S * ((q : ℝ) * (∑ y ∈ closedOut G S, w y : ℝ) -
-      ((q : ℝ) - 1) * (∑ y ∈ S, w y : ℝ)) =
-      (∑ S ∈ ℱ, α S * (∑ y ∈ S, (w y : ℝ))) +
-        (q : ℝ) * (∑ S ∈ ℱ, α S * (weightedExpansion G w S : ℝ)) := by
+    have hcl_eq := sum_closedOut_eq_add_outBoundary_real G w T
+    linarith only [hsplit, hcl_eq, hcontract_T]
+  have hrhs_eq : ∑ S ∈ ℱ, α S * ((q : ℝ) * (∑ y ∈ closedOut G S, w y) -
+      ((q : ℝ) - 1) * (∑ y ∈ S, w y)) =
+      (∑ S ∈ ℱ, α S * (∑ y ∈ S, w y)) +
+        (q : ℝ) * (∑ S ∈ ℱ, α S * (∑ y ∈ outBoundary G S, w y)) := by
     rw [Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun S _ => ?_
-    have hS : ((∑ y ∈ closedOut G S, w y : ℕ) : ℝ) =
-        ((∑ y ∈ S, w y : ℕ) : ℝ) + (weightedExpansion G w S : ℝ) := by
-      exact_mod_cast sum_closedOut_eq_add_weightedExpansion G w S
-    push_cast at hS ⊢
-    rw [hS]; ring
+    rw [sum_closedOut_eq_add_outBoundary_real G w S]; ring
   have hq_nn : (0 : ℝ) ≤ (q : ℝ) := Nat.cast_nonneg q
   refine ⟨hbd_dom, ?_⟩
   rw [hrhs_eq]
   have hmul_lt := mul_lt_mul_of_pos_left hT_lt hk
   nlinarith only [hmul_lt, hwT_dom, hbd_dom, hq_nn]
+
+/-- **Hypothesis-Free Integer Subset Dominance (Primary `ℕ`-Weighted Version, Drops `hTne`/`hTprop`):**
+Clean primary version of `shearer_polymatroid_proper_subset_dominance` without the unused
+`T.Nonempty` and `T ≠ Finset.univ` hypotheses (for all `q ≥ 1`). -/
+theorem shearer_polymatroid_subset_dominance {V : Type*} [Fintype V] [DecidableEq V]
+    {G : Digraph V} {q : ℕ} (hq : 1 ≤ q) (w : V → ℕ)
+    {T : Finset V}
+    (hcontract_T : ∑ y ∈ DATG.Core.GaloisResidual.reachBall G q T \ closedOut G T, w y <
+      (q - 1) * weightedExpansion G w T)
+    (ℱ : Finset (Finset V)) (α : Finset V → ℝ) {k : ℝ} (hk : 0 < k)
+    (hsubT : ∀ S ∈ ℱ, S ⊆ T)
+    (hα_nn : ∀ S ∈ ℱ, 0 ≤ α S)
+    (hcov_T : ∀ v ∈ T, k ≤ ∑ S ∈ ℱ, if v ∈ S then α S else 0) :
+    k * (weightedExpansion G w T : ℝ) ≤ ∑ S ∈ ℱ, α S * (weightedExpansion G w S : ℝ) ∧
+    k * ((DATG.Core.MatroidIntersection.reachBallPolymatroid G q w).rank T : ℝ) <
+      ∑ S ∈ ℱ, α S * ((q : ℝ) * (∑ y ∈ closedOut G S, w y : ℝ) -
+        ((q : ℝ) - 1) * (∑ y ∈ S, w y : ℝ)) := by
+  have hcontract_R : ∑ y ∈ DATG.Core.GaloisResidual.reachBall G q T \ closedOut G T, (w y : ℝ) <
+      ((q : ℝ) - 1) * ∑ y ∈ outBoundary G T, (w y : ℝ) := by
+    have h0 : ((∑ y ∈ DATG.Core.GaloisResidual.reachBall G q T \ closedOut G T, w y : ℕ) : ℝ) <
+        (((q - 1) * weightedExpansion G w T : ℕ) : ℝ) := by exact_mod_cast hcontract_T
+    rw [Nat.cast_mul, Nat.cast_sub hq, Nat.cast_one, weightedExpansion] at h0
+    simpa only [Nat.cast_sum] using h0
+  have hmain := shearer_polymatroid_subset_dominance_real hq (fun v => Nat.cast_nonneg (w v))
+    hcontract_R ℱ α hk hsubT hα_nn hcov_T
+  simpa only [weightedExpansion, DATG.Core.MatroidIntersection.reachBallPolymatroid, Nat.cast_sum] using hmain
+
+/-- **Helium B1 Theorem 1 (Part 3 — Proper-Subset Dominance, Backward-Compatible Wrapper):**
+Even when restricting `(ℱ, α)` to subsets `S ⊆ T` covering a single proper nonempty subset `T ⊂ V`
+at multiplicity `k > 0`, `hcontract(T)` alone strictly implies
+`k * w(T^{+q}) < ∑_{S ∈ ℱ} α S * (q * w(S⁺) - (q - 1) * w(S))`.
+Delegates directly to the hypothesis-free primary theorem `shearer_polymatroid_subset_dominance`. -/
+theorem shearer_polymatroid_proper_subset_dominance {V : Type*} [Fintype V] [DecidableEq V]
+    {G : Digraph V} {q : ℕ} (hq : 2 ≤ q) (w : V → ℕ)
+    {T : Finset V} (_hTne : T.Nonempty) (_hTprop : T ≠ Finset.univ)
+    (hcontract_T : ∑ y ∈ DATG.Core.GaloisResidual.reachBall G q T \ closedOut G T, w y < (q - 1) * weightedExpansion G w T)
+    (ℱ : Finset (Finset V)) (α : Finset V → ℝ) {k : ℝ} (hk : 0 < k)
+    (hsubT : ∀ S ∈ ℱ, S ⊆ T)
+    (hα_nn : ∀ S ∈ ℱ, 0 ≤ α S)
+    (hcov_T : ∀ v ∈ T, k ≤ ∑ S ∈ ℱ, if v ∈ S then α S else 0) :
+    k * (weightedExpansion G w T : ℝ) ≤ ∑ S ∈ ℱ, α S * (weightedExpansion G w S : ℝ) ∧
+    k * ((DATG.Core.MatroidIntersection.reachBallPolymatroid G q w).rank T : ℝ) <
+      ∑ S ∈ ℱ, α S * ((q : ℝ) * (∑ y ∈ closedOut G S, w y : ℝ) -
+        ((q : ℝ) - 1) * (∑ y ∈ S, w y : ℝ)) :=
+  shearer_polymatroid_subset_dominance (by omega) w hcontract_T ℱ α hk hsubT hα_nn hcov_T
+
+/-- **Columnwise Minimax / Farkas Alternative for Real `hcontract` (Paper 4 / Helium B1):**
+On any finite digraph `G` with `|V| ≥ 2` and any `q : ℕ`, there is NO nonnegative real weight
+`w : V → ℝ` satisfying strict real shell contraction `w(S^{+q} \ S⁺) < (q - 1) * w(S⁺ \ S)` on
+every nonempty proper subset `S ⊂ V` **if and only if** there exists a probability distribution
+`α` on nonempty proper subsets whose columnwise indicator sums satisfy
+`(q - 1) * ∑_{S : y ∈ ∂⁺S} α S ≤ ∑_{S : y ∈ S^{+q} \ S⁺} α S` at every vertex `y : V`. -/
+theorem hcontract_real_infeasible_iff_exists_columnwise_dual {V : Type*} [Fintype V] [DecidableEq V]
+    (G : Digraph V) (q : ℕ) (hcard : 2 ≤ Fintype.card V) :
+    let P : Finset (Finset V) := Finset.univ.filter fun S : Finset V => S.Nonempty ∧ S ≠ Finset.univ
+    (¬ ∃ w : V → ℝ, (∀ v : V, 0 ≤ w v) ∧
+      ∀ S : Finset V, S.Nonempty → S ≠ Finset.univ →
+        ∑ y ∈ DATG.Core.GaloisResidual.reachBall G q S \ closedOut G S, w y <
+          ((q : ℝ) - 1) * ∑ y ∈ outBoundary G S, w y) ↔
+    (∃ α : Finset V → ℝ,
+      (∀ S : Finset V, 0 ≤ α S) ∧
+      (∑ S ∈ P, α S = 1) ∧
+      ∀ y : V,
+        ((q : ℝ) - 1) * (∑ S ∈ P, if y ∈ outBoundary G S then α S else 0) ≤
+          ∑ S ∈ P, if y ∈ DATG.Core.GaloisResidual.reachBall G q S \ closedOut G S then α S else 0) := by
+  dsimp only
+  let P : Finset (Finset V) := Finset.univ.filter fun S : Finset V => S.Nonempty ∧ S ≠ Finset.univ
+  have hVne : Nonempty V := Fintype.card_pos_iff.mp (by omega)
+  let R := {S : Finset V // S.Nonempty ∧ S ≠ Finset.univ}
+  have hRne : Nonempty R := by
+    obtain ⟨v₀⟩ := hVne
+    have hne_univ : ({v₀} : Finset V) ≠ Finset.univ := by
+      intro h
+      have hc := congr_arg Finset.card h
+      rw [Finset.card_singleton, Finset.card_univ] at hc
+      omega
+    exact ⟨⟨{v₀}, Finset.singleton_nonempty v₀, hne_univ⟩⟩
+  let M : R → V → ℝ := fun S y =>
+    ((q : ℝ) - 1) * (if y ∈ outBoundary G S.1 then (1 : ℝ) else 0) -
+      (if y ∈ DATG.Core.GaloisResidual.reachBall G q S.1 \ closedOut G S.1 then (1 : ℝ) else 0)
+  have hmatVec : ∀ (w : V → ℝ) (S : R),
+      DATG.Core.DPCG.matVec M w S =
+        ((q : ℝ) - 1) * (∑ y ∈ outBoundary G S.1, w y) -
+          ∑ y ∈ DATG.Core.GaloisResidual.reachBall G q S.1 \ closedOut G S.1, w y := by
+    intro w S
+    unfold DATG.Core.DPCG.matVec
+    have h1 : ∀ y : V, M S y * w y =
+        ((q : ℝ) - 1) * (if y ∈ outBoundary G S.1 then w y else 0) -
+        (if y ∈ DATG.Core.GaloisResidual.reachBall G q S.1 \ closedOut G S.1 then w y else 0) :=
+      fun y => by dsimp only [M]; split_ifs <;> ring
+    rw [Finset.sum_congr rfl fun y _ => h1 y, Finset.sum_sub_distrib, ← Finset.mul_sum,
+      ← Finset.sum_filter, ← Finset.sum_filter]
+    congr 1
+    · congr 2; ext y; simp
+    · congr 1; ext y; simp
+  constructor
+  · intro hno
+    obtain ⟨x, y, hxy⟩ := DATG.Core.DPCG.exists_saddle_point M
+    by_cases hpos : 0 < DATG.Core.DPCG.rowMin M x
+    · exfalso
+      apply hno
+      refine ⟨x.toFun, x.nonneg, fun S hSne hSprop => ?_⟩
+      have hle := DATG.Core.DPCG.rowMin_le M x ⟨S, hSne, hSprop⟩
+      have hlt : 0 < DATG.Core.DPCG.matVec M x ⟨S, hSne, hSprop⟩ := lt_of_lt_of_le hpos hle
+      rw [hmatVec x ⟨S, hSne, hSprop⟩] at hlt
+      linarith
+    · have hcol_le : DATG.Core.DPCG.colMax M y ≤ 0 := by linarith
+      let α : Finset V → ℝ := fun S =>
+        if h : S.Nonempty ∧ S ≠ Finset.univ then y ⟨S, h⟩ else 0
+      have hα_nn : ∀ S : Finset V, 0 ≤ α S := fun S => by
+        dsimp only [α]; split_ifs with h
+        · exact y.nonneg ⟨S, h⟩
+        · exact le_rfl
+      have hsum1 : ∑ S ∈ P, α S = 1 := by
+        have h1 : ∑ S ∈ P, α S = ∑ S : R, y S := by
+          rw [Finset.sum_subtype P (p := fun S => S.Nonempty ∧ S ≠ Finset.univ)
+            (fun S => by simp [P])]
+          refine Finset.sum_congr rfl fun S _ => ?_
+          dsimp only [α]; rw [dite_eq_left S.2]
+        rw [h1, y.sum_eq_one]
+      refine ⟨α, hα_nn, hsum1, fun v => ?_⟩
+      have hv_le : DATG.Core.DPCG.matTVec M y v ≤ 0 :=
+        (DATG.Core.DPCG.le_colMax M y v).trans hcol_le
+      unfold DATG.Core.DPCG.matTVec at hv_le
+      dsimp only [M] at hv_le
+      simp_rw [sub_mul, Finset.sum_sub_distrib, mul_assoc, ← Finset.mul_sum] at hv_le
+      have hleft : ∑ S : R, (if v ∈ outBoundary G S.1 then (1 : ℝ) else 0) * y S =
+          ∑ S ∈ P, if v ∈ outBoundary G S then α S else 0 := by
+        rw [Finset.sum_subtype P (p := fun S => S.Nonempty ∧ S ≠ Finset.univ)
+          (fun S => by simp [P])]
+        refine Finset.sum_congr rfl fun S _ => ?_
+        dsimp only [α]; rw [dite_eq_left S.2]; split_ifs <;> ring
+      have hright : ∑ S : R, (if v ∈ DATG.Core.GaloisResidual.reachBall G q S.1 \ closedOut G S.1
+          then (1 : ℝ) else 0) * y S =
+          ∑ S ∈ P, if v ∈ DATG.Core.GaloisResidual.reachBall G q S \ closedOut G S then α S else 0 := by
+        rw [Finset.sum_subtype P (p := fun S => S.Nonempty ∧ S ≠ Finset.univ)
+          (fun S => by simp [P])]
+        refine Finset.sum_congr rfl fun S _ => ?_
+        dsimp only [α]; rw [dite_eq_left S.2]; split_ifs <;> ring
+      rw [hleft, hright] at hv_le
+      linarith
+  · rintro ⟨α, hα_nn, hα_sum, hcol⟩ ⟨w, hw_nn, hw_con⟩
+    have hpos_sum : 0 < ∑ S ∈ P, α S *
+        (((q : ℝ) - 1) * (∑ y ∈ outBoundary G S, w y) -
+          ∑ y ∈ DATG.Core.GaloisResidual.reachBall G q S \ closedOut G S, w y) := by
+      have hterm_pos : ∀ S ∈ P, 0 < ((q : ℝ) - 1) * (∑ y ∈ outBoundary G S, w y) -
+          ∑ y ∈ DATG.Core.GaloisResidual.reachBall G q S \ closedOut G S, w y := by
+        intro S hS
+        have hSp : S.Nonempty ∧ S ≠ Finset.univ := (Finset.mem_filter.mp hS).2
+        linarith only [hw_con S hSp.1 hSp.2]
+      have hex : ∃ S₀ ∈ P, 0 < α S₀ := by
+        by_contra hall; push Not at hall
+        have hle : ∑ S ∈ P, α S ≤ 0 := Finset.sum_nonpos hall
+        linarith only [hα_sum, hle]
+      obtain ⟨S₀, hS₀, hα0⟩ := hex
+      exact lt_of_lt_of_le (mul_pos hα0 (hterm_pos S₀ hS₀))
+        (Finset.single_le_sum (fun S hS => mul_nonneg (hα_nn S) (le_of_lt (hterm_pos S hS))) hS₀)
+    have hswap : ∑ S ∈ P, α S *
+        (((q : ℝ) - 1) * (∑ y ∈ outBoundary G S, w y) -
+          ∑ y ∈ DATG.Core.GaloisResidual.reachBall G q S \ closedOut G S, w y) =
+        ∑ y : V, w y *
+          (((q : ℝ) - 1) * (∑ S ∈ P, if y ∈ outBoundary G S then α S else 0) -
+            ∑ S ∈ P, if y ∈ DATG.Core.GaloisResidual.reachBall G q S \ closedOut G S then α S else 0) := by
+      have h1 : ∀ S ∈ P, α S *
+          (((q : ℝ) - 1) * (∑ y ∈ outBoundary G S, w y) -
+            ∑ y ∈ DATG.Core.GaloisResidual.reachBall G q S \ closedOut G S, w y) =
+          ∑ y : V, w y *
+            (((q : ℝ) - 1) * (if y ∈ outBoundary G S then α S else 0) -
+              (if y ∈ DATG.Core.GaloisResidual.reachBall G q S \ closedOut G S then α S else 0)) := by
+        intro S _
+        have hs1 : ∑ y ∈ outBoundary G S, w y = ∑ y : V, if y ∈ outBoundary G S then w y else 0 := by
+          rw [← Finset.sum_filter]; congr 1; ext y; simp
+        have hs2 : ∑ y ∈ DATG.Core.GaloisResidual.reachBall G q S \ closedOut G S, w y =
+            ∑ y : V, if y ∈ DATG.Core.GaloisResidual.reachBall G q S \ closedOut G S then w y else 0 := by
+          rw [← Finset.sum_filter]; congr 1; ext y; simp
+        rw [hs1, hs2, mul_sub, ← mul_assoc, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
+        refine Finset.sum_congr rfl fun y _ => by split_ifs <;> ring
+      rw [Finset.sum_congr rfl h1, Finset.sum_comm]
+      refine Finset.sum_congr rfl fun y _ => ?_
+      rw [← Finset.mul_sum, Finset.sum_sub_distrib, ← Finset.mul_sum]
+    have hnonpos : ∑ y : V, w y *
+        (((q : ℝ) - 1) * (∑ S ∈ P, if y ∈ outBoundary G S then α S else 0) -
+          ∑ S ∈ P, if y ∈ DATG.Core.GaloisResidual.reachBall G q S \ closedOut G S then α S else 0) ≤ 0 :=
+      Finset.sum_nonpos fun y _ =>
+        mul_nonpos_of_nonneg_of_nonpos (hw_nn y) (sub_nonpos.mpr (hcol y))
+    linarith only [hpos_sum, hswap, hnonpos]
 
 end HeliumB1Vacuity
 
@@ -4048,5 +4487,623 @@ theorem exact_extremizer_equality_shore_rigidity {V : Type*} [Fintype V] [Decida
     exact ⟨w', hw'_pos, hzero, hmod⟩
 
 end Neon36Theorem2A
+
+/-! ## Section 6: Layered-Power Inherited Flag-SOS Bounds (All Radii `t`, `s * t ≤ q`) -/
+
+section LayeredPowerFlagSOS
+
+open DATG.Core.Coverage
+open DATG.Core.LayeredGirth
+
+/-- Direct girth-inheritance bridge between `DATG.Core.LayeredGirth.digraphPower` and
+`DATG.Targets.CH.QFree` (no `1 ≤ t` hypothesis required). -/
+theorem digraphPower_qFree_ch {V : Type*} {G : Digraph V} {q s t : ℕ}
+    (hQ : DATG.Targets.CH.QFree G q) (hst : s * t ≤ q) :
+    DATG.Targets.CH.QFree (digraphPower G t) s :=
+  (DATG.Targets.CH.qFree_iff_galoisResidual_qFree _ _).2
+    (digraphPower_qFree_of_mul_le G ((DATG.Targets.CH.qFree_iff_galoisResidual_qFree G q).1 hQ) hst)
+
+/-- Out-degree of `digraphPower G t` in `DATG.Targets.CH` equals the punctured `t`-out-ball size
+`|B_t^+(v) \ {v}|`. -/
+lemma digraphPower_chOutDeg_eq {V : Type*} [Fintype V] (G : Digraph V) (t : ℕ) (v : V) :
+    DATG.Targets.CH.outDeg (digraphPower G t) v = (outBall G v t \ {v}).card :=
+  digraphPower_outDeg_eq G v t
+
+/-- **Layered-Power Inherited Flag-SOS Bound I (`3 * s * r_t ≤ 4 * |V|` for all `2 ≤ s`, `s * t ≤ q`):**
+In ANY nonempty finite `QFree(q)` digraph `G`, for ANY radius `t : ℕ` and `s ≥ 2` with `s * t ≤ q`,
+any uniform lower bound `r` on punctured `t`-step out-balls `|B_t^+(v) \ {v}|` satisfies
+`3 * s * r ≤ 4 * |V|`. -/
+theorem layered_power_flagSOS_three_fourths {V : Type*} [Fintype V] [Nonempty V]
+    {G : Digraph V} {q s t r : ℕ} (hs : 2 ≤ s) (hst : s * t ≤ q)
+    (hQ : DATG.Targets.CH.QFree G q)
+    (hball : ∀ v : V, r ≤ (outBall G v t \ {v}).card) :
+    3 * s * r ≤ 4 * Fintype.card V :=
+  layered_power_degree_inheritance G
+    ((DATG.Targets.CH.qFree_iff_galoisResidual_qFree G q).1 hQ) hst hball
+    (P := fun s' r' n => 3 * s' * r' ≤ 4 * n)
+    fun H hQH hdegH =>
+      ch_allQ_three_fourths_universal hs
+        ((DATG.Targets.CH.qFree_iff_galoisResidual_qFree H s).2 hQH) hdegH
+
+/-- Minimum-punctured-out-ball and existential-vertex form of `layered_power_flagSOS_three_fourths`. -/
+theorem layered_power_flagSOS_three_fourths_minBall {V : Type*} [Fintype V] [Nonempty V]
+    {G : Digraph V} {q s t : ℕ} (hs : 2 ≤ s) (hst : s * t ≤ q)
+    (hQ : DATG.Targets.CH.QFree G q) :
+    3 * s * minPuncturedOutBallCard G t ≤ 4 * Fintype.card V ∧
+    ∃ v : V, 3 * s * (outBall G v t \ {v}).card ≤ 4 * Fintype.card V := by
+  have hmin := layered_power_flagSOS_three_fourths hs hst hQ (minPuncturedOutBallCard_le G t)
+  obtain ⟨v, hv⟩ := exists_eq_minPuncturedOutBallCard G t
+  exact ⟨hmin, v, hv.symm ▸ hmin⟩
+
+/-- Quotient-radius specialization (`s = q / t`) of `layered_power_flagSOS_three_fourths`. -/
+theorem layered_power_flagSOS_three_fourths_div {V : Type*} [Fintype V] [Nonempty V]
+    {G : Digraph V} {q t : ℕ} (hs : 2 ≤ q / t)
+    (hQ : DATG.Targets.CH.QFree G q) :
+    3 * (q / t) * minPuncturedOutBallCard G t ≤ 4 * Fintype.card V :=
+  layered_power_minBall_inheritance G
+    ((DATG.Targets.CH.qFree_iff_galoisResidual_qFree G q).1 hQ)
+    (P := fun s' r' n => 3 * s' * r' ≤ 4 * n)
+    fun H hQH hdegH =>
+      ch_allQ_three_fourths_universal hs
+        ((DATG.Targets.CH.qFree_iff_galoisResidual_qFree H (q / t)).2 hQH) hdegH
+
+/-- **Layered-Power Inherited Flag-SOS Bound II (`200 * r_t ≤ 69 * |V|` for `3 * t ≤ q`):**
+In ANY nonempty finite `QFree(q)` digraph `G` with `3 * t ≤ q`, any uniform lower bound `r` on
+punctured `t`-step out-balls `|B_t^+(v) \ {v}|` satisfies `200 * r ≤ 69 * |V|` (`r / |V| ≤ 0.345`). -/
+theorem layered_power_flagSOS_sixtyNine_twoHundredths {V : Type*} [Fintype V] [Nonempty V]
+    {G : Digraph V} {q t r : ℕ} (h3t : 3 * t ≤ q)
+    (hQ : DATG.Targets.CH.QFree G q)
+    (hball : ∀ v : V, r ≤ (outBall G v t \ {v}).card) :
+    200 * r ≤ 69 * Fintype.card V :=
+  layered_power_degree_inheritance G
+    ((DATG.Targets.CH.qFree_iff_galoisResidual_qFree G q).1 hQ) h3t hball
+    (P := fun _ r' n => 200 * r' ≤ 69 * n)
+    fun H hQH hdegH =>
+      ch_q3_69_200 ((DATG.Targets.CH.qFree_iff_galoisResidual_qFree H 3).2 hQH) hdegH
+
+/-- Minimum-punctured-out-ball form of `layered_power_flagSOS_sixtyNine_twoHundredths`. -/
+theorem layered_power_flagSOS_sixtyNine_twoHundredths_minBall {V : Type*} [Fintype V] [Nonempty V]
+    {G : Digraph V} {q t : ℕ} (h3t : 3 * t ≤ q)
+    (hQ : DATG.Targets.CH.QFree G q) :
+    200 * minPuncturedOutBallCard G t ≤ 69 * Fintype.card V :=
+  layered_power_flagSOS_sixtyNine_twoHundredths h3t hQ (minPuncturedOutBallCard_le G t)
+
+/-- **Existential `t`-Step Out-Ball `0.345` Corollary (`3 * t ≤ q`):**
+Every nonempty finite `QFree(q)` digraph with `3 * t ≤ q` has a vertex `v` whose punctured `t`-step
+out-ball satisfies `200 * |B_t^+(v) \ {v}| ≤ 69 * |V|`. -/
+theorem exists_vertex_tStep_outBall_sixtyNine_twoHundredths {V : Type*} [Fintype V] [Nonempty V]
+    {G : Digraph V} {q t : ℕ} (h3t : 3 * t ≤ q)
+    (hQ : DATG.Targets.CH.QFree G q) :
+    ∃ v : V, 200 * (outBall G v t \ {v}).card ≤ 69 * Fintype.card V := by
+  obtain ⟨v, hv⟩ := exists_eq_minPuncturedOutBallCard G t
+  exact ⟨v, hv.symm ▸ layered_power_flagSOS_sixtyNine_twoHundredths_minBall h3t hQ⟩
+
+/-- **Clean `q = 3 * t` Corollary:**
+Every nonempty finite `QFree(3 * t)` digraph has a vertex `v` whose punctured `t`-step out-ball
+satisfies `200 * |B_t^+(v) \ {v}| ≤ 69 * |V|`. -/
+theorem qFree_three_mul_exists_tStep_outBall_sixtyNine_twoHundredths {V : Type*} [Fintype V] [Nonempty V]
+    {G : Digraph V} {t : ℕ} (hQ : DATG.Targets.CH.QFree G (3 * t)) :
+    ∃ v : V, 200 * (outBall G v t \ {v}).card ≤ 69 * Fintype.card V :=
+  exists_vertex_tStep_outBall_sixtyNine_twoHundredths le_rfl hQ
+
+/-- **Layered-Power Inherited Flag-SOS Bound III (`25 * s * r_t ≤ 32 * |V|` for `5800 ≤ s`, `s * t ≤ q`):**
+In ANY nonempty finite `QFree(q)` digraph `G`, for ANY radius `t : ℕ` and `s ≥ 5800` with
+`s * t ≤ q`, any uniform lower bound `r` on punctured `t`-step out-balls `|B_t^+(v) \ {v}|`
+satisfies `25 * s * r ≤ 32 * |V|` (shattering the `4 / (3 s)` wall at every coarse radius `t`). -/
+theorem layered_power_flagSOS_twentyFive_thirtyTwo {V : Type*} [Fintype V] [Nonempty V]
+    {G : Digraph V} {q s t r : ℕ} (hs : 5800 ≤ s) (hst : s * t ≤ q)
+    (hQ : DATG.Targets.CH.QFree G q)
+    (hball : ∀ v : V, r ≤ (outBall G v t \ {v}).card) :
+    25 * s * r ≤ 32 * Fintype.card V :=
+  layered_power_degree_inheritance G
+    ((DATG.Targets.CH.qFree_iff_galoisResidual_qFree G q).1 hQ) hst hball
+    (P := fun s' r' n => 25 * s' * r' ≤ 32 * n)
+    fun H hQH hdegH =>
+      ch_allQ_32_25_high_q hs
+        ((DATG.Targets.CH.qFree_iff_galoisResidual_qFree H s).2 hQH) hdegH
+
+/-- Minimum-punctured-out-ball and existential-vertex form of `layered_power_flagSOS_twentyFive_thirtyTwo`. -/
+theorem layered_power_flagSOS_twentyFive_thirtyTwo_minBall {V : Type*} [Fintype V] [Nonempty V]
+    {G : Digraph V} {q s t : ℕ} (hs : 5800 ≤ s) (hst : s * t ≤ q)
+    (hQ : DATG.Targets.CH.QFree G q) :
+    25 * s * minPuncturedOutBallCard G t ≤ 32 * Fintype.card V ∧
+    ∃ v : V, 25 * s * (outBall G v t \ {v}).card ≤ 32 * Fintype.card V := by
+  have hmin := layered_power_flagSOS_twentyFive_thirtyTwo hs hst hQ (minPuncturedOutBallCard_le G t)
+  obtain ⟨v, hv⟩ := exists_eq_minPuncturedOutBallCard G t
+  exact ⟨hmin, v, hv.symm ▸ hmin⟩
+
+/-- Quotient-radius specialization (`s = q / t ≥ 5800`) of `layered_power_flagSOS_twentyFive_thirtyTwo`. -/
+theorem layered_power_flagSOS_twentyFive_thirtyTwo_div {V : Type*} [Fintype V] [Nonempty V]
+    {G : Digraph V} {q t : ℕ} (hs : 5800 ≤ q / t)
+    (hQ : DATG.Targets.CH.QFree G q) :
+    25 * (q / t) * minPuncturedOutBallCard G t ≤ 32 * Fintype.card V :=
+  layered_power_minBall_inheritance G
+    ((DATG.Targets.CH.qFree_iff_galoisResidual_qFree G q).1 hQ)
+    (P := fun s' r' n => 25 * s' * r' ≤ 32 * n)
+    fun H hQH hdegH =>
+      ch_allQ_32_25_high_q hs
+        ((DATG.Targets.CH.qFree_iff_galoisResidual_qFree H (q / t)).2 hQH) hdegH
+
+/-- **Oriented Average Punctured-Out-Ball Bound (`2 * t ≤ q`):**
+Via `layered_power_avgOutDeg_inheritance`, whenever `2 * t ≤ q`, `digraphPower G t` is oriented,
+so `2 * ∑ u, |B_t^+(u) \ {u}| ≤ |V| * (|V| - 1)` (tight on transitive tournaments). -/
+theorem layered_power_avgOutBall_half {V : Type*} [Fintype V]
+    {G : Digraph V} {q t : ℕ} (h2t : 2 * t ≤ q)
+    (hQ : DATG.Targets.CH.QFree G q) :
+    2 * ∑ u : V, (outBall G u t \ {u}).card ≤ Fintype.card V * (Fintype.card V - 1) := by
+  refine layered_power_avgOutDeg_inheritance G
+    ((DATG.Targets.CH.qFree_iff_galoisResidual_qFree G q).1 hQ) h2t
+    (P := fun _ s n => 2 * s ≤ n * (n - 1)) fun H hQH => ?_
+  have hOr : DATG.Core.GaloisResidual.IsOriented H :=
+    (DATG.Core.GaloisResidual.qFree_two_iff_isOriented H).1 hQH
+  let fwd : Finset (V × V) := Finset.univ.filter fun p => H.adj p.1 p.2
+  let rev : Finset (V × V) := Finset.univ.filter fun p => H.adj p.2 p.1
+  let offDiag : Finset (V × V) := Finset.univ.filter fun p => p.1 ≠ p.2
+  have hdisj : Disjoint fwd rev := by
+    rw [Finset.disjoint_left]
+    intro p h1 h2
+    exact hOr p.1 p.2 (Finset.mem_filter.mp h1).2 (Finset.mem_filter.mp h2).2
+  have hsub : fwd ∪ rev ⊆ offDiag := by
+    intro p hp
+    rw [Finset.mem_filter]
+    refine ⟨Finset.mem_univ p, ?_⟩
+    intro heq
+    rcases Finset.mem_union.mp hp with h1 | h2
+    · exact H.loopless p.1 (heq ▸ (Finset.mem_filter.mp h1).2)
+    · exact H.loopless p.1 (heq ▸ (Finset.mem_filter.mp h2).2)
+  have hrev_card : rev.card = fwd.card := by
+    refine Finset.card_bij (fun p _ => (p.2, p.1))
+      (fun p hp => by
+        simp only [rev, fwd, Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
+        exact hp)
+      (fun p₁ _ p₂ _ h => Prod.ext (congr_arg Prod.snd h) (congr_arg Prod.fst h))
+      (fun q hq => ⟨(q.2, q.1), by
+        simp only [rev, fwd, Finset.mem_filter, Finset.mem_univ, true_and] at hq ⊢
+        exact hq, Prod.ext rfl rfl⟩)
+  have hfwd_eq : fwd.card = ∑ u : V, DATG.Core.LayeredGirth.outDeg H u := by
+    have hbij : fwd = Finset.univ.biUnion fun u : V => (H.outN {u}).image fun v => (u, v) := by
+      ext ⟨u, v⟩
+      simp [fwd, Digraph.mem_outN]
+    rw [hbij, Finset.card_biUnion]
+    · refine Finset.sum_congr rfl fun u _ => ?_
+      rw [Finset.card_image_of_injective _ (fun a b h => congr_arg Prod.snd h)]
+      rfl
+    · intro u₁ _ u₂ _ hne
+      dsimp only [Function.onFun]
+      rw [Finset.disjoint_left]
+      intro p h1 h2
+      rcases Finset.mem_image.mp h1 with ⟨v₁, _, rfl⟩
+      rcases Finset.mem_image.mp h2 with ⟨v₂, _, heq⟩
+      exact hne (congr_arg Prod.fst heq).symm
+  have hoff_card : offDiag.card = Fintype.card V * (Fintype.card V - 1) := by
+    have hdiag : (Finset.univ.filter fun p : V × V => p.1 = p.2).card = Fintype.card V := by
+      have heq : (Finset.univ.filter fun p : V × V => p.1 = p.2) =
+          Finset.univ.image fun u : V => (u, u) := by
+        ext ⟨u, v⟩; simp [eq_comm]
+      rw [heq, Finset.card_image_of_injective _ (fun a b h => congr_arg Prod.fst h), Finset.card_univ]
+    have hpart := Finset.card_filter_add_card_filter_not
+      (s := (Finset.univ : Finset (V × V))) (p := fun p : V × V => p.1 = p.2)
+    rw [hdiag, Finset.card_univ, Fintype.card_prod] at hpart
+    change Fintype.card V + offDiag.card = Fintype.card V * Fintype.card V at hpart
+    have hmul : Fintype.card V + Fintype.card V * (Fintype.card V - 1) =
+        Fintype.card V * Fintype.card V := by
+      cases hc : Fintype.card V with
+      | zero => simp
+      | succ n => simp only [Nat.add_sub_cancel]; ring
+    omega
+  have hle : fwd.card + rev.card ≤ offDiag.card := by
+    rw [← Finset.card_union_of_disjoint hdisj]
+    exact Finset.card_le_card hsub
+  omega
+
+/-- **Nested Two-Radius `digraphPower` Validity Bridge:**
+If `G` is `QFree(q)` and `t₁ ≤ t₂` with `t₁ + 2 * t₂ ≤ q`, then `(digraphPower G t₁, digraphPower G t₂)`
+is a valid mixed pair (`R₁ ⊆ R₂`, `R₂` oriented, no `R₁`-`R₂`-`R₂` directed 3-cycle). -/
+theorem digraphPower_isValidMixedPair {V : Type*} {G : Digraph V} {q t₁ t₂ : ℕ}
+    (ht12 : t₁ ≤ t₂) (hsum : t₁ + 2 * t₂ ≤ q)
+    (hQ : DATG.Targets.CH.QFree G q) :
+    IsValidMixedPair (digraphPower G t₁) (digraphPower G t₂) := by
+  have hQ_gr := (DATG.Targets.CH.qFree_iff_galoisResidual_qFree G q).1 hQ
+  refine ⟨fun u v ⟨h1, hle⟩ => ⟨h1, le_trans hle (by exact_mod_cast ht12)⟩,
+    digraphPower_isOriented_of_two_mul_le G hQ_gr (by omega), ?_⟩
+  intro a b c hab hbc hca
+  rcases (digraphPower_adj_iff G t₁ a b).1 hab with ⟨hab_ne, s₁, hs1_le, hw1⟩
+  rcases (digraphPower_adj_iff G t₂ b c).1 hbc with ⟨_, s₂, hs2_le, hw2⟩
+  rcases (digraphPower_adj_iff G t₂ c a).1 hca with ⟨_, s₃, hs3_le, hw3⟩
+  have hs1_pos : 1 ≤ s₁ := Nat.pos_of_ne_zero fun h0 => by subst h0; exact hab_ne hw1
+  exact hQ_gr (s₁ + s₂ + s₃) (by omega) (by omega)
+    ⟨a, DATG.Core.GaloisResidual.reachIn_trans
+      (DATG.Core.GaloisResidual.reachIn_trans hw1 hw2) hw3⟩
+
+/-- **Layered-Power Two-Radius `CERT_MIX_43` Bound:**
+For ANY nonempty finite `QFree(q)` digraph and nested radii `t₁ ≤ t₂` with `t₁ + 2 * t₂ ≤ q`,
+either `1000 * r_{t₁} ≤ 337 * |V|` or `1000 * r_{t₂} ≤ 364 * |V|`. -/
+theorem layered_power_flagSOS_mix43 {V : Type*} [Fintype V] [Nonempty V]
+    {G : Digraph V} {q t₁ t₂ : ℕ} (ht12 : t₁ ≤ t₂) (hsum : t₁ + 2 * t₂ ≤ q)
+    (hQ : DATG.Targets.CH.QFree G q) :
+    1000 * minPuncturedOutBallCard G t₁ ≤ 337 * Fintype.card V ∨
+    1000 * minPuncturedOutBallCard G t₂ ≤ 364 * Fintype.card V := by
+  by_contra h
+  push Not at h
+  exact cert_mix_43_infeasible (digraphPower_isValidMixedPair ht12 hsum hQ)
+    (fun v => minPuncturedOutBallCard_le_outDeg G t₁ v)
+    (fun v => minPuncturedOutBallCard_le_outDeg G t₂ v) h.1 h.2
+
+/-- **Layered-Power Two-Radius `CERT_MIX_128` Bound:**
+For ANY nonempty finite `QFree(q)` digraph and nested radii `t₁ ≤ t₂` with `t₁ + 2 * t₂ ≤ q`,
+either `1000 * r_{t₁} ≤ 301 * |V|` or `1000 * r_{t₂} ≤ 369 * |V|`. -/
+theorem layered_power_flagSOS_mix128 {V : Type*} [Fintype V] [Nonempty V]
+    {G : Digraph V} {q t₁ t₂ : ℕ} (ht12 : t₁ ≤ t₂) (hsum : t₁ + 2 * t₂ ≤ q)
+    (hQ : DATG.Targets.CH.QFree G q) :
+    1000 * minPuncturedOutBallCard G t₁ ≤ 301 * Fintype.card V ∨
+    1000 * minPuncturedOutBallCard G t₂ ≤ 369 * Fintype.card V := by
+  by_contra h
+  push Not at h
+  exact cert_mix_128_infeasible (digraphPower_isValidMixedPair ht12 hsum hQ)
+    (fun v => minPuncturedOutBallCard_le_outDeg G t₁ v)
+    (fun v => minPuncturedOutBallCard_le_outDeg G t₂ v) h.1 h.2
+
+end LayeredPowerFlagSOS
+
+/-! ## Section 7: `Fin 25` `δ⁺ = 4` Strongly Connected `QFree(3)` `SNC(3)` Obstruction Witness -/
+
+section Obstr25SNC3
+
+open DATG.Core.Coverage
+open DATG.Core.LayeredGirth
+
+/-- Explicit out-neighbor lists for the 25-vertex strongly connected `QFree(3)` `δ⁺ = 4`
+local `SNC(3)` obstruction digraph (`Part A` = vertices `0..11` with `N¹(0) = {1,2,3,4}`,
+`N²(0) = {5,6,7,8}`, `N³(0) = {9,10,11}`, and `N² → N¹` back-arc `8 → 1`; `Part B` = circulant
+`I(13, 4) = C₁₃(1, 2, 3, 4)` on vertices `12..24` plus return arc `12 → 0`). -/
+def obstr25OutList (u : ℕ) : List ℕ :=
+  match u with
+  | 0 => [1, 2, 3, 4]
+  | 1 => [2, 3, 5, 6]
+  | 2 => [4, 5, 6, 7]
+  | 3 => [4, 5, 6, 7]
+  | 4 => [5, 6, 7, 8]
+  | 5 => [6, 7, 9, 10, 11]
+  | 6 => [7, 9, 10, 11]
+  | 7 => [8, 9, 10, 11]
+  | 8 => [1, 9, 10, 11]
+  | 9 => [12, 13, 14, 15]
+  | 10 => [12, 13, 14, 15]
+  | 11 => [12, 13, 14, 15]
+  | _ =>
+    if 12 ≤ u && u < 25 then
+      let i := u - 12
+      let base := [12 + (i + 1) % 13, 12 + (i + 2) % 13, 12 + (i + 3) % 13, 12 + (i + 4) % 13]
+      if u == 12 then 0 :: base else base
+    else []
+
+private def listNodupNat : List ℕ → Bool
+  | [] => true
+  | a :: tl => !(tl.contains a) && listNodupNat tl
+
+private lemma listNodupNat_spec : ∀ l : List ℕ, listNodupNat l = true → l.Nodup
+  | [], _ => List.nodup_nil
+  | a :: tl, h => by
+    simp only [listNodupNat, Bool.and_eq_true, Bool.not_eq_true'] at h
+    refine List.nodup_cons.mpr ⟨?_, listNodupNat_spec tl h.2⟩
+    intro hmem
+    have hc : tl.contains a = true := List.contains_iff_mem.mpr hmem
+    rw [hc] at h
+    exact Bool.false_ne_true h.1.symm
+
+private def obstr25CheckLoopless : Bool :=
+  (List.range 25).all fun u => !(obstr25OutList u).contains u
+
+private lemma obstr25CheckLoopless_eq : obstr25CheckLoopless = true := by decide +kernel
+
+private def obstr25CheckQFree3 : Bool :=
+  (List.range 25).all fun u =>
+    (obstr25OutList u).all fun v =>
+      v != u &&
+      (obstr25OutList v).all fun w =>
+        w != u && !(obstr25OutList w).contains u
+
+private lemma obstr25CheckQFree3_eq : obstr25CheckQFree3 = true := by decide +kernel
+
+private def obstr25CheckOutDeg : Bool :=
+  (List.range 25).all fun u =>
+    let l := obstr25OutList u
+    Nat.ble 4 l.length && l.all (fun v => Nat.ble (v + 1) 25) && listNodupNat l
+
+private lemma obstr25CheckOutDeg_eq : obstr25CheckOutDeg = true := by decide +kernel
+
+private def obstr25CheckC13Cycle : Bool :=
+  (List.range 13).all fun k => (obstr25OutList (12 + k)).contains (12 + (k + 1) % 13)
+
+private lemma obstr25CheckC13Cycle_eq : obstr25CheckC13Cycle = true := by decide +kernel
+
+/-- **The Explicit 25-Vertex `δ⁺ = 4` `SNC(3)` Obstruction Digraph (`Fin 25`):**
+Strongly connected, oriented, `QFree(3)` digraph on `25` vertices with minimum out-degree `δ⁺ = 4`
+attained at vertex `0` and shells `|N¹(0)| = 4`, `|N²(0)| = 4`, `|N³(0)| = 3`, violating the
+local single-vertex `SNC(3)` inequality `2 * d⁺(0) ≤ |N²(0)| + |N³(0)|` (`7 < 8`). -/
+def obstr25SNC3 : Digraph (Fin 25) where
+  adj u v := (obstr25OutList u.val).contains v.val = true
+  loopless u hu := by
+    have h := List.all_eq_true.mp obstr25CheckLoopless_eq u.val (List.mem_range.mpr u.isLt)
+    simp only [Bool.not_eq_true'] at h
+    exact Bool.false_ne_true (h.symm.trans hu)
+
+/-- `obstr25SNC3` is `QFree(3)` in `DATG.Core.GaloisResidual` (pure-kernel verified). -/
+theorem obstr25SNC3_qFree3_core : DATG.Core.GaloisResidual.QFree obstr25SNC3 3 := by
+  intro m hm1 hm3 ⟨u, hcyc⟩
+  have h1 : m = 1 ∨ m = 2 ∨ m = 3 := by omega
+  rcases h1 with rfl | rfl | rfl
+  · rcases hcyc with ⟨v, huv, hvu⟩
+    rw [show v = u from hvu] at huv
+    exact obstr25SNC3.loopless u huv
+  · rcases hcyc with ⟨v, huv, w, hvw, hwu⟩
+    rw [show w = u from hwu] at hvw
+    have hu_ok := List.all_eq_true.mp obstr25CheckQFree3_eq u.val (List.mem_range.mpr u.isLt)
+    have hv_ok := List.all_eq_true.mp hu_ok v.val (List.contains_iff_mem.mp huv)
+    simp only [Bool.and_eq_true] at hv_ok
+    have hw_ok := List.all_eq_true.mp hv_ok.2 u.val (List.contains_iff_mem.mp hvw)
+    simp only [Bool.and_eq_true, bne_iff_ne] at hw_ok
+    exact hw_ok.1 rfl
+  · rcases hcyc with ⟨v, huv, w, hvw, z, hwu, hzu⟩
+    rw [show z = u from hzu] at hwu
+    have hu_ok := List.all_eq_true.mp obstr25CheckQFree3_eq u.val (List.mem_range.mpr u.isLt)
+    have hv_ok := List.all_eq_true.mp hu_ok v.val (List.contains_iff_mem.mp huv)
+    simp only [Bool.and_eq_true] at hv_ok
+    have hw_ok := List.all_eq_true.mp hv_ok.2 w.val (List.contains_iff_mem.mp hvw)
+    simp only [Bool.and_eq_true, Bool.not_eq_true'] at hw_ok
+    exact Bool.false_ne_true (hw_ok.2.symm.trans hwu)
+
+/-- `obstr25SNC3` is `QFree(3)` in `DATG.Targets.CH`. -/
+theorem obstr25SNC3_qFree3 : DATG.Targets.CH.QFree obstr25SNC3 3 :=
+  (DATG.Targets.CH.qFree_iff_galoisResidual_qFree obstr25SNC3 3).2 obstr25SNC3_qFree3_core
+
+/-- `obstr25SNC3` is oriented (loopless with no digons). -/
+theorem obstr25SNC3_isOriented : DATG.Core.GaloisResidual.IsOriented obstr25SNC3 :=
+  DATG.Core.GaloisResidual.isOriented_of_qFree (by decide : 2 ≤ 3) obstr25SNC3_qFree3_core
+
+/-- Exact out-degree formula `outDeg obstr25SNC3 u = (obstr25OutList u.val).length`, yielding
+minimum out-degree `δ⁺ = 4` attained at `0`. -/
+theorem obstr25SNC3_minOutDeg_four :
+    (∀ v : Fin 25, 4 ≤ DATG.Targets.CH.outDeg obstr25SNC3 v) ∧
+    DATG.Targets.CH.outDeg obstr25SNC3 0 = 4 := by
+  have hcard : ∀ u : Fin 25, DATG.Targets.CH.outDeg obstr25SNC3 u = (obstr25OutList u.val).length := by
+    intro u
+    have hu_ok := List.all_eq_true.mp obstr25CheckOutDeg_eq u.val (List.mem_range.mpr u.isLt)
+    simp only [Bool.and_eq_true] at hu_ok
+    have hlt : ∀ x ∈ obstr25OutList u.val, x < 25 := fun x hx => by
+      have hle := Nat.ble_eq.mp (List.all_eq_true.mp hu_ok.1.2 x hx)
+      omega
+    have hnd : (obstr25OutList u.val).Nodup := listNodupNat_spec _ hu_ok.2
+    have himg : (DATG.Targets.CH.outN obstr25SNC3 u).image Fin.val = (obstr25OutList u.val).toFinset := by
+      ext x
+      simp only [Finset.mem_image, DATG.Targets.CH.mem_outN, List.mem_toFinset]
+      constructor
+      · rintro ⟨v, hv, rfl⟩
+        exact List.contains_iff_mem.mp hv
+      · intro hx
+        exact ⟨⟨x, hlt x hx⟩, List.contains_iff_mem.mpr hx, rfl⟩
+    unfold DATG.Targets.CH.outDeg
+    rw [← Finset.card_image_of_injective _ Fin.val_injective, himg, List.toFinset_card_of_nodup hnd]
+  refine ⟨fun v => ?_, by rw [hcard 0]; rfl⟩
+  rw [hcard v]
+  have hv_ok := List.all_eq_true.mp obstr25CheckOutDeg_eq v.val (List.mem_range.mpr v.isLt)
+  simp only [Bool.and_eq_true, Nat.ble_eq] at hv_ok
+  exact hv_ok.1.1
+
+/-- `obstr25SNC3` is strongly connected (`∀ u v : Fin 25, StronglyReachable obstr25SNC3 u v`). -/
+theorem obstr25SNC3_stronglyConnected :
+    ∀ u v : Fin 25, DATG.Core.DirectedConnectivity.StronglyReachable obstr25SNC3 u v := by
+  have hstep : ∀ {a b : Fin 25}, obstr25SNC3.adj a b → obstr25SNC3.Reaches a b := fun h =>
+    Relation.ReflTransGen.single h
+  have hc13_step : ∀ (k : ℕ) (hk : k < 13),
+      obstr25SNC3.adj ⟨12 + k, by omega⟩ ⟨12 + (k + 1) % 13, by omega⟩ := fun k hk =>
+    List.all_eq_true.mp obstr25CheckC13Cycle_eq k (List.mem_range.mpr hk)
+  have h12_to_c13 : ∀ k : ℕ, (hk : k < 13) →
+      obstr25SNC3.Reaches (12 : Fin 25) ⟨12 + k, by omega⟩ := by
+    intro k
+    induction k with
+    | zero => intro _; exact Relation.ReflTransGen.refl
+    | succ k ih =>
+      intro hk
+      have hprev := ih (by omega)
+      have ha := hc13_step k (by omega)
+      have hmod : (k + 1) % 13 = k + 1 := Nat.mod_eq_of_lt hk
+      have hfin : (⟨12 + (k + 1) % 13, by omega⟩ : Fin 25) = ⟨12 + (k + 1), by omega⟩ :=
+        Fin.ext (by simp [hmod])
+      rw [hfin] at ha
+      exact hprev.trans (hstep ha)
+  have hc13_to_12 : ∀ d : ℕ, ∀ k : ℕ, (hk : k < 13) → k + d = 13 →
+      obstr25SNC3.Reaches ⟨12 + k, by omega⟩ (12 : Fin 25) := by
+    intro d
+    induction d with
+    | zero => intro k hk hkd; omega
+    | succ d ih =>
+      intro k hk hkd
+      by_cases hd0 : d = 0
+      · subst hd0
+        have hk12 : k = 12 := by omega
+        subst hk12
+        exact hstep (by simpa using hc13_step 12 (by decide))
+      · have hk1 : k + 1 < 13 := by omega
+        have ha := hc13_step k hk
+        have hmod : (k + 1) % 13 = k + 1 := Nat.mod_eq_of_lt hk1
+        have hfin : (⟨12 + (k + 1) % 13, by omega⟩ : Fin 25) = ⟨12 + (k + 1), by omega⟩ :=
+          Fin.ext (by simp [hmod])
+        rw [hfin] at ha
+        exact (hstep ha).trans (ih (k + 1) hk1 (by omega))
+  have h0_to_4 : obstr25SNC3.Reaches (0 : Fin 25) 4 := hstep rfl
+  have h4_to_5 : obstr25SNC3.Reaches (4 : Fin 25) 5 := hstep rfl
+  have h5_to_9 : obstr25SNC3.Reaches (5 : Fin 25) 9 := hstep rfl
+  have h9_to_12 : obstr25SNC3.Reaches (9 : Fin 25) 12 := hstep rfl
+  have h12_to_0 : obstr25SNC3.Reaches (12 : Fin 25) 0 := hstep rfl
+  have h0_to_all : ∀ v : Fin 25, obstr25SNC3.Reaches (0 : Fin 25) v := by
+    intro v
+    by_cases hv : v.val < 12
+    · interval_cases hvv : v.val
+      · exact (show v = 0 from Fin.ext hvv) ▸ Relation.ReflTransGen.refl
+      · exact (show v = 1 from Fin.ext hvv) ▸ hstep rfl
+      · exact (show v = 2 from Fin.ext hvv) ▸ hstep rfl
+      · exact (show v = 3 from Fin.ext hvv) ▸ hstep rfl
+      · exact (show v = 4 from Fin.ext hvv) ▸ h0_to_4
+      · exact (show v = 5 from Fin.ext hvv) ▸ h0_to_4.trans h4_to_5
+      · exact (show v = 6 from Fin.ext hvv) ▸ h0_to_4.trans (hstep rfl)
+      · exact (show v = 7 from Fin.ext hvv) ▸ h0_to_4.trans (hstep rfl)
+      · exact (show v = 8 from Fin.ext hvv) ▸ h0_to_4.trans (hstep rfl)
+      · exact (show v = 9 from Fin.ext hvv) ▸ h0_to_4.trans (h4_to_5.trans h5_to_9)
+      · exact (show v = 10 from Fin.ext hvv) ▸ h0_to_4.trans (h4_to_5.trans (hstep rfl))
+      · exact (show v = 11 from Fin.ext hvv) ▸ h0_to_4.trans (h4_to_5.trans (hstep rfl))
+    · have hk : v.val - 12 < 13 := by omega
+      have hveq : v = ⟨12 + (v.val - 12), by omega⟩ := Fin.ext (by dsimp only; omega)
+      rw [hveq]
+      exact h0_to_4.trans (h4_to_5.trans (h5_to_9.trans (h9_to_12.trans (h12_to_c13 (v.val - 12) hk))))
+  have hall_to_0 : ∀ u : Fin 25, obstr25SNC3.Reaches u (0 : Fin 25) := by
+    intro u
+    by_cases hu : u.val < 12
+    · interval_cases huv : u.val
+      · exact (show u = 0 from Fin.ext huv) ▸ Relation.ReflTransGen.refl
+      · exact (show u = 1 from Fin.ext huv) ▸ (hstep (rfl : obstr25SNC3.adj 1 5)).trans (h5_to_9.trans (h9_to_12.trans h12_to_0))
+      · exact (show u = 2 from Fin.ext huv) ▸ (hstep (rfl : obstr25SNC3.adj 2 5)).trans (h5_to_9.trans (h9_to_12.trans h12_to_0))
+      · exact (show u = 3 from Fin.ext huv) ▸ (hstep (rfl : obstr25SNC3.adj 3 5)).trans (h5_to_9.trans (h9_to_12.trans h12_to_0))
+      · exact (show u = 4 from Fin.ext huv) ▸ h4_to_5.trans (h5_to_9.trans (h9_to_12.trans h12_to_0))
+      · exact (show u = 5 from Fin.ext huv) ▸ h5_to_9.trans (h9_to_12.trans h12_to_0)
+      · exact (show u = 6 from Fin.ext huv) ▸ (hstep (rfl : obstr25SNC3.adj 6 9)).trans (h9_to_12.trans h12_to_0)
+      · exact (show u = 7 from Fin.ext huv) ▸ (hstep (rfl : obstr25SNC3.adj 7 9)).trans (h9_to_12.trans h12_to_0)
+      · exact (show u = 8 from Fin.ext huv) ▸ (hstep (rfl : obstr25SNC3.adj 8 9)).trans (h9_to_12.trans h12_to_0)
+      · exact (show u = 9 from Fin.ext huv) ▸ h9_to_12.trans h12_to_0
+      · exact (show u = 10 from Fin.ext huv) ▸ (hstep (rfl : obstr25SNC3.adj 10 12)).trans h12_to_0
+      · exact (show u = 11 from Fin.ext huv) ▸ (hstep (rfl : obstr25SNC3.adj 11 12)).trans h12_to_0
+    · have hk : u.val - 12 < 13 := by omega
+      have hueq : u = ⟨12 + (u.val - 12), by omega⟩ := Fin.ext (by dsimp only; omega)
+      rw [hueq]
+      exact (hc13_to_12 (13 - (u.val - 12)) (u.val - 12) hk (by omega)).trans h12_to_0
+  intro u v
+  exact ⟨(hall_to_0 u).trans (h0_to_all v), (hall_to_0 v).trans (h0_to_all u)⟩
+
+/-- Exact distance shells of `obstr25SNC3` at the minimum-out-degree vertex `0`:
+`N¹(0) = {1, 2, 3, 4}` (card `4`), `N²(0) = {5, 6, 7, 8}` (card `4`), `N³(0) = {9, 10, 11}` (card `3`). -/
+theorem obstr25SNC3_shells_at_zero :
+    outLayer obstr25SNC3 0 1 = ({1, 2, 3, 4} : Finset (Fin 25)) ∧
+    outLayer obstr25SNC3 0 2 = ({5, 6, 7, 8} : Finset (Fin 25)) ∧
+    outLayer obstr25SNC3 0 3 = ({9, 10, 11} : Finset (Fin 25)) ∧
+    (outLayer obstr25SNC3 0 1).card = 4 ∧
+    (outLayer obstr25SNC3 0 2).card = 4 ∧
+    (outLayer obstr25SNC3 0 3).card = 3 := by
+  have hL1 : outLayer obstr25SNC3 0 1 = ({1, 2, 3, 4} : Finset (Fin 25)) := by
+    rw [outLayer_one]
+    ext v
+    simp only [Digraph.mem_outN, Finset.mem_singleton, exists_eq_left, Finset.mem_insert]
+    simp only [Fin.ext_iff]
+    change (obstr25OutList 0).contains v.val = true ↔ v.val = 1 ∨ v.val = 2 ∨ v.val = 3 ∨ v.val = 4
+    simp only [obstr25OutList, List.contains_iff_mem, List.mem_cons, List.not_mem_nil, or_false]
+  have hB1 : outBall obstr25SNC3 0 1 = ({0, 1, 2, 3, 4} : Finset (Fin 25)) := by
+    rw [outBall_succ_eq_union, outBall_zero, hL1]
+    ext v; simp [Finset.mem_insert, Finset.mem_singleton]
+  have hL2 : outLayer obstr25SNC3 0 2 = ({5, 6, 7, 8} : Finset (Fin 25)) := by
+    rw [← outBoundary_outBall_eq_outLayer, hB1]
+    ext v
+    simp only [DATG.Core.GaloisResidual.mem_outBoundary, Finset.mem_insert, Finset.mem_singleton,
+      exists_eq_or_imp, exists_eq_left]
+    simp only [Fin.ext_iff]
+    change (¬ (v.val = 0 ∨ v.val = 1 ∨ v.val = 2 ∨ v.val = 3 ∨ v.val = 4)) ∧
+      ((obstr25OutList 0).contains v.val = true ∨ (obstr25OutList 1).contains v.val = true ∨
+       (obstr25OutList 2).contains v.val = true ∨ (obstr25OutList 3).contains v.val = true ∨
+       (obstr25OutList 4).contains v.val = true) ↔
+      v.val = 5 ∨ v.val = 6 ∨ v.val = 7 ∨ v.val = 8
+    simp only [obstr25OutList, List.contains_iff_mem, List.mem_cons, List.not_mem_nil, or_false]
+    omega
+  have hB2 : outBall obstr25SNC3 0 2 = ({0, 1, 2, 3, 4, 5, 6, 7, 8} : Finset (Fin 25)) := by
+    rw [outBall_succ_eq_union, hB1, hL2]
+    ext v; simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]; tauto
+  have hL3 : outLayer obstr25SNC3 0 3 = ({9, 10, 11} : Finset (Fin 25)) := by
+    rw [← outBoundary_outBall_eq_outLayer, hB2]
+    ext v
+    simp only [DATG.Core.GaloisResidual.mem_outBoundary, Finset.mem_insert, Finset.mem_singleton,
+      exists_eq_or_imp, exists_eq_left]
+    simp only [Fin.ext_iff]
+    change (¬ (v.val = 0 ∨ v.val = 1 ∨ v.val = 2 ∨ v.val = 3 ∨ v.val = 4 ∨
+               v.val = 5 ∨ v.val = 6 ∨ v.val = 7 ∨ v.val = 8)) ∧
+      ((obstr25OutList 0).contains v.val = true ∨ (obstr25OutList 1).contains v.val = true ∨
+       (obstr25OutList 2).contains v.val = true ∨ (obstr25OutList 3).contains v.val = true ∨
+       (obstr25OutList 4).contains v.val = true ∨ (obstr25OutList 5).contains v.val = true ∨
+       (obstr25OutList 6).contains v.val = true ∨ (obstr25OutList 7).contains v.val = true ∨
+       (obstr25OutList 8).contains v.val = true) ↔
+      v.val = 9 ∨ v.val = 10 ∨ v.val = 11
+    simp only [obstr25OutList, List.contains_iff_mem, List.mem_cons, List.not_mem_nil, or_false]
+    omega
+  refine ⟨hL1, hL2, hL3, ?_, ?_, ?_⟩
+  · rw [hL1]; decide
+  · rw [hL2]; decide
+  · rw [hL3]; decide
+
+/-- `obstr25SNC3` strictly violates the local single-vertex `SNC(3)` inequality at its
+minimum-out-degree vertex `0`: `|B_3^+(0) \ B_1^+(0)| = |N²(0)| + |N³(0)| = 7 < 8 = 2 * d⁺(0)`. -/
+theorem obstr25SNC3_violates_local_snc3 :
+    (DATG.Core.GaloisResidual.reachBall obstr25SNC3 3 {0} \
+      DATG.Core.GaloisResidual.closedOut obstr25SNC3 {0}).card = 7 ∧
+    (DATG.Core.GaloisResidual.qOutShell obstr25SNC3 3 0).card = 7 ∧
+    (DATG.Core.GaloisResidual.reachBall obstr25SNC3 3 {0} \
+      DATG.Core.GaloisResidual.closedOut obstr25SNC3 {0}).card <
+      2 * DATG.Targets.CH.outDeg obstr25SNC3 0 := by
+  obtain ⟨hL1, hL2, hL3, _, _, _⟩ := obstr25SNC3_shells_at_zero
+  have hB1 : outBall obstr25SNC3 0 1 = ({0, 1, 2, 3, 4} : Finset (Fin 25)) := by
+    rw [outBall_succ_eq_union, outBall_zero, hL1]
+    ext v; simp [Finset.mem_insert, Finset.mem_singleton]
+  have hB2 : outBall obstr25SNC3 0 2 = ({0, 1, 2, 3, 4, 5, 6, 7, 8} : Finset (Fin 25)) := by
+    rw [outBall_succ_eq_union, hB1, hL2]
+    ext v; simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]; tauto
+  have hB3 : outBall obstr25SNC3 0 3 = ({0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11} : Finset (Fin 25)) := by
+    rw [outBall_succ_eq_union, hB2, hL3]
+    ext v; simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]; tauto
+  have hr3 : ∀ v : Fin 25, v ∈ DATG.Core.GaloisResidual.reachBall obstr25SNC3 3 {0} ↔
+      v ∈ outBall obstr25SNC3 0 3 := fun v => by
+    rw [DATG.Core.GaloisResidual.mem_reachBall, mem_outBall, dirDist_le_coe_iff]
+    simp
+  have hcl : ∀ v : Fin 25, v ∈ DATG.Core.GaloisResidual.closedOut obstr25SNC3 {0} ↔
+      v ∈ outBall obstr25SNC3 0 1 := fun v => by
+    rw [DATG.Core.GaloisResidual.mem_closedOut, mem_outBall, dirDist_le_coe_iff,
+      DATG.Core.GaloisResidual.reachLe_one_iff]
+    simp [eq_comm]
+  have hshell_eq : DATG.Core.GaloisResidual.reachBall obstr25SNC3 3 {0} \
+      DATG.Core.GaloisResidual.closedOut obstr25SNC3 {0} =
+      ({5, 6, 7, 8, 9, 10, 11} : Finset (Fin 25)) := by
+    ext v
+    simp only [Finset.mem_sdiff, hr3, hcl, hB3, hB1, Finset.mem_insert, Finset.mem_singleton, Fin.ext_iff]
+    omega
+  have hqshell_eq : DATG.Core.GaloisResidual.qOutShell obstr25SNC3 3 0 =
+      ({5, 6, 7, 8, 9, 10, 11} : Finset (Fin 25)) := by
+    change DATG.Core.GaloisResidual.reachBall obstr25SNC3 3 {0} \
+      DATG.Core.GaloisResidual.closedOut obstr25SNC3 {0} = _
+    exact hshell_eq
+  have hcard7 : ({5, 6, 7, 8, 9, 10, 11} : Finset (Fin 25)).card = 7 := by decide
+  have hd0 := obstr25SNC3_minOutDeg_four.2
+  refine ⟨by rw [hshell_eq, hcard7], by rw [hqshell_eq, hcard7], ?_⟩
+  rw [hshell_eq, hcard7, hd0]; decide
+
+/-- **Bundled `Fin 25` `δ⁺ = 4` `SNC(3)` Obstruction Witness Theorem (Paper 4 / Helium B1):**
+There exists a strongly connected, oriented, `QFree(3)` digraph on `Fin 25` (explicitly
+`obstr25SNC3`) with minimum out-degree `δ⁺ = 4` attained at `0`, exact distance shells of sizes
+`(4, 4, 3)` at `0`, and `|B_3^+(0) \ B_1^+(0)| = 7 < 8 = 2 * d⁺(0)`. -/
+theorem obstr25SNC3_witness :
+    Fintype.card (Fin 25) = 25 ∧
+    DATG.Targets.CH.QFree obstr25SNC3 3 ∧
+    DATG.Core.GaloisResidual.IsOriented obstr25SNC3 ∧
+    (∀ u v : Fin 25, DATG.Core.DirectedConnectivity.StronglyReachable obstr25SNC3 u v) ∧
+    (∀ v : Fin 25, 4 ≤ DATG.Targets.CH.outDeg obstr25SNC3 v) ∧
+    DATG.Targets.CH.outDeg obstr25SNC3 0 = 4 ∧
+    (outLayer obstr25SNC3 0 1).card = 4 ∧
+    (outLayer obstr25SNC3 0 2).card = 4 ∧
+    (outLayer obstr25SNC3 0 3).card = 3 ∧
+    (DATG.Core.GaloisResidual.reachBall obstr25SNC3 3 {0} \
+      DATG.Core.GaloisResidual.closedOut obstr25SNC3 {0}).card = 7 ∧
+    (DATG.Core.GaloisResidual.reachBall obstr25SNC3 3 {0} \
+      DATG.Core.GaloisResidual.closedOut obstr25SNC3 {0}).card <
+      2 * DATG.Targets.CH.outDeg obstr25SNC3 0 := by
+  obtain ⟨_, _, _, hc1, hc2, hc3⟩ := obstr25SNC3_shells_at_zero
+  obtain ⟨h7, _, hlt⟩ := obstr25SNC3_violates_local_snc3
+  exact ⟨Fintype.card_fin 25, obstr25SNC3_qFree3, obstr25SNC3_isOriented,
+    obstr25SNC3_stronglyConnected, obstr25SNC3_minOutDeg_four.1, obstr25SNC3_minOutDeg_four.2,
+    hc1, hc2, hc3, h7, hlt⟩
+
+end Obstr25SNC3
 
 end DATG.Targets.CH.FlagSOSCerts
