@@ -6,6 +6,7 @@ import DATG.Core.Coverage
 import DATG.Core.GaloisResidual
 import DATG.Core.FlagSOS
 import DATG.Core.MeasuredStability
+import DATG.Core.SpectralGap
 import Mathlib.Combinatorics.SimpleGraph.Basic
 import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Combinatorics.SimpleGraph.Regularity.Equitabilise
@@ -4963,6 +4964,517 @@ theorem dirCutNorm_smul [Fintype V] (c : ℝ) (A H : Matrix V V ℝ) :
           (Finset.mem_univ ST)
 
 end DirectedCutNorm
+
+/-! ## Section 6: Two-Law Spectral Stability (`√d · σ₁(H - A) · ‖ν‖₂²`), Degree-Free Cut-Norm Stability, & Robust Removal Transfer -/
+
+section TwoLawSpectralStability
+
+open scoped Matrix
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+
+/-- **Exact Bilinear Representation of Weighted Missing-Link Energy:**
+Given any finite template relation `T : ι → ι → Prop`, a pairwise disjoint partition
+`part : ι → Finset V`, and ANY comparison matrix `H : Matrix V V ℝ` equal to `1` on every
+prescribed `T`-block (`part i × part j` with `T i j`), the weighted missing-link energy equals
+`∑ i, ξ i ⬝ᵥ ((H - A) *ᵥ ζ i)` where `ξ i = ν · 1_{part i}` and
+`ζ i = ν · 1_{⋃_{j : T i j} part j}`. -/
+theorem weightedMissingLinkEnergy_eq_sum_bilinear {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (D : Digraph V) (T : ι → ι → Prop) (ν : V → ℝ) (part : ι → Finset V)
+    (hpart_disj : Pairwise fun i j => Disjoint (part i) (part j))
+    (H : Matrix V V ℝ)
+    (hH_one : ∀ i j : ι, T i j → ∀ x ∈ part i, ∀ y ∈ part j, H x y = 1) :
+    let A : Matrix V V ℝ := SpectralPerron.adjMatrix D
+    let Tset : ι → Finset V := fun i => (Finset.univ.filter fun j : ι => T i j).biUnion part
+    let ξ : ι → V → ℝ := fun i x => if x ∈ part i then ν x else 0
+    let ζ : ι → V → ℝ := fun i y => if y ∈ Tset i then ν y else 0
+    weightedMissingLinkEnergy D T ν part = ∑ i : ι, (ξ i) ⬝ᵥ ((H - A) *ᵥ ζ i) := by
+  dsimp only
+  let A : Matrix V V ℝ := SpectralPerron.adjMatrix D
+  let Tset : ι → Finset V := fun i => (Finset.univ.filter fun j : ι => T i j).biUnion part
+  let ξ : ι → V → ℝ := fun i x => if x ∈ part i then ν x else 0
+  let ζ : ι → V → ℝ := fun i y => if y ∈ Tset i then ν y else 0
+  have hLHS : weightedMissingLinkEnergy D T ν part =
+      ∑ i : ι, ∑ j ∈ Finset.univ.filter (fun j : ι => T i j),
+        ∑ x ∈ part i, ν x * mass ν (part j \ outNbhd D x) := by
+    unfold weightedMissingLinkEnergy
+    rw [Finset.sum_filter, Fintype.sum_prod_type]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Finset.sum_filter]
+  rw [hLHS]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have hbil : (ξ i) ⬝ᵥ ((H - A) *ᵥ ζ i) =
+      ∑ x ∈ part i, ∑ y ∈ Tset i, ν x * (H x y - A x y) * ν y := by
+    simp only [dotProduct, Matrix.mulVec, ξ, ζ]
+    have h1 : ∀ x : V,
+        (if x ∈ part i then ν x else 0) * (∑ y : V, (H - A) x y * (if y ∈ Tset i then ν y else 0)) =
+        if x ∈ part i then ∑ y ∈ Tset i, ν x * (H x y - A x y) * ν y else 0 := fun x => by
+      split_ifs with hx
+      · rw [Finset.mul_sum]
+        have h2 : ∑ y : V, ν x * ((H - A) x y * (if y ∈ Tset i then ν y else 0)) =
+            ∑ y : V, if y ∈ Tset i then ν x * (H x y - A x y) * ν y else 0 :=
+          Finset.sum_congr rfl fun y _ => by
+            split_ifs <;> simp only [Matrix.sub_apply] <;> ring
+        rw [h2, ← Finset.sum_filter]
+        have hfilt : (Finset.univ.filter fun y : V => y ∈ Tset i) = Tset i := by
+          ext y; simp
+        rw [hfilt]
+      · simp
+    simp_rw [h1, ← Finset.sum_filter]
+    have hfilt : (Finset.univ.filter fun x : V => x ∈ part i) = part i := by
+      ext x; simp
+    rw [hfilt]
+  rw [hbil, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun x hx => ?_
+  have hpd : ((Finset.univ.filter fun j : ι => T i j) : Set ι).PairwiseDisjoint part :=
+    fun a _ b _ hab => hpart_disj hab
+  dsimp only [Tset]
+  rw [Finset.sum_biUnion hpd]
+  refine Finset.sum_congr rfl fun j hj => ?_
+  have hTij : T i j := (Finset.mem_filter.mp hj).2
+  unfold mass
+  rw [Finset.mul_sum]
+  have hsdiff : part j \ outNbhd D x = (part j).filter fun y => ¬ D.adj x y := by
+    ext y; simp [Finset.mem_sdiff, Finset.mem_filter, mem_outNbhd]
+  rw [hsdiff, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun y hy => ?_
+  have hHxy : H x y = 1 := hH_one i j hTij x hx y hy
+  simp only [A, SpectralPerron.adjMatrix, hHxy]
+  split_ifs <;> ring
+
+/-- **Two-Law Spectral Stability Bound (`√d · σ₁(H - A) · ‖ν‖₂²`):**
+For ANY finite template `(ι, T)` with maximum indegree at most `d`, ANY partition `part : ι → Finset V`,
+ANY comparison matrix `H` equal to `1` on every `T`-block, and ANY real weight `ν : V → ℝ` on a
+nonempty vertex set `V`:
+`weightedMissingLinkEnergy D T ν part ≤ √d · σ₁(H - A) · ∑ x, (ν x)²`. -/
+theorem weightedMissingLinkEnergy_le_sqrt_deg_mul_singularVal1 [Nonempty V]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (D : Digraph V) (T : ι → ι → Prop) {d : ℕ}
+    (hinDeg : ∀ j : ι, (Finset.univ.filter fun i : ι => T i j).card ≤ d)
+    (ν : V → ℝ) (part : ι → Finset V)
+    (hpart_disj : Pairwise fun i j => Disjoint (part i) (part j))
+    (hpart_cover : Finset.univ.biUnion part = Finset.univ)
+    (H : Matrix V V ℝ)
+    (hH_one : ∀ i j : ι, T i j → ∀ x ∈ part i, ∀ y ∈ part j, H x y = 1) :
+    weightedMissingLinkEnergy D T ν part ≤
+      Real.sqrt (d : ℝ) * SpectralGap.singularVal1 (H - SpectralPerron.adjMatrix D) *
+        (∑ x : V, (ν x) ^ 2) := by
+  let A : Matrix V V ℝ := SpectralPerron.adjMatrix D
+  let B : Matrix V V ℝ := H - A
+  let Tset : ι → Finset V := fun i => (Finset.univ.filter fun j : ι => T i j).biUnion part
+  let ξ : ι → V → ℝ := fun i x => if x ∈ part i then ν x else 0
+  let ζ : ι → V → ℝ := fun i y => if y ∈ Tset i then ν y else 0
+  rw [weightedMissingLinkEnergy_eq_sum_bilinear D T ν part hpart_disj H hH_one]
+  have hstep1 : ∑ i : ι, (ξ i) ⬝ᵥ (B *ᵥ ζ i) ≤
+      SpectralGap.singularVal1 B *
+        ∑ i : ι, Real.sqrt ((ξ i) ⬝ᵥ (ξ i)) * Real.sqrt ((ζ i) ⬝ᵥ (ζ i)) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ => ?_
+    have h1 := (le_abs_self _).trans (SpectralGap.abs_bilinear_le_singularVal1 B (ξ i) (ζ i))
+    linarith
+  have hnorm_xi : ∀ i : ι, (ξ i) ⬝ᵥ (ξ i) = ∑ x ∈ part i, (ν x) ^ 2 := fun i => by
+    simp only [dotProduct, ξ]
+    have hpt : ∀ x : V, (if x ∈ part i then ν x else 0) * (if x ∈ part i then ν x else 0) =
+        if x ∈ part i then (ν x) ^ 2 else 0 := fun x => by split_ifs <;> ring
+    simp_rw [hpt, ← Finset.sum_filter]
+    have hfilt : (Finset.univ.filter fun x : V => x ∈ part i) = part i := by ext x; simp
+    rw [hfilt]
+  have hnorm_zeta : ∀ i : ι, (ζ i) ⬝ᵥ (ζ i) =
+      ∑ j ∈ Finset.univ.filter (fun j : ι => T i j), ∑ y ∈ part j, (ν y) ^ 2 := fun i => by
+    simp only [dotProduct, ζ]
+    have hpt : ∀ y : V, (if y ∈ Tset i then ν y else 0) * (if y ∈ Tset i then ν y else 0) =
+        if y ∈ Tset i then (ν y) ^ 2 else 0 := fun y => by split_ifs <;> ring
+    simp_rw [hpt, ← Finset.sum_filter]
+    have hfilt : (Finset.univ.filter fun y : V => y ∈ Tset i) = Tset i := by ext y; simp
+    rw [hfilt]
+    have hpd : ((Finset.univ.filter fun j : ι => T i j) : Set ι).PairwiseDisjoint part :=
+      fun a _ b _ hab => hpart_disj hab
+    exact Finset.sum_biUnion hpd
+  have hsum_xi : ∑ i : ι, (ξ i) ⬝ᵥ (ξ i) = ∑ x : V, (ν x) ^ 2 := by
+    simp_rw [hnorm_xi]
+    have hpd : ((Finset.univ : Finset ι) : Set ι).PairwiseDisjoint part :=
+      fun a _ b _ hab => hpart_disj hab
+    rw [← Finset.sum_biUnion hpd, hpart_cover]
+  have hsum_zeta : ∑ i : ι, (ζ i) ⬝ᵥ (ζ i) ≤ (d : ℝ) * ∑ x : V, (ν x) ^ 2 := by
+    simp_rw [hnorm_zeta, Finset.sum_filter]
+    rw [Finset.sum_comm]
+    have hinner : ∀ j : ι,
+        ∑ i : ι, (if T i j then ∑ y ∈ part j, (ν y) ^ 2 else 0) =
+          (((Finset.univ.filter fun i : ι => T i j).card : ℕ) : ℝ) * ∑ y ∈ part j, (ν y) ^ 2 :=
+      fun j => by rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+    simp_rw [hinner]
+    calc ∑ j : ι, (((Finset.univ.filter fun i : ι => T i j).card : ℕ) : ℝ) * ∑ y ∈ part j, (ν y) ^ 2
+        ≤ ∑ j : ι, (d : ℝ) * ∑ y ∈ part j, (ν y) ^ 2 := by
+          refine Finset.sum_le_sum fun j _ =>
+            mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (hinDeg j))
+              (Finset.sum_nonneg fun _ _ => sq_nonneg _)
+      _ = (d : ℝ) * ∑ j : ι, ∑ y ∈ part j, (ν y) ^ 2 := (Finset.mul_sum _ _ _).symm
+      _ = (d : ℝ) * ∑ x : V, (ν x) ^ 2 := by
+          congr 1
+          have hpd : ((Finset.univ : Finset ι) : Set ι).PairwiseDisjoint part :=
+            fun a _ b _ hab => hpart_disj hab
+          rw [← Finset.sum_biUnion hpd, hpart_cover]
+  have hCS : ∑ i : ι, Real.sqrt ((ξ i) ⬝ᵥ (ξ i)) * Real.sqrt ((ζ i) ⬝ᵥ (ζ i)) ≤
+      Real.sqrt (d : ℝ) * (∑ x : V, (ν x) ^ 2) := by
+    have hcs_sq := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset ι)
+      (fun i => Real.sqrt ((ξ i) ⬝ᵥ (ξ i))) (fun i => Real.sqrt ((ζ i) ⬝ᵥ (ζ i)))
+    have hsq_xi : ∑ i : ι, (Real.sqrt ((ξ i) ⬝ᵥ (ξ i))) ^ 2 = ∑ x : V, (ν x) ^ 2 := by
+      rw [← hsum_xi]
+      exact Finset.sum_congr rfl fun i _ =>
+        Real.sq_sqrt (by rw [hnorm_xi]; exact Finset.sum_nonneg fun _ _ => sq_nonneg _)
+    have hsq_zeta : ∑ i : ι, (Real.sqrt ((ζ i) ⬝ᵥ (ζ i))) ^ 2 = ∑ i : ι, (ζ i) ⬝ᵥ (ζ i) :=
+      Finset.sum_congr rfl fun i _ =>
+        Real.sq_sqrt (by rw [hnorm_zeta]; exact Finset.sum_nonneg fun _ _ =>
+          Finset.sum_nonneg fun _ _ => sq_nonneg _)
+    rw [hsq_xi, hsq_zeta] at hcs_sq
+    have hnu_nn : 0 ≤ ∑ x : V, (ν x) ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+    have hbound_sq : (∑ i : ι, Real.sqrt ((ξ i) ⬝ᵥ (ξ i)) * Real.sqrt ((ζ i) ⬝ᵥ (ζ i))) ^ 2 ≤
+        (Real.sqrt (d : ℝ) * (∑ x : V, (ν x) ^ 2)) ^ 2 := by
+      calc (∑ i : ι, Real.sqrt ((ξ i) ⬝ᵥ (ξ i)) * Real.sqrt ((ζ i) ⬝ᵥ (ζ i))) ^ 2
+          ≤ (∑ x : V, (ν x) ^ 2) * (∑ i : ι, (ζ i) ⬝ᵥ (ζ i)) := hcs_sq
+        _ ≤ (∑ x : V, (ν x) ^ 2) * ((d : ℝ) * ∑ x : V, (ν x) ^ 2) :=
+            mul_le_mul_of_nonneg_left hsum_zeta hnu_nn
+        _ = (Real.sqrt (d : ℝ) * (∑ x : V, (ν x) ^ 2)) ^ 2 := by
+            rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg d)]; ring
+    have hL_nn : 0 ≤ ∑ i : ι, Real.sqrt ((ξ i) ⬝ᵥ (ξ i)) * Real.sqrt ((ζ i) ⬝ᵥ (ζ i)) :=
+      Finset.sum_nonneg fun _ _ => mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
+    have hR_nn : 0 ≤ Real.sqrt (d : ℝ) * (∑ x : V, (ν x) ^ 2) :=
+      mul_nonneg (Real.sqrt_nonneg _) hnu_nn
+    nlinarith
+  calc ∑ i : ι, (ξ i) ⬝ᵥ (B *ᵥ ζ i)
+      ≤ SpectralGap.singularVal1 B *
+          ∑ i : ι, Real.sqrt ((ξ i) ⬝ᵥ (ξ i)) * Real.sqrt ((ζ i) ⬝ᵥ (ζ i)) := hstep1
+    _ ≤ SpectralGap.singularVal1 B * (Real.sqrt (d : ℝ) * (∑ x : V, (ν x) ^ 2)) :=
+        mul_le_mul_of_nonneg_left hCS (SpectralGap.singularVal1_nonneg B)
+    _ = Real.sqrt (d : ℝ) * SpectralGap.singularVal1 B * (∑ x : V, (ν x) ^ 2) := by ring
+
+/-- **Degree-Free Cut-Norm Deficit Bound (General Template):**
+For ANY finite template `(ι, T)` and ANY pairwise disjoint partition `part : ι → Finset V` with
+`H = 1` on `T`-blocks, the normalized prescribed-block deficit is bounded by
+`|ι| · dirCutNorm A H` (WITHOUT multiplying by the template degree `d`!). -/
+theorem uniform_template_deficit_le_card_mul_dirCutNorm {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (D : Digraph V) (T : ι → ι → Prop) (hn : 1 ≤ Fintype.card V)
+    (part : ι → Finset V)
+    (hpart_disj : Pairwise fun i j => Disjoint (part i) (part j))
+    (H : Matrix V V ℝ)
+    (hH_one : ∀ i j : ι, T i j → ∀ x ∈ part i, ∀ y ∈ part j, H x y = 1) :
+    ∑ e ∈ (Finset.univ : Finset (ι × ι)).filter (fun e => T e.1 e.2),
+      (((part e.1).card : ℝ) * ((part e.2).card : ℝ) / ((Fintype.card V : ℝ) ^ 2)) *
+        (1 - dirDensity D (part e.1) (part e.2)) ≤
+      (Fintype.card ι : ℝ) * dirCutNorm (SpectralPerron.adjMatrix D) H := by
+  have hn_pos : (0 : ℝ) < (Fintype.card V : ℝ) := by exact_mod_cast (by omega : 0 < Fintype.card V)
+  have hn2_pos : (0 : ℝ) < (Fintype.card V : ℝ) ^ 2 := sq_pos_of_pos hn_pos
+  have henergy_eq :
+      ∑ e ∈ (Finset.univ : Finset (ι × ι)).filter (fun e => T e.1 e.2),
+        (((part e.1).card : ℝ) * ((part e.2).card : ℝ) / ((Fintype.card V : ℝ) ^ 2)) *
+          (1 - dirDensity D (part e.1) (part e.2)) =
+      weightedMissingLinkEnergy D T (fun _ => 1) part / ((Fintype.card V : ℝ) ^ 2) := by
+    rw [weightedMissingLinkEnergy_const, one_pow, one_mul, Finset.sum_div]
+    refine Finset.sum_congr rfl fun e _ => by ring
+  rw [henergy_eq, weightedMissingLinkEnergy_eq_sum_bilinear D T (fun _ => 1) part hpart_disj H hH_one]
+  rw [div_le_iff₀ hn2_pos]
+  let Tset : ι → Finset V := fun i => (Finset.univ.filter fun j : ι => T i j).biUnion part
+  have hterm : ∀ i : ι,
+      ((fun x => if x ∈ part i then (1 : ℝ) else 0) ⬝ᵥ
+        ((H - SpectralPerron.adjMatrix D) *ᵥ fun y => if y ∈ Tset i then (1 : ℝ) else 0)) ≤
+      ((Fintype.card V : ℝ) ^ 2) * dirCutNorm (SpectralPerron.adjMatrix D) H := fun i => by
+    have hbil :
+        ((fun x => if x ∈ part i then (1 : ℝ) else 0) ⬝ᵥ
+          ((H - SpectralPerron.adjMatrix D) *ᵥ fun y => if y ∈ Tset i then (1 : ℝ) else 0)) =
+        -(∑ x ∈ part i, ∑ y ∈ Tset i, (SpectralPerron.adjMatrix D x y - H x y)) := by
+      simp only [dotProduct, Matrix.mulVec, Matrix.sub_apply]
+      have h1 : ∀ x : V,
+          (if x ∈ part i then (1 : ℝ) else 0) *
+            ∑ y : V, (H x y - SpectralPerron.adjMatrix D x y) * (if y ∈ Tset i then 1 else 0) =
+          if x ∈ part i then ∑ y ∈ Tset i, (H x y - SpectralPerron.adjMatrix D x y) else 0 := fun x => by
+        split_ifs with hx
+        · rw [one_mul]
+          have h2 : ∑ y : V, (H x y - SpectralPerron.adjMatrix D x y) * (if y ∈ Tset i then (1 : ℝ) else 0) =
+              ∑ y : V, if y ∈ Tset i then (H x y - SpectralPerron.adjMatrix D x y) else 0 :=
+            Finset.sum_congr rfl fun y _ => by split_ifs <;> ring
+          rw [h2, ← Finset.sum_filter]
+          have hf : Finset.univ.filter (fun y : V => y ∈ Tset i) = Tset i := by ext y; simp
+          rw [hf]
+        · simp
+      simp_rw [h1, ← Finset.sum_filter]
+      have hf : Finset.univ.filter (fun x : V => x ∈ part i) = part i := by ext x; simp
+      rw [hf, ← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun x _ => ?_
+      rw [← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun y _ => by ring
+    rw [hbil]
+    have hcut := abs_sum_sub_le_dirCutNorm hn (SpectralPerron.adjMatrix D) H (part i) (Tset i)
+    linarith [neg_le_abs (∑ x ∈ part i, ∑ y ∈ Tset i, (SpectralPerron.adjMatrix D x y - H x y))]
+  calc ∑ i : ι,
+        ((fun x => if x ∈ part i then (1 : ℝ) else 0) ⬝ᵥ
+          ((H - SpectralPerron.adjMatrix D) *ᵥ fun y => if y ∈ Tset i then (1 : ℝ) else 0))
+      ≤ ∑ _i : ι, ((Fintype.card V : ℝ) ^ 2) * dirCutNorm (SpectralPerron.adjMatrix D) H :=
+        Finset.sum_le_sum fun i _ => hterm i
+    _ = (Fintype.card ι : ℝ) * (((Fintype.card V : ℝ) ^ 2) * dirCutNorm (SpectralPerron.adjMatrix D) H) := by
+        simp
+    _ = (Fintype.card ι : ℝ) * dirCutNorm (SpectralPerron.adjMatrix D) H * (Fintype.card V : ℝ) ^ 2 := by
+        ring
+
+/-- **Uniform Spectral Stability Deficit Bound (`√d · σ₁(H - A) / n`):**
+For ANY finite template `(ι, T)` with maximum indegree at most `d`, ANY partition `part : ι → Finset V`,
+and ANY comparison matrix `H = 1` on `T`-blocks, the normalized prescribed-block deficit is at most
+`√d · σ₁(H - A) / |V|`. -/
+theorem uniform_template_deficit_le_sqrt_deg_mul_singularVal1 [Nonempty V]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (D : Digraph V) (T : ι → ι → Prop) {d : ℕ}
+    (hinDeg : ∀ j : ι, (Finset.univ.filter fun i : ι => T i j).card ≤ d)
+    (part : ι → Finset V)
+    (hpart_disj : Pairwise fun i j => Disjoint (part i) (part j))
+    (hpart_cover : Finset.univ.biUnion part = Finset.univ)
+    (H : Matrix V V ℝ)
+    (hH_one : ∀ i j : ι, T i j → ∀ x ∈ part i, ∀ y ∈ part j, H x y = 1) :
+    ∑ e ∈ (Finset.univ : Finset (ι × ι)).filter (fun e => T e.1 e.2),
+      (((part e.1).card : ℝ) * ((part e.2).card : ℝ) / ((Fintype.card V : ℝ) ^ 2)) *
+        (1 - dirDensity D (part e.1) (part e.2)) ≤
+      Real.sqrt (d : ℝ) * SpectralGap.singularVal1 (H - SpectralPerron.adjMatrix D) /
+        (Fintype.card V : ℝ) := by
+  have hn_pos : (0 : ℝ) < (Fintype.card V : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
+  have henergy_eq :
+      ∑ e ∈ (Finset.univ : Finset (ι × ι)).filter (fun e => T e.1 e.2),
+        (((part e.1).card : ℝ) * ((part e.2).card : ℝ) / ((Fintype.card V : ℝ) ^ 2)) *
+          (1 - dirDensity D (part e.1) (part e.2)) =
+      weightedMissingLinkEnergy D T (fun _ => 1) part / ((Fintype.card V : ℝ) ^ 2) := by
+    rw [weightedMissingLinkEnergy_const, one_pow, one_mul, Finset.sum_div]
+    refine Finset.sum_congr rfl fun e _ => by ring
+  rw [henergy_eq]
+  have hspec := weightedMissingLinkEnergy_le_sqrt_deg_mul_singularVal1 D T hinDeg (fun _ => 1)
+    part hpart_disj hpart_cover H hH_one
+  have hsum1 : ∑ _x : V, (1 : ℝ) ^ 2 = (Fintype.card V : ℝ) := by simp
+  rw [hsum1] at hspec
+  calc weightedMissingLinkEnergy D T (fun _ => 1) part / ((Fintype.card V : ℝ) ^ 2)
+      ≤ (Real.sqrt (d : ℝ) * SpectralGap.singularVal1 (H - SpectralPerron.adjMatrix D) *
+          (Fintype.card V : ℝ)) / ((Fintype.card V : ℝ) ^ 2) :=
+        div_le_div_of_nonneg_right hspec (sq_nonneg _)
+    _ = Real.sqrt (d : ℝ) * SpectralGap.singularVal1 (H - SpectralPerron.adjMatrix D) /
+          (Fintype.card V : ℝ) := by
+        field_simp [hn_pos.ne']
+
+/-- **Two-Law Spectral Core Extraction (General Template of Maximum Indegree `≤ d`):**
+Under balanced part masses `[1 - η / 2, 1 + η / 2]` for both `w ≥ 0` and `p ≥ 0`, the single
+spectral criterion `√d · σ₁(H - A) · ‖w + p‖₂² ≤ η² / 8` yields simultaneous cores `K i ⊆ part i`
+with two-law link density `≤ η` and inherited local discrepancy. -/
+theorem twoLaw_spectral_core_extraction_general [Nonempty V]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (D : Digraph V) (T : ι → ι → Prop) {d : ℕ}
+    (hinDeg : ∀ j : ι, (Finset.univ.filter fun i : ι => T i j).card ≤ d)
+    (w p : V → ℝ) (hw : ∀ x, 0 ≤ w x) (hp : ∀ x, 0 ≤ p x)
+    (part : ι → Finset V)
+    (hpart_disj : Pairwise fun i j => Disjoint (part i) (part j))
+    (hpart_cover : Finset.univ.biUnion part = Finset.univ)
+    (H : Matrix V V ℝ)
+    (hH_one : ∀ i j : ι, T i j → ∀ x ∈ part i, ∀ y ∈ part j, H x y = 1)
+    {η : ℝ} (hη : 0 < η)
+    (hw_part : ∀ i, 1 - η / 2 ≤ mass w (part i) ∧ mass w (part i) ≤ 1 + η / 2)
+    (hp_part : ∀ i, 1 - η / 2 ≤ mass p (part i) ∧ mass p (part i) ≤ 1 + η / 2)
+    (hspec : Real.sqrt (d : ℝ) * SpectralGap.singularVal1 (H - SpectralPerron.adjMatrix D) *
+      (∑ x : V, (w x + p x) ^ 2) ≤ η ^ 2 / 8) :
+    ∃ K : ι → Finset V,
+      (∀ i, K i ⊆ part i) ∧
+      (Pairwise fun i j => Disjoint (K i) (K j)) ∧
+      (∀ i, 1 - η ≤ mass w (K i) ∧ mass w (K i) ≤ 1 + η) ∧
+      (∀ i, 1 - η ≤ mass p (K i) ∧ mass p (K i) ≤ 1 + η) ∧
+      mass w (Finset.univ \ Finset.univ.biUnion K) ≤ η ∧
+      mass p (Finset.univ \ Finset.univ.biUnion K) ≤ η ∧
+      (∀ i j, T i j → ∀ u ∈ K i, mass w (K j \ outNbhd D u) ≤ η) ∧
+      (∀ i j, T i j → ∀ v ∈ K j, mass w (K i \ inNbhd D v) ≤ η) ∧
+      (∀ i j, T i j → ∀ u ∈ K i, mass p (K j \ outNbhd D u) ≤ η) ∧
+      (∀ i j, T i j → ∀ v ∈ K j, mass p (K i \ inNbhd D v) ≤ η) ∧
+      (∀ i, ∑ x ∈ K i, max (w x - p x) 0 ≤ ∑ x ∈ part i, max (w x - p x) 0) := by
+  have henergy : weightedMissingLinkEnergy D T (fun x => w x + p x) part ≤ η ^ 2 / 8 :=
+    (weightedMissingLinkEnergy_le_sqrt_deg_mul_singularVal1 D T hinDeg (fun x => w x + p x)
+      part hpart_disj hpart_cover H hH_one).trans hspec
+  exact extract_cores_from_edit_distance_general D T w p hw hp part hpart_disj hpart_cover
+    hη hw_part hp_part henergy
+
+private lemma card_cyclicInterval_inDeg {m d : ℕ} (hdm : d < m) (j : Fin m) :
+    (Finset.univ.filter fun i : Fin m => CyclicIntervalRel m d i j).card = d := by
+  have hm : 0 < m := by omega
+  let e : Fin d → Fin m := fun r =>
+    ⟨(j.val + m - (r.val + 1)) % m, Nat.mod_lt _ hm⟩
+  have hshift_e : ∀ r : Fin d, cycShift (e r) (r.val + 1) = j := fun r => by
+    ext
+    simp only [cycShift, e]
+    have h1 : (j.val + m - (r.val + 1)) % m + (r.val + 1) ≡
+        (j.val + m - (r.val + 1)) + (r.val + 1) [MOD m] :=
+      Nat.ModEq.add_right _ (Nat.mod_modEq _ _)
+    have h2 : j.val + m - (r.val + 1) + (r.val + 1) = j.val + m := by omega
+    rw [h2] at h1
+    change ((j.val + m - (r.val + 1)) % m + (r.val + 1)) % m = j.val
+    have h3 : (j.val + m) % m = j.val := by rw [Nat.add_mod_right, Nat.mod_eq_of_lt j.isLt]
+    exact Eq.trans h1 h3
+  have hdist_e : ∀ r : Fin d, cycDist m (e r) j = r.val + 1 := fun r => by
+    have h := (cycShift_eq_iff (e r) j (r.val + 1)).mp (hshift_e r)
+    rw [Nat.mod_eq_of_lt (by omega)] at h
+    exact h.symm
+  have hmem : ∀ r : Fin d, CyclicIntervalRel m d (e r) j := fun r =>
+    ⟨by rw [hdist_e r]; omega, by rw [hdist_e r]; omega⟩
+  have hinj : Function.Injective e := by
+    intro r₁ r₂ heq
+    have h1 := congrArg (fun x => cycDist m x j) heq
+    rw [hdist_e r₁, hdist_e r₂] at h1
+    exact Fin.ext (by omega)
+  have hset : (Finset.univ.filter fun i : Fin m => CyclicIntervalRel m d i j) =
+      Finset.univ.image e := by
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
+    constructor
+    · intro hrel
+      rcases hrel with ⟨h1, h2⟩
+      let r : Fin d := ⟨cycDist m i j - 1, by omega⟩
+      refine ⟨r, ?_⟩
+      have hshift : cycShift (e r) (cycDist m i j) = j := by
+        have hr1 : r.val + 1 = cycDist m i j := by dsimp [r]; omega
+        rw [← hr1]
+        exact hshift_e r
+      have hshift_i : cycShift i (cycDist m i j) = j := cycShift_cycDist i j
+      have heq : cycShift (e r) (cycDist m i j) = cycShift i (cycDist m i j) :=
+        hshift.trans hshift_i.symm
+      ext
+      have hval := congrArg Fin.val heq
+      simp only [cycShift] at hval
+      have hmod : (e r).val ≡ i.val [MOD m] :=
+        Nat.ModEq.add_right_cancel' (cycDist m i j) hval
+      rw [Nat.ModEq, Nat.mod_eq_of_lt (e r).isLt, Nat.mod_eq_of_lt i.isLt] at hmod
+      exact hmod
+    · rintro ⟨r, rfl⟩
+      exact hmem r
+  rw [hset, Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]
+
+/-- **Two-Law Spectral Cyclic-Interval Cleanup Theorem:**
+Direct spectral specialization of `twoWeight_interval_cleanup_of_edit_distance`: if
+`√d · σ₁(H - A) · ‖w + p‖₂² ≤ (cleanupEta q d)² / 8` (retaining the `q = 3` local discrepancy guard),
+then `D` snaps to exact zero-error cyclic-interval cross-arc rigidity. -/
+theorem twoLaw_spectral_interval_cleanup [Nonempty V] {q d : ℕ} (hq : 3 ≤ q) (hd : 1 ≤ d)
+    (D : Digraph V) (hQFree : QFree D q)
+    (w p : V → ℝ) (hw : ∀ x, 0 ≤ w x) (hp : ∀ x, 0 ≤ p x)
+    (part : Fin (q * d + 1) → Finset V)
+    (hpart_disj : Pairwise fun i j => Disjoint (part i) (part j))
+    (hpart_cover : Finset.univ.biUnion part = Finset.univ)
+    (H : Matrix V V ℝ)
+    (hH_one : ∀ i j : Fin (q * d + 1), CyclicIntervalRel (q * d + 1) d i j →
+      ∀ x ∈ part i, ∀ y ∈ part j, H x y = 1)
+    (hw_load : ∀ x : V, w x + (q : ℝ) * mass w (outNbhd D x) ≥ ((q * d + 1 : ℕ) : ℝ) - 1 / 32)
+    (hp_load : ∀ x : V, p x + (q : ℝ) * mass p (inNbhd D x) ≥ ((q * d + 1 : ℕ) : ℝ) - 1 / 32)
+    (hw_part : ∀ i, 1 - cleanupEta q d / 2 ≤ mass w (part i) ∧
+      mass w (part i) ≤ 1 + cleanupEta q d / 2)
+    (hp_part : ∀ i, 1 - cleanupEta q d / 2 ≤ mass p (part i) ∧
+      mass p (part i) ≤ 1 + cleanupEta q d / 2)
+    (hspec : Real.sqrt (d : ℝ) * SpectralGap.singularVal1 (H - SpectralPerron.adjMatrix D) *
+      (∑ x : V, (w x + p x) ^ 2) ≤ (cleanupEta q d) ^ 2 / 8)
+    (hdisc : q = 3 → ∀ i, ∑ x ∈ part i, max (w x - p x) 0 ≤ 1 / 16) :
+    ∃ K : Fin (q * d + 1) → Finset V, ∃ label : V → Fin (q * d + 1),
+      (∀ i, K i ⊆ part i) ∧
+      (∀ i, 1 - cleanupEta q d ≤ mass w (K i)) ∧
+      (∀ i, ∀ u ∈ K i, label u = i) ∧
+      (∀ x y : V, D.adj x y → label x ≠ label y →
+        CyclicIntervalRel (q * d + 1) d (label x) (label y)) := by
+  have hdm : d < q * d + 1 := by nlinarith
+  have hinDeg : ∀ j : Fin (q * d + 1),
+      (Finset.univ.filter fun i : Fin (q * d + 1) => CyclicIntervalRel (q * d + 1) d i j).card ≤ d :=
+    fun j => le_of_eq (card_cyclicInterval_inDeg hdm j)
+  have henergy : weightedMissingLinkEnergy D (CyclicIntervalRel (q * d + 1) d)
+      (fun x => w x + p x) part ≤ (cleanupEta q d) ^ 2 / 8 :=
+    (weightedMissingLinkEnergy_le_sqrt_deg_mul_singularVal1 D (CyclicIntervalRel (q * d + 1) d)
+      hinDeg (fun x => w x + p x) part hpart_disj hpart_cover H hH_one).trans hspec
+  exact regularity_edit_stability_to_exact_interval_core hq hd D hQFree w p hw hp part
+    hpart_disj hpart_cover hw_load hp_load hw_part hp_part henergy hdisc
+
+/-- **Robust Arc-Removal Transfer for Weighted Missing-Link Energy:**
+Deleting at most `δ · |V|²` arcs from `D` to form a spanning subdigraph `D'` increases the weighted
+missing-link energy of any pairwise disjoint partition `part` by at most `δ · |V|² · M²`, where
+`0 ≤ ν x ≤ M` for all `x : V`. At `ν ≡ 1`, the normalized prescribed-block deficit increases by
+at most `δ`. -/
+theorem weightedMissingLinkEnergy_subdigraph_le {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {D D' : Digraph V} (hsub : Subdigraph D' D) (T : ι → ι → Prop)
+    (ν : V → ℝ) {M δ : ℝ} (hν_nn : ∀ x, 0 ≤ ν x) (hν_le : ∀ x, ν x ≤ M)
+    (part : ι → Finset V)
+    (hpart_disj : Pairwise fun i j => Disjoint (part i) (part j))
+    (hdel : (((arcSet D \ arcSet D').card : ℕ) : ℝ) ≤ δ * ((Fintype.card V : ℝ) ^ 2)) :
+    weightedMissingLinkEnergy D' T ν part ≤
+      weightedMissingLinkEnergy D T ν part + δ * ((Fintype.card V : ℝ) ^ 2) * M ^ 2 := by
+  have hdiff : weightedMissingLinkEnergy D' T ν part - weightedMissingLinkEnergy D T ν part =
+      ∑ e ∈ (Finset.univ : Finset (ι × ι)).filter (fun e => T e.1 e.2),
+        ∑ p ∈ (part e.1 ×ˢ part e.2).filter (fun p => D.adj p.1 p.2 ∧ ¬ D'.adj p.1 p.2),
+          ν p.1 * ν p.2 := by
+    unfold weightedMissingLinkEnergy
+    rw [← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun e _ => ?_
+    rw [← Finset.sum_sub_distrib]
+    have hrow : ∀ x ∈ part e.1,
+        ν x * mass ν (part e.2 \ outNbhd D' x) - ν x * mass ν (part e.2 \ outNbhd D x) =
+        ∑ y ∈ (part e.2).filter (fun y => D.adj x y ∧ ¬ D'.adj x y), ν x * ν y := by
+      intro x _
+      rw [← mul_sub]
+      unfold mass
+      have hsub_sdiff : part e.2 \ outNbhd D x ⊆ part e.2 \ outNbhd D' x := by
+        intro y hy
+        rcases Finset.mem_sdiff.mp hy with ⟨hy2, hyn⟩
+        exact Finset.mem_sdiff.mpr ⟨hy2, fun h' => hyn (mem_outNbhd.mpr (hsub x y (mem_outNbhd.mp h')))⟩
+      have hsdiff_eq : (part e.2 \ outNbhd D' x) \ (part e.2 \ outNbhd D x) =
+          (part e.2).filter fun y => D.adj x y ∧ ¬ D'.adj x y := by
+        ext y
+        simp only [Finset.mem_sdiff, Finset.mem_filter, mem_outNbhd]
+        tauto
+      have hsum_add := Finset.sum_sdiff hsub_sdiff (f := ν)
+      rw [hsdiff_eq] at hsum_add
+      have hsub_eq : ∑ y ∈ part e.2 \ outNbhd D' x, ν y - ∑ y ∈ part e.2 \ outNbhd D x, ν y =
+          ∑ y ∈ (part e.2).filter (fun y => D.adj x y ∧ ¬ D'.adj x y), ν y := by linarith
+      rw [hsub_eq, Finset.mul_sum]
+    rw [Finset.sum_congr rfl hrow]
+    have hprod : ∑ x ∈ part e.1, ∑ y ∈ (part e.2).filter (fun y => D.adj x y ∧ ¬ D'.adj x y), ν x * ν y =
+        ∑ p ∈ (part e.1 ×ˢ part e.2).filter (fun p => D.adj p.1 p.2 ∧ ¬ D'.adj p.1 p.2), ν p.1 * ν p.2 := by
+      rw [Finset.sum_filter, Finset.sum_product]
+      refine Finset.sum_congr rfl fun x _ => by rw [Finset.sum_filter]
+    exact hprod
+  have hrect_disj :
+      (((Finset.univ : Finset (ι × ι)).filter fun e => T e.1 e.2) : Set (ι × ι)).PairwiseDisjoint
+        (fun e => (part e.1 ×ˢ part e.2).filter fun p => D.adj p.1 p.2 ∧ ¬ D'.adj p.1 p.2) := by
+    intro e₁ _ e₂ _ hne
+    change Disjoint _ _
+    rw [Finset.disjoint_left]
+    intro p hp1 hp2
+    have h1 := Finset.mem_product.mp (Finset.mem_filter.mp hp1).1
+    have h2 := Finset.mem_product.mp (Finset.mem_filter.mp hp2).1
+    by_cases hfst : e₁.1 = e₂.1
+    · have hsnd : e₁.2 ≠ e₂.2 := fun h => hne (Prod.ext hfst h)
+      exact Finset.disjoint_left.mp (hpart_disj hsnd) h1.2 h2.2
+    · exact Finset.disjoint_left.mp (hpart_disj hfst) h1.1 h2.1
+  have hbi_sub :
+      (((Finset.univ : Finset (ι × ι)).filter fun e => T e.1 e.2).biUnion
+        fun e => (part e.1 ×ˢ part e.2).filter fun p => D.adj p.1 p.2 ∧ ¬ D'.adj p.1 p.2) ⊆
+      arcSet D \ arcSet D' := by
+    intro p hp
+    rcases Finset.mem_biUnion.mp hp with ⟨e, _, hpe⟩
+    have hcond := (Finset.mem_filter.mp hpe).2
+    exact Finset.mem_sdiff.mpr ⟨mem_arcSet.mpr hcond.1, fun h => hcond.2 (mem_arcSet.mp h)⟩
+  have hbound :
+      ∑ e ∈ (Finset.univ : Finset (ι × ι)).filter (fun e => T e.1 e.2),
+        ∑ p ∈ (part e.1 ×ˢ part e.2).filter (fun p => D.adj p.1 p.2 ∧ ¬ D'.adj p.1 p.2),
+          ν p.1 * ν p.2 ≤
+      (((arcSet D \ arcSet D').card : ℕ) : ℝ) * M ^ 2 := by
+    rw [← Finset.sum_biUnion hrect_disj]
+    calc ∑ p ∈ (((Finset.univ : Finset (ι × ι)).filter fun e => T e.1 e.2).biUnion
+            fun e => (part e.1 ×ˢ part e.2).filter fun p => D.adj p.1 p.2 ∧ ¬ D'.adj p.1 p.2),
+            ν p.1 * ν p.2
+        ≤ ∑ p ∈ arcSet D \ arcSet D', ν p.1 * ν p.2 :=
+          Finset.sum_le_sum_of_subset_of_nonneg hbi_sub
+            (fun p _ _ => mul_nonneg (hν_nn p.1) (hν_nn p.2))
+      _ ≤ ∑ _p ∈ arcSet D \ arcSet D', M ^ 2 := by
+          refine Finset.sum_le_sum fun p _ => ?_
+          have h1 : ν p.1 * ν p.2 ≤ M * M :=
+            mul_le_mul (hν_le p.1) (hν_le p.2) (hν_nn p.2) ((hν_nn p.1).trans (hν_le p.1))
+          simpa only [sq] using h1
+      _ = (((arcSet D \ arcSet D').card : ℕ) : ℝ) * M ^ 2 := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+  have hmul := mul_le_mul_of_nonneg_right hdel (sq_nonneg M)
+  linarith
+
+end TwoLawSpectralStability
 
 end DATG.Core.RegularityStability
 

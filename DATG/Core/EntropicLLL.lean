@@ -2637,4 +2637,768 @@ theorem loomis_whitney {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 end FiniteShannonEntropy
 
+/-! ## Section 4: Shearer & Symmetric LLL Acyclic `k`-Coloring, Fractional Dichromatic Bound, & Coverage Floor -/
+
+section AcyclicColoringLLL
+
+open scoped Classical
+open DATG.Core.Coverage
+open DATG.Core.GaloisResidual
+
+/-- Uniform probability space on all `k`-colorings `χ : V → Fin k` (`1 ≤ k`). -/
+noncomputable def uniformColorProb (V : Type*) [Fintype V] [DecidableEq V] (k : ℕ) [NeZero k] :
+    ProbSpace (V → Fin k) :=
+  DATG.Core.DPCG.Simplex.uniform
+
+/-- Event that a coloring `χ : V → Fin k` is monochromatic on a vertex subset `C`. -/
+noncomputable def monoEvent {V : Type*} [Fintype V] [DecidableEq V] (k : ℕ) (C : Finset V) :
+    Finset (V → Fin k) :=
+  Finset.univ.filter fun χ => ∃ c : Fin k, ∀ v ∈ C, χ v = c
+
+lemma mem_monoEvent {V : Type*} [Fintype V] [DecidableEq V] {k : ℕ} {C : Finset V}
+    {χ : V → Fin k} :
+    χ ∈ monoEvent k C ↔ ∃ c : Fin k, ∀ v ∈ C, χ v = c := by
+  simp [monoEvent]
+
+/-- Exact monochromatic probability under uniform random `k`-coloring:
+for every nonempty `C ⊆ V`, `P(monoEvent k C) = 1 / k^{|C| - 1}`. -/
+theorem prob_monoEvent {V : Type*} [Fintype V] [DecidableEq V] {k : ℕ} [NeZero k]
+    {C : Finset V} (hC : C.Nonempty) :
+    prob (uniformColorProb V k) (monoEvent k C) = 1 / (k : ℝ) ^ (C.card - 1) := by
+  classical
+  obtain ⟨v₀, hv₀⟩ := hC
+  let e : {χ : V → Fin k // χ ∈ monoEvent k C} ≃ Fin k × ({v : V // v ∉ C} → Fin k) :=
+    { toFun := fun χ => (χ.1 v₀, fun v => χ.1 v.1)
+      invFun := fun p =>
+        ⟨fun v => if hv : v ∈ C then p.1 else p.2 ⟨v, hv⟩,
+          mem_monoEvent.mpr ⟨p.1, fun v hv => by simp [hv]⟩⟩
+      left_inv := fun ⟨χ, hχ⟩ => by
+        apply Subtype.ext
+        funext v
+        obtain ⟨c, hc⟩ := mem_monoEvent.mp hχ
+        have hc0 : χ v₀ = c := hc v₀ hv₀
+        by_cases hv : v ∈ C
+        · simp [hv, hc v hv, hc0]
+        · simp [hv]
+      right_inv := fun ⟨c, g⟩ => by
+        apply Prod.ext
+        · simp [hv₀]
+        · funext ⟨v, hv⟩
+          simp [hv] }
+  have hcard_mono : (monoEvent k C).card = k * k ^ (Fintype.card V - C.card) := by
+    have h1 : (monoEvent k C).card = Fintype.card {χ : V → Fin k // χ ∈ monoEvent k C} :=
+      (Fintype.card_coe (monoEvent k C)).symm
+    rw [h1, Fintype.card_congr e, Fintype.card_prod, Fintype.card_fin, Fintype.card_fun,
+      Fintype.card_fin]
+    congr 2
+    have hfilt : (Finset.univ.filter fun v : V => v ∉ C) = Finset.univ \ C := by
+      ext v; simp
+    calc Fintype.card {v : V // v ∉ C}
+        = (Finset.univ.filter fun v : V => v ∉ C).card := Fintype.card_subtype _
+      _ = (Finset.univ \ C).card := by rw [hfilt]
+      _ = Fintype.card V - C.card := by
+          rw [Finset.card_sdiff_of_subset (Finset.subset_univ C), Finset.card_univ]
+  have hcard_univ : Fintype.card (V → Fin k) = k ^ Fintype.card V := by
+    rw [Fintype.card_fun, Fintype.card_fin]
+  have hC_pos : 1 ≤ C.card := Finset.card_pos.mpr ⟨v₀, hv₀⟩
+  have hC_le : C.card ≤ Fintype.card V := Finset.card_le_univ C
+  have hpow_split : (k : ℝ) ^ Fintype.card V =
+      (k : ℝ) ^ (C.card - 1) * ((k : ℝ) * (k : ℝ) ^ (Fintype.card V - C.card)) := by
+    have hexp : Fintype.card V = (C.card - 1) + (1 + (Fintype.card V - C.card)) := by omega
+    conv_lhs => rw [hexp, pow_add, pow_add, pow_one]
+  have hk_pos : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero (NeZero.ne k))
+  have hprob_eq : prob (uniformColorProb V k) (monoEvent k C) =
+      ((monoEvent k C).card : ℝ) / (Fintype.card (V → Fin k) : ℝ) := by
+    unfold prob uniformColorProb
+    simp only [DATG.Core.DPCG.Simplex.uniform_apply, Finset.sum_const, nsmul_eq_mul, div_eq_mul_inv]
+  rw [hprob_eq, hcard_mono, hcard_univ]
+  push_cast
+  rw [hpow_split]
+  have hne1 : (k : ℝ) ^ (C.card - 1) ≠ 0 := pow_ne_zero _ (ne_of_gt hk_pos)
+  have hne2 : (k : ℝ) * (k : ℝ) ^ (Fintype.card V - C.card) ≠ 0 :=
+    mul_ne_zero (ne_of_gt hk_pos) (pow_ne_zero _ (ne_of_gt hk_pos))
+  field_simp [hne1, hne2]
+
+/-- Overlap dependency graph of a family of vertex subsets `supp : I → Finset V`:
+two distinct indices are adjacent iff their supports intersect. -/
+def overlapDepGraph {V I : Type*} [DecidableEq V] (supp : I → Finset V) : DepGraph I where
+  dep i j := i ≠ j ∧ ¬ Disjoint (supp i) (supp j)
+  irrefl _ h := h.1 rfl
+  symm h := ⟨h.1.symm, fun hd => h.2 hd.symm⟩
+
+/-- Monochromatic events on coordinate-disjoint subsets are mutually independent under the
+uniform product coloring measure `uniformColorProb V k`. -/
+theorem monoEvent_mutuallyIndep {V I : Type*} [Fintype V] [DecidableEq V]
+    [Fintype I] [DecidableEq I] {k : ℕ} [NeZero k] (supp : I → Finset V) :
+    IsMutuallyIndepOfDep (uniformColorProb V k) (overlapDepGraph supp)
+      (fun i => monoEvent k (supp i)) := by
+  classical
+  intro i T σ hdisj
+  let U : Finset V := supp i
+  let A : I → Finset (V → Fin k) := fun j => monoEvent k (supp j)
+  -- Coordinate split `V = U ⊔ Uᶜ`.
+  let e : (V → Fin k) ≃ ({v : V // v ∈ U} → Fin k) × ({v : V // v ∉ U} → Fin k) :=
+    { toFun := fun χ => (fun v => χ v.1, fun v => χ v.1)
+      invFun := fun p v => if hv : v ∈ U then p.1 ⟨v, hv⟩ else p.2 ⟨v, hv⟩
+      left_inv := fun χ => by
+        funext v; by_cases hv : v ∈ U <;> simp [hv]
+      right_inv := fun ⟨f, g⟩ => by
+        apply Prod.ext <;> funext ⟨v, hv⟩ <;> simp [hv] }
+  let E₁ : Finset ({v : V // v ∈ U} → Fin k) :=
+    Finset.univ.filter fun f => ∃ c : Fin k, ∀ v : {v : V // v ∈ U}, f v = c
+  let E₂ : Finset ({v : V // v ∉ U} → Fin k) :=
+    Finset.univ.filter fun g =>
+      ∀ j, (hj : j ∈ T) →
+        let onJ : Prop := ∃ c : Fin k, ∀ v : V, (hv : v ∈ supp j) →
+          g ⟨v, by
+            have hj_not : j ∉ insert i ((overlapDepGraph supp).depNbrs i) :=
+              Finset.disjoint_left.mp hdisj hj
+            have hji : j ≠ i := fun h => hj_not (Finset.mem_insert.mpr (Or.inl h))
+            have hnotN : j ∉ (overlapDepGraph supp).depNbrs i :=
+              fun h => hj_not (Finset.mem_insert.mpr (Or.inr h))
+            rw [DepGraph.mem_depNbrs] at hnotN
+            have hdj : Disjoint U (supp j) := by
+              by_contra hnd
+              exact hnotN ⟨hji.symm, hnd⟩
+            exact Finset.disjoint_right.mp hdj hv⟩ = c
+        if σ j then onJ else ¬ onJ
+  have hmem_Ai : ∀ χ : V → Fin k, χ ∈ A i ↔ (e χ).1 ∈ E₁ := by
+    intro χ
+    simp only [A, U, E₁, e, mem_monoEvent, Finset.mem_filter, Finset.mem_univ, true_and,
+      Equiv.coe_fn_mk]
+    constructor
+    · rintro ⟨c, hc⟩; exact ⟨c, fun v => hc v.1 v.2⟩
+    · rintro ⟨c, hc⟩; exact ⟨c, fun v hv => hc ⟨v, hv⟩⟩
+  have hmem_ET : ∀ χ : V → Fin k, χ ∈ eventChoice A T σ ↔ (e χ).2 ∈ E₂ := by
+    intro χ
+    simp only [mem_eventChoice, E₂, e, Finset.mem_filter, Finset.mem_univ, true_and,
+      Equiv.coe_fn_mk]
+    refine forall₂_congr fun j hj => ?_
+    have hiff : χ ∈ A j ↔ ∃ c : Fin k, ∀ v : V, v ∈ supp j → χ v = c := by
+      simp [A, mem_monoEvent]
+    cases σ j <;> simp [hiff]
+  have hcard_eq : ∀ (S : Finset (V → Fin k)) (P : Finset (({v : V // v ∈ U} → Fin k) ×
+      ({v : V // v ∉ U} → Fin k))),
+      (∀ χ : V → Fin k, χ ∈ S ↔ e χ ∈ P) → S.card = P.card := by
+    intro S P hSP
+    refine Finset.card_bij (fun χ _ => e χ) (fun χ hχ => (hSP χ).mp hχ)
+      (fun _ _ _ _ h => e.injective h) (fun p hp => ⟨e.symm p, (hSP (e.symm p)).mpr (by simpa using hp),
+        e.apply_symm_apply p⟩)
+  have hcard_Ai : (A i).card = E₁.card * Fintype.card ({v : V // v ∉ U} → Fin k) := by
+    rw [hcard_eq (A i) (E₁ ×ˢ Finset.univ) (fun χ => by simp [hmem_Ai]),
+      Finset.card_product, Finset.card_univ]
+  have hcard_ET : (eventChoice A T σ).card =
+      Fintype.card ({v : V // v ∈ U} → Fin k) * E₂.card := by
+    rw [hcard_eq (eventChoice A T σ) (Finset.univ ×ˢ E₂) (fun χ => by simp [hmem_ET]),
+      Finset.card_product, Finset.card_univ]
+  have hcard_inter : (A i ∩ eventChoice A T σ).card = E₁.card * E₂.card := by
+    rw [hcard_eq (A i ∩ eventChoice A T σ) (E₁ ×ˢ E₂) (fun χ => by
+      simp [Finset.mem_inter, hmem_Ai, hmem_ET]), Finset.card_product]
+  have hcard_tot : Fintype.card (V → Fin k) =
+      Fintype.card ({v : V // v ∈ U} → Fin k) * Fintype.card ({v : V // v ∉ U} → Fin k) := by
+    rw [Fintype.card_congr e, Fintype.card_prod]
+  have hprob_card : ∀ S : Finset (V → Fin k),
+      prob (uniformColorProb V k) S = (S.card : ℝ) / (Fintype.card (V → Fin k) : ℝ) := by
+    intro S
+    unfold prob uniformColorProb
+    simp only [DATG.Core.DPCG.Simplex.uniform_apply, Finset.sum_const, nsmul_eq_mul, div_eq_mul_inv]
+  rw [hprob_card, hprob_card, hprob_card, hcard_inter, hcard_Ai, hcard_ET, hcard_tot]
+  have hpos1 : (0 : ℝ) < (Fintype.card ({v : V // v ∈ U} → Fin k) : ℝ) :=
+    Nat.cast_pos.mpr Fintype.card_pos
+  have hpos2 : (0 : ℝ) < (Fintype.card ({v : V // v ∉ U} → Fin k) : ℝ) :=
+    Nat.cast_pos.mpr Fintype.card_pos
+  push_cast
+  field_simp [ne_of_gt hpos1, ne_of_gt hpos2]
+
+/-- Lopsided dependency certificate for monochromatic hyperedge events under uniform `k`-coloring. -/
+theorem monoEvent_lopsidedDep {V I : Type*} [Fintype V] [DecidableEq V]
+    [Fintype I] [DecidableEq I] {k : ℕ} [NeZero k]
+    (supp : I → Finset V) (hne : ∀ i : I, (supp i).Nonempty)
+    {p : I → ℝ} (hp : ∀ i : I, 1 / (k : ℝ) ^ ((supp i).card - 1) ≤ p i) :
+    IsLopsidedDep (uniformColorProb V k) (overlapDepGraph supp)
+      (fun i => monoEvent k (supp i)) p := by
+  refine isLopsidedDep_of_mutuallyIndep (monoEvent_mutuallyIndep supp) fun i => ?_
+  rw [prob_monoEvent (hne i)]
+  exact hp i
+
+/-- **Shearer Hypergraph Coloring Theorem:**
+If a finite hypergraph `(V, supp)` and weight vector `p : I → ℝ` satisfy
+`1 / k^{|supp i| - 1} ≤ p i` and `0 < indepPoly (overlapDepGraph supp) p S` for all `S`,
+then there exists a proper `k`-coloring `χ : V → Fin k` with no monochromatic hyperedge. -/
+theorem shearer_hypergraph_coloring {V I : Type*} [Fintype V] [DecidableEq V]
+    [Fintype I] [DecidableEq I] {k : ℕ} (hk : 1 ≤ k)
+    (supp : I → Finset V) (hne : ∀ i : I, (supp i).Nonempty)
+    {p : I → ℝ} (hp_nn : ∀ i : I, 0 ≤ p i)
+    (hp : ∀ i : I, 1 / (k : ℝ) ^ ((supp i).card - 1) ≤ p i)
+    (hpos : ∀ S : Finset I, 0 < indepPoly (overlapDepGraph supp) p S) :
+    ∃ χ : V → Fin k, ∀ i : I, ¬ ∃ c : Fin k, ∀ v ∈ supp i, χ v = c := by
+  have : NeZero k := ⟨by omega⟩
+  have hdep := monoEvent_lopsidedDep (k := k) supp hne hp
+  obtain ⟨_, _, χ, _, hχ⟩ := shearer_lll_sufficiency hp_nn hdep hpos
+  exact ⟨χ, fun i hmono => hχ i (mem_monoEvent.mpr hmono)⟩
+
+/-- **Sharp Symmetric LLL Hypergraph Coloring Theorem (`d ≥ 1`):**
+If every hyperedge has size `≥ m` and intersects at most `d` other hyperedges, and
+`1 / k^{m - 1} ≤ (1 - 1 / (d + 1))^d / (d + 1)`, then a proper `k`-coloring exists. -/
+theorem symmetric_lll_hypergraph_coloring {V I : Type*} [Fintype V] [DecidableEq V]
+    [Fintype I] [DecidableEq I] {k m d : ℕ} (hk : 1 ≤ k) (hm : 1 ≤ m) (hd : 1 ≤ d)
+    (supp : I → Finset V) (hsize : ∀ i : I, m ≤ (supp i).card)
+    (hdeg : ∀ i : I, ((overlapDepGraph supp).depNbrs i).card ≤ d)
+    (hbound : 1 / (k : ℝ) ^ (m - 1) ≤ (1 - 1 / ((d : ℝ) + 1)) ^ d / ((d : ℝ) + 1)) :
+    ∃ χ : V → Fin k, ∀ i : I, ¬ ∃ c : Fin k, ∀ v ∈ supp i, χ v = c := by
+  have : NeZero k := ⟨by omega⟩
+  have hne : ∀ i : I, (supp i).Nonempty := fun i => Finset.card_pos.mp (lt_of_lt_of_le hm (hsize i))
+  have hk1 : (1 : ℝ) ≤ (k : ℝ) := Nat.one_le_cast.mpr hk
+  let p₀ : ℝ := 1 / (k : ℝ) ^ (m - 1)
+  have hle : ∀ i : I, 1 / (k : ℝ) ^ ((supp i).card - 1) ≤ p₀ := fun i => by
+    have hpow : (k : ℝ) ^ (m - 1) ≤ (k : ℝ) ^ ((supp i).card - 1) :=
+      pow_le_pow_right₀ hk1 (Nat.sub_le_sub_right (hsize i) 1)
+    exact one_div_le_one_div_of_le (by positivity) hpow
+  have hdep := monoEvent_lopsidedDep (k := k) supp hne hle
+  obtain ⟨_, χ, _, hχ⟩ := symmetric_lll hd hdep (fun _ => le_rfl) hdeg hbound
+  exact ⟨χ, fun i hmono => hχ i (mem_monoEvent.mpr hmono)⟩
+
+/-- **Exponential Symmetric LLL Hypergraph Coloring Theorem (all `d : ℕ`):**
+If every hyperedge has size `≥ m` and intersects at most `d` other hyperedges, and
+`e · (1 / k^{m - 1}) · (d + 1) ≤ 1`, then a proper `k`-coloring exists. -/
+theorem symmetric_lll_exp_hypergraph_coloring {V I : Type*} [Fintype V] [DecidableEq V]
+    [Fintype I] [DecidableEq I] {k m d : ℕ} (hk : 1 ≤ k) (hm : 1 ≤ m)
+    (supp : I → Finset V) (hsize : ∀ i : I, m ≤ (supp i).card)
+    (hdeg : ∀ i : I, ((overlapDepGraph supp).depNbrs i).card ≤ d)
+    (hbound : Real.exp 1 * (1 / (k : ℝ) ^ (m - 1)) * ((d : ℝ) + 1) ≤ 1) :
+    ∃ χ : V → Fin k, ∀ i : I, ¬ ∃ c : Fin k, ∀ v ∈ supp i, χ v = c := by
+  have : NeZero k := ⟨by omega⟩
+  have hne : ∀ i : I, (supp i).Nonempty := fun i => Finset.card_pos.mp (lt_of_lt_of_le hm (hsize i))
+  have hk1 : (1 : ℝ) ≤ (k : ℝ) := Nat.one_le_cast.mpr hk
+  let p₀ : ℝ := 1 / (k : ℝ) ^ (m - 1)
+  have hle : ∀ i : I, 1 / (k : ℝ) ^ ((supp i).card - 1) ≤ p₀ := fun i => by
+    have hpow : (k : ℝ) ^ (m - 1) ≤ (k : ℝ) ^ ((supp i).card - 1) :=
+      pow_le_pow_right₀ hk1 (Nat.sub_le_sub_right (hsize i) 1)
+    exact one_div_le_one_div_of_le (by positivity) hpow
+  have hdep := monoEvent_lopsidedDep (k := k) supp hne hle
+  obtain ⟨_, χ, _, hχ⟩ := symmetric_lll_exp hdep (fun _ => le_rfl) hdeg hbound
+  exact ⟨χ, fun i hmono => hχ i (mem_monoEvent.mpr hmono)⟩
+
+/-! ### Minimal Directed Cycle Supports & Acyclic `k`-Colorings -/
+
+/-- A proper acyclic `k`-coloring of a finite digraph `D`: every color class induces an acyclic
+subdigraph (`IsAcyclicOn D`). -/
+def IsAcyclicColoring {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Digraph V) {k : ℕ} (χ : V → Fin k) : Prop :=
+  ∀ c : Fin k, IsAcyclicOn D (Finset.univ.filter fun v => χ v = c)
+
+/-- Inclusion-minimal cyclic vertex subset (vertex set of an induced directed cycle). -/
+def IsCycleSupport {V : Type*} [DecidableEq V] (D : Digraph V) (C : Finset V) : Prop :=
+  C.Nonempty ∧ ¬ IsAcyclicOn D C ∧ ∀ C' : Finset V, C' ⊂ C → IsAcyclicOn D C'
+
+/-- Finset of all minimal directed cycle supports of `D`. -/
+noncomputable def cycleSupports {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Digraph V) : Finset (Finset V) :=
+  Finset.univ.filter (IsCycleSupport D)
+
+/-- Subtype of minimal directed cycle supports of `D`. -/
+abbrev CycleSupport {V : Type*} [Fintype V] [DecidableEq V] (D : Digraph V) :=
+  {C : Finset V // C ∈ cycleSupports D}
+
+/-- Cycle-overlap dependency graph on `CycleSupport D`: two distinct minimal directed cycles
+are dependent iff they share at least one vertex. -/
+noncomputable def cycleDepGraph {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Digraph V) : DepGraph (CycleSupport D) :=
+  overlapDepGraph Subtype.val
+
+/-- If a `k`-coloring makes no minimal directed cycle support monochromatic, then every color
+class is acyclic (`IsAcyclicColoring D χ`). -/
+theorem isAcyclicColoring_of_no_mono_cycleSupports {V : Type*} [Fintype V] [DecidableEq V]
+    {D : Digraph V} {k : ℕ} {χ : V → Fin k}
+    (hno : ∀ C : CycleSupport D, ¬ ∃ c : Fin k, ∀ v ∈ C.1, χ v = c) :
+    IsAcyclicColoring D χ := by
+  classical
+  intro c
+  let S : Finset V := Finset.univ.filter fun v => χ v = c
+  by_contra hnot
+  let bad : Finset (Finset V) := S.powerset.filter fun C => ¬ IsAcyclicOn D C
+  have hbad_ne : bad.Nonempty :=
+    ⟨S, Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr Subset.rfl, hnot⟩⟩
+  obtain ⟨C, hCmem, hCmin⟩ := Finset.exists_min_image bad Finset.card hbad_ne
+  have hCS : C ⊆ S := Finset.mem_powerset.mp (Finset.mem_filter.mp hCmem).1
+  have hCnot : ¬ IsAcyclicOn D C := (Finset.mem_filter.mp hCmem).2
+  have hCne : C.Nonempty := by
+    by_contra hempty
+    rw [Finset.not_nonempty_iff_eq_empty] at hempty
+    subst hempty
+    apply hCnot
+    intro v hv
+    exact (Finset.notMem_empty v hv).elim
+  have hCsupp : IsCycleSupport D C := by
+    refine ⟨hCne, hCnot, fun C' hC' => ?_⟩
+    by_contra hC'not
+    have hC'mem : C' ∈ bad :=
+      Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (hC'.subset.trans hCS), hC'not⟩
+    have hle := hCmin C' hC'mem
+    exact (not_lt_of_ge hle) (Finset.card_lt_card hC')
+  have hC_in : C ∈ cycleSupports D := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hCsupp⟩
+  exact hno ⟨C, hC_in⟩ ⟨c, fun v hv => (Finset.mem_filter.mp (hCS hv)).2⟩
+
+/-- In a `QFree(q)` digraph, every minimal directed cycle support has at least `q + 1` vertices
+(and in any loopless digraph, at least `2` vertices). -/
+theorem min_card_cycleSupport_of_qFree {V : Type*} [Fintype V] [DecidableEq V]
+    {D : Digraph V} {q : ℕ} (hq : QFree D q) {C : Finset V} (hC : IsCycleSupport D C) :
+    q + 1 ≤ C.card := by
+  classical
+  have hex : ∃ m : ℕ, 1 ≤ m ∧ ∃ v ∈ C, ReachInOn D C m v v := by
+    have hnot := hC.2.1
+    unfold IsAcyclicOn at hnot
+    push Not at hnot
+    obtain ⟨v, hv, m, hm, hr⟩ := hnot
+    exact ⟨m, hm, v, hv, hr⟩
+  let m0 := Nat.find hex
+  have hm0_spec : 1 ≤ m0 ∧ ∃ v ∈ C, ReachInOn D C m0 v v := Nat.find_spec hex
+  have hm0_min : ∀ m : ℕ, m < m0 → ¬ (1 ≤ m ∧ ∃ v ∈ C, ReachInOn D C m v v) :=
+    fun m hm => Nat.find_min hex hm
+  have hrec_to_reach : ∀ m : ℕ, ∀ a b : V, ReachInOn D C m a b → ReachIn D m a b := by
+    intro m
+    induction m with
+    | zero => intro a b h; exact h.2
+    | succ m ih =>
+      intro a b ⟨_, w, haw, hwb⟩
+      exact ⟨w, haw, ih w b hwb⟩
+  have hm0_ge : q + 1 ≤ m0 := by
+    by_contra hlt
+    push Not at hlt
+    obtain ⟨v, _, hr⟩ := hm0_spec.2
+    exact hq m0 hm0_spec.1 (by omega) ⟨v, hrec_to_reach m0 v v hr⟩
+  obtain ⟨v₀, hv₀C, hcyc0⟩ := hm0_spec.2
+  have hwalk_fn : ∀ m : ℕ, ∀ a b : V, ReachInOn D C m a b →
+      ∃ f : ℕ → V, f 0 = a ∧ f m = b ∧ (∀ i ≤ m, f i ∈ C) ∧
+        ∀ i < m, D.adj (f i) (f (i + 1)) := by
+    intro m
+    induction m with
+    | zero =>
+      intro a b ⟨ha, hab⟩
+      exact ⟨fun _ => a, rfl, hab, fun _ _ => ha, fun _ hi => by omega⟩
+    | succ m ih =>
+      intro a b ⟨ha, w, haw, hwb⟩
+      obtain ⟨g, hg0, hgm, hgC, hgst⟩ := ih w b hwb
+      refine ⟨fun i => if i = 0 then a else g (i - 1), by simp, by simp [hgm], ?_, ?_⟩
+      · intro i hi
+        cases i with
+        | zero => simpa using ha
+        | succ i' => simpa using hgC i' (by omega)
+      · intro i hi
+        cases i with
+        | zero => simpa [hg0] using haw
+        | succ i' =>
+          simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, Nat.add_sub_cancel]
+          exact hgst i' (by omega)
+  obtain ⟨f, hf0, hfm0, hfC, hfst⟩ := hwalk_fn m0 v₀ v₀ hcyc0
+  have hreach_seg : ∀ i j : ℕ, i ≤ j → j ≤ m0 → ReachInOn D C (j - i) (f i) (f j) := by
+    intro i j hij hjm
+    obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hij
+    rw [Nat.add_sub_cancel_left]
+    induction d with
+    | zero => exact ⟨hfC i (by omega), rfl⟩
+    | succ d ih =>
+      have hsub := ih (by omega) (by omega)
+      have hstep : ∀ k : ℕ, ∀ a b c : V,
+          ReachInOn D C k a b → b ∈ C → c ∈ C → D.adj b c → ReachInOn D C (k + 1) a c := by
+        intro k
+        induction k with
+        | zero =>
+          intro a b c ⟨ha, rfl⟩ _ hc hbc
+          exact ⟨ha, c, hbc, hc, rfl⟩
+        | succ k ihk =>
+          intro a b c ⟨ha, w, haw, hwb⟩ hb hc hbc
+          exact ⟨ha, w, haw, ihk w b c hwb hb hc hbc⟩
+      exact hstep d (f i) (f (i + d)) (f (i + d + 1)) hsub
+        (hfC (i + d) (by omega)) (hfC (i + d + 1) (by omega)) (hfst (i + d) (by omega))
+  have hfinj : Function.Injective (fun i : Fin m0 => (⟨f i.val, hfC i.val (le_of_lt i.isLt)⟩ : {v : V // v ∈ C})) := by
+    intro i j hij
+    have hval : f i.val = f j.val := congrArg Subtype.val hij
+    by_contra hne
+    have hlt_or := Nat.lt_or_gt.mp (Fin.val_ne_of_ne hne)
+    obtain ⟨a, b, hab, hfab⟩ : ∃ a b : Fin m0, a.val < b.val ∧ f a.val = f b.val :=
+      hlt_or.elim (fun h => ⟨i, j, h, hval⟩) (fun h => ⟨j, i, h, hval.symm⟩)
+    have hshort := hreach_seg a.val b.val (le_of_lt hab) (le_of_lt b.isLt)
+    rw [hfab] at hshort
+    exact hm0_min (b.val - a.val) (by omega) ⟨by omega, f b.val, hfC b.val (le_of_lt b.isLt), hshort⟩
+  have hm0_le : m0 ≤ C.card := by
+    simpa using Fintype.card_le_of_injective _ hfinj
+  omega
+
+/-- **Shearer Acyclic `k`-Coloring Theorem:**
+If the cycle-overlap dependency graph `cycleDepGraph D` and weight vector `p` satisfy
+`1 / k^{|C| - 1} ≤ p C` and `0 < indepPoly (cycleDepGraph D) p S` for all `S`, then `D` admits
+an acyclic `k`-coloring. -/
+theorem shearer_acyclic_kColoring {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Digraph V) {k : ℕ} (hk : 1 ≤ k)
+    {p : CycleSupport D → ℝ} (hp_nn : ∀ C, 0 ≤ p C)
+    (hp : ∀ C : CycleSupport D, 1 / (k : ℝ) ^ (C.1.card - 1) ≤ p C)
+    (hpos : ∀ S : Finset (CycleSupport D), 0 < indepPoly (cycleDepGraph D) p S) :
+    ∃ χ : V → Fin k, IsAcyclicColoring D χ := by
+  have hne : ∀ C : CycleSupport D, C.1.Nonempty := fun C => (Finset.mem_filter.mp C.2).2.1
+  obtain ⟨χ, hχ⟩ := shearer_hypergraph_coloring hk (Subtype.val : CycleSupport D → Finset V)
+    hne hp_nn hp hpos
+  exact ⟨χ, isAcyclicColoring_of_no_mono_cycleSupports hχ⟩
+
+/-- **Sharp Symmetric LLL Acyclic `k`-Coloring Theorem (`d ≥ 1`):**
+If every minimal directed cycle of `D` has length `≥ m ≥ 1`, shares vertices with at most `d ≥ 1`
+other minimal directed cycles, and `1 / k^{m - 1} ≤ (1 - 1 / (d + 1))^d / (d + 1)`, then `D`
+admits an acyclic `k`-coloring. -/
+theorem symmetric_lll_acyclic_kColoring {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Digraph V) {k m d : ℕ} (hk : 1 ≤ k) (hm : 1 ≤ m) (hd : 1 ≤ d)
+    (hsize : ∀ C : CycleSupport D, m ≤ C.1.card)
+    (hdeg : ∀ C : CycleSupport D, ((cycleDepGraph D).depNbrs C).card ≤ d)
+    (hbound : 1 / (k : ℝ) ^ (m - 1) ≤ (1 - 1 / ((d : ℝ) + 1)) ^ d / ((d : ℝ) + 1)) :
+    ∃ χ : V → Fin k, IsAcyclicColoring D χ := by
+  obtain ⟨χ, hχ⟩ := symmetric_lll_hypergraph_coloring hk hm hd
+    (Subtype.val : CycleSupport D → Finset V) hsize hdeg hbound
+  exact ⟨χ, isAcyclicColoring_of_no_mono_cycleSupports hχ⟩
+
+/-- **Exponential Symmetric LLL Acyclic `k`-Coloring Theorem (all `d : ℕ`):**
+If every minimal directed cycle of `D` has length `≥ m ≥ 1`, shares vertices with at most `d`
+other minimal directed cycles, and `e · (1 / k^{m - 1}) · (d + 1) ≤ 1`, then `D` admits an
+acyclic `k`-coloring. -/
+theorem symmetric_lll_exp_acyclic_kColoring {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Digraph V) {k m d : ℕ} (hk : 1 ≤ k) (hm : 1 ≤ m)
+    (hsize : ∀ C : CycleSupport D, m ≤ C.1.card)
+    (hdeg : ∀ C : CycleSupport D, ((cycleDepGraph D).depNbrs C).card ≤ d)
+    (hbound : Real.exp 1 * (1 / (k : ℝ) ^ (m - 1)) * ((d : ℝ) + 1) ≤ 1) :
+    ∃ χ : V → Fin k, IsAcyclicColoring D χ := by
+  obtain ⟨χ, hχ⟩ := symmetric_lll_exp_hypergraph_coloring hk hm
+    (Subtype.val : CycleSupport D → Finset V) hsize hdeg hbound
+  exact ⟨χ, isAcyclicColoring_of_no_mono_cycleSupports hχ⟩
+
+/-- **Girth-Specialized Symmetric LLL Acyclic `k`-Coloring (`QFree D q`):**
+If `D` is `QFree(q)` (every directed cycle has length `≥ q + 1`), every minimal directed cycle
+overlaps at most `d` others, and `e · (d + 1) ≤ k^q`, then `D` admits an acyclic `k`-coloring. -/
+theorem symmetric_lll_exp_acyclic_kColoring_of_qFree {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Digraph V) {k q d : ℕ} (hk : 1 ≤ k) (hq : QFree D q)
+    (hdeg : ∀ C : CycleSupport D, ((cycleDepGraph D).depNbrs C).card ≤ d)
+    (hbound : Real.exp 1 * ((d : ℝ) + 1) ≤ (k : ℝ) ^ q) :
+    ∃ χ : V → Fin k, IsAcyclicColoring D χ := by
+  have hk_pos : (0 : ℝ) < (k : ℝ) ^ q := pow_pos (Nat.cast_pos.mpr hk) q
+  have hbound' : Real.exp 1 * (1 / (k : ℝ) ^ ((q + 1) - 1)) * ((d : ℝ) + 1) ≤ 1 := by
+    rw [Nat.add_sub_cancel]
+    have hrew : Real.exp 1 * (1 / (k : ℝ) ^ q) * ((d : ℝ) + 1) =
+        (Real.exp 1 * ((d : ℝ) + 1)) / (k : ℝ) ^ q := by ring
+    rw [hrew, div_le_one hk_pos]
+    exact hbound
+  exact symmetric_lll_exp_acyclic_kColoring D hk (by omega)
+    (fun C => min_card_cycleSupport_of_qFree hq (Finset.mem_filter.mp C.2).2) hdeg hbound'
+
+/-! ### Acyclic `k`-Coloring → Fractional Dichromatic Number `vecChiF ≤ k` (`DPCG`) -/
+
+/-- Canonical conversion from `DATG.Core.DPCG.SimpleDigraph V` to `DATG.Core.Coverage.Digraph V`. -/
+def simpleToCovDigraph {V : Type*} (D : DATG.Core.DPCG.SimpleDigraph V) : Digraph V where
+  adj := D.adj
+  loopless := D.loopless
+
+lemma isAcyclicOn_iff_dpcg_induce_isAcyclic {V : Type*} [DecidableEq V]
+    (D : DATG.Core.DPCG.SimpleDigraph V) (S : Finset V) :
+    IsAcyclicOn (simpleToCovDigraph D) S ↔ (D.induce S).IsAcyclic := by
+  have hreach : ∀ m : ℕ, ∀ u v : {x : V // x ∈ S},
+      (D.induce S).ReachIn m u v ↔ ReachInOn (simpleToCovDigraph D) S m u.1 v.1 := by
+    intro m
+    induction m with
+    | zero =>
+      intro u v
+      simp only [DATG.Core.DPCG.SimpleDigraph.ReachIn, ReachInOn, u.2, true_and]
+      exact ⟨congrArg Subtype.val, Subtype.ext⟩
+    | succ m ih =>
+      intro u v
+      simp only [DATG.Core.DPCG.SimpleDigraph.ReachIn, ReachInOn, u.2, true_and]
+      constructor
+      · rintro ⟨w, huw, hwv⟩
+        exact ⟨w.1, huw, (ih w v).mp hwv⟩
+      · rintro ⟨w, huw, hwv⟩
+        have hwS : w ∈ S := by
+          cases m with
+          | zero => exact hwv.1
+          | succ _ => exact hwv.1
+        exact ⟨⟨w, hwS⟩, huw, (ih ⟨w, hwS⟩ v).mpr hwv⟩
+  constructor
+  · intro hacyc k hk ⟨u, hwalk⟩
+    exact hacyc u.1 u.2 k hk ((hreach k u u).mp hwalk)
+  · intro hacyc v hv k hk hwalk
+    exact hacyc k hk ⟨⟨v, hv⟩, (hreach k ⟨v, hv⟩ ⟨v, hv⟩).mpr hwalk⟩
+
+/-- **Acyclic `k`-Coloring Bounds Fractional Dichromatic Number:**
+Every acyclic `k`-coloring of `D : DPCG.SimpleDigraph V` certifies `vecChiF D ≤ k`. -/
+theorem vecChiF_le_of_acyclic_kColoring {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+    (D : DATG.Core.DPCG.SimpleDigraph V) [Fintype (DATG.Core.DPCG.AcyclicSet D)]
+    {k : ℕ} {χ : V → Fin k}
+    (hχ : IsAcyclicColoring (simpleToCovDigraph D) χ) :
+    DATG.Core.DPCG.vecChiF D ≤ (k : ℝ) := by
+  classical
+  let colorClass : Fin k → Finset V := fun c => Finset.univ.filter fun v => χ v = c
+  let x : DATG.Core.DPCG.AcyclicSet D → ℝ :=
+    fun U => ((Finset.univ.filter fun c : Fin k => colorClass c = U.1).card : ℝ)
+  have hx_nn : ∀ U : DATG.Core.DPCG.AcyclicSet D, 0 ≤ x U := fun _ => Nat.cast_nonneg _
+  have hx_cov : DATG.Core.DPCG.IsCover (DATG.Core.DPCG.acyclicCoverMatrix D) x := by
+    refine ⟨hx_nn, fun v => ?_⟩
+    let c₀ : Fin k := χ v
+    have hne : (colorClass c₀).Nonempty := ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩⟩
+    have hacyc : (D.induce (colorClass c₀)).IsAcyclic :=
+      (isAcyclicOn_iff_dpcg_induce_isAcyclic D (colorClass c₀)).mp (hχ c₀)
+    let U₀ : DATG.Core.DPCG.AcyclicSet D := ⟨colorClass c₀, hne, hacyc⟩
+    have hvU₀ : v ∈ U₀.1 := Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩
+    have hcard_pos : 1 ≤ (Finset.univ.filter fun c : Fin k => colorClass c = U₀.1).card :=
+      Finset.card_pos.mpr ⟨c₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩⟩
+    have hterm : (1 : ℝ) ≤ DATG.Core.DPCG.acyclicCoverMatrix D v U₀ * x U₀ := by
+      simp only [DATG.Core.DPCG.acyclicCoverMatrix, hvU₀, ↓reduceIte, one_mul, x]
+      exact_mod_cast hcard_pos
+    exact le_trans hterm (Finset.single_le_sum
+      (fun U _ => mul_nonneg (DATG.Core.DPCG.acyclicCoverMatrix_nonneg D v U) (hx_nn U))
+      (Finset.mem_univ U₀))
+  have hx_sum_le : ∑ U : DATG.Core.DPCG.AcyclicSet D, x U ≤ (k : ℝ) := by
+    have hswap : ∑ U : DATG.Core.DPCG.AcyclicSet D, x U =
+        ∑ c : Fin k, ∑ U : DATG.Core.DPCG.AcyclicSet D,
+          (if colorClass c = U.1 then (1 : ℝ) else 0) := by
+      calc ∑ U : DATG.Core.DPCG.AcyclicSet D, x U
+          = ∑ U : DATG.Core.DPCG.AcyclicSet D,
+              ∑ c : Fin k, (if colorClass c = U.1 then (1 : ℝ) else 0) := by
+            refine Finset.sum_congr rfl fun U _ => ?_
+            simp [x]
+        _ = ∑ c : Fin k, ∑ U : DATG.Core.DPCG.AcyclicSet D,
+              (if colorClass c = U.1 then (1 : ℝ) else 0) := Finset.sum_comm
+    rw [hswap]
+    calc ∑ c : Fin k, ∑ U : DATG.Core.DPCG.AcyclicSet D,
+            (if colorClass c = U.1 then (1 : ℝ) else 0)
+        ≤ ∑ _c : Fin k, (1 : ℝ) := by
+          refine Finset.sum_le_sum fun c _ => ?_
+          rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
+          have hcard_le : (Finset.univ.filter fun U : DATG.Core.DPCG.AcyclicSet D =>
+              colorClass c = U.1).card ≤ 1 := Finset.card_le_one.mpr fun U₁ h₁ U₂ h₂ =>
+            Subtype.ext ((Finset.mem_filter.mp h₁).2.symm.trans (Finset.mem_filter.mp h₂).2)
+          exact_mod_cast hcard_le
+      _ = (k : ℝ) := by simp
+  have htau_le : DATG.Core.DPCG.vecChiF D ≤ ∑ U : DATG.Core.DPCG.AcyclicSet D, x U := by
+    unfold DATG.Core.DPCG.vecChiF DATG.Core.DPCG.tauStar
+    refine csInf_le ⟨0, ?_⟩ ⟨x, hx_cov, rfl⟩
+    rintro _ ⟨y, hy, rfl⟩
+    exact Finset.sum_nonneg fun U _ => hy.1 U
+  exact le_trans htau_le hx_sum_le
+
+/-- **Shearer LLL Fractional Dichromatic Bound:**
+If the cycle-overlap dependency graph of `D` satisfies Shearer's criterion for `k` colors,
+then `vecChiF D ≤ k`. -/
+theorem shearer_vecChiF_le {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+    (D : DATG.Core.DPCG.SimpleDigraph V) [Fintype (DATG.Core.DPCG.AcyclicSet D)]
+    {k : ℕ} (hk : 1 ≤ k)
+    {p : CycleSupport (simpleToCovDigraph D) → ℝ} (hp_nn : ∀ C, 0 ≤ p C)
+    (hp : ∀ C : CycleSupport (simpleToCovDigraph D), 1 / (k : ℝ) ^ (C.1.card - 1) ≤ p C)
+    (hpos : ∀ S : Finset (CycleSupport (simpleToCovDigraph D)),
+      0 < indepPoly (cycleDepGraph (simpleToCovDigraph D)) p S) :
+    DATG.Core.DPCG.vecChiF D ≤ (k : ℝ) := by
+  obtain ⟨χ, hχ⟩ := shearer_acyclic_kColoring (simpleToCovDigraph D) hk hp_nn hp hpos
+  exact vecChiF_le_of_acyclic_kColoring D hχ
+
+/-- **Symmetric LLL Fractional Dichromatic Bound (`e · (1 / k^{m - 1}) · (d + 1) ≤ 1`):**
+If every minimal directed cycle of `D` has length `≥ m ≥ 1` and intersects at most `d` other
+minimal directed cycles, and `e · (1 / k^{m - 1}) · (d + 1) ≤ 1`, then `vecChiF D ≤ k`. -/
+theorem symmetric_lll_exp_vecChiF_le {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+    (D : DATG.Core.DPCG.SimpleDigraph V) [Fintype (DATG.Core.DPCG.AcyclicSet D)]
+    {k m d : ℕ} (hk : 1 ≤ k) (hm : 1 ≤ m)
+    (hsize : ∀ C : CycleSupport (simpleToCovDigraph D), m ≤ C.1.card)
+    (hdeg : ∀ C : CycleSupport (simpleToCovDigraph D),
+      ((cycleDepGraph (simpleToCovDigraph D)).depNbrs C).card ≤ d)
+    (hbound : Real.exp 1 * (1 / (k : ℝ) ^ (m - 1)) * ((d : ℝ) + 1) ≤ 1) :
+    DATG.Core.DPCG.vecChiF D ≤ (k : ℝ) := by
+  obtain ⟨χ, hχ⟩ := symmetric_lll_exp_acyclic_kColoring (simpleToCovDigraph D) hk hm hsize hdeg hbound
+  exact vecChiF_le_of_acyclic_kColoring D hχ
+
+/-! ### Acyclic `k`-Coloring of the Asymmetric Part → Coverage Floor `γ_cov ≥ 1 / k` & Half-Bound -/
+
+/-- Asymmetric subdigraph of `D`: keeps only arcs `(u, v)` without their reverse `(v, u)`. -/
+def asymDigraph {V : Type*} (D : Digraph V) : Digraph V where
+  adj u v := D.adj u v ∧ ¬ D.adj v u
+  loopless v h := D.loopless v h.1
+
+/-- **Asymmetric-Acyclic Kernel-Perfection Lemma:**
+If the asymmetric subdigraph `asymDigraph D` is acyclic on a vertex subset `T ⊆ V`, then `T` is
+hereditarily kernel-perfect in `D` (`D.IsKP T`), even in the presence of arbitrary symmetric
+digons in `D`. -/
+theorem isKP_of_isAcyclicOn_asym {V : Type*} [Fintype V] [DecidableEq V]
+    {D : Digraph V} {T : Finset V} (hacyc : IsAcyclicOn (asymDigraph D) T) :
+    D.IsKP T := by
+  have hind : ∀ n : ℕ, ∀ W : Finset V, W.card = n → W ⊆ T → ∃ K : Finset V, D.IsKernelOn W K := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+      intro W hWcard hWT
+      by_cases hW0 : W = ∅
+      · subst hW0
+        exact ⟨∅, Subset.rfl, by simp [Digraph.IsIndep], by simp⟩
+      · have hWne : W.Nonempty := Finset.nonempty_iff_ne_empty.mpr hW0
+        have hWacyc : IsAcyclicOn (asymDigraph D) W := isAcyclicOn_subset hWT hacyc
+        obtain ⟨s, hsW, hs_sink⟩ := exists_sink_of_acyclicOn hWne hWacyc
+        let W' : Finset V := W \ D.closedIn {s}
+        have hW'_sub : W' ⊆ W := Finset.sdiff_subset
+        have hs_notW' : s ∉ W' := fun h =>
+          (Finset.mem_sdiff.mp h).2 (D.mem_closedIn.mpr (Or.inl (Finset.mem_singleton_self s)))
+        have hW'_lt : W'.card < n := by
+          rw [← hWcard]
+          exact Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hW'_sub, fun heq =>
+            hs_notW' (heq ▸ hsW)⟩)
+        obtain ⟨K', hK'sub, hK'ind, hK'cov⟩ := ih W'.card hW'_lt W' rfl (hW'_sub.trans hWT)
+        refine ⟨insert s K', ?_, ?_, ?_⟩
+        · exact Finset.insert_subset hsW (hK'sub.trans hW'_sub)
+        · intro u hu v hv huv
+          rcases Finset.mem_insert.mp hu with hu_eq | huK'
+          · rcases Finset.mem_insert.mp hv with hv_eq | hvK'
+            · rw [hu_eq, hv_eq] at huv
+              exact D.loopless s huv
+            · rw [hu_eq] at huv
+              have hvW' : v ∈ W' := hK'sub hvK'
+              have hnv : ¬ D.adj v s := fun hvu =>
+                (Finset.mem_sdiff.mp hvW').2 (D.mem_closedIn.mpr
+                  (Or.inr ⟨s, Finset.mem_singleton_self s, hvu⟩))
+              exact hs_sink v (hW'_sub hvW') ⟨huv, hnv⟩
+          · rcases Finset.mem_insert.mp hv with hv_eq | hvK'
+            · rw [hv_eq] at huv
+              have huW' : u ∈ W' := hK'sub huK'
+              exact (Finset.mem_sdiff.mp huW').2 (D.mem_closedIn.mpr
+                (Or.inr ⟨s, Finset.mem_singleton_self s, huv⟩))
+            · exact hK'ind u huK' v hvK' huv
+        · intro v hvW
+          by_cases hvcl : v ∈ D.closedIn {s}
+          · exact D.closedIn_mono (Finset.singleton_subset_iff.mpr (Finset.mem_insert_self s K')) hvcl
+          · have hvW' : v ∈ W' := Finset.mem_sdiff.mpr ⟨hvW, hvcl⟩
+            exact D.closedIn_mono (Finset.subset_insert s K') (hK'cov hvW')
+  intro T' hT'
+  exact hind T'.card T' rfl hT'
+
+/-- **Acyclic `k`-Coloring → Weighted Coverage Floor `HasCovGe (1 / k)`:**
+If `asymDigraph D` admits an acyclic `k`-coloring (`1 ≤ k`), then `D.HasCovGe (1 / k)`. -/
+theorem hasCovGe_inv_of_acyclic_kColoring_asym {V : Type*} [Fintype V] [DecidableEq V]
+    {D : Digraph V} {k : ℕ} (hk : 1 ≤ k) {χ : V → Fin k}
+    (hχ : IsAcyclicColoring (asymDigraph D) χ) :
+    D.HasCovGe (1 / (k : ℝ)) := by
+  intro f hf
+  let T : Fin k → Finset V := fun c => Finset.univ.filter fun v => χ v = c
+  have hexQ : ∀ c : Fin k, ∃ Q : Finset V, D.IsQuasiKernel Q ∧ T c ⊆ D.closedIn Q := fun c => by
+    obtain ⟨Q, hQ, hcov, _⟩ := D.target_lemma (isKP_of_isAcyclicOn_asym (hχ c))
+    exact ⟨Q, hQ, hcov⟩
+  choose Q hQ_qk hQ_cov using hexQ
+  have : Nonempty (Fin k) := ⟨⟨0, hk⟩⟩
+  obtain ⟨cstar, _, hcstar_max⟩ :=
+    Finset.exists_max_image (Finset.univ : Finset (Fin k))
+      (fun c => ∑ v ∈ D.closedIn (Q c), f v) Finset.univ_nonempty
+  have hpart : ∑ v : V, f v = ∑ c : Fin k, ∑ v ∈ T c, f v := by
+    symm
+    have hdisj : Set.PairwiseDisjoint (Finset.univ : Finset (Fin k)) T := by
+      intro c₁ _ c₂ _ hne
+      exact Finset.disjoint_filter.mpr fun v _ h1 h2 => hne (h1.symm.trans h2)
+    have hunion : (Finset.univ : Finset (Fin k)).biUnion T = Finset.univ := by
+      ext v
+      simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, T, Finset.mem_filter, iff_true]
+      exact ⟨χ v, rfl⟩
+    rw [← Finset.sum_biUnion hdisj, hunion]
+  have hsum_le : ∑ v : V, f v ≤ (k : ℝ) * ∑ v ∈ D.closedIn (Q cstar), f v := by
+    calc ∑ v : V, f v
+        = ∑ c : Fin k, ∑ v ∈ T c, f v := hpart
+      _ ≤ ∑ c : Fin k, ∑ v ∈ D.closedIn (Q c), f v :=
+          Finset.sum_le_sum fun c _ =>
+            Finset.sum_le_sum_of_subset_of_nonneg (hQ_cov c) fun v _ _ => hf v
+      _ ≤ ∑ _c : Fin k, ∑ v ∈ D.closedIn (Q cstar), f v :=
+          Finset.sum_le_sum fun c _ => hcstar_max c (Finset.mem_univ c)
+      _ = (k : ℝ) * ∑ v ∈ D.closedIn (Q cstar), f v := by simp
+  have hk_pos : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr hk
+  refine ⟨Q cstar, hQ_qk cstar, ?_⟩
+  rw [one_div_mul_eq_div, div_le_iff₀ hk_pos]
+  linarith
+
+/-- **Acyclic `k`-Coloring → `1 / k ≤ γ_cov(D)`** (nonempty finite digraphs). -/
+theorem inv_le_gammaCov_of_acyclic_kColoring_asym {V : Type*} [Fintype V] [DecidableEq V]
+    [Nonempty V] {D : Digraph V} {k : ℕ} (hk : 1 ≤ k) {χ : V → Fin k}
+    (hχ : IsAcyclicColoring (asymDigraph D) χ) :
+    1 / (k : ℝ) ≤ D.gammaCov :=
+  (D.hasCovGe_iff_le_gammaCov (1 / (k : ℝ))).mp (hasCovGe_inv_of_acyclic_kColoring_asym hk hχ)
+
+/-- **Shearer LLL Coverage Theorem (`γ_cov ≥ 1 / k`):**
+If `asymDigraph D` satisfies Shearer's criterion for `k`-coloring (`1 ≤ k`), then
+`D.HasCovGe (1 / k)` and `1 / k ≤ D.gammaCov`. -/
+theorem shearer_gammaCov_ge {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+    (D : Digraph V) {k : ℕ} (hk : 1 ≤ k)
+    {p : CycleSupport (asymDigraph D) → ℝ} (hp_nn : ∀ C, 0 ≤ p C)
+    (hp : ∀ C : CycleSupport (asymDigraph D), 1 / (k : ℝ) ^ (C.1.card - 1) ≤ p C)
+    (hpos : ∀ S : Finset (CycleSupport (asymDigraph D)),
+      0 < indepPoly (cycleDepGraph (asymDigraph D)) p S) :
+    D.HasCovGe (1 / (k : ℝ)) ∧ 1 / (k : ℝ) ≤ D.gammaCov := by
+  obtain ⟨χ, hχ⟩ := shearer_acyclic_kColoring (asymDigraph D) hk hp_nn hp hpos
+  exact ⟨hasCovGe_inv_of_acyclic_kColoring_asym hk hχ,
+    inv_le_gammaCov_of_acyclic_kColoring_asym hk hχ⟩
+
+/-- **Sharp Symmetric LLL Coverage Theorem (`γ_cov ≥ 1 / k`, `d ≥ 1`):**
+If every minimal asymmetric directed cycle of `D` has length `≥ m ≥ 1`, shares vertices with at
+most `d ≥ 1` others, and `1 / k^{m - 1} ≤ (1 - 1 / (d + 1))^d / (d + 1)`, then
+`D.HasCovGe (1 / k)` and `1 / k ≤ D.gammaCov`. -/
+theorem symmetric_lll_gammaCov_ge {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+    (D : Digraph V) {k m d : ℕ} (hk : 1 ≤ k) (hm : 1 ≤ m) (hd : 1 ≤ d)
+    (hsize : ∀ C : CycleSupport (asymDigraph D), m ≤ C.1.card)
+    (hdeg : ∀ C : CycleSupport (asymDigraph D),
+      ((cycleDepGraph (asymDigraph D)).depNbrs C).card ≤ d)
+    (hbound : 1 / (k : ℝ) ^ (m - 1) ≤ (1 - 1 / ((d : ℝ) + 1)) ^ d / ((d : ℝ) + 1)) :
+    D.HasCovGe (1 / (k : ℝ)) ∧ 1 / (k : ℝ) ≤ D.gammaCov := by
+  obtain ⟨χ, hχ⟩ := symmetric_lll_acyclic_kColoring (asymDigraph D) hk hm hd hsize hdeg hbound
+  exact ⟨hasCovGe_inv_of_acyclic_kColoring_asym hk hχ,
+    inv_le_gammaCov_of_acyclic_kColoring_asym hk hχ⟩
+
+/-- **Exponential Symmetric LLL Coverage Theorem (`γ_cov ≥ 1 / k`, all `d : ℕ`):**
+If every minimal asymmetric directed cycle of `D` has length `≥ m ≥ 1`, shares vertices with at
+most `d` others, and `e · (1 / k^{m - 1}) · (d + 1) ≤ 1`, then `D.HasCovGe (1 / k)` and
+`1 / k ≤ D.gammaCov`. -/
+theorem symmetric_lll_exp_gammaCov_ge {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+    (D : Digraph V) {k m d : ℕ} (hk : 1 ≤ k) (hm : 1 ≤ m)
+    (hsize : ∀ C : CycleSupport (asymDigraph D), m ≤ C.1.card)
+    (hdeg : ∀ C : CycleSupport (asymDigraph D),
+      ((cycleDepGraph (asymDigraph D)).depNbrs C).card ≤ d)
+    (hbound : Real.exp 1 * (1 / (k : ℝ) ^ (m - 1)) * ((d : ℝ) + 1) ≤ 1) :
+    D.HasCovGe (1 / (k : ℝ)) ∧ 1 / (k : ℝ) ≤ D.gammaCov := by
+  obtain ⟨χ, hχ⟩ := symmetric_lll_exp_acyclic_kColoring (asymDigraph D) hk hm hsize hdeg hbound
+  exact ⟨hasCovGe_inv_of_acyclic_kColoring_asym hk hχ,
+    inv_le_gammaCov_of_acyclic_kColoring_asym hk hχ⟩
+
+/-- **Shearer LLL Half-Coverage & Sink-Free Cardinality Theorem (`k = 2`):**
+Under Shearer's `2`-coloring criterion on `asymDigraph D`, `D.HasCovGe (1 / 2)` and
+`1 / 2 ≤ D.gammaCov`; moreover if `D.SinkFree`, then `2 * D.q2 ≤ Fintype.card V`. -/
+theorem shearer_gammaCov_ge_half {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+    (D : Digraph V)
+    {p : CycleSupport (asymDigraph D) → ℝ} (hp_nn : ∀ C, 0 ≤ p C)
+    (hp : ∀ C : CycleSupport (asymDigraph D), 1 / (2 : ℝ) ^ (C.1.card - 1) ≤ p C)
+    (hpos : ∀ S : Finset (CycleSupport (asymDigraph D)),
+      0 < indepPoly (cycleDepGraph (asymDigraph D)) p S) :
+    D.HasCovGe (1 / 2 : ℝ) ∧ (1 / 2 : ℝ) ≤ D.gammaCov ∧
+      (D.SinkFree → 2 * D.q2 ≤ Fintype.card V) := by
+  have ⟨hcov, hgam⟩ := shearer_gammaCov_ge D (k := 2) (by omega) hp_nn
+    (by simpa using hp) hpos
+  have hcov' : D.HasCovGe (1 / 2 : ℝ) := by simpa using hcov
+  have hgam' : (1 / 2 : ℝ) ≤ D.gammaCov := by simpa using hgam
+  exact ⟨hcov', hgam', fun hSF => D.sinkFree_q2_le_half_of_hasCovGe_half hSF hcov'⟩
+
+/-- **Symmetric LLL Half-Coverage & Sink-Free Cardinality Theorem (`k = 2`):**
+If every minimal asymmetric directed cycle of `D` has length `≥ m ≥ 1`, overlaps at most `d`
+others, and `e · (d + 1) ≤ 2^{m - 1}`, then `D.HasCovGe (1 / 2)`, `1 / 2 ≤ D.gammaCov`, and
+(when `D.SinkFree`) `2 * D.q2 ≤ Fintype.card V`. -/
+theorem symmetric_lll_exp_gammaCov_ge_half {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+    (D : Digraph V) {m d : ℕ} (hm : 1 ≤ m)
+    (hsize : ∀ C : CycleSupport (asymDigraph D), m ≤ C.1.card)
+    (hdeg : ∀ C : CycleSupport (asymDigraph D),
+      ((cycleDepGraph (asymDigraph D)).depNbrs C).card ≤ d)
+    (hbound : Real.exp 1 * ((d : ℝ) + 1) ≤ (2 : ℝ) ^ (m - 1)) :
+    D.HasCovGe (1 / 2 : ℝ) ∧ (1 / 2 : ℝ) ≤ D.gammaCov ∧
+      (D.SinkFree → 2 * D.q2 ≤ Fintype.card V) := by
+  have hpos2 : (0 : ℝ) < (2 : ℝ) ^ (m - 1) := by positivity
+  have hbound' : Real.exp 1 * (1 / ((2 : ℕ) : ℝ) ^ (m - 1)) * ((d : ℝ) + 1) ≤ 1 := by
+    have hrew : Real.exp 1 * (1 / ((2 : ℕ) : ℝ) ^ (m - 1)) * ((d : ℝ) + 1) =
+        (Real.exp 1 * ((d : ℝ) + 1)) / (2 : ℝ) ^ (m - 1) := by push_cast; ring
+    rw [hrew, div_le_one hpos2]
+    exact hbound
+  have ⟨hcov, hgam⟩ := symmetric_lll_exp_gammaCov_ge D (k := 2) (by omega) hm hsize hdeg hbound'
+  have hcov' : D.HasCovGe (1 / 2 : ℝ) := by simpa using hcov
+  have hgam' : (1 / 2 : ℝ) ≤ D.gammaCov := by simpa using hgam
+  exact ⟨hcov', hgam', fun hSF => D.sinkFree_q2_le_half_of_hasCovGe_half hSF hcov'⟩
+
+end AcyclicColoringLLL
+
 end DATG.Core.EntropicLLL

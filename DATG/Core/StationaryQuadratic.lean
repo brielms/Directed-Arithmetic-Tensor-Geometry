@@ -6,6 +6,8 @@ import DATG.Core.Coverage
 import DATG.Core.GaloisResidual
 import DATG.Core.MeasuredStability
 import DATG.Core.SpectralPerron
+import DATG.Core.SchurMonotonicity
+import DATG.Core.DirectedConnectivity
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
@@ -211,46 +213,99 @@ lemma strong_card_ge_two_nbhd_nonempty [Fintype V] {D : Digraph V}
     | single h => exact ⟨u, mem_inNbhd.2 h⟩
     | tail _ hwv => exact ⟨_, mem_inNbhd.2 hwv⟩
 
+/-- **General Integer-Matrix Modular Determinant Congruence (`I + q • A`):**
+For EVERY finite square integer matrix `A : Matrix V V ℤ` and EVERY integer `q : ℤ`,
+`det (I + q • A) ≡ 1 [ZMOD q]`. -/
+theorem det_one_add_int_smul_modEq [Fintype V] [DecidableEq V]
+    (A : Matrix V V ℤ) (q : ℤ) :
+    ((1 : Matrix V V ℤ) + q • A).det ≡ 1 [ZMOD q] := by
+  let m : ℕ := q.natAbs
+  let φ : ℤ →+* ZMod m := Int.castRingHom (ZMod m)
+  have hq0 : φ q = 0 := by
+    change (q : ZMod m) = 0
+    rw [ZMod.intCast_zmod_eq_zero_iff_dvd]
+    exact Int.natAbs_dvd.mpr dvd_rfl
+  have hmap : φ.mapMatrix ((1 : Matrix V V ℤ) + q • A) = (1 : Matrix V V (ZMod m)) := by
+    ext i j
+    simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.add_apply, Matrix.smul_apply,
+      Matrix.one_apply, smul_eq_mul, map_add, map_mul, hq0, zero_mul, add_zero]
+    split_ifs <;> simp
+  have hdet_zmod : ((((1 : Matrix V V ℤ) + q • A).det : ℤ) : ZMod m) = ((1 : ℤ) : ZMod m) := by
+    change φ ((1 : Matrix V V ℤ) + q • A).det = φ 1
+    rw [RingHom.map_det, hmap, Matrix.det_one, map_one]
+  have hmod_m : ((1 : Matrix V V ℤ) + q • A).det ≡ 1 [ZMOD (m : ℤ)] :=
+    (ZMod.intCast_eq_intCast_iff _ _ _).1 hdet_zmod
+  rw [Int.modEq_iff_dvd] at hmod_m ⊢
+  exact (Int.natAbs_dvd.mp hmod_m)
+
+/-- **General Integer-Matrix Signed Modular Determinant Congruence (`I + q • A - J`):**
+For EVERY finite square integer matrix `A : Matrix V V ℤ` and EVERY integer `q : ℤ`,
+`det (I + q • A - J) ≡ 1 - |V| [ZMOD q]`. -/
+theorem det_one_add_int_smul_sub_allOnes_modEq [Fintype V] [DecidableEq V]
+    (A : Matrix V V ℤ) (q : ℤ) :
+    ((1 : Matrix V V ℤ) + q • A - SignedSupport.allOnes).det ≡
+      1 - (Fintype.card V : ℤ) [ZMOD q] := by
+  let m : ℕ := q.natAbs
+  let φ : ℤ →+* ZMod m := Int.castRingHom (ZMod m)
+  have hq0 : φ q = 0 := by
+    change (q : ZMod m) = 0
+    rw [ZMod.intCast_zmod_eq_zero_iff_dvd]
+    exact Int.natAbs_dvd.mpr dvd_rfl
+  have hmap : φ.mapMatrix ((1 : Matrix V V ℤ) + q • A - SignedSupport.allOnes) =
+      (1 : Matrix V V (ZMod m)) - SignedSupport.allOnes := by
+    ext i j
+    simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.sub_apply, Matrix.add_apply,
+      Matrix.smul_apply, Matrix.one_apply, SignedSupport.allOnes_apply, smul_eq_mul, map_sub,
+      map_add, map_mul, map_one, hq0, zero_mul, add_zero]
+  have hdet_zmod :
+      ((((1 : Matrix V V ℤ) + q • A - SignedSupport.allOnes).det : ℤ) : ZMod m) =
+        ((1 - (Fintype.card V : ℤ) : ℤ) : ZMod m) := by
+    change φ ((1 : Matrix V V ℤ) + q • A - SignedSupport.allOnes).det = _
+    rw [RingHom.map_det, hmap, SignedSupport.det_one_sub_allOnes]
+    simp
+  have hmod_m : ((1 : Matrix V V ℤ) + q • A - SignedSupport.allOnes).det ≡
+      1 - (Fintype.card V : ℤ) [ZMOD (m : ℤ)] :=
+    (ZMod.intCast_eq_intCast_iff _ _ _).1 hdet_zmod
+  rw [Int.modEq_iff_dvd] at hmod_m ⊢
+  exact Int.natAbs_dvd.mp hmod_m
+
+/-- **Unconditional Non-Vanishing of `det (I + q • A)` for Arbitrary Integer Matrices and `|q| ≥ 2`:** -/
+theorem det_one_add_int_smul_ne_zero [Fintype V] [DecidableEq V]
+    (A : Matrix V V ℤ) {q : ℤ} (hq : 2 ≤ |q|) :
+    ((1 : Matrix V V ℤ) + q • A).det ≠ 0 := by
+  intro h0
+  have hmod := det_one_add_int_smul_modEq A q
+  rw [h0, Int.modEq_iff_dvd, sub_zero] at hmod
+  have hdvd : (q.natAbs : ℤ) ∣ 1 := Int.natAbs_dvd.mpr hmod
+  have hle : (q.natAbs : ℤ) ≤ 1 := Int.le_of_dvd zero_lt_one hdvd
+  have habs : (q.natAbs : ℤ) = |q| := Int.natCast_natAbs q
+  omega
+
+/-- **Field Invertibility of `I + q • A` Over Any Characteristic-Zero Field (`|q| ≥ 2`):** -/
+theorem isUnit_det_one_add_int_smul_field [Fintype V] [DecidableEq V]
+    {K : Type*} [Field K] [CharZero K] (A : Matrix V V ℤ) {q : ℤ} (hq : 2 ≤ |q|) :
+    IsUnit (((1 : Matrix V V ℤ) + q • A).map (Int.cast : ℤ → K)).det := by
+  rw [isUnit_iff_ne_zero]
+  have hmap : (((1 : Matrix V V ℤ) + q • A).map (Int.cast : ℤ → K)).det =
+      ((((1 : Matrix V V ℤ) + q • A).det : ℤ) : K) :=
+    (RingHom.map_det (Int.castRingHom K) ((1 : Matrix V V ℤ) + q • A)).symm
+  rw [hmap]
+  exact Int.cast_ne_zero.mpr (det_one_add_int_smul_ne_zero A hq)
+
 /-- Modular determinant invertibility: for every integer `q ≥ 2` and any finite digraph `D`,
 `det (I + q • A) ≠ 0` over `ℝ` (since `det (I + q • A) ≡ 1 (mod q)` over `ℤ`). -/
 theorem det_loadMatrix_nat_ne_zero [Fintype V] [DecidableEq V] (D : Digraph V)
     {q : ℕ} (hq : 2 ≤ q) :
     (loadMatrix D (q : ℝ)).det ≠ 0 := by
   let AZ : Matrix V V ℤ := Matrix.of fun i j => if D.adj i j then 1 else 0
-  let MZ : Matrix V V ℤ := (1 : Matrix V V ℤ) + (q : ℤ) • AZ
-  have hcast : loadMatrix D (q : ℝ) = MZ.map (Int.castRingHom ℝ) := by
+  have hcast : loadMatrix D (q : ℝ) = ((1 : Matrix V V ℤ) + (q : ℤ) • AZ).map (Int.cast : ℤ → ℝ) := by
     ext i j
-    simp only [loadMatrix_apply, MZ, AZ, Matrix.map_apply, Matrix.add_apply, Matrix.smul_apply,
-      Matrix.one_apply, Matrix.of_apply, smul_eq_mul, map_add, map_mul, eq_intCast]
+    simp only [loadMatrix_apply, AZ, Matrix.map_apply, Matrix.add_apply, Matrix.smul_apply,
+      Matrix.one_apply, Matrix.of_apply, smul_eq_mul, Int.cast_add, Int.cast_mul, Int.cast_natCast]
     split_ifs <;> simp
-  have hdet_cast : (loadMatrix D (q : ℝ)).det = ((MZ.det : ℤ) : ℝ) := by
-    rw [hcast]
-    exact (RingHom.map_det (Int.castRingHom ℝ) MZ).symm
-  rw [hdet_cast]
-  intro h0
-  have hZ0 : MZ.det = 0 := Int.cast_eq_zero.mp h0
-  let φ : ℤ →+* ZMod q := Int.castRingHom (ZMod q)
-  have hmap : MZ.map φ = (1 : Matrix V V (ZMod q)) := by
-    ext i j
-    simp only [MZ, AZ, Matrix.map_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply,
-      Matrix.of_apply, smul_eq_mul, map_add, map_mul]
-    have hq0 : φ (q : ℤ) = 0 := by
-      change ((q : ℤ) : ZMod q) = 0
-      simp
-    rw [hq0, zero_mul, add_zero]
-    split_ifs <;> simp
-  have hdet_mod : φ MZ.det = 1 := by
-    calc φ MZ.det = (MZ.map φ).det := RingHom.map_det φ MZ
-      _ = (1 : Matrix V V (ZMod q)).det := by rw [hmap]
-      _ = 1 := Matrix.det_one
-  rw [hZ0, map_zero] at hdet_mod
-  have : NeZero q := ⟨by omega⟩
-  have hne : (0 : ZMod q) ≠ (1 : ZMod q) := by
-    intro heq
-    have hval := congrArg ZMod.val heq
-    have h1 : (1 : ZMod q).val = 1 := ZMod.val_one_eq_one_mod q |>.trans (Nat.mod_eq_of_lt (by omega))
-    simp [h1] at hval
-  exact hne hdet_mod
+  rw [hcast]
+  have hqabs : (2 : ℤ) ≤ |(q : ℤ)| := by rw [abs_of_nonneg (Int.natCast_nonneg q)]; exact_mod_cast hq
+  exact isUnit_iff_ne_zero.mp (isUnit_det_one_add_int_smul_field (K := ℝ) AZ hqabs)
 
 /-- Injectivity of `x ↦ (I + q • A) *ᵥ x` for every integer `q ≥ 2`. -/
 theorem loadMatrix_nat_mulVec_injective [Fintype V] [DecidableEq V] (D : Digraph V)
@@ -267,27 +322,39 @@ theorem loadMatrix_nat_mulVec_injective [Fintype V] [DecidableEq V] (D : Digraph
     _ = (1 : Matrix V V ℝ) *ᵥ y := by rw [Matrix.nonsing_inv_mul _ hdet]
     _ = y := Matrix.one_mulVec y
 
-/-- For any `d`-regular finite nonempty `QFree(3)` digraph, `1 + 3 * d ≤ |V|` via weighted
-second-neighborhood expansion (`DATG.Core.GaloisResidual.exists_weighted_secondOutN_ge_outN`). -/
+/-- **Irregular Real-Weighted `QFree(3)` Floor:**
+For every finite nonempty `QFree(3)` digraph `D` (with NO regularity hypothesis!) and every
+nonnegative vertex weight `w : V → ℝ`, there exists a vertex `v` satisfying
+`w v + 2 * outMass D w v + inMass D w v ≤ mass w Finset.univ`. -/
+theorem exists_weighted_qFree3_irregular_floor [Fintype V] [DecidableEq V] [Nonempty V]
+    {D : Digraph V} (hQ : QFree D 3) {w : V → ℝ} (hw : ∀ v : V, 0 ≤ w v) :
+    ∃ v : V, w v + 2 * outMass D w v + inMass D w v ≤ mass w Finset.univ := by
+  have hOr : IsOriented D := isOriented_of_qFree (by omega) hQ
+  obtain ⟨v, hv⟩ := exists_real_weighted_secondOutN_ge_outN hOr hw
+  have hnon : outMass D w v ≤ nonMass D w v :=
+    le_trans hv (Finset.sum_le_sum_of_subset_of_nonneg (secondOutN_subset_nonNbhd hQ v) (fun u _ _ => hw u))
+  have hpart := oriented_vertex_partition_sum hOr w v
+  exact ⟨v, by linarith⟩
+
+/-- **Irregular Unweighted `QFree(3)` Cardinality Floor:**
+Every finite nonempty `QFree(3)` digraph `D` contains a vertex `v` satisfying
+`1 + 2 * |O_v| + |I_v| ≤ |V|`. -/
+theorem exists_qFree3_irregular_card_floor [Fintype V] [DecidableEq V] [Nonempty V]
+    {D : Digraph V} (hQ : QFree D 3) :
+    ∃ v : V, 1 + 2 * (outNbhd D v).card + (inNbhd D v).card ≤ Fintype.card V := by
+  obtain ⟨v, hv⟩ := exists_weighted_qFree3_irregular_floor hQ (w := fun _ => (1 : ℝ)) (fun _ => zero_le_one)
+  simp only [mass, outMass, inMass, Finset.sum_const, nsmul_eq_mul, mul_one, Finset.card_univ] at hv
+  exact ⟨v, by exact_mod_cast hv⟩
+
+/-- For any `d`-regular finite nonempty `QFree(3)` digraph, `1 + 3 * d ≤ |V|` via the irregular
+`QFree(3)` floor (`exists_qFree3_irregular_card_floor`). -/
 theorem regular_qFree3_card_ge [Fintype V] [DecidableEq V] [Nonempty V] {D : Digraph V}
     (hQ : QFree D 3) {d : ℕ}
     (hreg : ∀ v : V, (outNbhd D v).card = d ∧ (inNbhd D v).card = d) :
     1 + 3 * d ≤ Fintype.card V := by
-  have hOr : IsOriented D := isOriented_of_qFree (by omega) hQ
-  obtain ⟨v, hv⟩ := exists_weighted_secondOutN_ge_outN hOr (fun _ => 1)
-  simp only [Finset.sum_const, smul_eq_mul, mul_one] at hv
-  have h1 : d ≤ (secondOutN D v).card := by
-    have hout : D.outN {v} = outNbhd D v := rfl
-    rw [hout, (hreg v).1] at hv
-    exact hv
-  have h2 : (secondOutN D v).card ≤ (nonNbhd D v).card :=
-    Finset.card_le_card (secondOutN_subset_nonNbhd hQ v)
-  have hpart := oriented_vertex_partition_sum hOr (fun _ => (1 : ℝ)) v
-  simp only [mass, outMass, inMass, nonMass, Finset.sum_const, nsmul_eq_mul, mul_one,
-    Finset.card_univ, (hreg v).1, (hreg v).2] at hpart
-  have hcast : (d : ℝ) ≤ ((nonNbhd D v).card : ℝ) := by exact_mod_cast le_trans h1 h2
-  have hreal : (1 + 3 * d : ℝ) ≤ (Fintype.card V : ℝ) := by linarith
-  exact_mod_cast hreal
+  obtain ⟨v, hv⟩ := exists_qFree3_irregular_card_floor hQ
+  rw [(hreg v).1, (hreg v).2] at hv
+  omega
 
 end Primitives
 
@@ -4132,13 +4199,144 @@ theorem qStep_stationary_concentration [Fintype V] [DecidableEq V] {D : Digraph 
       (Fintype.bijective_iff_injective_and_card u).2 ⟨hu_inj, by rw [Fintype.card_fin, hcard_eq]⟩
     exact ⟨hcard_eq, hlam_all1, hX_all, Equiv.ofBijective u hu_bij, hu_adj_iff⟩
 
+/-- **Exact Iff Characterization for All-`q` `(q + 1)`-Step Stationary Concentration:**
+Strengthens `qStep_stationary_concentration` with the converse direction: equality
+`((q : ℝ) + 1) * ∑ i, λ i * m i ^ 2 = 1` holds **if and only if** `|V| = q + 1`, `∀ i, λ i = 1`,
+`∀ i, X i = 1 / ((q : ℝ) + 1)`, and `D` is isomorphic to the directed `(q + 1)`-cycle `C_{q+1}`. -/
+theorem qStep_stationary_concentration_iff [Fintype V] [DecidableEq V] {D : Digraph V} {q : ℕ}
+    (hq : 3 ≤ q) (hcard : 2 ≤ Fintype.card V) (hSC : D.IsStronglyConnected) (hQ : QFree D q)
+    {X lam p : V → ℝ} (hX : ∀ i, 0 < X i)
+    (hlam0 : ∀ i, 0 ≤ lam i) (hlam1 : ∀ i, lam i ≤ 1)
+    (hload : ∀ i, lam i * X i + (q : ℝ) * outMass D X i = 1)
+    (hp_pos : ∀ i, 0 < p i) (hp_sum : ∑ i : V, p i = 1)
+    (hPp : (weightBiasedMarkov D X)ᵀ *ᵥ p = p) :
+    let c : V → ℝ := fun i => lam i * X i
+    let b : V → ℝ := fun i => (1 - c i)⁻¹
+    let m : V → ℝ := fun i => p i * b i / ∑ j : V, p j * b j
+    (((q : ℝ) + 1) * ∑ i : V, lam i * (m i) ^ 2 ≤ 1) ∧
+    (((q : ℝ) + 1) * ∑ i : V, lam i * (m i) ^ 2 = 1 ↔
+      Fintype.card V = q + 1 ∧ (∀ i : V, lam i = 1) ∧ (∀ i : V, X i = 1 / ((q : ℝ) + 1)) ∧
+      ∃ e : Fin (q + 1) ≃ V, ∀ a b : Fin (q + 1), D.adj (e a) (e b) ↔ b.val = (a.val + 1) % (q + 1)) := by
+  dsimp only
+  obtain ⟨hle, hfwd⟩ :=
+    qStep_stationary_concentration hq hcard hSC hQ hX hlam0 hlam1 hload hp_pos hp_sum hPp
+  refine ⟨hle, ⟨hfwd, ?_⟩⟩
+  rintro ⟨hcard_eq, hlam_all1, hX_all, e, he_adj⟩
+  let next : Fin (q + 1) → Fin (q + 1) := fun a => ⟨(a.val + 1) % (q + 1), Nat.mod_lt _ (by omega)⟩
+  have hnext_inj : Function.Injective next := by
+    intro a b hab
+    have hv : (a.val + 1) % (q + 1) = (b.val + 1) % (q + 1) := congrArg Fin.val hab
+    have ha := a.isLt
+    have hb := b.isLt
+    by_cases ha' : a.val + 1 < q + 1
+    · by_cases hb' : b.val + 1 < q + 1
+      · rw [Nat.mod_eq_of_lt ha', Nat.mod_eq_of_lt hb'] at hv
+        exact Fin.ext (by omega)
+      · have hbq : b.val + 1 = q + 1 := by omega
+        rw [Nat.mod_eq_of_lt ha', hbq, Nat.mod_self] at hv
+        omega
+    · have haq : a.val + 1 = q + 1 := by omega
+      by_cases hb' : b.val + 1 < q + 1
+      · rw [haq, Nat.mod_self, Nat.mod_eq_of_lt hb'] at hv
+        omega
+      · exact Fin.ext (by omega)
+  have hout_eq : ∀ a : Fin (q + 1), outNbhd D (e a) = {e (next a)} := fun a => by
+    ext v
+    rw [mem_outNbhd, Finset.mem_singleton]
+    have hv : v = e (e.symm v) := (e.apply_symm_apply v).symm
+    conv_lhs => rw [hv]
+    rw [he_adj a (e.symm v)]
+    constructor
+    · intro hval
+      have hfin : e.symm v = next a := Fin.ext hval
+      rw [← hfin, e.apply_symm_apply]
+    · intro heq
+      have : e.symm v = next a := by rw [heq, e.symm_apply_apply]
+      rw [this]
+  have hP_entry : ∀ a b : Fin (q + 1),
+      weightBiasedMarkov D X (e a) (e b) = if b = next a then 1 else 0 := fun a b => by
+    simp only [weightBiasedMarkov, Matrix.of_apply, outMass, mass, hout_eq a, Finset.sum_singleton]
+    by_cases hb : b = next a
+    · subst hb
+      have hadj : D.adj (e a) (e (next a)) := (he_adj a (next a)).mpr rfl
+      simp [hadj, div_self (ne_of_gt (hX (e (next a))))]
+    · have hnadj : ¬ D.adj (e a) (e b) := by
+        intro h
+        exact hb (Fin.ext ((he_adj a b).mp h))
+      simp [hb, hnadj]
+  have hp_step : ∀ a : Fin (q + 1), p (e (next a)) = p (e a) := fun a => by
+    have hrow := congrFun hPp (e (next a))
+    simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply] at hrow
+    rw [← Equiv.sum_comp e (fun v => weightBiasedMarkov D X v (e (next a)) * p v)] at hrow
+    have hsum : ∑ c : Fin (q + 1), weightBiasedMarkov D X (e c) (e (next a)) * p (e c) = p (e a) := by
+      rw [Finset.sum_eq_single a]
+      · rw [hP_entry a (next a)]; simp
+      · intro c _ hca
+        rw [hP_entry c (next a)]
+        have hne : next a ≠ next c := fun h => hca (hnext_inj h.symm)
+        simp [hne]
+      · intro h; exact (h (Finset.mem_univ a)).elim
+    linarith
+  have hp_const_nat : ∀ k : ℕ, ∀ hk : k < q + 1, p (e ⟨k, hk⟩) = p (e ⟨0, by omega⟩) := by
+    intro k
+    induction k with
+    | zero => intro _; rfl
+    | succ k ih =>
+      intro hk
+      have hnext_eq : next ⟨k, by omega⟩ = ⟨k + 1, hk⟩ := by
+        ext; dsimp [next]; exact Nat.mod_eq_of_lt hk
+      rw [← hnext_eq, hp_step ⟨k, by omega⟩, ih (by omega)]
+  have hp_const : ∀ v : V, p v = p (e ⟨0, by omega⟩) := fun v => by
+    have hv : v = e (e.symm v) := (e.apply_symm_apply v).symm
+    rw [hv]
+    exact hp_const_nat (e.symm v).val (e.symm v).isLt
+  have hq1_pos : (0 : ℝ) < (q : ℝ) + 1 := by positivity
+  have hp_val : ∀ v : V, p v = 1 / ((q : ℝ) + 1) := by
+    have hsum_c : ∑ v : V, p v = ((q : ℝ) + 1) * p (e ⟨0, by omega⟩) := by
+      calc ∑ v : V, p v = ∑ _v : V, p (e ⟨0, by omega⟩) := Finset.sum_congr rfl fun v _ => hp_const v
+        _ = (Fintype.card V : ℝ) * p (e ⟨0, by omega⟩) := by simp
+        _ = ((q : ℝ) + 1) * p (e ⟨0, by omega⟩) := by rw [hcard_eq]; push_cast; rfl
+    have h0 : p (e ⟨0, by omega⟩) = 1 / ((q : ℝ) + 1) := by
+      rw [hp_sum] at hsum_c
+      field_simp [hq1_pos.ne']
+      linarith
+    intro v
+    rw [hp_const v, h0]
+  have hb_const : ∀ i : V, (1 - lam i * X i)⁻¹ = ((q : ℝ) + 1) / (q : ℝ) := fun i => by
+    rw [hlam_all1 i, one_mul, hX_all i]
+    have hq_pos : (0 : ℝ) < (q : ℝ) := by exact_mod_cast (by omega : 0 < q)
+    field_simp [hq1_pos.ne', hq_pos.ne']
+    ring
+  have hm_val : ∀ i : V,
+      p i * (1 - lam i * X i)⁻¹ / (∑ j : V, p j * (1 - lam j * X j)⁻¹) = 1 / ((q : ℝ) + 1) := fun i => by
+    have hq_pos : (0 : ℝ) < (q : ℝ) := by exact_mod_cast (by omega : 0 < q)
+    have hden : ∑ j : V, p j * (1 - lam j * X j)⁻¹ = ((q : ℝ) + 1) / (q : ℝ) := by
+      calc ∑ j : V, p j * (1 - lam j * X j)⁻¹
+          = ∑ j : V, p j * (((q : ℝ) + 1) / (q : ℝ)) :=
+              Finset.sum_congr rfl fun j _ => by rw [hb_const j]
+        _ = (∑ j : V, p j) * (((q : ℝ) + 1) / (q : ℝ)) := (Finset.sum_mul _ _ _).symm
+        _ = ((q : ℝ) + 1) / (q : ℝ) := by rw [hp_sum, one_mul]
+    rw [hb_const i, hden, hp_val i]
+    field_simp [hq1_pos.ne', hq_pos.ne']
+  have hsum_sq : ∑ i : V, lam i * (p i * (1 - lam i * X i)⁻¹ /
+      ∑ j : V, p j * (1 - lam j * X j)⁻¹) ^ 2 = 1 / ((q : ℝ) + 1) := by
+    calc ∑ i : V, lam i * (p i * (1 - lam i * X i)⁻¹ /
+            ∑ j : V, p j * (1 - lam j * X j)⁻¹) ^ 2
+        = ∑ _i : V, (1 / ((q : ℝ) + 1)) ^ 2 :=
+            Finset.sum_congr rfl fun i _ => by rw [hm_val i, hlam_all1 i, one_mul]
+      _ = (Fintype.card V : ℝ) * (1 / ((q : ℝ) + 1)) ^ 2 := by simp
+      _ = ((q : ℝ) + 1) * (1 / ((q : ℝ) + 1)) ^ 2 := by rw [hcard_eq]; push_cast; rfl
+      _ = 1 / ((q : ℝ) + 1) := by field_simp [hq1_pos.ne']
+  rw [hsum_sq]
+  field_simp [hq1_pos.ne']
+
 /-- **Universal Four-Step Stationary Concentration Theorem (`q = 3` Specialization):**
 For EVERY nontrivial strongly connected `QFree(3)` digraph `D`, positive `X > 0`, `0 ≤ λ i ≤ 1`,
 `c i = λ i * X i` satisfying `c i + 3 * outMass D X i = 1`, stationary law `p` of
 `weightBiasedMarkov D X`, `b i = (1 - c i)⁻¹`, and `m i = p i * b i / ∑ j, p j * b j`:
 1. `4 * ∑ i, λ i * m i ^ 2 ≤ 1`;
-2. Equality holds iff `|V| = 4`, `∀ i, λ i = 1`, `∀ i, X i = 1 / 4`, and `D` is isomorphic to
-   the directed 4-cycle `C_4`. -/
+2. Equality implies `|V| = 4`, `∀ i, λ i = 1`, `∀ i, X i = 1 / 4`, and `D` is isomorphic to
+   the directed 4-cycle `C_4` (see `fourStep_stationary_concentration_iff` for the full `↔`). -/
 theorem fourStep_stationary_concentration [Fintype V] [DecidableEq V] {D : Digraph V}
     (hcard : 2 ≤ Fintype.card V) (hSC : D.IsStronglyConnected) (hQ : QFree D 3)
     {X lam p : V → ℝ} (hX : ∀ i, 0 < X i)
@@ -4154,6 +4352,26 @@ theorem fourStep_stationary_concentration [Fintype V] [DecidableEq V] {D : Digra
       Fintype.card V = 4 ∧ (∀ i : V, lam i = 1) ∧ (∀ i : V, X i = 1 / 4) ∧
       ∃ e : Fin 4 ≃ V, ∀ a b : Fin 4, D.adj (e a) (e b) ↔ b.val = (a.val + 1) % 4) := by
   have h := qStep_stationary_concentration (q := 3) (by omega) hcard hSC hQ hX hlam0 hlam1
+    (by simpa using hload) hp_pos hp_sum hPp
+  norm_num at h
+  exact h
+
+/-- **Exact Iff Characterization for Four-Step Stationary Concentration (`q = 3`):** -/
+theorem fourStep_stationary_concentration_iff [Fintype V] [DecidableEq V] {D : Digraph V}
+    (hcard : 2 ≤ Fintype.card V) (hSC : D.IsStronglyConnected) (hQ : QFree D 3)
+    {X lam p : V → ℝ} (hX : ∀ i, 0 < X i)
+    (hlam0 : ∀ i, 0 ≤ lam i) (hlam1 : ∀ i, lam i ≤ 1)
+    (hload : ∀ i, lam i * X i + 3 * outMass D X i = 1)
+    (hp_pos : ∀ i, 0 < p i) (hp_sum : ∑ i : V, p i = 1)
+    (hPp : (weightBiasedMarkov D X)ᵀ *ᵥ p = p) :
+    let c : V → ℝ := fun i => lam i * X i
+    let b : V → ℝ := fun i => (1 - c i)⁻¹
+    let m : V → ℝ := fun i => p i * b i / ∑ j : V, p j * b j
+    (4 * ∑ i : V, lam i * (m i) ^ 2 ≤ 1) ∧
+    (4 * ∑ i : V, lam i * (m i) ^ 2 = 1 ↔
+      Fintype.card V = 4 ∧ (∀ i : V, lam i = 1) ∧ (∀ i : V, X i = 1 / 4) ∧
+      ∃ e : Fin 4 ≃ V, ∀ a b : Fin 4, D.adj (e a) (e b) ↔ b.val = (a.val + 1) % 4) := by
+  have h := qStep_stationary_concentration_iff (q := 3) (by omega) hcard hSC hQ hX hlam0 hlam1
     (by simpa using hload) hp_pos hp_sum hPp
   norm_num at h
   exact h
@@ -7157,5 +7375,791 @@ theorem biregular_twoBlock_halfRatio_and_quadratic_le_one [Fintype V] [Decidable
   exact ⟨hhalf_C.1, hhalf_C.2, hσ, hβ, hφ', ⟨hS_nn, hS_strict⟩⟩
 
 end Pillar4BiregularTwoBlock
+
+/-! ## Section 5: Convergent Stationary Chain (`L^r → m`), Exact Schur Trace on Separators, & Minimal-Support Quadratic Gap -/
+
+section Pillar5ConvergentChainAndSchurTrace
+
+variable {V : Type*}
+
+/-- **Primitivity of the Second Markov Chain `L = (I + q • A) diag(x)`:**
+For any strongly connected finite digraph `D` on `|V| ≥ 2` vertices, any real `q > 0`, and any
+positive vector `x > 0` satisfying `(I + q • A) *ᵥ x = 1`, the lazy chain `L = secondMarkov D q x`
+has strictly positive diagonal `L i i = x i > 0` and satisfies `0 < (L ^ (|V| - 1)) i j` for all
+`i, j`, so `L` is primitive (even when `D` is periodic!). -/
+theorem secondMarkov_isPrimitive [Fintype V] [DecidableEq V] {D : Digraph V}
+    (hcard : 2 ≤ Fintype.card V) (hSC : D.IsStronglyConnected)
+    {q : ℝ} (hq : 0 < q) {x : V → ℝ} (hx : ∀ i, 0 < x i)
+    (hload : loadMatrix D q *ᵥ x = fun _ => 1) :
+    let L := secondMarkov D q x
+    IsPrimitive L ∧ IsPos (L ^ (Fintype.card V - 1)) := by
+  dsimp only
+  let L := secondMarkov D q x
+  have hL_nn : IsNonneg L := (secondMarkov_stochastic hq hx hload).1
+  have hL_diag : ∀ i : V, 0 < L i i := fun i => by
+    simp only [L, secondMarkov, Matrix.mul_diagonal, loadMatrix_apply, ↓reduceIte,
+      D.loopless i, mul_zero, add_zero, one_mul]
+    exact hx i
+  have hL_adj : ∀ i j : V, D.adj i j → 0 < L i j := fun i j hij => by
+    have hne : i ≠ j := fun h => D.loopless i (h ▸ hij)
+    simp only [L, secondMarkov, Matrix.mul_diagonal, loadMatrix_apply, hne, hij, ↓reduceIte,
+      zero_add, mul_one]
+    exact mul_pos hq (hx j)
+  have hpos_pow : IsPos (L ^ (Fintype.card V - 1)) := by
+    intro i j
+    rw [pow_apply_pos_iff_exists_walk hL_nn]
+    obtain ⟨p, hp_ne, hp_nd, hp_walk, hp_head, hp_last⟩ :=
+      (DirectedConnectivity.reaches_iff_exists_dirPath (D := D)).1 (hSC i j)
+    have hp_len_pos : 1 ≤ p.length := List.length_pos_iff.mpr hp_ne
+    have hp_len_le : p.length ≤ Fintype.card V := by
+      have hsub : p.toFinset.card ≤ Fintype.card V := Finset.card_le_univ _
+      rwa [List.toFinset_card_of_nodup hp_nd] at hsub
+    let m : ℕ := Fintype.card V - 1
+    let w : Fin (m + 1) → V := fun t =>
+      if h : t.val < p.length then p[t.val]'h else j
+    have hw0 : w 0 = i := by
+      dsimp only [w]
+      have h0 : 0 < p.length := hp_len_pos
+      simp only [Fin.val_zero, h0, ↓reduceDIte]
+      rw [← hp_head]
+      exact (List.head_eq_getElem hp_ne).symm
+    have hwlast : w (Fin.last m) = j := by
+      dsimp only [w]
+      by_cases hlt : m < p.length
+      · simp only [Fin.val_last, hlt, ↓reduceDIte]
+        have heq : m = p.length - 1 := by omega
+        rw [← hp_last, List.getLast_eq_getElem hp_ne]
+        congr 1
+      · simp [Fin.val_last, hlt]
+    have hstep_adj : ∀ k : ℕ, (hk : k + 1 < p.length) → D.adj (p[k]'(by omega)) (p[k + 1]'hk) := by
+      clear hp_head hp_last hp_nd hp_len_pos hp_len_le hw0 hwlast w m hp_ne
+      induction p with
+      | nil => intro k hk; simp at hk
+      | cons a rest ih =>
+        cases rest with
+        | nil => intro k hk; simp at hk
+        | cons b tail =>
+          intro k hk
+          cases k with
+          | zero => exact hp_walk.1
+          | succ k' => exact ih hp_walk.2 k' (by simpa using hk)
+    refine ⟨w, hw0, hwlast, fun t => ?_⟩
+    dsimp only [w]
+    by_cases h1 : t.val + 1 < p.length
+    · have h0 : t.val < p.length := by omega
+      simp only [Fin.val_castSucc, Fin.val_succ, h0, h1, ↓reduceDIte]
+      exact hL_adj _ _ (hstep_adj t.val h1)
+    · by_cases h0 : t.val < p.length
+      · simp only [Fin.val_castSucc, Fin.val_succ, h0, h1, ↓reduceDIte]
+        have hlast_idx : t.val = p.length - 1 := by omega
+        have heq : p[t.val]'h0 = j := by
+          rw [← hp_last, List.getLast_eq_getElem hp_ne]
+          congr 1
+        rw [heq]
+        exact hL_diag j
+      · simp only [Fin.val_castSucc, Fin.val_succ, h0, h1, ↓reduceDIte]
+        exact hL_diag j
+  exact ⟨⟨hL_nn, Fintype.card V - 1, by omega, hpos_pow⟩, hpos_pow⟩
+
+/-- **Convergent Stationary Chain (`L^r → m`):**
+For every strongly connected finite digraph `D` (`|V| ≥ 2`), every real `q > 0`, positive
+`x > 0` satisfying `(I + q • A) *ᵥ x = 1`, and positive stationary probability `π` of
+`weightBiasedMarkov D x`, the lazy chain `L = secondMarkov D q x` has Perron root `1` and its
+powers converge entrywise to the dual stationary distribution `m = dualProb π (outMass D x)`:
+`(L ^ r) i j → m j` as `r → ∞`, with NO girth or integrality hypothesis on `q`. -/
+theorem secondMarkov_pow_tendsto [Fintype V] [DecidableEq V] [Nonempty V] {D : Digraph V}
+    (hcard : 2 ≤ Fintype.card V) (hSC : D.IsStronglyConnected)
+    {q : ℝ} (hq : 0 < q) {x π : V → ℝ} (hx : ∀ i, 0 < x i)
+    (hload : loadMatrix D q *ᵥ x = fun _ => 1)
+    (hπ_pos : ∀ i, 0 < π i) (hPπ : (weightBiasedMarkov D x)ᵀ *ᵥ π = π) :
+    let L := secondMarkov D q x
+    let m := dualProb π (outMass D x)
+    perronRoot L = 1 ∧
+    ∀ i j : V, Filter.Tendsto (fun r : ℕ => (L ^ r) i j) Filter.atTop (nhds (m j)) := by
+  dsimp only
+  let L := secondMarkov D q x
+  let m := dualProb π (outMass D x)
+  have hO := (strong_card_ge_two_nbhd_nonempty hcard hSC).1
+  have hs_pos : ∀ i, 0 < outMass D x i := fun i => Finset.sum_pos (fun u _ => hx u) (hO i)
+  have hm_pos : ∀ i, 0 < m i := fun i => dualProb_pos hπ_pos hs_pos i
+  have hm_sum : ∑ i : V, m i = 1 := dualProb_sum_eq_one hπ_pos hs_pos
+  obtain ⟨hL_nn, hL1⟩ := secondMarkov_stochastic hq hx hload
+  have hL_prim : IsPrimitive L := (secondMarkov_isPrimitive hcard hSC hq hx hload).1
+  have hρ1 : perronRoot L = 1 :=
+    (eigenvalue_eq_perronRoot_of_pos_eigenvector hL_nn (fun _ => zero_lt_one)
+      (by simpa using hL1)).symm
+  have hLm : Lᵀ *ᵥ m = perronRoot L • m := by
+    rw [hρ1, one_smul]
+    exact secondMarkov_stationary hx hO hload hπ_pos hPπ
+  have hLv : L *ᵥ (fun _ => (1 : ℝ)) = perronRoot L • (fun _ => (1 : ℝ)) := by
+    rw [hρ1, one_smul]; exact hL1
+  refine ⟨hρ1, fun i j => ?_⟩
+  have ht := perron_frobenius_primitive_power_converges hL_prim (fun _ => zero_lt_one) hm_pos
+    hLv hLm i j
+  have hdot : m ⬝ᵥ (fun _ => (1 : ℝ)) = 1 := by
+    simp only [dotProduct, mul_one]; exact hm_sum
+  simpa only [hρ1, inv_one, one_smul, one_mul, hdot, div_one] using ht
+
+/-- **Exact Schur Trace Chain `T_S` on a Retained Subset `S ⊆ V`:**
+`T_S = L_{S,S} + L_{S,Sᶜ} (I - L_{Sᶜ,Sᶜ})⁻¹ L_{Sᶜ,S}`. -/
+noncomputable def schurTraceChain [Fintype V] [DecidableEq V]
+    (L : Matrix V V ℝ) (S : Finset V) :
+    Matrix {x : V // x ∈ S} {x : V // x ∈ S} ℝ :=
+  SignedSupport.principalSub L S +
+    SchurMonotonicity.blockSub L S Sᶜ *
+      (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) Sᶜ)⁻¹ *
+      SchurMonotonicity.blockSub L Sᶜ S
+
+/-- Exact identity relating the Schur trace chain `T_S` and the Schur complement of `I - L`:
+`I - T_S = schurComp (I - L) S`. -/
+lemma one_sub_schurTraceChain_eq_schurComp [Fintype V] [DecidableEq V]
+    (L : Matrix V V ℝ) (S : Finset V) :
+    (1 : Matrix {x : V // x ∈ S} {x : V // x ∈ S} ℝ) - schurTraceChain L S =
+      SchurMonotonicity.schurComp ((1 : Matrix V V ℝ) - L) S := by
+  have hA : SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) S =
+      (1 : Matrix {x : V // x ∈ S} {x : V // x ∈ S} ℝ) - SignedSupport.principalSub L S := by
+    ext i j
+    simp only [SignedSupport.principalSub_apply, Matrix.sub_apply, Matrix.one_apply, Subtype.ext_iff]
+  have hB : SchurMonotonicity.blockSub ((1 : Matrix V V ℝ) - L) S Sᶜ =
+      -SchurMonotonicity.blockSub L S Sᶜ := by
+    ext i j
+    have hne : i.1 ≠ j.1 := fun h => (Finset.mem_compl.mp j.2) (h ▸ i.2)
+    simp [SchurMonotonicity.blockSub_apply, hne]
+  have hC : SchurMonotonicity.blockSub ((1 : Matrix V V ℝ) - L) Sᶜ S =
+      -SchurMonotonicity.blockSub L Sᶜ S := by
+    ext i j
+    have hne : i.1 ≠ j.1 := fun h => (Finset.mem_compl.mp i.2) (h.symm ▸ j.2)
+    simp [SchurMonotonicity.blockSub_apply, hne]
+  unfold schurTraceChain SchurMonotonicity.schurComp
+  rw [hA, hB, hC]
+  ext i j
+  simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.neg_mul, Matrix.mul_neg, neg_neg]
+  ring
+
+private lemma schurComp_transpose_eq [Fintype V] [DecidableEq V]
+    (M : Matrix V V ℝ) (S : Finset V) :
+    (SchurMonotonicity.schurComp M S)ᵀ = SchurMonotonicity.schurComp Mᵀ S := by
+  unfold SchurMonotonicity.schurComp
+  rw [Matrix.transpose_sub, Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_nonsing_inv]
+  have hA : (SignedSupport.principalSub M S)ᵀ = SignedSupport.principalSub Mᵀ S := by ext i j; rfl
+  have hD : (SignedSupport.principalSub M Sᶜ)ᵀ = SignedSupport.principalSub Mᵀ Sᶜ := by ext i j; rfl
+  have hB : (SchurMonotonicity.blockSub M S Sᶜ)ᵀ = SchurMonotonicity.blockSub Mᵀ Sᶜ S := by ext i j; rfl
+  have hC : (SchurMonotonicity.blockSub M Sᶜ S)ᵀ = SchurMonotonicity.blockSub Mᵀ S Sᶜ := by ext i j; rfl
+  rw [hA, hD, hB, hC, Matrix.mul_assoc]
+
+/-- **Invertibility & Nonnegative Inverse of Eliminated Block `I - L_{Sᶜ, Sᶜ}`:**
+For ANY irreducible nonnegative row-stochastic matrix `L` and ANY nonempty retained subset
+`S : Finset V`, the eliminated complement block `I - L_{Sᶜ, Sᶜ}` is a nonsingular `M`-matrix
+(`IsInvNonneg (principalSub (1 - L) Sᶜ)`). -/
+theorem isInvNonneg_one_sub_principalSub_compl [Fintype V] [DecidableEq V]
+    {L : Matrix V V ℝ} (hIrr : IsIrreducible L)
+    (hL1 : L *ᵥ (fun _ => (1 : ℝ)) = fun _ => 1)
+    {S : Finset V} (hSne : S.Nonempty) :
+    SchurMonotonicity.IsInvNonneg (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) Sᶜ) := by
+  let Q : Matrix {x : V // x ∈ Sᶜ} {x : V // x ∈ Sᶜ} ℝ := SignedSupport.principalSub L Sᶜ
+  let M : Matrix {x : V // x ∈ Sᶜ} {x : V // x ∈ Sᶜ} ℝ :=
+    SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) Sᶜ
+  have hM_eq : M = (1 : Matrix _ _ ℝ) - Q := by
+    ext i j
+    simp only [M, Q, SignedSupport.principalSub_apply, Matrix.sub_apply, Matrix.one_apply, Subtype.ext_iff]
+  have hQ_nn : IsNonneg Q := fun i j => hIrr.1 i.1 j.1
+  have hZ : SchurMonotonicity.IsZMatrix M := by
+    intro i j hij
+    rw [hM_eq]
+    simp only [Matrix.sub_apply, Matrix.one_apply, hij, ↓reduceIte, zero_sub]
+    linarith [hQ_nn i j]
+  have hQ1_le : ∀ i : {x : V // x ∈ Sᶜ}, (Q *ᵥ (fun _ => (1 : ℝ))) i ≤ 1 := fun i => by
+    have hrow := congrFun hL1 i.1
+    simp only [Matrix.mulVec, dotProduct, mul_one, Q, SignedSupport.principalSub_apply] at hrow ⊢
+    rw [Finset.univ_eq_attach, Finset.sum_attach Sᶜ (fun j => L i.1 j)]
+    calc ∑ j ∈ Sᶜ, L i.1 j ≤ ∑ j : V, L i.1 j :=
+          Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun j _ _ => hIrr.1 i.1 j)
+      _ = 1 := hrow
+  have hQ_pow_le1 : ∀ k : ℕ, ∀ i : {x : V // x ∈ Sᶜ}, ((Q ^ k) *ᵥ (fun _ => (1 : ℝ))) i ≤ 1 := by
+    intro k
+    induction k with
+    | zero => intro i; simp
+    | succ k ih =>
+      intro i
+      rw [pow_succ', ← Matrix.mulVec_mulVec]
+      exact (hQ_nn.mulVec_mono ih i).trans (hQ1_le i)
+  have hQ_pow_antitone : ∀ (k₁ k₂ : ℕ), k₁ ≤ k₂ →
+      ∀ i : {x : V // x ∈ Sᶜ}, ((Q ^ k₂) *ᵥ (fun _ => (1 : ℝ))) i ≤
+        ((Q ^ k₁) *ᵥ (fun _ => (1 : ℝ))) i := by
+    intro k₁ k₂ hle
+    obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hle
+    intro i
+    rw [pow_add, ← Matrix.mulVec_mulVec]
+    have hpow_nn : IsNonneg (Q ^ k₁) := hQ_nn.pow k₁
+    exact hpow_nn.mulVec_mono (hQ_pow_le1 d) i
+  have hQ_hit_lt1 : ∀ (k : ℕ) (w : Fin (k + 1) → V),
+      (∀ t : Fin k, 0 < L (w t.castSucc) (w t.succ)) →
+      w (Fin.last k) ∈ S →
+      ∀ (hi : w 0 ∈ Sᶜ), ((Q ^ k) *ᵥ (fun _ => (1 : ℝ))) ⟨w 0, hi⟩ < 1 := by
+    intro k
+    induction k with
+    | zero =>
+      intro w _ hlast hi
+      exact ((Finset.mem_compl.mp hi) hlast).elim
+    | succ k ih =>
+      intro w hsteps hlast hi
+      have h01 : 0 < L (w 0) (w (0 : Fin (k + 1)).succ) := hsteps 0
+      by_cases hnext : w (0 : Fin (k + 1)).succ ∈ S
+      · have h1_lt : (Q *ᵥ (fun _ => (1 : ℝ))) ⟨w 0, hi⟩ < 1 := by
+          have hrow := congrFun hL1 (w 0)
+          simp only [Matrix.mulVec, dotProduct, mul_one, Q, SignedSupport.principalSub_apply] at hrow ⊢
+          rw [Finset.univ_eq_attach, Finset.sum_attach Sᶜ (fun j => L (w 0) j)]
+          have hsplit := Finset.sum_add_sum_compl S (fun j => L (w 0) j)
+          have hS_pos : 0 < ∑ j ∈ S, L (w 0) j :=
+            lt_of_lt_of_le h01 (Finset.single_le_sum (fun j _ => hIrr.1 (w 0) j) hnext)
+          linarith
+        exact lt_of_le_of_lt (hQ_pow_antitone 1 (k + 1) (by omega) ⟨w 0, hi⟩) (by simpa using h1_lt)
+      · have hnext_c : w (0 : Fin (k + 1)).succ ∈ Sᶜ := Finset.mem_compl.mpr hnext
+        let w' : Fin (k + 1) → V := fun t => w t.succ
+        have hw'_steps : ∀ t : Fin k, 0 < L (w' t.castSucc) (w' t.succ) := fun t => by
+          have h1 : t.succ.castSucc = t.castSucc.succ := by ext; simp
+          have h2 : w' t.castSucc = w t.succ.castSucc := by dsimp only [w']; rw [h1]
+          rw [h2]
+          exact hsteps t.succ
+        have hw'_last : w' (Fin.last k) ∈ S := hlast
+        have hlt_tail : ((Q ^ k) *ᵥ (fun _ => (1 : ℝ))) ⟨w' 0, hnext_c⟩ < 1 :=
+          ih w' hw'_steps hw'_last hnext_c
+        rw [pow_succ', ← Matrix.mulVec_mulVec]
+        have hsum_lt : (Q *ᵥ ((Q ^ k) *ᵥ (fun _ => (1 : ℝ)))) ⟨w 0, hi⟩ <
+            (Q *ᵥ (fun _ => (1 : ℝ))) ⟨w 0, hi⟩ := by
+          simp only [Matrix.mulVec, dotProduct]
+          refine Finset.sum_lt_sum (fun j _ =>
+            mul_le_mul_of_nonneg_left (hQ_pow_le1 k j) (hQ_nn _ j)) ?_
+          refine ⟨⟨w' 0, hnext_c⟩, Finset.mem_univ _, ?_⟩
+          exact mul_lt_mul_of_pos_left hlt_tail h01
+        exact lt_of_lt_of_le hsum_lt (hQ1_le ⟨w 0, hi⟩)
+  -- For every `i ∈ Sᶜ`, extract a positive walk length `k i ≥ 1` hitting `S`
+  obtain ⟨s₀, hs₀⟩ := hSne
+  have hex_k : ∀ i : {x : V // x ∈ Sᶜ}, ∃ k : ℕ, 1 ≤ k ∧
+      ((Q ^ k) *ᵥ (fun _ => (1 : ℝ))) i < 1 := fun i => by
+    obtain ⟨k, hk1, hpos⟩ := hIrr.2 i.1 s₀
+    obtain ⟨w, hw0, hwlast, hsteps⟩ := (pow_apply_pos_iff_exists_walk hIrr.1 k i.1 s₀).1 hpos
+    refine ⟨k, hk1, ?_⟩
+    have hi_eq : (⟨w 0, hw0.symm ▸ i.2⟩ : {x : V // x ∈ Sᶜ}) = i := Subtype.ext hw0
+    have hlt := hQ_hit_lt1 k w hsteps (hwlast.symm ▸ hs₀) (hw0.symm ▸ i.2)
+    rwa [hi_eq] at hlt
+  choose k_of hk_ge1 hk_lt using hex_k
+  let K : ℕ := max 1 (Finset.univ.sup k_of)
+  have hK1 : 1 ≤ K := le_max_left 1 _
+  have hQK_lt1 : ∀ i : {x : V // x ∈ Sᶜ}, ((Q ^ K) *ᵥ (fun _ => (1 : ℝ))) i < 1 := fun i =>
+    lt_of_le_of_lt (hQ_pow_antitone (k_of i) K
+      (le_trans (Finset.le_sup (Finset.mem_univ i)) (le_max_right 1 _)) i) (hk_lt i)
+  -- Positive strict-semipositivity witness `y = ∑ r < K, Q^r *ᵥ 1`
+  let y : {x : V // x ∈ Sᶜ} → ℝ := fun i => ∑ r ∈ Finset.range K, ((Q ^ r) *ᵥ (fun _ => (1 : ℝ))) i
+  have hy_pos : ∀ i : {x : V // x ∈ Sᶜ}, 0 < y i := fun i => by
+    have h0 : 0 ∈ Finset.range K := Finset.mem_range.mpr (by omega)
+    have hge1 : (1 : ℝ) ≤ y i := by
+      have hterm : ((Q ^ 0) *ᵥ (fun _ => (1 : ℝ))) i = 1 := by simp
+      rw [← hterm]
+      exact Finset.single_le_sum
+        (fun r _ => (hQ_nn.pow r).mulVec_nonneg (fun _ => zero_le_one) i) h0
+    linarith
+  have hMy_pos : ∀ i : {x : V // x ∈ Sᶜ}, 0 < (M *ᵥ y) i := fun i => by
+    have htel : (M *ᵥ y) i = 1 - ((Q ^ K) *ᵥ (fun _ => (1 : ℝ))) i := by
+      rw [hM_eq, Matrix.sub_mulVec, Matrix.one_mulVec]
+      simp only [Pi.sub_apply]
+      have hQy : (Q *ᵥ y) i = ∑ r ∈ Finset.range K, ((Q ^ (r + 1)) *ᵥ (fun _ => (1 : ℝ))) i := by
+        change ∑ j : {x : V // x ∈ Sᶜ}, Q i j * (∑ r ∈ Finset.range K, ((Q ^ r) *ᵥ (fun _ => (1 : ℝ))) j) = _
+        simp_rw [Finset.mul_sum]
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun r _ => ?_
+        have hstep : (Q *ᵥ ((Q ^ r) *ᵥ (fun _ => (1 : ℝ)))) i = ((Q ^ (r + 1)) *ᵥ (fun _ => (1 : ℝ))) i := by
+          rw [Matrix.mulVec_mulVec, ← pow_succ']
+        exact hstep
+      rw [hQy]
+      dsimp only [y]
+      have hsum : ∀ n : ℕ,
+          (∑ r ∈ Finset.range n, ((Q ^ r) *ᵥ (fun _ => (1 : ℝ))) i) -
+          (∑ r ∈ Finset.range n, ((Q ^ (r + 1)) *ᵥ (fun _ => (1 : ℝ))) i) =
+          1 - ((Q ^ n) *ᵥ (fun _ => (1 : ℝ))) i := by
+        intro n
+        induction n with
+        | zero => simp
+        | succ n ih =>
+          rw [Finset.sum_range_succ, Finset.sum_range_succ]
+          linarith
+      exact hsum K
+    rw [htel]
+    linarith [hQK_lt1 i]
+  exact (SchurMonotonicity.fiedler_ptak_m_matrix_equivalences hZ).1.mpr ⟨y, hy_pos, hMy_pos⟩
+
+/-- **Exact Markov Schur-Trace Theorem (Stochasticity, Stationary Reduction, & Tower Property):**
+For ANY irreducible nonnegative row-stochastic matrix `L`, positive left stationary probability
+`m` (`Lᵀ *ᵥ m = m`, `∑ m = 1`, `m > 0`), and ANY nonempty retained subset `S : Finset V`:
+1. `I - L_{Sᶜ, Sᶜ}` is invertible with nonnegative inverse;
+2. `T_S = schurTraceChain L S` is entrywise nonnegative and row-stochastic (`T_S *ᵥ 1 = 1`);
+3. The restricted probability `m_S i = m i / m(S)` is strictly positive, normalized, and stationary
+   for `T_S` (`T_Sᵀ *ᵥ m_S = m_S`);
+4. **Exact Tower / Quotient Property:** for any nonempty `K ⊆ S`, tracing `T_S` down to `K`
+   produces `T_K` verbatim (via `SchurMonotonicity.crabtree_haynsworth_quotient`). -/
+theorem schurTraceChain_stochastic_and_stationary [Fintype V] [DecidableEq V]
+    {L : Matrix V V ℝ} (hIrr : IsIrreducible L)
+    (hL1 : L *ᵥ (fun _ => (1 : ℝ)) = fun _ => 1)
+    {m : V → ℝ} (hm_pos : ∀ i : V, 0 < m i) (hLm : Lᵀ *ᵥ m = m)
+    {S : Finset V} (hSne : S.Nonempty) :
+    let T_S := schurTraceChain L S
+    let m_S : {x : V // x ∈ S} → ℝ := fun i => m i.1 / mass m S
+    SchurMonotonicity.IsInvNonneg (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) Sᶜ) ∧
+    IsNonneg T_S ∧
+    T_S *ᵥ (fun _ => (1 : ℝ)) = (fun _ => 1) ∧
+    (∀ i, 0 < m_S i) ∧
+    (∑ i : {x : V // x ∈ S}, m_S i = 1) ∧
+    T_Sᵀ *ᵥ m_S = m_S ∧
+    (∀ (K : Finset V) (_hKne : K.Nonempty) (hKS : K ⊆ S),
+      schurTraceChain T_S (SchurMonotonicity.nestedSub K S) =
+        (schurTraceChain L K).submatrix
+          (SchurMonotonicity.nestedSubEquiv hKS) (SchurMonotonicity.nestedSubEquiv hKS)) := by
+  dsimp only
+  let T_S := schurTraceChain L S
+  let m_S : {x : V // x ∈ S} → ℝ := fun i => m i.1 / mass m S
+  have hInv : SchurMonotonicity.IsInvNonneg (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) Sᶜ) :=
+    isInvNonneg_one_sub_principalSub_compl hIrr hL1 hSne
+  have hT_nn : IsNonneg T_S := by
+    intro i j
+    unfold T_S schurTraceChain
+    refine add_nonneg (hIrr.1 i.1 j.1) ?_
+    simp only [Matrix.mul_apply, SchurMonotonicity.blockSub_apply]
+    exact Finset.sum_nonneg fun k _ => mul_nonneg
+      (Finset.sum_nonneg fun l _ => mul_nonneg (hIrr.1 i.1 l.1) (hInv.2 l k))
+      (hIrr.1 k.1 j.1)
+  have hT1 : T_S *ᵥ (fun _ => (1 : ℝ)) = (fun _ => 1) := by
+    have hQ1 : ((1 : Matrix V V ℝ) - L) *ᵥ (fun _ => (1 : ℝ)) = 0 := by
+      ext i
+      simp only [Matrix.sub_mulVec, Matrix.one_mulVec, Pi.sub_apply, Pi.zero_apply]
+      rw [congrFun hL1 i, sub_self]
+    have helim := SchurMonotonicity.schurComp_mulVec_elimination ((1 : Matrix V V ℝ) - L) S hInv.1
+      (fun _ => (1 : ℝ))
+    have hzero : SchurMonotonicity.schurComp ((1 : Matrix V V ℝ) - L) S *ᵥ (fun _ => (1 : ℝ)) = 0 := by
+      rw [helim, hQ1]
+      ext i
+      simp only [Pi.sub_apply, Pi.zero_apply, Matrix.mulVec, dotProduct, mul_zero,
+        Finset.sum_const_zero, sub_self]
+    rw [← one_sub_schurTraceChain_eq_schurComp, Matrix.sub_mulVec, Matrix.one_mulVec] at hzero
+    ext i
+    have hi := congrFun hzero i
+    simp only [Pi.sub_apply, Pi.zero_apply] at hi
+    linarith
+  have hmass_pos : 0 < mass m S := Finset.sum_pos (fun u _ => hm_pos u) hSne
+  have hmS_pos : ∀ i, 0 < m_S i := fun i => div_pos (hm_pos i.1) hmass_pos
+  have hmS_sum : ∑ i : {x : V // x ∈ S}, m_S i = 1 := by
+    dsimp only [m_S]
+    rw [← Finset.sum_div, Finset.univ_eq_attach, Finset.sum_attach S m]
+    exact div_self (ne_of_gt hmass_pos)
+  have hTm : T_Sᵀ *ᵥ m_S = m_S := by
+    have hQtm : ((1 : Matrix V V ℝ) - L)ᵀ *ᵥ m = 0 := by
+      ext i
+      simp only [Matrix.transpose_sub, Matrix.transpose_one, Matrix.sub_mulVec, Matrix.one_mulVec,
+        Pi.sub_apply, Pi.zero_apply]
+      rw [congrFun hLm i, sub_self]
+    have hInvT : IsUnit (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L)ᵀ Sᶜ).det := by
+      have hEq : SignedSupport.principalSub ((1 : Matrix V V ℝ) - L)ᵀ Sᶜ =
+          (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) Sᶜ)ᵀ := by ext i j; rfl
+      rw [hEq, Matrix.det_transpose]
+      exact hInv.1
+    have helim := SchurMonotonicity.schurComp_mulVec_elimination ((1 : Matrix V V ℝ) - L)ᵀ S hInvT m
+    have hzero : (SchurMonotonicity.schurComp ((1 : Matrix V V ℝ) - L) S)ᵀ *ᵥ (fun i => m i.1) = 0 := by
+      rw [schurComp_transpose_eq, helim, hQtm]
+      ext i
+      simp only [Pi.sub_apply, Pi.zero_apply, Matrix.mulVec, dotProduct, mul_zero,
+        Finset.sum_const_zero, sub_self]
+    rw [← one_sub_schurTraceChain_eq_schurComp, Matrix.transpose_sub, Matrix.transpose_one,
+      Matrix.sub_mulVec, Matrix.one_mulVec] at hzero
+    have hTm_raw : T_Sᵀ *ᵥ (fun i => m i.1) = fun i => m i.1 := by
+      ext i
+      have hi := congrFun hzero i
+      simp only [Pi.sub_apply, Pi.zero_apply] at hi
+      linarith
+    have hmS_eq : m_S = (mass m S)⁻¹ • (fun i : {x : V // x ∈ S} => m i.1) := by
+      ext i; simp [m_S, div_eq_inv_mul]
+    rw [hmS_eq, Matrix.mulVec_smul, hTm_raw]
+  refine ⟨hInv, hT_nn, hT1, hmS_pos, hmS_sum, hTm, ?_⟩
+  intro K hKne hKS
+  have hInvK := isInvNonneg_one_sub_principalSub_compl hIrr hL1 hKne
+  have hQuot := (SchurMonotonicity.crabtree_haynsworth_quotient ((1 : Matrix V V ℝ) - L) hKS
+    hInv.1 hInvK.1).2
+  rw [← one_sub_schurTraceChain_eq_schurComp L S,
+    ← one_sub_schurTraceChain_eq_schurComp T_S (SchurMonotonicity.nestedSub K S),
+    ← one_sub_schurTraceChain_eq_schurComp L K] at hQuot
+  ext i j
+  have hij := congrFun (congrFun hQuot i) j
+  simp only [Matrix.sub_apply, Matrix.submatrix_apply, Matrix.one_apply,
+    (SchurMonotonicity.nestedSubEquiv hKS).injective.eq_iff] at hij ⊢
+  linarith
+
+/-- **Exact Branch-Additive Separator Decomposition for `schurTraceChain`:**
+If `S : Finset V` is nonempty and its complement splits as `Sᶜ = A ⊔ B` with ZERO direct
+transitions between `A` and `B` (`∀ a ∈ A, ∀ b ∈ B, L a b = 0 ∧ L b a = 0`), then the excursion
+inverse `(I - L_{Sᶜ, Sᶜ})⁻¹` is block-diagonal across `A` and `B`, so the trace chain decomposes
+additively branch-by-branch:
+`T_S = L_{S,S} + L_{S,A} (I - L_{A,A})⁻¹ L_{A,S} + L_{S,B} (I - L_{B,B})⁻¹ L_{B,S}`. -/
+theorem schurTraceChain_separator_decomp [Fintype V] [DecidableEq V]
+    {L : Matrix V V ℝ} (hIrr : IsIrreducible L)
+    (hL1 : L *ᵥ (fun _ => (1 : ℝ)) = fun _ => 1)
+    {S A B : Finset V} (hSne : S.Nonempty)
+    (hdisj : Disjoint A B) (hcov : A ∪ B = Sᶜ)
+    (hno : ∀ a ∈ A, ∀ b ∈ B, L a b = 0 ∧ L b a = 0) :
+    SchurMonotonicity.IsInvNonneg (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) A) ∧
+    SchurMonotonicity.IsInvNonneg (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) B) ∧
+    schurTraceChain L S =
+      SignedSupport.principalSub L S +
+        SchurMonotonicity.blockSub L S A *
+          (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) A)⁻¹ *
+          SchurMonotonicity.blockSub L A S +
+        SchurMonotonicity.blockSub L S B *
+          (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) B)⁻¹ *
+          SchurMonotonicity.blockSub L B S := by
+  have hInvSc := isInvNonneg_one_sub_principalSub_compl hIrr hL1 hSne
+  have hAsub : A ⊆ Sᶜ := hcov ▸ Finset.subset_union_left
+  have hBsub : B ⊆ Sᶜ := hcov ▸ Finset.subset_union_right
+  have hZSc : SchurMonotonicity.IsZMatrix (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) Sᶜ) := by
+    intro i j hij
+    simp only [SignedSupport.principalSub_apply, Matrix.sub_apply, Matrix.one_apply]
+    have hne : i.1 ≠ j.1 := fun h => hij (Subtype.ext h)
+    simp only [hne, ↓reduceIte, zero_sub]
+    linarith [hIrr.1 i.1 j.1]
+  have hInvSub : ∀ (U : Finset V), U ⊆ Sᶜ →
+      SchurMonotonicity.IsInvNonneg (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) U) := by
+    intro U hU
+    by_cases hUne : U.Nonempty
+    · let US : Finset {x : V // x ∈ Sᶜ} := SchurMonotonicity.nestedSub U Sᶜ
+      have hUSne : US.Nonempty := by
+        obtain ⟨u, hu⟩ := hUne
+        exact ⟨⟨u, hU hu⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hu⟩⟩
+      have hInvUS := (SchurMonotonicity.fiedler_ptak_m_matrix_equivalences hZSc).2.2.1.mp hInvSc US hUSne
+      let eU := SchurMonotonicity.nestedSubEquiv hU
+      have hmat : SignedSupport.principalSub
+          (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) Sᶜ) US =
+          (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) U).submatrix eU eU := by
+        ext i j; rfl
+      rw [hmat] at hInvUS
+      have hdetU : IsUnit (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) U).det := by
+        have h1 := hInvUS.1
+        rwa [Matrix.det_submatrix_equiv_self] at h1
+      refine ⟨hdetU, fun i j => ?_⟩
+      have hinv := hInvUS.2 (eU.symm i) (eU.symm j)
+      have hsubinv : ((SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) U).submatrix eU eU)⁻¹ =
+          ((SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) U)⁻¹).submatrix eU eU :=
+        SchurMonotonicity.inv_submatrix_equiv _ eU
+      rw [hsubinv, Matrix.submatrix_apply, Equiv.apply_symm_apply, Equiv.apply_symm_apply] at hinv
+      exact hinv
+    · rw [Finset.not_nonempty_iff_eq_empty] at hUne
+      subst hUne
+      have : IsEmpty {x : V // x ∈ (∅ : Finset V)} := ⟨fun x => (Finset.notMem_empty x.1 x.2)⟩
+      refine ⟨by rw [Matrix.det_isEmpty]; exact isUnit_one, fun i => (IsEmpty.false i).elim⟩
+  have hInvA := hInvSub A hAsub
+  have hInvB := hInvSub B hBsub
+  let invA := (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) A)⁻¹
+  let invB := (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) B)⁻¹
+  -- Explicit block-diagonal inverse `R` on `Sᶜ = A ⊔ B`
+  let R : Matrix {x : V // x ∈ Sᶜ} {x : V // x ∈ Sᶜ} ℝ := fun i j =>
+    if hiA : i.1 ∈ A then
+      if hjA : j.1 ∈ A then invA ⟨i.1, hiA⟩ ⟨j.1, hjA⟩ else 0
+    else if hiB : i.1 ∈ B then
+      if hjB : j.1 ∈ B then invB ⟨i.1, hiB⟩ ⟨j.1, hjB⟩ else 0
+    else 0
+  -- Equivalence `{x // x ∈ A} ⊕ {x // x ∈ B} ≃ {x // x ∈ Sᶜ}` for clean sum splitting
+  have hSc_mem : ∀ x : {x : V // x ∈ Sᶜ}, x.1 ∈ A ∨ x.1 ∈ B := fun x =>
+    Finset.mem_union.mp (hcov.symm ▸ x.2)
+  let eAB : {x : V // x ∈ A} ⊕ {x : V // x ∈ B} ≃ {x : V // x ∈ Sᶜ} :=
+    { toFun := fun
+        | Sum.inl a => ⟨a.1, hAsub a.2⟩
+        | Sum.inr b => ⟨b.1, hBsub b.2⟩
+      invFun := fun x =>
+        if hA : x.1 ∈ A then Sum.inl ⟨x.1, hA⟩
+        else Sum.inr ⟨x.1, (hSc_mem x).resolve_left hA⟩
+      left_inv := fun
+        | Sum.inl a => by simp [a.2]
+        | Sum.inr b => by
+          have hnotA : b.1 ∉ A := Finset.disjoint_right.mp hdisj b.2
+          simp [hnotA]
+      right_inv := fun x => by
+        by_cases hA : x.1 ∈ A <;> simp [hA] }
+  have hsum_Sc : ∀ f : {x : V // x ∈ Sᶜ} → ℝ,
+      ∑ x : {x : V // x ∈ Sᶜ}, f x =
+        (∑ a : {x : V // x ∈ A}, f ⟨a.1, hAsub a.2⟩) +
+        (∑ b : {x : V // x ∈ B}, f ⟨b.1, hBsub b.2⟩) := fun f => by
+    rw [← Equiv.sum_comp eAB f, Fintype.sum_sum_type]
+    rfl
+  have hMR : SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) Sᶜ * R = 1 := by
+    ext i j
+    simp only [Matrix.mul_apply, SignedSupport.principalSub_apply, Matrix.one_apply, Subtype.ext_iff]
+    rw [hsum_Sc]
+    rcases hSc_mem i with hiA | hiB
+    · have hiNotB : i.1 ∉ B := Finset.disjoint_left.mp hdisj hiA
+      have hBzero : ∑ b : {x : V // x ∈ B}, ((1 : Matrix V V ℝ) - L) i.1 b.1 *
+          R ⟨b.1, hBsub b.2⟩ j = 0 := by
+        refine Finset.sum_eq_zero fun b _ => ?_
+        have hib : i.1 ≠ b.1 := fun h => hiNotB (h ▸ b.2)
+        simp [Matrix.sub_apply, hib, (hno i.1 hiA b.1 b.2).1]
+      rw [hBzero, add_zero]
+      rcases hSc_mem j with hjA | hjB
+      · have hAeq : ∑ a : {x : V // x ∈ A}, ((1 : Matrix V V ℝ) - L) i.1 a.1 *
+            R ⟨a.1, hAsub a.2⟩ j =
+            (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) A * invA) ⟨i.1, hiA⟩ ⟨j.1, hjA⟩ := by
+          simp only [Matrix.mul_apply, SignedSupport.principalSub_apply]
+          refine Finset.sum_congr rfl fun a _ => ?_
+          simp [R, a.2, hjA]
+        rw [hAeq, Matrix.mul_nonsing_inv _ hInvA.1]
+        simp only [Matrix.one_apply, Subtype.mk.injEq]
+      · have hjNotA : j.1 ∉ A := Finset.disjoint_right.mp hdisj hjB
+        have hij : i.1 ≠ j.1 := fun h => hjNotA (h ▸ hiA)
+        simp only [hij, ↓reduceIte]
+        refine Finset.sum_eq_zero fun a _ => ?_
+        simp [R, a.2, hjNotA]
+    · have hiNotA : i.1 ∉ A := Finset.disjoint_right.mp hdisj hiB
+      have hAzero : ∑ a : {x : V // x ∈ A}, ((1 : Matrix V V ℝ) - L) i.1 a.1 *
+          R ⟨a.1, hAsub a.2⟩ j = 0 := by
+        refine Finset.sum_eq_zero fun a _ => ?_
+        have hia : i.1 ≠ a.1 := fun h => hiNotA (h ▸ a.2)
+        simp [Matrix.sub_apply, hia, (hno a.1 a.2 i.1 hiB).2]
+      rw [hAzero, zero_add]
+      rcases hSc_mem j with hjA | hjB
+      · have hjNotB : j.1 ∉ B := Finset.disjoint_left.mp hdisj hjA
+        have hij : i.1 ≠ j.1 := fun h => hiNotA (h ▸ hjA)
+        simp only [hij, ↓reduceIte]
+        refine Finset.sum_eq_zero fun b _ => ?_
+        have hbNotA : b.1 ∉ A := Finset.disjoint_right.mp hdisj b.2
+        simp [R, hbNotA, b.2, hjNotB]
+      · have hBeq : ∑ b : {x : V // x ∈ B}, ((1 : Matrix V V ℝ) - L) i.1 b.1 *
+            R ⟨b.1, hBsub b.2⟩ j =
+            (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) B * invB) ⟨i.1, hiB⟩ ⟨j.1, hjB⟩ := by
+          simp only [Matrix.mul_apply, SignedSupport.principalSub_apply]
+          refine Finset.sum_congr rfl fun b _ => ?_
+          have hbNotA : b.1 ∉ A := Finset.disjoint_right.mp hdisj b.2
+          simp [R, hbNotA, b.2, hjB]
+        rw [hBeq, Matrix.mul_nonsing_inv _ hInvB.1]
+        simp only [Matrix.one_apply, Subtype.mk.injEq]
+  have hinv_eq : (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) Sᶜ)⁻¹ = R := by
+    calc (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) Sᶜ)⁻¹
+        = (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) Sᶜ)⁻¹ * 1 := (Matrix.mul_one _).symm
+      _ = (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) Sᶜ)⁻¹ *
+            (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) Sᶜ * R) := by rw [hMR]
+      _ = ((SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) Sᶜ)⁻¹ *
+            SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) Sᶜ) * R := (Matrix.mul_assoc _ _ _).symm
+      _ = 1 * R := by rw [Matrix.nonsing_inv_mul _ hInvSc.1]
+      _ = R := Matrix.one_mul R
+  refine ⟨hInvA, hInvB, ?_⟩
+  ext i j
+  unfold schurTraceChain
+  rw [hinv_eq]
+  simp only [Matrix.add_apply, Matrix.mul_apply, SchurMonotonicity.blockSub_apply,
+    SignedSupport.principalSub_apply]
+  rw [add_assoc]
+  congr 1
+  rw [hsum_Sc]
+  congr 1
+  · refine Finset.sum_congr rfl fun a _ => ?_
+    congr 1
+    rw [hsum_Sc]
+    have hB0 : ∑ b : {x : V // x ∈ B}, L i.1 b.1 * R ⟨b.1, hBsub b.2⟩ ⟨a.1, hAsub a.2⟩ = 0 := by
+      refine Finset.sum_eq_zero fun b _ => ?_
+      have hbNotA : b.1 ∉ A := Finset.disjoint_right.mp hdisj b.2
+      have haNotB : a.1 ∉ B := Finset.disjoint_left.mp hdisj a.2
+      simp [R, hbNotA, b.2, haNotB]
+    rw [hB0, add_zero]
+    refine Finset.sum_congr rfl fun a' _ => ?_
+    simp [R, a'.2, a.2, invA]
+  · refine Finset.sum_congr rfl fun b _ => ?_
+    congr 1
+    rw [hsum_Sc]
+    have hA0 : ∑ a : {x : V // x ∈ A}, L i.1 a.1 * R ⟨a.1, hAsub a.2⟩ ⟨b.1, hBsub b.2⟩ = 0 := by
+      refine Finset.sum_eq_zero fun a _ => ?_
+      have hbNotA : b.1 ∉ A := Finset.disjoint_right.mp hdisj b.2
+      simp [R, a.2, hbNotA]
+    rw [hA0, zero_add]
+    refine Finset.sum_congr rfl fun b' _ => ?_
+    have hb'NotA : b'.1 ∉ A := Finset.disjoint_right.mp hdisj b'.2
+    simp [R, hb'NotA, b'.2, b.2, invB]
+
+/-- **Second-Chain Separator Instantiation (General `S`, `1`-Cut, and `2`-Cut):**
+Specializes `schurTraceChain_stochastic_and_stationary` and `schurTraceChain_separator_decomp` to
+`L = secondMarkov D q x`, yielding exact branch-additive excursion decompositions across any
+`DirectedConnectivity.IsOneCut` and `DirectedConnectivity.IsTwoCut`. -/
+theorem secondMarkov_schurTrace_on_separators [Fintype V] [DecidableEq V] {D : Digraph V}
+    (hcard : 2 ≤ Fintype.card V) (hSC : D.IsStronglyConnected)
+    {q : ℝ} (hq : 0 < q) {x π : V → ℝ} (hx : ∀ i, 0 < x i)
+    (hload : loadMatrix D q *ᵥ x = fun _ => 1)
+    (hπ_pos : ∀ i, 0 < π i) (hPπ : (weightBiasedMarkov D x)ᵀ *ᵥ π = π) :
+    let L := secondMarkov D q x
+    let m := dualProb π (outMass D x)
+    (∀ (S : Finset V), S.Nonempty →
+      let T_S := schurTraceChain L S
+      let m_S : {u : V // u ∈ S} → ℝ := fun u => m u.1 / mass m S
+      IsNonneg T_S ∧
+      T_S *ᵥ (fun _ => (1 : ℝ)) = (fun _ => 1) ∧
+      T_Sᵀ *ᵥ m_S = m_S ∧
+      ∀ (K : Finset V) (_hKne : K.Nonempty) (hKS : K ⊆ S),
+        schurTraceChain T_S (SchurMonotonicity.nestedSub K S) =
+          (schurTraceChain L K).submatrix
+            (SchurMonotonicity.nestedSubEquiv hKS) (SchurMonotonicity.nestedSubEquiv hKS)) ∧
+    (∀ {c : V} {A B : Finset V}, DirectedConnectivity.IsOneCut D c A B →
+      schurTraceChain L ({c} : Finset V) =
+        SignedSupport.principalSub L ({c} : Finset V) +
+          SchurMonotonicity.blockSub L ({c} : Finset V) A *
+            (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) A)⁻¹ *
+            SchurMonotonicity.blockSub L A ({c} : Finset V) +
+          SchurMonotonicity.blockSub L ({c} : Finset V) B *
+            (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) B)⁻¹ *
+            SchurMonotonicity.blockSub L B ({c} : Finset V)) ∧
+    (∀ {a b : V} {A B : Finset V}, DirectedConnectivity.IsTwoCut D a b A B →
+      schurTraceChain L ({a, b} : Finset V) =
+        SignedSupport.principalSub L ({a, b} : Finset V) +
+          SchurMonotonicity.blockSub L ({a, b} : Finset V) A *
+            (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) A)⁻¹ *
+            SchurMonotonicity.blockSub L A ({a, b} : Finset V) +
+          SchurMonotonicity.blockSub L ({a, b} : Finset V) B *
+            (SignedSupport.principalSub ((1 : Matrix V V ℝ) - L) B)⁻¹ *
+            SchurMonotonicity.blockSub L B ({a, b} : Finset V)) := by
+  dsimp only
+  let L := secondMarkov D q x
+  let m := dualProb π (outMass D x)
+  have : Nonempty V := Fintype.card_pos_iff.mp (by omega)
+  have hO := (strong_card_ge_two_nbhd_nonempty hcard hSC).1
+  have hs_pos : ∀ i, 0 < outMass D x i := fun i => Finset.sum_pos (fun u _ => hx u) (hO i)
+  have hm_pos : ∀ i, 0 < m i := fun i => dualProb_pos hπ_pos hs_pos i
+  obtain ⟨hL_nn, hL1⟩ := secondMarkov_stochastic hq hx hload
+  have hL_prim := (secondMarkov_isPrimitive hcard hSC hq hx hload).1
+  have hL_irr : IsIrreducible L := by
+    rcases hL_prim with ⟨hnn, k, hk, hpos⟩
+    exact ⟨hnn, fun i j => ⟨k, hk, hpos i j⟩⟩
+  have hLm : Lᵀ *ᵥ m = m := secondMarkov_stationary hx hO hload hπ_pos hPπ
+  have hL_zero_of_no_adj : ∀ u v : V, u ≠ v → ¬ D.adj u v → L u v = 0 := fun u v huv hna => by
+    simp [L, secondMarkov, Matrix.mul_diagonal, loadMatrix_apply, huv, hna]
+  refine ⟨fun S hSne => ?_, fun {c A B} hcut => ?_, fun {a b A B} hcut => ?_⟩
+  · obtain ⟨_, hTnn, hT1, _, _, hTm, hTow⟩ :=
+      schurTraceChain_stochastic_and_stationary hL_irr hL1 hm_pos hLm hSne
+    exact ⟨hTnn, hT1, hTm, hTow⟩
+  · have hcov : A ∪ B = ({c} : Finset V)ᶜ := by
+      rw [hcut.2.2.2.2.2.1]
+      ext v; simp
+    have hnoL : ∀ a ∈ A, ∀ b ∈ B, L a b = 0 ∧ L b a = 0 := fun a ha b hb => by
+      have hab : a ≠ b := fun h => Finset.disjoint_left.mp hcut.2.2.2.2.1 ha (h ▸ hb)
+      exact ⟨hL_zero_of_no_adj a b hab (hcut.2.2.2.2.2.2 a ha b hb).1,
+        hL_zero_of_no_adj b a hab.symm (hcut.2.2.2.2.2.2 a ha b hb).2⟩
+    exact (schurTraceChain_separator_decomp hL_irr hL1 (Finset.singleton_nonempty c)
+      hcut.2.2.2.2.1 hcov hnoL).2.2
+  · have hcov : A ∪ B = ({a, b} : Finset V)ᶜ := by
+      rw [hcut.2.2.2.2.2.2.2.2.1]
+      ext v; simp [and_comm]
+    have hnoL : ∀ u ∈ A, ∀ v ∈ B, L u v = 0 ∧ L v u = 0 := fun u hu v hv => by
+      have huv : u ≠ v := fun h => Finset.disjoint_left.mp hcut.2.2.2.2.2.2.2.1 hu (h ▸ hv)
+      exact ⟨hL_zero_of_no_adj u v huv (hcut.2.2.2.2.2.2.2.2.2 u hu v hv).1,
+        hL_zero_of_no_adj v u huv.symm (hcut.2.2.2.2.2.2.2.2.2 u hu v hv).2⟩
+    exact (schurTraceChain_separator_decomp hL_irr hL1 ⟨a, Finset.mem_insert_self a {b}⟩
+      hcut.2.2.2.2.2.2.2.1 hcov hnoL).2.2
+
+/-- **Quantitative Minimal-Support Quadratic Gap (`C - 1 ≥ 1 / T` in Both Orientations):**
+On any strongly connected finite digraph `D` (`|V| ≥ 2`) with minimal positive support
+`IsMinimalPosSupport (loadMatrix D q - allOnes)`, let `B = (loadMatrix D q - allOnes)⁻¹`,
+`u = B *ᵥ 1 > 0`, `v = Bᵀ *ᵥ 1 > 0`, common mass `T = ∑ u = ∑ v > 0`, and normalized load vectors
+`x = (1 / (T + 1)) • u`, `y = (1 / (T + 1)) • v`. Then:
+1. `0 < T`, `loadMatrix D q *ᵥ x = 1`, `loadMatrix D.op q *ᵥ y = 1`, and `∑ x = ∑ y = T / (T + 1)`;
+2. For EVERY positive stationary law `π` of `weightBiasedMarkov D x`,
+   `1 / T ≤ stationaryQuad D q (dualProb π (outMass D x)) - 1`;
+3. Symmetrically, for EVERY positive stationary law `π_op` of `weightBiasedMarkov D.op y`,
+   `1 / T ≤ stationaryQuad D.op q (dualProb π_op (outMass D.op y)) - 1` with the SAME `T`;
+4. At `q = 3` (for oriented `D`), nonnegative stationary score `0 ≤ stationaryScore D x π` forces
+   `1 / T ≤ stationaryStepCorrection D x (dualProb π (outMass D x)) (normPotential π x (outMass D x))`. -/
+theorem minimal_support_load_stationaryQuad_sub_one_ge_inv_mass [Fintype V] [DecidableEq V]
+    {D : Digraph V} (hcard : 2 ≤ Fintype.card V) (hSC : D.IsStronglyConnected) (q : ℝ)
+    (hmin : SignedSupport.IsMinimalPosSupport (loadMatrix D q - SignedSupport.allOnes)) :
+    let B : Matrix V V ℝ := (loadMatrix D q - SignedSupport.allOnes)⁻¹
+    let u : V → ℝ := B *ᵥ fun _ => 1
+    let v : V → ℝ := Bᵀ *ᵥ fun _ => 1
+    let T : ℝ := ∑ i : V, u i
+    let x : V → ℝ := fun i => u i / (T + 1)
+    let y : V → ℝ := fun i => v i / (T + 1)
+    0 < T ∧
+    (∀ i : V, 0 < x i) ∧
+    (∀ i : V, 0 < y i) ∧
+    loadMatrix D q *ᵥ x = (fun _ => 1) ∧
+    loadMatrix D.op q *ᵥ y = (fun _ => 1) ∧
+    ∑ i : V, x i = T / (T + 1) ∧
+    ∑ i : V, y i = T / (T + 1) ∧
+    (∀ π : V → ℝ, (∀ i, 0 < π i) → (weightBiasedMarkov D x)ᵀ *ᵥ π = π →
+      1 / T ≤ stationaryQuad D q (dualProb π (outMass D x)) - 1) ∧
+    (∀ π_op : V → ℝ, (∀ i, 0 < π_op i) → (weightBiasedMarkov D.op y)ᵀ *ᵥ π_op = π_op →
+      1 / T ≤ stationaryQuad D.op q (dualProb π_op (outMass D.op y)) - 1) ∧
+    (q = 3 → IsOriented D → ∀ π : V → ℝ, (∀ i, 0 < π i) →
+      (weightBiasedMarkov D x)ᵀ *ᵥ π = π → 0 ≤ stationaryScore D x π →
+      1 / T ≤ stationaryStepCorrection D x (dualProb π (outMass D x))
+        (normPotential π x (outMass D x))) := by
+  dsimp only
+  let B : Matrix V V ℝ := (loadMatrix D q - SignedSupport.allOnes)⁻¹
+  let u : V → ℝ := B *ᵥ fun _ => 1
+  let v : V → ℝ := Bᵀ *ᵥ fun _ => 1
+  let T : ℝ := ∑ i : V, u i
+  let x : V → ℝ := fun i => u i / (T + 1)
+  let y : V → ℝ := fun i => v i / (T + 1)
+  have : Nonempty V := Fintype.card_pos_iff.mp (by omega)
+  obtain ⟨hO, hI⟩ := strong_card_ge_two_nbhd_nonempty hcard hSC
+  obtain ⟨hu_pos, hv_pos, hsum_uv, hMu, hMtv⟩ :=
+    SignedSupport.minimal_support_sub_allOnes_primal_dual_eq hmin
+  have hT_pos : 0 < T := Finset.sum_pos (fun i _ => hu_pos i) Finset.univ_nonempty
+  have hT1_pos : 0 < T + 1 := by linarith
+  have hx_pos : ∀ i, 0 < x i := fun i => div_pos (hu_pos i) hT1_pos
+  have hy_pos : ∀ i, 0 < y i := fun i => div_pos (hv_pos i) hT1_pos
+  have hMx : loadMatrix D q *ᵥ x = fun _ => 1 := by
+    ext i
+    have hsm : x = (T + 1)⁻¹ • u := by ext j; simp [x, div_eq_inv_mul]
+    rw [hsm, Matrix.mulVec_smul, Pi.smul_apply, smul_eq_mul, hMu i]
+    exact inv_mul_cancel₀ (ne_of_gt hT1_pos)
+  have hMt_eq : (loadMatrix D q)ᵀ = loadMatrix D.op q := by
+    ext i j
+    simp only [Matrix.transpose_apply, loadMatrix_apply, Digraph.op]
+    by_cases hij : i = j
+    · subst hij; simp [D.loopless i]
+    · have hji : j ≠ i := Ne.symm hij
+      simp [hij, hji]
+  have hMy : loadMatrix D.op q *ᵥ y = fun _ => 1 := by
+    ext i
+    have hsm : y = (T + 1)⁻¹ • v := by ext j; simp [y, div_eq_inv_mul]
+    rw [← hMt_eq, hsm, Matrix.mulVec_smul, Pi.smul_apply, smul_eq_mul, hMtv i, ← hsum_uv]
+    exact inv_mul_cancel₀ (ne_of_gt hT1_pos)
+  have hx_sum : ∑ i : V, x i = T / (T + 1) := by
+    dsimp only [x]; rw [← Finset.sum_div]
+  have hy_sum : ∑ i : V, y i = T / (T + 1) := by
+    dsimp only [y]; rw [← Finset.sum_div, ← hsum_uv]
+  have hC_ge : ∀ π : V → ℝ, (∀ i, 0 < π i) → (weightBiasedMarkov D x)ᵀ *ᵥ π = π →
+      1 / T ≤ stationaryQuad D q (dualProb π (outMass D x)) - 1 := fun π hπ hPπ => by
+    have h1 := one_le_sigma_mul_stationaryQuad hx_pos hO hMx hπ hPπ
+    rw [hx_sum] at h1
+    have hmul : T + 1 ≤ T * stationaryQuad D q (dualProb π (outMass D x)) := by
+      have h2 := mul_le_mul_of_nonneg_left h1 (le_of_lt hT1_pos)
+      have h3 : (T + 1) * (T / (T + 1) * stationaryQuad D q (dualProb π (outMass D x))) =
+          T * stationaryQuad D q (dualProb π (outMass D x)) := by
+        field_simp [hT1_pos.ne']
+      linarith
+    rw [div_le_iff₀ hT_pos]
+    linarith
+  have hCop_ge : ∀ π_op : V → ℝ, (∀ i, 0 < π_op i) → (weightBiasedMarkov D.op y)ᵀ *ᵥ π_op = π_op →
+      1 / T ≤ stationaryQuad D.op q (dualProb π_op (outMass D.op y)) - 1 := fun π_op hπ hPπ => by
+    have hO_op : ∀ i : V, (outNbhd D.op i).Nonempty := hI
+    have h1 := one_le_sigma_mul_stationaryQuad hy_pos hO_op hMy hπ hPπ
+    rw [hy_sum] at h1
+    have hmul : T + 1 ≤ T * stationaryQuad D.op q (dualProb π_op (outMass D.op y)) := by
+      have h2 := mul_le_mul_of_nonneg_left h1 (le_of_lt hT1_pos)
+      have h3 : (T + 1) * (T / (T + 1) * stationaryQuad D.op q (dualProb π_op (outMass D.op y))) =
+          T * stationaryQuad D.op q (dualProb π_op (outMass D.op y)) := by
+        field_simp [hT1_pos.ne']
+      linarith
+    rw [div_le_iff₀ hT_pos]
+    linarith
+  refine ⟨hT_pos, hx_pos, hy_pos, hMx, hMy, hx_sum, hy_sum, hC_ge, hCop_ge, ?_⟩
+  rintro rfl hOr π hπ hPπ hS_nn
+  have hs_pos : ∀ i, 0 < outMass D x i := fun i => Finset.sum_pos (fun a _ => hx_pos a) (hO i)
+  have hΛ_pos : 0 < dualLambda π (outMass D x) := dualLambda_pos hπ hs_pos
+  have hid := stationary_score_eq_one_sub_quad_add_correction hOr hx_pos hO hMx hπ hPπ
+  have hdiv_nn : 0 ≤ stationaryScore D x π / dualLambda π (outMass D x) :=
+    div_nonneg hS_nn (le_of_lt hΛ_pos)
+  have hC := hC_ge π hπ hPπ
+  linarith
+
+end Pillar5ConvergentChainAndSchurTrace
 
 end DATG.Core.StationaryQuadratic

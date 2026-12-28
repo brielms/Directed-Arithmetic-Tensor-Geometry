@@ -6652,55 +6652,11 @@ lemma hasThreeStrongFlips_rev_iff {V A : Type*} [Fintype V] [DecidableEq V]
     HasThreeStrongFlips D.rev ↔ HasThreeStrongFlips D := by
   simp only [HasThreeStrongFlips, isStrongReorientation_rev_iff]
 
-/-- Local copy of root-complementation laminarity (ExactK3's helper is private). -/
-private lemma laminar_of_crossFree_root_aux {V : Type*} [Fintype V] [DecidableEq V]
-    (v₀ : V) (ℱ : Finset (Finset V)) (hcf : IsCrossFree ℱ) :
-    IsLaminar (ℱ.image fun U => if v₀ ∈ U then Uᶜ else U) := by
-  intro X hX Y hY
-  rcases Finset.mem_image.mp hX with ⟨U, hU, rfl⟩
-  rcases Finset.mem_image.mp hY with ⟨W, hW, rfl⟩
-  have hrel := hcf U hU W hW
-  by_cases hu : v₀ ∈ U <;> by_cases hw : v₀ ∈ W
-  · simp only [hu, hw, ite_true]
-    rcases hrel with hsub | hsub | hdisj | huniv
-    · exact Or.inr (Or.inl (Finset.compl_subset_compl.mpr hsub))
-    · exact Or.inl (Finset.compl_subset_compl.mpr hsub)
-    · exfalso; exact Finset.disjoint_left.mp hdisj hu hw
-    · right; right; rw [Finset.disjoint_left]; intro x hx1 hx2
-      have : x ∈ U ∪ W := by simpa [Finset.mem_union] using (Finset.ext_iff.mp huniv x).mpr (Finset.mem_univ x)
-      rcases Finset.mem_union.mp this with h | h
-      · exact (Finset.mem_compl.mp hx1) h
-      · exact (Finset.mem_compl.mp hx2) h
-  · simp only [hu, hw, ite_true, ite_false]
-    rcases hrel with hsub | hsub | hdisj | huniv
-    · exfalso; exact hw (hsub hu)
-    · right; right; rw [Finset.disjoint_left]; intro x hx1 hx2
-      exact (Finset.mem_compl.mp hx1) (hsub hx2)
-    · exact Or.inr (Or.inl fun x hx => Finset.mem_compl.mpr (Finset.disjoint_right.mp hdisj hx))
-    · exact Or.inl fun x hx => by
-        have h' : x ∈ U ∪ W := by simpa [Finset.mem_union] using (Finset.ext_iff.mp huniv x).mpr (Finset.mem_univ x)
-        exact (Finset.mem_union.mp h').resolve_left (Finset.mem_compl.mp hx)
-  · simp only [hu, hw, ite_true, ite_false]
-    rcases hrel with hsub | hsub | hdisj | huniv
-    · right; right; rw [Finset.disjoint_left]; intro x hx1 hx2
-      exact (Finset.mem_compl.mp hx2) (hsub hx1)
-    · exfalso; exact hu (hsub hw)
-    · exact Or.inl fun x hx => Finset.mem_compl.mpr (Finset.disjoint_left.mp hdisj hx)
-    · exact Or.inr (Or.inl fun x hx => by
-        have h' : x ∈ U ∪ W := by simpa [Finset.mem_union] using (Finset.ext_iff.mp huniv x).mpr (Finset.mem_univ x)
-        exact (Finset.mem_union.mp h').resolve_right (Finset.mem_compl.mp hx))
-  · simp only [hu, hw, ite_false]
-    rcases hrel with hsub | hsub | hdisj | huniv
-    · exact Or.inl hsub
-    · exact Or.inr (Or.inl hsub)
-    · exact Or.inr (Or.inr hdisj)
-    · exfalso
-      have : v₀ ∈ U ∪ W := by simpa [Finset.mem_union] using (Finset.ext_iff.mp huniv v₀).mpr (Finset.mem_univ v₀)
-      exact (Finset.mem_union.mp this).elim hu hw
-
 /-- **Astra #117 Lemma 2.1 (`j = 3` Crossing-Supermodular Base Decomposition):**
 If `|E| = 3r` and every `U ∈ 𝒞` satisfies `3 * p U ≤ |E ∩ U|`, then `E` partitions into three
-disjoint bases `B₀, B₁, B₂` of `{B ⊆ E | |B| = r ∧ ∀ U ∈ 𝒞, p U ≤ |B ∩ U|}`. -/
+disjoint bases `B₀, B₁, B₂` of `{B ⊆ E | |B| = r ∧ ∀ U ∈ 𝒞, p U ≤ |B ∩ U|}`.
+Delegates directly to the all-`j` Core theorem
+`DATG.Core.MatroidIntersection.crossing_supermodular_three_base_decomp`. -/
 theorem crossing_supermodular_three_base_decomp {V : Type*} [Fintype V] [DecidableEq V]
     (𝒞 : Finset (Finset V)) (h𝒞 : IsCrossingFamily 𝒞)
     (p : Finset V → ℤ) (hp : IsCrossingSupermodular 𝒞 p)
@@ -6712,476 +6668,8 @@ theorem crossing_supermodular_three_base_decomp {V : Type*} [Fintype V] [Decidab
       B₀.card = r ∧ B₁.card = r ∧ B₂.card = r ∧
       (∀ U ∈ 𝒞, p U ≤ ((B₀.filter fun a => a.1 ∈ U).card : ℤ)) ∧
       (∀ U ∈ 𝒞, p U ≤ ((B₁.filter fun a => a.1 ∈ U).card : ℤ)) ∧
-      (∀ U ∈ 𝒞, p U ≤ ((B₂.filter fun a => a.1 ∈ U).card : ℤ)) := by
-  by_cases hE0 : E = ∅
-  · subst hE0
-    have hr0 : r = 0 := by simp at hcard; omega
-    subst hr0
-    refine ⟨∅, ∅, ∅, Finset.disjoint_empty_left _, Finset.disjoint_empty_left _, Finset.disjoint_empty_left _,
-      ?_, rfl, rfl, rfl, ?_, ?_, ?_⟩
-    · ext a; exact (Finset.notMem_empty a.1 a.2).elim
-    · intro U hU; have := hfeas U hU; simp at this ⊢; omega
-    · intro U hU; have := hfeas U hU; simp at this ⊢; omega
-    · intro U hU; have := hfeas U hU; simp at this ⊢; omega
-  · obtain ⟨v₀, _⟩ := Finset.nonempty_iff_ne_empty.mpr hE0
-    let α := {v : V // v ∈ E}
-    let row : Finset V → α → ℝ := fun U a => if a.1 ∈ U then 1 else 0
-    let loR : Finset V → ℝ := fun U => (p U : ℝ)
-    let hiR : Finset V → ℝ := fun U => ((E ∩ U).card : ℝ) - 2 * (p U : ℝ)
-    have hcard_flt : ∀ U : Finset V, (Finset.univ.filter fun a : α => a.1 ∈ U).card = (E ∩ U).card := fun U =>
-      Finset.card_bij (fun a _ => a.1)
-        (fun a ha => Finset.mem_inter.mpr ⟨a.2, (Finset.mem_filter.mp ha).2⟩)
-        (fun _ _ _ _ h => Subtype.ext h)
-        (fun v hv => ⟨⟨v, (Finset.mem_inter.mp hv).1⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_inter.mp hv).2⟩, rfl⟩)
-    let P : Set (α → ℝ) :=
-      {x | (∀ a : α, 0 ≤ x a ∧ x a ≤ 1) ∧
-           (∑ a : α, x a = (r : ℝ)) ∧
-           (∀ U ∈ 𝒞, loR U ≤ (∑ a : α, row U a * x a) ∧ (∑ a : α, row U a * x a) ≤ hiR U)}
-    have hthird_mem : (fun _ : α => (1 / 3 : ℝ)) ∈ P := by
-      refine ⟨fun _ => by norm_num, ?_, fun U hU => ?_⟩
-      · have hcardα : Fintype.card α = 3 * r := by simpa [α, Fintype.card_coe] using hcard
-        simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hcardα]
-        push_cast; ring
-      · have hsum : ∑ a : α, row U a * (1 / 3 : ℝ) = ((E ∩ U).card : ℝ) / 3 := by
-          calc ∑ a : α, row U a * (1 / 3 : ℝ)
-              = (∑ a : α, if a.1 ∈ U then (1 : ℝ) else 0) * (1 / 3) := by rw [Finset.sum_mul]
-            _ = ((Finset.univ.filter fun a : α => a.1 ∈ U).card : ℝ) * (1 / 3) := by simp [Finset.sum_boole]
-            _ = ((E ∩ U).card : ℝ) / 3 := by rw [hcard_flt]; ring
-        have h3p : 3 * (p U : ℝ) ≤ ((E ∩ U).card : ℝ) := by exact_mod_cast hfeas U hU
-        rw [hsum]; dsimp only [loR, hiR]; constructor <;> linarith
-    let idxType := (α ⊕ α) ⊕ (𝒞 ⊕ 𝒞)
-    let isTight : (α → ℝ) → idxType → Prop
-      | x, Sum.inl (Sum.inl a) => x a = 0
-      | x, Sum.inl (Sum.inr a) => x a = 1
-      | x, Sum.inr (Sum.inl U) => ∑ a : α, row U.1 a * x a = loR U.1
-      | x, Sum.inr (Sum.inr U) => ∑ a : α, row U.1 a * x a = hiR U.1
-    let tightCard : (α → ℝ) → ℕ := fun x => (Finset.univ.filter fun t : idxType => isTight x t).card
-    have hex_max : ∃ xStar ∈ P, ∀ x ∈ P, tightCard x ≤ tightCard xStar := by
-      let vals : Finset ℕ := (Finset.range (Fintype.card idxType + 1)).filter fun k => ∃ x ∈ P, tightCard x = k
-      have hne_v : vals.Nonempty := ⟨tightCard (fun _ => 1 / 3), Finset.mem_filter.mpr
-        ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.card_le_univ _)), _, hthird_mem, rfl⟩⟩
-      obtain ⟨xStar, hxStarP, hxStar_m⟩ := (Finset.mem_filter.mp (Finset.max'_mem vals hne_v)).2
-      refine ⟨xStar, hxStarP, fun x hx => ?_⟩
-      have hmem : tightCard x ∈ vals := Finset.mem_filter.mpr
-        ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.card_le_univ _)), x, hx, rfl⟩
-      rw [hxStar_m]; exact Finset.le_max' vals _ hmem
-    obtain ⟨xStar, hxStarP, hxStar_max⟩ := hex_max
-    have hker : ∀ d : α → ℝ,
-        (∀ a : α, (xStar a = 0 ∨ xStar a = 1) → d a = 0) →
-        (∑ a : α, d a = 0) →
-        (∀ U ∈ 𝒞, (∑ a : α, row U a * xStar a = loR U) → ∑ a : α, row U a * d a = 0) →
-        (∀ U ∈ 𝒞, (∑ a : α, row U a * xStar a = hiR U) → ∑ a : α, row U a * d a = 0) →
-        d = 0 := by
-      intro d hd_box hd_sum hd_lo hd_hi
-      by_contra hd_ne
-      have hex_nz : ∃ a₀ : α, d a₀ ≠ 0 := by
-        by_contra hall; push Not at hall; exact hd_ne (funext hall)
-      obtain ⟨a₀, ha₀⟩ := hex_nz
-      let sgn : ℝ := if 0 < d a₀ then 1 else -1
-      let d₁ : α → ℝ := fun a => sgn * d a
-      have hd₁_pos : 0 < d₁ a₀ := by
-        dsimp only [d₁, sgn]; split_ifs with h
-        · linarith
-        · have hlt : d a₀ < 0 := lt_of_le_of_ne (not_lt.mp h) ha₀; linarith
-      have hd₁_box : ∀ a : α, (xStar a = 0 ∨ xStar a = 1) → d₁ a = 0 := fun a h => by
-        dsimp only [d₁]; rw [hd_box a h, mul_zero]
-      have hd₁_sum : ∑ a : α, d₁ a = 0 := by
-        dsimp only [d₁]; rw [← Finset.mul_sum, hd_sum, mul_zero]
-      have hd₁_lo : ∀ U ∈ 𝒞, (∑ a : α, row U a * xStar a = loR U) → ∑ a : α, row U a * d₁ a = 0 := fun U hU ht => by
-        have : ∑ a : α, row U a * d₁ a = sgn * ∑ a : α, row U a * d a := by
-          rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun a _ => by dsimp only [d₁]; ring
-        rw [this, hd_lo U hU ht, mul_zero]
-      have hd₁_hi : ∀ U ∈ 𝒞, (∑ a : α, row U a * xStar a = hiR U) → ∑ a : α, row U a * d₁ a = 0 := fun U hU ht => by
-        have : ∑ a : α, row U a * d₁ a = sgn * ∑ a : α, row U a * d a := by
-          rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun a _ => by dsimp only [d₁]; ring
-        rw [this, hd_hi U hU ht, mul_zero]
-      let ratio : idxType → ℝ
-        | Sum.inl (Sum.inl a) => if d₁ a < 0 then xStar a / (-d₁ a) else 0
-        | Sum.inl (Sum.inr a) => if 0 < d₁ a then (1 - xStar a) / d₁ a else 0
-        | Sum.inr (Sum.inl U) =>
-            let v := ∑ a : α, row U.1 a * d₁ a
-            if v < 0 then (∑ a : α, row U.1 a * xStar a - loR U.1) / (-v) else 0
-        | Sum.inr (Sum.inr U) =>
-            let v := ∑ a : α, row U.1 a * d₁ a
-            if 0 < v then (hiR U.1 - ∑ a : α, row U.1 a * xStar a) / v else 0
-      let isAppr : idxType → Prop
-        | Sum.inl (Sum.inl a) => ¬ isTight xStar (Sum.inl (Sum.inl a)) ∧ d₁ a < 0
-        | Sum.inl (Sum.inr a) => ¬ isTight xStar (Sum.inl (Sum.inr a)) ∧ 0 < d₁ a
-        | Sum.inr (Sum.inl U) => ¬ isTight xStar (Sum.inr (Sum.inl U)) ∧ ∑ a : α, row U.1 a * d₁ a < 0
-        | Sum.inr (Sum.inr U) => ¬ isTight xStar (Sum.inr (Sum.inr U)) ∧ 0 < ∑ a : α, row U.1 a * d₁ a
-      let appr := Finset.univ.filter isAppr
-      have happr_ne : appr.Nonempty := ⟨Sum.inl (Sum.inr a₀), Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-        fun ht => by have := hd₁_box a₀ (Or.inr ht); linarith, hd₁_pos⟩⟩
-      obtain ⟨tStar, htStar_mem, htStar_min⟩ := appr.exists_min_image ratio happr_ne
-      let ε := ratio tStar
-      have hε_pos : 0 < ε := by
-        have ha := (Finset.mem_filter.mp htStar_mem).2
-        cases tStar with
-        | inl s => cases s with
-          | inl a =>
-            rcases ha with ⟨hnt, hneg⟩
-            have hpos : 0 < xStar a := lt_of_le_of_ne (hxStarP.1 a).1 (Ne.symm hnt)
-            dsimp only [ε, ratio]; rw [ite_eq_left hneg]; exact div_pos hpos (by linarith)
-          | inr a =>
-            rcases ha with ⟨hnt, hposd⟩
-            have hlt1 : xStar a < 1 := lt_of_le_of_ne (hxStarP.1 a).2 hnt
-            dsimp only [ε, ratio]; rw [ite_eq_left hposd]; exact div_pos (by linarith) hposd
-        | inr s => cases s with
-          | inl U =>
-            rcases ha with ⟨hnt, hneg⟩
-            have hgt : loR U.1 < ∑ a : α, row U.1 a * xStar a := lt_of_le_of_ne (hxStarP.2.2 U.1 U.2).1 (Ne.symm hnt)
-            dsimp only [ε, ratio]; rw [ite_eq_left hneg]; exact div_pos (by linarith) (by linarith)
-          | inr U =>
-            rcases ha with ⟨hnt, hposd⟩
-            have hlt : ∑ a : α, row U.1 a * xStar a < hiR U.1 := lt_of_le_of_ne (hxStarP.2.2 U.1 U.2).2 hnt
-            dsimp only [ε, ratio]; rw [ite_eq_left hposd]; exact div_pos (by linarith) hposd
-      let x' : α → ℝ := fun a => xStar a + ε * d₁ a
-      have hx'_lin : ∀ U : Finset V,
-          ∑ a : α, row U a * x' a = (∑ a : α, row U a * xStar a) + ε * ∑ a : α, row U a * d₁ a := fun U => by
-        rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-        exact Finset.sum_congr rfl fun a _ => by dsimp only [x']; ring
-      have hx'_P : x' ∈ P := by
-        refine ⟨fun a => ⟨?_, ?_⟩, ?_, fun U hU => ⟨?_, ?_⟩⟩
-        · by_cases ht : xStar a = 0
-          · dsimp only [x']; rw [ht, hd₁_box a (Or.inl ht)]; linarith
-          · by_cases hneg : d₁ a < 0
-            · have hle : ε ≤ xStar a / (-d₁ a) := by
-                have := htStar_min (Sum.inl (Sum.inl a)) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht, hneg⟩)
-                dsimp only [ratio] at this; rwa [ite_eq_left hneg] at this
-              have := (le_div_iff₀ (show 0 < -d₁ a by linarith)).mp hle
-              dsimp only [x']; linarith
-            · dsimp only [x']; nlinarith [(hxStarP.1 a).1]
-        · by_cases ht : xStar a = 1
-          · dsimp only [x']; rw [ht, hd₁_box a (Or.inr ht)]; linarith
-          · by_cases hpos : 0 < d₁ a
-            · have hle : ε ≤ (1 - xStar a) / d₁ a := by
-                have := htStar_min (Sum.inl (Sum.inr a)) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht, hpos⟩)
-                dsimp only [ratio] at this; rwa [ite_eq_left hpos] at this
-              have := (le_div_iff₀ hpos).mp hle
-              dsimp only [x']; linarith
-            · dsimp only [x']; nlinarith [(hxStarP.1 a).2]
-        · have : ∑ a : α, x' a = (∑ a : α, xStar a) + ε * ∑ a : α, d₁ a := by
-            rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-          rw [this, hxStarP.2.1, hd₁_sum]; ring
-        · rw [hx'_lin]
-          by_cases ht : ∑ a : α, row U a * xStar a = loR U
-          · rw [ht, hd₁_lo U hU ht]; linarith
-          · by_cases hneg : ∑ a : α, row U a * d₁ a < 0
-            · have hle : ε ≤ (∑ a : α, row U a * xStar a - loR U) / (-(∑ a : α, row U a * d₁ a)) := by
-                have := htStar_min (Sum.inr (Sum.inl ⟨U, hU⟩)) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht, hneg⟩)
-                dsimp only [ratio] at this; rwa [ite_eq_left hneg] at this
-              have := (le_div_iff₀ (show 0 < -(∑ a : α, row U a * d₁ a) by linarith)).mp hle
-              linarith
-            · nlinarith [(hxStarP.2.2 U hU).1]
-        · rw [hx'_lin]
-          by_cases ht : ∑ a : α, row U a * xStar a = hiR U
-          · rw [ht, hd₁_hi U hU ht]; linarith
-          · by_cases hpos : 0 < ∑ a : α, row U a * d₁ a
-            · have hle : ε ≤ (hiR U - ∑ a : α, row U a * xStar a) / ∑ a : α, row U a * d₁ a := by
-                have := htStar_min (Sum.inr (Sum.inr ⟨U, hU⟩)) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht, hpos⟩)
-                dsimp only [ratio] at this; rwa [ite_eq_left hpos] at this
-              have := (le_div_iff₀ hpos).mp hle
-              linarith
-            · nlinarith [(hxStarP.2.2 U hU).2]
-      have htight_sub : (Finset.univ.filter fun t : idxType => isTight xStar t) ⊆
-          Finset.univ.filter fun t : idxType => isTight x' t := by
-        intro t ht
-        have h := (Finset.mem_filter.mp ht).2
-        refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-        cases t with
-        | inl s => cases s with
-          | inl a => dsimp only [isTight, x'] at h ⊢; rw [h, hd₁_box a (Or.inl h)]; ring
-          | inr a => dsimp only [isTight, x'] at h ⊢; rw [h, hd₁_box a (Or.inr h)]; ring
-        | inr s => cases s with
-          | inl U => dsimp only [isTight] at h ⊢; rw [hx'_lin, h, hd₁_lo U.1 U.2 h]; ring
-          | inr U => dsimp only [isTight] at h ⊢; rw [hx'_lin, h, hd₁_hi U.1 U.2 h]; ring
-      have htStar_tight : isTight x' tStar := by
-        have ha := (Finset.mem_filter.mp htStar_mem).2
-        cases tStar with
-        | inl s => cases s with
-          | inl a =>
-            dsimp only [isTight, x', ε, ratio]; rw [ite_eq_left ha.2]
-            have hne : -d₁ a ≠ 0 := by linarith [ha.2]
-            have := div_mul_cancel₀ (xStar a) hne; linarith
-          | inr a =>
-            dsimp only [isTight, x', ε, ratio]; rw [ite_eq_left ha.2]
-            have := div_mul_cancel₀ (1 - xStar a) (ne_of_gt ha.2); linarith
-        | inr s => cases s with
-          | inl U =>
-            dsimp only [isTight]; rw [hx'_lin]; dsimp only [ε, ratio]; rw [ite_eq_left ha.2]
-            have hne : -(∑ a : α, row U.1 a * d₁ a) ≠ 0 := by linarith [ha.2]
-            have := div_mul_cancel₀ (∑ a : α, row U.1 a * xStar a - loR U.1) hne; linarith
-          | inr U =>
-            dsimp only [isTight]; rw [hx'_lin]; dsimp only [ε, ratio]; rw [ite_eq_left ha.2]
-            have := div_mul_cancel₀ (hiR U.1 - ∑ a : α, row U.1 a * xStar a) (ne_of_gt ha.2); linarith
-      have htStar_nottight : ¬ isTight xStar tStar := by
-        have ha := (Finset.mem_filter.mp htStar_mem).2
-        cases tStar with
-        | inl s => cases s with | inl _ => exact ha.1 | inr _ => exact ha.1
-        | inr s => cases s with | inl _ => exact ha.1 | inr _ => exact ha.1
-      have hlt : tightCard xStar < tightCard x' :=
-        Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
-          ⟨htight_sub, fun heq => htStar_nottight
-            ((Finset.mem_filter.mp (heq.symm ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ _, htStar_tight⟩)).2)⟩)
-      exact not_lt_of_ge (hxStar_max x' hx'_P) hlt
-    let ℒall := 𝒞.filter fun U => ∑ a : α, row U a * xStar a = loR U
-    let 𝒰all := 𝒞.filter fun U => ∑ a : α, row U a * xStar a = hiR U
-    have hmod_row : ∀ U W : Finset V, ∀ a : α, row (U ∩ W) a + row (U ∪ W) a = row U a + row W a :=
-      fun U W a => by dsimp only [row]; by_cases h1 : a.1 ∈ U <;> by_cases h2 : a.1 ∈ W <;> simp [h1, h2]
-    have hmod_sum : ∀ U W : Finset V,
-        (∑ a : α, row (U ∩ W) a * xStar a) + (∑ a : α, row (U ∪ W) a * xStar a) =
-        (∑ a : α, row U a * xStar a) + (∑ a : α, row W a * xStar a) := fun U W => by
-      rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun a _ => by rw [← add_mul, ← add_mul, hmod_row]
-    have hℒ_cross : IsCrossingFamily ℒall := fun U hU W hW hc => by
-      rcases Finset.mem_filter.mp hU with ⟨hU𝒞, hUt⟩
-      rcases Finset.mem_filter.mp hW with ⟨hW𝒞, hWt⟩
-      obtain ⟨hI𝒞, hUcup𝒞⟩ := h𝒞 U hU𝒞 W hW𝒞 hc
-      have h1 := (hxStarP.2.2 (U ∩ W) hI𝒞).1
-      have h2 := (hxStarP.2.2 (U ∪ W) hUcup𝒞).1
-      have hm := hmod_sum U W
-      have hps : loR U + loR W ≤ loR (U ∩ W) + loR (U ∪ W) := by
-        dsimp only [loR]; exact_mod_cast hp U hU𝒞 W hW𝒞 hc
-      exact ⟨Finset.mem_filter.mpr ⟨hI𝒞, by linarith⟩, Finset.mem_filter.mpr ⟨hUcup𝒞, by linarith⟩⟩
-    have h𝒰_cross : IsCrossingFamily 𝒰all := fun U hU W hW hc => by
-      rcases Finset.mem_filter.mp hU with ⟨hU𝒞, hUt⟩
-      rcases Finset.mem_filter.mp hW with ⟨hW𝒞, hWt⟩
-      obtain ⟨hI𝒞, hUcup𝒞⟩ := h𝒞 U hU𝒞 W hW𝒞 hc
-      have h1 := (hxStarP.2.2 (U ∩ W) hI𝒞).2
-      have h2 := (hxStarP.2.2 (U ∪ W) hUcup𝒞).2
-      have hm := hmod_sum U W
-      have hcm : (E ∩ (U ∩ W)).card + (E ∩ (U ∪ W)).card = (E ∩ U).card + (E ∩ W).card := by
-        have h := Finset.card_union_add_card_inter (E ∩ U) (E ∩ W)
-        rw [← Finset.inter_union_distrib_left] at h
-        have hi : (E ∩ U) ∩ (E ∩ W) = E ∩ (U ∩ W) := by ext v; simp; tauto
-        rw [hi] at h; omega
-      have hcmR : ((E ∩ (U ∩ W)).card : ℝ) + ((E ∩ (U ∪ W)).card : ℝ) =
-          ((E ∩ U).card : ℝ) + ((E ∩ W).card : ℝ) := by exact_mod_cast hcm
-      have hps : (p U : ℝ) + (p W : ℝ) ≤ (p (U ∩ W) : ℝ) + (p (U ∪ W) : ℝ) := by
-        exact_mod_cast hp U hU𝒞 W hW𝒞 hc
-      have hsub : hiR (U ∩ W) + hiR (U ∪ W) ≤ hiR U + hiR W := by dsimp only [hiR]; linarith
-      exact ⟨Finset.mem_filter.mpr ⟨hI𝒞, by linarith⟩, Finset.mem_filter.mpr ⟨hUcup𝒞, by linarith⟩⟩
-    obtain ⟨ℒcf, hℒsub, hℒcf, hℒspan⟩ :=
-      exists_crossFree_span_basis ℒall hℒ_cross row (fun U _ W _ _ a => hmod_row U W a)
-    obtain ⟨𝒰cf, h𝒰sub, h𝒰cf, h𝒰span⟩ :=
-      exists_crossFree_span_basis 𝒰all h𝒰_cross row (fun U _ W _ _ a => hmod_row U W a)
-    let rootComp : Finset V → Finset V := fun U => if v₀ ∈ U then Uᶜ else U
-    let ℒ₁ : Finset (Finset V) := insert Finset.univ (ℒcf.image rootComp)
-    let ℒ₂ : Finset (Finset V) := 𝒰cf.image rootComp
-    have hℒ₁_lam : IsLaminar ℒ₁ := fun X hX Y hY => by
-      rcases Finset.mem_insert.mp hX with rfl | hX'
-      · exact Or.inr (Or.inl (Finset.subset_univ Y))
-      · rcases Finset.mem_insert.mp hY with rfl | hY'
-        · exact Or.inl (Finset.subset_univ X)
-        · exact laminar_of_crossFree_root_aux v₀ ℒcf hℒcf X hX' Y hY'
-    have hℒ₂_lam : IsLaminar ℒ₂ := laminar_of_crossFree_root_aux v₀ 𝒰cf h𝒰cf
-    let R := {U : Finset V // U ∈ ℒ₁} ⊕ {U : Finset V // U ∈ ℒ₂}
-    let M : Matrix R α ℤ := fun s a =>
-      match s with
-      | Sum.inl U => if a.1 ∈ U.1 then 1 else 0
-      | Sum.inr U => if a.1 ∈ U.1 then 1 else 0
-    have hTU : IsTotallyUnimodular M := fun k f g =>
-      twoLaminar_isTotallyUnimodular ℒ₁ ℒ₂ hℒ₁_lam hℒ₂_lam k f (fun j => (g j).1)
-    have hrow_int : ∀ s : R, ∃ k : ℤ, ∑ a : α, (M s a : ℝ) * xStar a = (k : ℝ) := by
-      intro s
-      have hcomp_sum : ∀ U : Finset V,
-          ∑ a : α, (if a.1 ∈ Uᶜ then (1 : ℝ) else 0) * xStar a =
-          (r : ℝ) - ∑ a : α, row U a * xStar a := fun U => by
-        have h1 : ∑ a : α, ((if a.1 ∈ Uᶜ then (1 : ℝ) else 0) + row U a) * xStar a = ∑ a : α, xStar a :=
-          Finset.sum_congr rfl fun a _ => by by_cases h : a.1 ∈ U <;> simp [row, h]
-        simp_rw [add_mul, Finset.sum_add_distrib] at h1
-        rw [hxStarP.2.1] at h1; linarith
-      cases s with
-      | inl U =>
-        rcases Finset.mem_insert.mp U.2 with hEq | hImg
-        · refine ⟨r, ?_⟩
-          have : ∑ a : α, (M (Sum.inl U) a : ℝ) * xStar a = ∑ a : α, xStar a :=
-            Finset.sum_congr rfl fun a _ => by simp [M, hEq]
-          rw [this, hxStarP.2.1]; push_cast; rfl
-        · rcases Finset.mem_image.mp hImg with ⟨W, hWcf, hWrc⟩
-          have hWt : ∑ a : α, row W a * xStar a = (p W : ℝ) := (Finset.mem_filter.mp (hℒsub hWcf)).2
-          by_cases hv : v₀ ∈ W
-          · refine ⟨(r : ℤ) - p W, ?_⟩
-            have : ∑ a : α, (M (Sum.inl U) a : ℝ) * xStar a =
-                ∑ a : α, (if a.1 ∈ Wᶜ then (1 : ℝ) else 0) * xStar a :=
-              Finset.sum_congr rfl fun a _ => by simp [M, ← hWrc, rootComp, hv]
-            rw [this, hcomp_sum, hWt]; push_cast; ring
-          · refine ⟨p W, ?_⟩
-            have : ∑ a : α, (M (Sum.inl U) a : ℝ) * xStar a = ∑ a : α, row W a * xStar a :=
-              Finset.sum_congr rfl fun a _ => by simp [M, ← hWrc, rootComp, hv, row]
-            rw [this, hWt]
-      | inr U =>
-        rcases Finset.mem_image.mp U.2 with ⟨W, hWcf, hWrc⟩
-        have hWt : ∑ a : α, row W a * xStar a = ((E ∩ W).card : ℝ) - 2 * (p W : ℝ) :=
-          (Finset.mem_filter.mp (h𝒰sub hWcf)).2
-        by_cases hv : v₀ ∈ W
-        · refine ⟨(r : ℤ) - ((E ∩ W).card : ℤ) + 2 * p W, ?_⟩
-          have : ∑ a : α, (M (Sum.inr U) a : ℝ) * xStar a =
-              ∑ a : α, (if a.1 ∈ Wᶜ then (1 : ℝ) else 0) * xStar a :=
-            Finset.sum_congr rfl fun a _ => by simp [M, ← hWrc, rootComp, hv]
-          rw [this, hcomp_sum, hWt]; push_cast; ring
-        · refine ⟨((E ∩ W).card : ℤ) - 2 * p W, ?_⟩
-          have : ∑ a : α, (M (Sum.inr U) a : ℝ) * xStar a = ∑ a : α, row W a * xStar a :=
-            Finset.sum_congr rfl fun a _ => by simp [M, ← hWrc, rootComp, hv, row]
-          rw [this, hWt]; push_cast; ring
-    let rhs : R → ℤ := fun s => (hrow_int s).choose
-    have hrhs_eq : ∀ s : R, ∑ a : α, (M s a : ℝ) * xStar a = (rhs s : ℝ) := fun s => (hrow_int s).choose_spec
-    let l' : α → ℤ := fun a => if xStar a = 1 then 1 else 0
-    let u' : α → ℤ := fun a => if xStar a = 0 then 0 else 1
-    have hxStar_box : xStar ∈ BoxPoly M l' u' rhs rhs :=
-      ⟨fun a =>
-        ⟨by dsimp only [l']; by_cases h : xStar a = 1
-            · rw [ite_eq_left h, h]; norm_num
-            · rw [ite_eq_right h]; norm_num; exact (hxStarP.1 a).1,
-         by dsimp only [u']; by_cases h : xStar a = 0
-            · rw [ite_eq_left h, h]; norm_num
-            · rw [ite_eq_right h]; norm_num; exact (hxStarP.1 a).2⟩,
-       fun s => by rw [hrhs_eq s]; exact ⟨le_rfl, le_rfl⟩⟩
-    obtain ⟨z, hz_box, _⟩ := tu_box_polytope_exists_int_min hTU l' u' rhs rhs (fun _ => 0) ⟨xStar, hxStar_box⟩
-    have hz_eq_xStar : ∀ a : α, (z a : ℝ) = xStar a := by
-      let d : α → ℝ := fun a => (z a : ℝ) - xStar a
-      have hd_sum : ∑ a : α, d a = 0 := by
-        have hU0 : (Finset.univ : Finset V) ∈ ℒ₁ := Finset.mem_insert_self _ _
-        have hzU := le_antisymm (hz_box.2 (Sum.inl ⟨Finset.univ, hU0⟩)).2 (hz_box.2 (Sum.inl ⟨Finset.univ, hU0⟩)).1
-        have hxU := hrhs_eq (Sum.inl ⟨Finset.univ, hU0⟩)
-        have hrew : ∀ x : α → ℝ, ∑ a : α, (M (Sum.inl ⟨Finset.univ, hU0⟩) a : ℝ) * x a = ∑ a : α, x a :=
-          fun x => Finset.sum_congr rfl fun a _ => by simp [M]
-        rw [hrew] at hzU hxU
-        dsimp only [d]; rw [Finset.sum_sub_distrib]; linarith
-      have hφ_zero_rc : ∀ (U : Finset V), (U ∈ ℒ₁ ∨ U ∈ ℒ₂) →
-          ∑ a : α, (if a.1 ∈ U then (1 : ℝ) else 0) * d a = 0 := by
-        intro U h1
-        rcases h1 with hL1 | hL2
-        · have hzU := le_antisymm (hz_box.2 (Sum.inl ⟨U, hL1⟩)).2 (hz_box.2 (Sum.inl ⟨U, hL1⟩)).1
-          have hxU := hrhs_eq (Sum.inl ⟨U, hL1⟩)
-          have hsub : ∑ a : α, (M (Sum.inl ⟨U, hL1⟩) a : ℝ) * d a = 0 := by
-            dsimp only [d]; simp_rw [mul_sub, Finset.sum_sub_distrib]; linarith
-          simpa [M] using hsub
-        · have hzU := le_antisymm (hz_box.2 (Sum.inr ⟨U, hL2⟩)).2 (hz_box.2 (Sum.inr ⟨U, hL2⟩)).1
-          have hxU := hrhs_eq (Sum.inr ⟨U, hL2⟩)
-          have hsub : ∑ a : α, (M (Sum.inr ⟨U, hL2⟩) a : ℝ) * d a = 0 := by
-            dsimp only [d]; simp_rw [mul_sub, Finset.sum_sub_distrib]; linarith
-          simpa [M] using hsub
-      let φ : (α → ℝ) →ₗ[ℝ] ℝ :=
-        { toFun := fun v => ∑ a : α, v a * d a
-          map_add' := fun _ _ => by simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib]
-          map_smul' := fun c v => by
-            simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
-            exact Finset.sum_congr rfl fun a _ => by ring }
-      have hφ_of_rc : ∀ W : Finset V, (rootComp W ∈ ℒ₁ ∨ rootComp W ∈ ℒ₂) → φ (row W) = 0 := by
-        intro W hmem
-        have hzrc := hφ_zero_rc (rootComp W) hmem
-        by_cases hv : v₀ ∈ W
-        · simp only [rootComp, hv, ite_true] at hzrc
-          have htot : ∑ a : α, ((if a.1 ∈ Wᶜ then (1 : ℝ) else 0) + row W a) * d a = 0 := by
-            have : ∑ a : α, ((if a.1 ∈ Wᶜ then (1 : ℝ) else 0) + row W a) * d a = ∑ a : α, d a :=
-              Finset.sum_congr rfl fun a _ => by by_cases h : a.1 ∈ W <;> simp [row, h]
-            rw [this, hd_sum]
-          simp_rw [add_mul, Finset.sum_add_distrib] at htot
-          change ∑ a : α, row W a * d a = 0; linarith
-        · simp only [rootComp, hv, ite_false] at hzrc; exact hzrc
-      have hφ_lo : ∀ U ∈ 𝒞, (∑ a : α, row U a * xStar a = loR U) → ∑ a : α, row U a * d a = 0 := fun U hU ht => by
-        have hmem : row U ∈ Submodule.span ℝ (row '' (ℒcf : Set (Finset V))) := by
-          rw [hℒspan]; exact Submodule.subset_span ⟨U, Finset.mem_filter.mpr ⟨hU, ht⟩, rfl⟩
-        have hle : Submodule.span ℝ (row '' (ℒcf : Set (Finset V))) ≤ LinearMap.ker φ := by
-          rw [Submodule.span_le]; rintro _ ⟨W, hW, rfl⟩
-          exact hφ_of_rc W (Or.inl (Finset.mem_insert_of_mem (Finset.mem_image_of_mem rootComp hW)))
-        exact hle hmem
-      have hφ_hi : ∀ U ∈ 𝒞, (∑ a : α, row U a * xStar a = hiR U) → ∑ a : α, row U a * d a = 0 := fun U hU ht => by
-        have hmem : row U ∈ Submodule.span ℝ (row '' (𝒰cf : Set (Finset V))) := by
-          rw [h𝒰span]; exact Submodule.subset_span ⟨U, Finset.mem_filter.mpr ⟨hU, ht⟩, rfl⟩
-        have hle : Submodule.span ℝ (row '' (𝒰cf : Set (Finset V))) ≤ LinearMap.ker φ := by
-          rw [Submodule.span_le]; rintro _ ⟨W, hW, rfl⟩
-          exact hφ_of_rc W (Or.inr (Finset.mem_image_of_mem rootComp hW))
-        exact hle hmem
-      have hd0 : d = 0 := hker d (fun a ha => by
-        have ⟨hlo, hhi⟩ := hz_box.1 a; dsimp only [l', u'] at hlo hhi
-        have : (z a : ℝ) = xStar a := by
-          rcases ha with h | h
-          · simp only [h, show (0 : ℝ) ≠ 1 by norm_num, ite_false, ite_true, Int.cast_zero] at hlo hhi ⊢; linarith
-          · simp only [h, show (1 : ℝ) ≠ 0 by norm_num, ite_false, ite_true, Int.cast_one] at hlo hhi ⊢; linarith
-        simp [d, this]) hd_sum hφ_lo hφ_hi
-      intro a; have := congrFun hd0 a; dsimp only [d, Pi.zero_apply] at this; linarith
-    have hz01 : ∀ a : α, z a = 0 ∨ z a = 1 := fun a => by
-      have ⟨hlo, hhi⟩ := hxStarP.1 a
-      rw [← hz_eq_xStar a] at hlo hhi
-      have h0 : 0 ≤ z a := by exact_mod_cast hlo
-      have h1 : z a ≤ 1 := by exact_mod_cast hhi
-      omega
-    let B₀ : Finset α := Finset.univ.filter fun a => z a = 1
-    have hB0_sum : (B₀.card : ℝ) = ∑ a : α, xStar a := by
-      calc (B₀.card : ℝ) = ∑ a : α, if z a = 1 then (1 : ℝ) else 0 := by simp [B₀, Finset.sum_boole]
-        _ = ∑ a : α, (z a : ℝ) := Finset.sum_congr rfl fun a _ => by rcases hz01 a with h | h <;> simp [h]
-        _ = ∑ a : α, xStar a := Finset.sum_congr rfl fun a _ => hz_eq_xStar a
-    have hB0_card : B₀.card = r := by exact_mod_cast hB0_sum.trans hxStarP.2.1
-    have hB0_U : ∀ U ∈ 𝒞, ((B₀.filter fun a => a.1 ∈ U).card : ℝ) = ∑ a : α, row U a * xStar a := fun U _ => by
-      calc ((B₀.filter fun a => a.1 ∈ U).card : ℝ)
-          = ∑ a : α, if a.1 ∈ U ∧ z a = 1 then (1 : ℝ) else 0 := by
-            rw [Finset.sum_boole]; congr 2; ext a; simp [B₀, and_comm]
-        _ = ∑ a : α, row U a * (z a : ℝ) := Finset.sum_congr rfl fun a _ => by
-            rcases hz01 a with h | h <;> by_cases hU' : a.1 ∈ U <;> simp [row, h, hU']
-        _ = ∑ a : α, row U a * xStar a := Finset.sum_congr rfl fun a _ => by rw [hz_eq_xStar a]
-    have hB0_p : ∀ U ∈ 𝒞, p U ≤ ((B₀.filter fun a => a.1 ∈ U).card : ℤ) := fun U hU => by
-      have hge : loR U ≤ ((B₀.filter fun a => a.1 ∈ U).card : ℝ) := by rw [hB0_U U hU]; exact (hxStarP.2.2 U hU).1
-      dsimp only [loR] at hge; exact_mod_cast hge
-    -- Now peel the remaining 2 bases from `E' := E \ B₀.image Subtype.val` using `crossing_supermodular_two_base_decomp`!
-    let E' : Finset V := E \ B₀.image Subtype.val
-    have hB0subE : B₀.image Subtype.val ⊆ E := fun v hv => by
-      rcases Finset.mem_image.mp hv with ⟨a, _, rfl⟩; exact a.2
-    have hE'card : E'.card = 2 * r := by
-      rw [Finset.card_sdiff_of_subset hB0subE, hcard, Finset.card_image_of_injective _ Subtype.val_injective, hB0_card]; omega
-    have hE'feas : ∀ U ∈ 𝒞, 2 * p U ≤ ((E' ∩ U).card : ℤ) := fun U hU => by
-      have hle : ((B₀.filter fun a => a.1 ∈ U).card : ℝ) ≤ hiR U := by rw [hB0_U U hU]; exact (hxStarP.2.2 U hU).2
-      have hleZ : ((B₀.filter fun a => a.1 ∈ U).card : ℤ) ≤ ((E ∩ U).card : ℤ) - 2 * p U := by
-        dsimp only [hiR] at hle; exact_mod_cast hle
-      have hsp : (E' ∩ U).card + (B₀.filter fun a => a.1 ∈ U).card = (E ∩ U).card := by
-        have hbij : (B₀.filter fun a => a.1 ∈ U).card = (B₀.image Subtype.val ∩ U).card :=
-          Finset.card_bij (fun a _ => a.1)
-            (fun a ha => Finset.mem_inter.mpr ⟨Finset.mem_image_of_mem _ (Finset.mem_filter.mp ha).1, (Finset.mem_filter.mp ha).2⟩)
-            (fun _ _ _ _ h => Subtype.ext h)
-            (fun v hv => by
-              rcases Finset.mem_image.mp (Finset.mem_inter.mp hv).1 with ⟨a, ha, rfl⟩
-              exact ⟨a, Finset.mem_filter.mpr ⟨ha, (Finset.mem_inter.mp hv).2⟩, rfl⟩)
-        rw [hbij, ← Finset.card_union_of_disjoint (Finset.disjoint_left.mpr fun v h1 h2 =>
-          (Finset.mem_sdiff.mp (Finset.mem_inter.mp h1).1).2 (Finset.mem_inter.mp h2).1)]
-        congr 1; ext v; simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff]
-        constructor
-        · rintro (⟨⟨hvE, _⟩, hvU⟩ | ⟨hvB, hvU⟩); exact ⟨hvE, hvU⟩; exact ⟨hB0subE hvB, hvU⟩
-        · rintro ⟨hvE, hvU⟩; by_cases hvB : v ∈ B₀.image Subtype.val; exact Or.inr ⟨hvB, hvU⟩; exact Or.inl ⟨⟨hvE, hvB⟩, hvU⟩
-      omega
-    obtain ⟨Q₁, Q₂, hQ12d, hQ12u, hQ1c, hQ2c, hQ1p, hQ2p⟩ :=
-      crossing_supermodular_two_base_decomp 𝒞 h𝒞 p hp E' r hE'card hE'feas
-    let lift : {v : V // v ∈ E'} → α := fun b => ⟨b.1, (Finset.mem_sdiff.mp b.2).1⟩
-    have hlift_inj : Function.Injective lift := fun a b h => Subtype.ext (congrArg (Subtype.val : α → V) h)
-    let B₁ : Finset α := Q₁.image lift
-    let B₂ : Finset α := Q₂.image lift
-    have hnot0 : ∀ b : {v : V // v ∈ E'}, lift b ∉ B₀ := fun b hm =>
-      (Finset.mem_sdiff.mp b.2).2 (Finset.mem_image_of_mem Subtype.val hm)
-    have hflt_eq : ∀ (Q : Finset {v : V // v ∈ E'}) (U : Finset V),
-        ((Q.image lift).filter fun a => a.1 ∈ U).card = (Q.filter fun b => b.1 ∈ U).card := fun Q U =>
-      (Finset.card_bij (fun b _ => lift b)
-        (fun b hb => Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem lift (Finset.mem_filter.mp hb).1, (Finset.mem_filter.mp hb).2⟩)
-        (fun _ _ _ _ h => hlift_inj h)
-        (fun a ha => by
-          rcases Finset.mem_image.mp (Finset.mem_filter.mp ha).1 with ⟨b, hbQ, rfl⟩
-          exact ⟨b, Finset.mem_filter.mpr ⟨hbQ, (Finset.mem_filter.mp ha).2⟩, rfl⟩)).symm
-    refine ⟨B₀, B₁, B₂,
-      Finset.disjoint_left.mpr fun a h0 h1 => by rcases Finset.mem_image.mp h1 with ⟨b, _, rfl⟩; exact hnot0 b h0,
-      Finset.disjoint_left.mpr fun a h0 h2 => by rcases Finset.mem_image.mp h2 with ⟨b, _, rfl⟩; exact hnot0 b h0,
-      disjoint_image_of_inj hlift_inj hQ12d, ?_,
-      hB0_card, (Finset.card_image_of_injective _ hlift_inj).trans hQ1c, (Finset.card_image_of_injective _ hlift_inj).trans hQ2c,
-      hB0_p,
-      fun U hU => by rw [hflt_eq Q₁ U]; exact hQ1p U hU,
-      fun U hU => by rw [hflt_eq Q₂ U]; exact hQ2p U hU⟩
-    ext a; simp only [Finset.mem_union, Finset.mem_univ, iff_true]
-    by_cases ha0 : a ∈ B₀
-    · exact Or.inl (Or.inl ha0)
-    · have haE' : a.1 ∈ E' := Finset.mem_sdiff.mpr ⟨a.2, fun hm => by
-        rcases Finset.mem_image.mp hm with ⟨x, hx, hxa⟩; exact ha0 (Subtype.ext hxa ▸ hx)⟩
-      rcases Finset.mem_union.mp (hQ12u ▸ Finset.mem_univ (⟨a.1, haE'⟩ : {v : V // v ∈ E'})) with h1 | h2
-      · exact Or.inl (Or.inr (Finset.mem_image.mpr ⟨⟨a.1, haE'⟩, h1, rfl⟩))
-      · exact Or.inr (Finset.mem_image.mpr ⟨⟨a.1, haE'⟩, h2, rfl⟩)
+      (∀ U ∈ 𝒞, p U ≤ ((B₂.filter fun a => a.1 ∈ U).card : ℤ)) :=
+  DATG.Core.MatroidIntersection.crossing_supermodular_three_base_decomp 𝒞 h𝒞 p hp E r hcard hfeas
 
 /-- Helper: any finite type equipped with a map `f : α → β` whose every fiber has even cardinality
 admits a `PerfectPairing α` whose pairs all lie inside single fibers of `f`. -/
@@ -9104,6 +8592,1019 @@ theorem woodall_k3_pos_weighted_of_rho_le_four {V A : Type*} [Fintype V] [Decida
       _ ≤ ∑ _b : Fin (w a), 1 := Finset.sum_le_sum fun b _ => hJw_cap ⟨a, b⟩
       _ = w a := by simp
 
+/-! ### Block-Local Reversal & Cut-Vertex Gluing (General `k`-Dijoin Packing & Per-Block `min(ρ, ρ^rev) ≤ 4`) -/
+
+/-- Reversing all arcs of a digraph preserves `k`-dijoin packings for every capacity `w` and `k`. -/
+theorem hasDijoinPacking_rev_iff {V A : Type*} [Fintype V] [DecidableEq V]
+    [Fintype A] [DecidableEq A] (D : MultiDigraph V A) (w : A → ℕ) (k : ℕ) :
+    HasDijoinPacking D.rev w k ↔ HasDijoinPacking D w k := by
+  have hshore : ∀ (G : MultiDigraph V A) (U : Finset V),
+      IsDicutShore G.rev U ↔ IsDicutShore G Uᶜ := fun G U => by
+    constructor <;> rintro ⟨h1, h2, h3⟩
+    · refine ⟨?_, ?_, ?_⟩
+      · obtain ⟨v, hv⟩ := exists_not_mem_of_ne_univ h2
+        exact ⟨v, Finset.mem_compl.mpr hv⟩
+      · intro hu
+        obtain ⟨v, hv⟩ := h1
+        exact Finset.mem_compl.mp (hu ▸ Finset.mem_univ v) hv
+      · rw [← outArcs_eq_inArcs_compl]; convert h3 using 1; ext a; simp [MultiDigraph.rev, and_comm]
+    · refine ⟨?_, ?_, ?_⟩
+      · obtain ⟨v, hv⟩ := exists_not_mem_of_ne_univ h2
+        exact ⟨v, by simpa using hv⟩
+      · intro hu
+        obtain ⟨v, hv⟩ := h1
+        exact Finset.mem_compl.mp hv (hu ▸ Finset.mem_univ v)
+      · have h3' : outArcs G U = ∅ := by rwa [outArcs_eq_inArcs_compl]
+        convert h3' using 1; ext a; simp [MultiDigraph.rev, and_comm]
+  have hdij : ∀ (G : MultiDigraph V A) (J : Finset A), IsDijoin G.rev J ↔ IsDijoin G J := fun G J => by
+    constructor
+    · intro h U hU
+      have hcut : dicut G.rev Uᶜ = dicut G U := by
+        ext a; simp [MultiDigraph.rev, Finset.mem_compl, and_comm]
+      rw [← hcut]
+      exact h Uᶜ ((hshore G Uᶜ).mpr (by simpa using hU))
+    · intro h U hU
+      have hcut : dicut G.rev U = dicut G Uᶜ := by
+        ext a; simp [MultiDigraph.rev, Finset.mem_compl, and_comm]
+      rw [hcut]
+      exact h Uᶜ ((hshore G U).mp hU)
+  constructor <;> rintro ⟨J, hJ, hcap⟩
+  · exact ⟨J, fun i => (hdij D (J i)).mp (hJ i), hcap⟩
+  · exact ⟨J, fun i => (hdij D (J i)).mpr (hJ i), hcap⟩
+
+/-- Induced subdigraph of `D` on a vertex subset `W ⊆ V` (retaining all arcs with both endpoints in `W`). -/
+def induceSub {V A : Type*} (D : MultiDigraph V A) (W : Finset V) :
+    MultiDigraph {v : V // v ∈ W} {a : A // D.src a ∈ W ∧ D.tgt a ∈ W} where
+  src a := ⟨D.src a.1, a.2.1⟩
+  tgt a := ⟨D.tgt a.1, a.2.2⟩
+  loopless a h := D.loopless a.1 (congrArg Subtype.val h)
+
+/-- Undirected reachability in the underlying graph of `D`. -/
+def WeakReach {V A : Type*} (D : MultiDigraph V A) : V → V → Prop :=
+  Relation.ReflTransGen fun x y => ∃ a : A, (D.src a = x ∧ D.tgt a = y) ∨ (D.src a = y ∧ D.tgt a = x)
+
+/-- `D` is `2`-connected in its underlying undirected graph (`|V| ≥ 2`, weakly connected, and no
+cut-vertex). -/
+def IsTwoConn {V A : Type*} [Fintype V] (D : MultiDigraph V A) : Prop :=
+  2 ≤ Fintype.card V ∧ (∀ u w : V, WeakReach D u w) ∧
+    ∀ v₀ u w : V, u ≠ v₀ → w ≠ v₀ → UndirReachWithout D v₀ u w
+
+/-- `B ⊆ V` is a `2`-connected block (inclusion-maximal `2`-connected induced subdigraph) of `D`. -/
+def IsTwoConnBlock {V A : Type*} [Fintype V] [DecidableEq V] (D : MultiDigraph V A) (B : Finset V) : Prop :=
+  IsTwoConn (induceSub D B) ∧ ∀ B' : Finset V, B ⊆ B' → IsTwoConn (induceSub D B') → B' = B
+
+/-- **Cut-Vertex Gluing for Arbitrary `k`-Dijoin Packings (`w`-Capacitated):**
+If `D` splits across a cut-vertex `v₀` into two subdigraphs on `V₁, V₂` (`V₁ ∪ V₂ = univ`,
+`V₁ ∩ V₂ = {v₀}`, no arc crossing between `V₁ \ {v₀}` and `V₂ \ {v₀}`), and both pieces possess
+`k`-dijoin packings for the restricted capacity `w`, then `D` admits a `k`-dijoin packing. -/
+theorem hasDijoinPacking_of_cutVertex_split {V A : Type*} [Fintype V] [DecidableEq V]
+    [Fintype A] [DecidableEq A] (D : MultiDigraph V A) (w : A → ℕ) (k : ℕ)
+    (v₀ : V) (V₁ V₂ : Finset V)
+    (hVun : V₁ ∪ V₂ = Finset.univ) (hVinter : V₁ ∩ V₂ = {v₀})
+    (hno_cross : ∀ a : A, (D.src a ∈ V₁ ∧ D.tgt a ∈ V₁) ∨ (D.src a ∈ V₂ ∧ D.tgt a ∈ V₂))
+    (hpack₁ : HasDijoinPacking (induceSub D V₁) (fun a => w a.1) k)
+    (hpack₂ : HasDijoinPacking (induceSub D V₂) (fun a => w a.1) k) :
+    HasDijoinPacking D w k := by
+  have hv0V1 : v₀ ∈ V₁ := (Finset.mem_inter.mp (hVinter ▸ Finset.mem_singleton_self v₀)).1
+  have hv0V2 : v₀ ∈ V₂ := (Finset.mem_inter.mp (hVinter ▸ Finset.mem_singleton_self v₀)).2
+  have hdisjA : ∀ a : A, ¬ ((D.src a ∈ V₁ ∧ D.tgt a ∈ V₁) ∧ (D.src a ∈ V₂ ∧ D.tgt a ∈ V₂)) := by
+    rintro a ⟨⟨hs1, ht1⟩, ⟨hs2, ht2⟩⟩
+    have hs0 : D.src a = v₀ := Finset.mem_singleton.mp (hVinter ▸ Finset.mem_inter.mpr ⟨hs1, hs2⟩)
+    have ht0 : D.tgt a = v₀ := Finset.mem_singleton.mp (hVinter ▸ Finset.mem_inter.mpr ⟨ht1, ht2⟩)
+    exact D.loopless a (hs0.trans ht0.symm)
+  obtain ⟨J₁, hJ₁_dij, hJ₁_cap⟩ := hpack₁
+  obtain ⟨J₂, hJ₂_dij, hJ₂_cap⟩ := hpack₂
+  let glue : Fin k → Finset A := fun i => (J₁ i).image Subtype.val ∪ (J₂ i).image Subtype.val
+  refine ⟨glue, fun i U hU => ?_, fun a => ?_⟩
+  · let U₁ : Finset {v : V // v ∈ V₁} := Finset.univ.filter fun x => x.1 ∈ U
+    let U₂ : Finset {v : V // v ∈ V₂} := Finset.univ.filter fun x => x.1 ∈ U
+    have hin1 : inArcs (induceSub D V₁) U₁ = ∅ := by
+      rw [Finset.eq_empty_iff_forall_notMem]; intro a ha
+      rcases mem_inArcs.mp ha with ⟨hs, ht⟩
+      simp only [U₁, Finset.mem_filter, Finset.mem_univ, true_and, induceSub] at hs ht
+      have hmem : a.1 ∈ inArcs D U := mem_inArcs.mpr ⟨hs, ht⟩
+      rw [hU.2.2] at hmem; exact Finset.notMem_empty _ hmem
+    have hin2 : inArcs (induceSub D V₂) U₂ = ∅ := by
+      rw [Finset.eq_empty_iff_forall_notMem]; intro a ha
+      rcases mem_inArcs.mp ha with ⟨hs, ht⟩
+      simp only [U₂, Finset.mem_filter, Finset.mem_univ, true_and, induceSub] at hs ht
+      have hmem : a.1 ∈ inArcs D U := mem_inArcs.mpr ⟨hs, ht⟩
+      rw [hU.2.2] at hmem; exact Finset.notMem_empty _ hmem
+    by_cases h1 : U₁.Nonempty ∧ U₁ ≠ Finset.univ
+    · obtain ⟨a, ha⟩ := hJ₁_dij i U₁ ⟨h1.1, h1.2, hin1⟩
+      rcases Finset.mem_inter.mp ha with ⟨haJ, haCut⟩
+      rcases mem_outArcs.mp haCut with ⟨hs, ht⟩
+      simp only [U₁, Finset.mem_filter, Finset.mem_univ, true_and, induceSub] at hs ht
+      exact ⟨a.1, Finset.mem_inter.mpr ⟨Finset.mem_union_left _ (Finset.mem_image_of_mem _ haJ),
+        mem_outArcs.mpr ⟨hs, ht⟩⟩⟩
+    · have h2 : U₂.Nonempty ∧ U₂ ≠ Finset.univ := by
+        by_cases h1e : U₁.Nonempty
+        · have h1u : U₁ = Finset.univ := not_not.mp fun h => h1 ⟨h1e, h⟩
+          have hv0U : v₀ ∈ U := (Finset.mem_filter.mp (show (⟨v₀, hv0V1⟩ : {v : V // v ∈ V₁}) ∈ U₁ from h1u ▸ Finset.mem_univ _)).2
+          obtain ⟨y, hy⟩ := exists_not_mem_of_ne_univ hU.2.1
+          have hyV2 : y ∈ V₂ := (Finset.mem_union.mp (hVun ▸ Finset.mem_univ y)).resolve_left fun hy1 =>
+            hy (Finset.mem_filter.mp (show (⟨y, hy1⟩ : {v : V // v ∈ V₁}) ∈ U₁ from h1u ▸ Finset.mem_univ _)).2
+          exact ⟨⟨⟨v₀, hv0V2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv0U⟩⟩,
+            fun h2u => hy (Finset.mem_filter.mp (show (⟨y, hyV2⟩ : {v : V // v ∈ V₂}) ∈ U₂ from h2u ▸ Finset.mem_univ _)).2⟩
+        · have hv0NotU : v₀ ∉ U := fun h => h1e ⟨⟨v₀, hv0V1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩⟩
+          obtain ⟨y, hy⟩ := hU.1
+          have hyV2 : y ∈ V₂ := (Finset.mem_union.mp (hVun ▸ Finset.mem_univ y)).resolve_left fun hy1 =>
+            h1e ⟨⟨y, hy1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy⟩⟩
+          exact ⟨⟨⟨y, hyV2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy⟩⟩,
+            fun h2u => hv0NotU (Finset.mem_filter.mp (show (⟨v₀, hv0V2⟩ : {v : V // v ∈ V₂}) ∈ U₂ from h2u ▸ Finset.mem_univ _)).2⟩
+      obtain ⟨a, ha⟩ := hJ₂_dij i U₂ ⟨h2.1, h2.2, hin2⟩
+      rcases Finset.mem_inter.mp ha with ⟨haJ, haCut⟩
+      rcases mem_outArcs.mp haCut with ⟨hs, ht⟩
+      simp only [U₂, Finset.mem_filter, Finset.mem_univ, true_and, induceSub] at hs ht
+      exact ⟨a.1, Finset.mem_inter.mpr ⟨Finset.mem_union_right _ (Finset.mem_image_of_mem _ haJ),
+        mem_outArcs.mpr ⟨hs, ht⟩⟩⟩
+  · rcases hno_cross a with ha1 | ha2
+    · have hmem : ∀ i : Fin k, a ∈ glue i ↔ (⟨a, ha1⟩ : {x : A // D.src x ∈ V₁ ∧ D.tgt x ∈ V₁}) ∈ J₁ i := fun i => by
+        simp only [glue, Finset.mem_union, Finset.mem_image]
+        exact ⟨fun h => h.elim (fun ⟨b, hb, hba⟩ => (Subtype.ext hba : b = ⟨a, ha1⟩) ▸ hb)
+          (fun ⟨b, _, hba⟩ => (hdisjA a ⟨ha1, hba ▸ b.2⟩).elim),
+          fun h => Or.inl ⟨⟨a, ha1⟩, h, rfl⟩⟩
+      simpa [hmem] using hJ₁_cap ⟨a, ha1⟩
+    · have hmem : ∀ i : Fin k, a ∈ glue i ↔ (⟨a, ha2⟩ : {x : A // D.src x ∈ V₂ ∧ D.tgt x ∈ V₂}) ∈ J₂ i := fun i => by
+        simp only [glue, Finset.mem_union, Finset.mem_image]
+        exact ⟨fun h => h.elim (fun ⟨b, _, hba⟩ => (hdisjA a ⟨hba ▸ b.2, ha2⟩).elim)
+          (fun ⟨b, hb, hba⟩ => (Subtype.ext hba : b = ⟨a, ha2⟩) ▸ hb),
+          fun h => Or.inr ⟨⟨a, ha2⟩, h, rfl⟩⟩
+      simpa [hmem] using hJ₂_cap ⟨a, ha2⟩
+
+/-- **Cut-Vertex Gluing for Three Pairwise Arc-Disjoint Strong Flips (No Global `ρ` Quantifier):**
+If `D` splits across a cut-vertex `v₀` into `V₁, V₂`, and both `induceSub D V₁` and `induceSub D V₂`
+possess three strong flips, then `D` possesses three strong flips. -/
+theorem hasThreeStrongFlips_of_cutVertex_split {V A : Type*} [Fintype V] [DecidableEq V]
+    [Fintype A] [DecidableEq A] (D : MultiDigraph V A)
+    (v₀ : V) (V₁ V₂ : Finset V)
+    (hVun : V₁ ∪ V₂ = Finset.univ) (hVinter : V₁ ∩ V₂ = {v₀})
+    (hno_cross : ∀ a : A, (D.src a ∈ V₁ ∧ D.tgt a ∈ V₁) ∨ (D.src a ∈ V₂ ∧ D.tgt a ∈ V₂))
+    (h1 : HasThreeStrongFlips (induceSub D V₁))
+    (h2 : HasThreeStrongFlips (induceSub D V₂)) :
+    HasThreeStrongFlips D := by
+  have hv0V1 : v₀ ∈ V₁ := (Finset.mem_inter.mp (hVinter ▸ Finset.mem_singleton_self v₀)).1
+  have hv0V2 : v₀ ∈ V₂ := (Finset.mem_inter.mp (hVinter ▸ Finset.mem_singleton_self v₀)).2
+  have hdisjA : ∀ a : A, ¬ ((D.src a ∈ V₁ ∧ D.tgt a ∈ V₁) ∧ (D.src a ∈ V₂ ∧ D.tgt a ∈ V₂)) := by
+    rintro a ⟨⟨hs1, ht1⟩, ⟨hs2, ht2⟩⟩
+    have hs0 : D.src a = v₀ := Finset.mem_singleton.mp (hVinter ▸ Finset.mem_inter.mpr ⟨hs1, hs2⟩)
+    have ht0 : D.tgt a = v₀ := Finset.mem_singleton.mp (hVinter ▸ Finset.mem_inter.mpr ⟨ht1, ht2⟩)
+    exact D.loopless a (hs0.trans ht0.symm)
+  obtain ⟨F10, F11, F12, hd101, hd102, hd112, hu1, hs10, hs11, hs12⟩ := h1
+  obtain ⟨F20, F21, F22, hd201, hd202, hd212, hu2, hs20, hs21, hs22⟩ := h2
+  let glue : Finset {a : A // D.src a ∈ V₁ ∧ D.tgt a ∈ V₁} →
+      Finset {a : A // D.src a ∈ V₂ ∧ D.tgt a ∈ V₂} → Finset A :=
+    fun G₁ G₂ => G₁.image Subtype.val ∪ G₂.image Subtype.val
+  have hglue_strong : ∀ (G₁ : Finset {a : A // D.src a ∈ V₁ ∧ D.tgt a ∈ V₁})
+      (G₂ : Finset {a : A // D.src a ∈ V₂ ∧ D.tgt a ∈ V₂}),
+      IsStrongReorientation (induceSub D V₁) (fun a => decide (a ∈ G₁)) →
+      IsStrongReorientation (induceSub D V₂) (fun a => decide (a ∈ G₂)) →
+      IsStrongReorientation D (fun a => decide (a ∈ glue G₁ G₂)) := by
+    intro G₁ G₂ hG1 hG2 U hUne hUnu
+    let U₁ : Finset {v : V // v ∈ V₁} := Finset.univ.filter fun x => x.1 ∈ U
+    let U₂ : Finset {v : V // v ∈ V₂} := Finset.univ.filter fun x => x.1 ∈ U
+    have hlift1 : ∀ a : {a : A // D.src a ∈ V₁ ∧ D.tgt a ∈ V₁},
+        a ∈ outArcs (reorient (induceSub D V₁) (fun b => decide (b ∈ G₁))) U₁ →
+        a.1 ∈ outArcs (reorient D (fun b => decide (b ∈ glue G₁ G₂))) U := fun a ha => by
+      have hiff : a.1 ∈ glue G₁ G₂ ↔ a ∈ G₁ := by
+        simp only [glue, Finset.mem_union, Finset.mem_image]
+        exact ⟨fun h => h.elim (fun ⟨b, hb, hba⟩ => Subtype.ext hba ▸ hb)
+          (fun ⟨b, _, hba⟩ => (hdisjA a.1 ⟨a.2, hba ▸ b.2⟩).elim),
+          fun h => Or.inl ⟨a, h, rfl⟩⟩
+      rw [mem_outArcs] at ha ⊢
+      by_cases hG : a ∈ G₁
+      · have hG' : a.1 ∈ glue G₁ G₂ := hiff.mpr hG
+        simp only [reorient, induceSub, decide_eq_true hG, decide_eq_true hG', ite_true, U₁,
+          Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
+        exact ha
+      · have hG' : a.1 ∉ glue G₁ G₂ := fun hm => hG (hiff.mp hm)
+        simp only [reorient, induceSub, decide_eq_false hG, decide_eq_false hG', U₁,
+          Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
+        exact ha
+    have hlift2 : ∀ a : {a : A // D.src a ∈ V₂ ∧ D.tgt a ∈ V₂},
+        a ∈ outArcs (reorient (induceSub D V₂) (fun b => decide (b ∈ G₂))) U₂ →
+        a.1 ∈ outArcs (reorient D (fun b => decide (b ∈ glue G₁ G₂))) U := fun a ha => by
+      have hiff : a.1 ∈ glue G₁ G₂ ↔ a ∈ G₂ := by
+        simp only [glue, Finset.mem_union, Finset.mem_image]
+        exact ⟨fun h => h.elim (fun ⟨b, _, hba⟩ => (hdisjA a.1 ⟨hba ▸ b.2, a.2⟩).elim)
+          (fun ⟨b, hb, hba⟩ => Subtype.ext hba ▸ hb),
+          fun h => Or.inr ⟨a, h, rfl⟩⟩
+      rw [mem_outArcs] at ha ⊢
+      by_cases hG : a ∈ G₂
+      · have hG' : a.1 ∈ glue G₁ G₂ := hiff.mpr hG
+        simp only [reorient, induceSub, decide_eq_true hG, decide_eq_true hG', ite_true, U₂,
+          Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
+        exact ha
+      · have hG' : a.1 ∉ glue G₁ G₂ := fun hm => hG (hiff.mp hm)
+        simp only [reorient, induceSub, decide_eq_false hG, decide_eq_false hG', U₂,
+          Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
+        exact ha
+    by_cases hc1 : U₁.Nonempty ∧ U₁ ≠ Finset.univ
+    · obtain ⟨a, ha⟩ := hG1 U₁ hc1.1 hc1.2; exact ⟨a.1, hlift1 a ha⟩
+    · have hc2 : U₂.Nonempty ∧ U₂ ≠ Finset.univ := by
+        by_cases h1e : U₁.Nonempty
+        · have h1u : U₁ = Finset.univ := not_not.mp fun h => hc1 ⟨h1e, h⟩
+          have hv0U : v₀ ∈ U := (Finset.mem_filter.mp (show (⟨v₀, hv0V1⟩ : {v : V // v ∈ V₁}) ∈ U₁ from h1u ▸ Finset.mem_univ _)).2
+          obtain ⟨y, hy⟩ := exists_not_mem_of_ne_univ hUnu
+          have hyV2 : y ∈ V₂ := (Finset.mem_union.mp (hVun ▸ Finset.mem_univ y)).resolve_left fun hy1 =>
+            hy (Finset.mem_filter.mp (show (⟨y, hy1⟩ : {v : V // v ∈ V₁}) ∈ U₁ from h1u ▸ Finset.mem_univ _)).2
+          exact ⟨⟨⟨v₀, hv0V2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv0U⟩⟩,
+            fun h2u => hy (Finset.mem_filter.mp (show (⟨y, hyV2⟩ : {v : V // v ∈ V₂}) ∈ U₂ from h2u ▸ Finset.mem_univ _)).2⟩
+        · have hv0NotU : v₀ ∉ U := fun h => h1e ⟨⟨v₀, hv0V1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩⟩
+          obtain ⟨y, hy⟩ := hUne
+          have hyV2 : y ∈ V₂ := (Finset.mem_union.mp (hVun ▸ Finset.mem_univ y)).resolve_left fun hy1 =>
+            h1e ⟨⟨y, hy1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy⟩⟩
+          exact ⟨⟨⟨y, hyV2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy⟩⟩,
+            fun h2u => hv0NotU (Finset.mem_filter.mp (show (⟨v₀, hv0V2⟩ : {v : V // v ∈ V₂}) ∈ U₂ from h2u ▸ Finset.mem_univ _)).2⟩
+      obtain ⟨a, ha⟩ := hG2 U₂ hc2.1 hc2.2; exact ⟨a.1, hlift2 a ha⟩
+  have hglue_disj : ∀ (G₁ H₁ : Finset {a : A // D.src a ∈ V₁ ∧ D.tgt a ∈ V₁})
+      (G₂ H₂ : Finset {a : A // D.src a ∈ V₂ ∧ D.tgt a ∈ V₂}),
+      Disjoint G₁ H₁ → Disjoint G₂ H₂ → Disjoint (glue G₁ G₂) (glue H₁ H₂) := fun G₁ H₁ G₂ H₂ hd1 hd2 =>
+    Finset.disjoint_left.mpr fun a h1' h2' => by
+      rcases Finset.mem_union.mp h1' with h1'' | h1'' <;> rcases Finset.mem_union.mp h2' with h2'' | h2''
+      · rcases Finset.mem_image.mp h1'' with ⟨x, hx, rfl⟩; rcases Finset.mem_image.mp h2'' with ⟨y, hy, hyx⟩
+        exact Finset.disjoint_left.mp hd1 hx (Subtype.ext hyx ▸ hy)
+      · rcases Finset.mem_image.mp h1'' with ⟨x, _, rfl⟩; rcases Finset.mem_image.mp h2'' with ⟨y, _, hyx⟩
+        exact hdisjA x.1 ⟨x.2, hyx ▸ y.2⟩
+      · rcases Finset.mem_image.mp h1'' with ⟨x, _, rfl⟩; rcases Finset.mem_image.mp h2'' with ⟨y, _, hyx⟩
+        exact hdisjA x.1 ⟨hyx ▸ y.2, x.2⟩
+      · rcases Finset.mem_image.mp h1'' with ⟨x, hx, rfl⟩; rcases Finset.mem_image.mp h2'' with ⟨y, hy, hyx⟩
+        exact Finset.disjoint_left.mp hd2 hx (Subtype.ext hyx ▸ hy)
+  refine ⟨glue F10 F20, glue F11 F21, glue F12 F22,
+    hglue_disj _ _ _ _ hd101 hd201, hglue_disj _ _ _ _ hd102 hd202, hglue_disj _ _ _ _ hd112 hd212,
+    ?_, hglue_strong _ _ hs10 hs20, hglue_strong _ _ hs11 hs21, hglue_strong _ _ hs12 hs22⟩
+  ext a; simp only [glue, Finset.mem_union, Finset.mem_image, Finset.mem_univ, iff_true]
+  rcases hno_cross a with hA1 | hA2
+  · rcases Finset.mem_union.mp (hu1 ▸ Finset.mem_univ (⟨a, hA1⟩ : {x : A // D.src x ∈ V₁ ∧ D.tgt x ∈ V₁})) with h01 | h2'
+    · rcases Finset.mem_union.mp h01 with h0 | h1'
+      · exact Or.inl (Or.inl (Or.inl ⟨⟨a, hA1⟩, h0, rfl⟩))
+      · exact Or.inl (Or.inr (Or.inl ⟨⟨a, hA1⟩, h1', rfl⟩))
+    · exact Or.inr (Or.inl ⟨⟨a, hA1⟩, h2', rfl⟩)
+  · rcases Finset.mem_union.mp (hu2 ▸ Finset.mem_univ (⟨a, hA2⟩ : {x : A // D.src x ∈ V₂ ∧ D.tgt x ∈ V₂})) with h01 | h2'
+    · rcases Finset.mem_union.mp h01 with h0 | h1'
+      · exact Or.inl (Or.inl (Or.inr ⟨⟨a, hA2⟩, h0, rfl⟩))
+      · exact Or.inl (Or.inr (Or.inr ⟨⟨a, hA2⟩, h1', rfl⟩))
+    · exact Or.inr (Or.inr ⟨⟨a, hA2⟩, h2', rfl⟩)
+
+private lemma weakReach_map {W₁ B₁ W₂ B₂ : Type*} (G₁ : MultiDigraph W₁ B₁) (G₂ : MultiDigraph W₂ B₂)
+    (fV : W₁ ≃ W₂) (fA : B₁ ≃ B₂)
+    (hs : ∀ a, fV (G₁.src a) = G₂.src (fA a)) (ht : ∀ a, fV (G₁.tgt a) = G₂.tgt (fA a))
+    {u w : W₁} (hr : WeakReach G₁ u w) : WeakReach G₂ (fV u) (fV w) := by
+  induction hr with
+  | refl => exact Relation.ReflTransGen.refl
+  | @tail b c _ hstep ih =>
+    rcases hstep with ⟨a, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩
+    · exact ih.tail ⟨fA a, Or.inl ⟨(hs a).symm, (ht a).symm⟩⟩
+    · exact ih.tail ⟨fA a, Or.inr ⟨(hs a).symm, (ht a).symm⟩⟩
+
+private lemma undirReachWithout_map {W₁ B₁ W₂ B₂ : Type*} (G₁ : MultiDigraph W₁ B₁) (G₂ : MultiDigraph W₂ B₂)
+    (fV : W₁ ≃ W₂) (fA : B₁ ≃ B₂)
+    (hs : ∀ a, fV (G₁.src a) = G₂.src (fA a)) (ht : ∀ a, fV (G₁.tgt a) = G₂.tgt (fA a))
+    {v₀ u w : W₁} (hr : UndirReachWithout G₁ v₀ u w) : UndirReachWithout G₂ (fV v₀) (fV u) (fV w) := by
+  induction hr with
+  | refl => exact Relation.ReflTransGen.refl
+  | @tail b c _ hstep ih =>
+    rcases hstep with ⟨hb, hc, a, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩
+    · exact ih.tail ⟨fun h => hb (fV.injective h), fun h => hc (fV.injective h), fA a,
+        Or.inl ⟨(hs a).symm, (ht a).symm⟩⟩
+    · exact ih.tail ⟨fun h => hb (fV.injective h), fun h => hc (fV.injective h), fA a,
+        Or.inr ⟨(hs a).symm, (ht a).symm⟩⟩
+
+private lemma hasDijoinPacking_map {W₁ B₁ W₂ B₂ : Type*} [Fintype W₁] [DecidableEq W₁]
+    [Fintype B₁] [DecidableEq B₁] [Fintype W₂] [DecidableEq W₂] [Fintype B₂] [DecidableEq B₂]
+    (G₁ : MultiDigraph W₁ B₁) (G₂ : MultiDigraph W₂ B₂) (fV : W₁ ≃ W₂) (fA : B₁ ≃ B₂)
+    (w₂ : B₂ → ℕ) (k : ℕ)
+    (hs : ∀ a, fV (G₁.src a) = G₂.src (fA a)) (ht : ∀ a, fV (G₁.tgt a) = G₂.tgt (fA a))
+    (hpack : HasDijoinPacking G₁ (fun a => w₂ (fA a)) k) : HasDijoinPacking G₂ w₂ k := by
+  obtain ⟨J, hJdij, hJcap⟩ := hpack
+  refine ⟨fun i => (J i).image fA, fun i U hU => ?_, fun b => ?_⟩
+  · let U₁ : Finset W₁ := U.preimage fV fV.injective.injOn
+    have hU₁ : IsDicutShore G₁ U₁ := by
+      refine ⟨?_, ?_, ?_⟩
+      · obtain ⟨v, hv⟩ := hU.1; exact ⟨fV.symm v, by simp [U₁, hv]⟩
+      · intro hu
+        obtain ⟨v, hv⟩ := exists_not_mem_of_ne_univ hU.2.1
+        exact hv (by simpa [U₁] using (hu ▸ Finset.mem_univ (fV.symm v) : fV.symm v ∈ U₁))
+      · rw [Finset.eq_empty_iff_forall_notMem]; intro a ha
+        rcases mem_inArcs.mp ha with ⟨hs', ht'⟩
+        simp only [U₁, Finset.mem_preimage] at hs' ht'
+        have hm : fA a ∈ inArcs G₂ U := mem_inArcs.mpr ⟨by rwa [← hs], by rwa [← ht]⟩
+        rw [hU.2.2] at hm; exact Finset.notMem_empty _ hm
+    obtain ⟨a, ha⟩ := hJdij i U₁ hU₁
+    rcases Finset.mem_inter.mp ha with ⟨haJ, haCut⟩
+    rcases mem_outArcs.mp haCut with ⟨hs', ht'⟩
+    simp only [U₁, Finset.mem_preimage] at hs' ht'
+    exact ⟨fA a, Finset.mem_inter.mpr ⟨Finset.mem_image_of_mem _ haJ,
+      mem_outArcs.mpr ⟨by rwa [← hs], by rwa [← ht]⟩⟩⟩
+  · have hiff : ∀ i : Fin k, b ∈ (J i).image fA ↔ fA.symm b ∈ J i := fun i => by
+      simp only [Finset.mem_image]
+      exact ⟨fun ⟨a, ha, hab⟩ => (fA.symm_apply_eq.mpr hab.symm) ▸ ha, fun h => ⟨fA.symm b, h, fA.apply_symm_apply b⟩⟩
+    simpa [hiff] using hJcap (fA.symm b)
+
+private lemma hasThreeStrongFlips_map {W₁ B₁ W₂ B₂ : Type*} [Fintype W₁] [DecidableEq W₁]
+    [Fintype B₁] [DecidableEq B₁] [Fintype W₂] [DecidableEq W₂] [Fintype B₂] [DecidableEq B₂]
+    (G₁ : MultiDigraph W₁ B₁) (G₂ : MultiDigraph W₂ B₂) (fV : W₁ ≃ W₂) (fA : B₁ ≃ B₂)
+    (hs : ∀ a, fV (G₁.src a) = G₂.src (fA a)) (ht : ∀ a, fV (G₁.tgt a) = G₂.tgt (fA a))
+    (hfl : HasThreeStrongFlips G₁) : HasThreeStrongFlips G₂ := by
+  obtain ⟨F₀, F₁, F₂, hd01, hd02, hd12, hu, hs0, hs1, hs2⟩ := hfl
+  have hstr : ∀ F : Finset B₁, IsStrongReorientation G₁ (fun a => decide (a ∈ F)) →
+      IsStrongReorientation G₂ (fun b => decide (b ∈ F.image fA)) := by
+    intro F hF U hUne hUnu
+    let U₁ : Finset W₁ := U.preimage fV fV.injective.injOn
+    have hU₁ne : U₁.Nonempty := by obtain ⟨v, hv⟩ := hUne; exact ⟨fV.symm v, by simp [U₁, hv]⟩
+    have hU₁nu : U₁ ≠ Finset.univ := fun hu' => by
+      obtain ⟨v, hv⟩ := exists_not_mem_of_ne_univ hUnu
+      exact hv (by simpa [U₁] using (hu' ▸ Finset.mem_univ (fV.symm v) : fV.symm v ∈ U₁))
+    obtain ⟨a, ha⟩ := hF U₁ hU₁ne hU₁nu
+    refine ⟨fA a, mem_outArcs.mpr ?_⟩
+    rw [mem_outArcs] at ha
+    have hiff : fA a ∈ F.image fA ↔ a ∈ F := by
+      simp only [Finset.mem_image]
+      exact ⟨fun ⟨x, hx, hxa⟩ => fA.injective hxa ▸ hx, fun h => ⟨a, h, rfl⟩⟩
+    by_cases hmem : a ∈ F
+    · have hmem' : fA a ∈ F.image fA := hiff.mpr hmem
+      simp only [reorient, decide_eq_true hmem, decide_eq_true hmem', ite_true, U₁,
+        Finset.mem_preimage] at ha ⊢
+      rwa [← hs, ← ht]
+    · have hmem' : fA a ∉ F.image fA := fun hm => hmem (hiff.mp hm)
+      simp only [reorient, decide_eq_false hmem, decide_eq_false hmem', U₁,
+        Finset.mem_preimage] at ha ⊢
+      rwa [← hs, ← ht]
+  refine ⟨F₀.image fA, F₁.image fA, F₂.image fA,
+    disjoint_image_of_inj fA.injective hd01, disjoint_image_of_inj fA.injective hd02,
+    disjoint_image_of_inj fA.injective hd12, ?_, hstr F₀ hs0, hstr F₁ hs1, hstr F₂ hs2⟩
+  ext b; simp only [Finset.mem_union, Finset.mem_image, Finset.mem_univ, iff_true]
+  rcases Finset.mem_union.mp (hu ▸ Finset.mem_univ (fA.symm b)) with h01 | h2'
+  · rcases Finset.mem_union.mp h01 with h0 | h1'
+    · exact Or.inl (Or.inl ⟨fA.symm b, h0, fA.apply_symm_apply b⟩)
+    · exact Or.inl (Or.inr ⟨fA.symm b, h1', fA.apply_symm_apply b⟩)
+  · exact Or.inr ⟨fA.symm b, h2', fA.apply_symm_apply b⟩
+
+/-- Helper: transport `IsTwoConn`, `HasDijoinPacking`, `HasThreeStrongFlips`, and `rho` across a
+digraph isomorphism. -/
+private lemma digraph_iso_transport {V₁ A₁ V₂ A₂ : Type*} [Fintype V₁] [DecidableEq V₁]
+    [Fintype A₁] [DecidableEq A₁] [Fintype V₂] [DecidableEq V₂] [Fintype A₂] [DecidableEq A₂]
+    (D₁ : MultiDigraph V₁ A₁) (D₂ : MultiDigraph V₂ A₂)
+    (eV : V₁ ≃ V₂) (eA : A₁ ≃ A₂)
+    (hsrc : ∀ a : A₁, eV (D₁.src a) = D₂.src (eA a))
+    (htgt : ∀ a : A₁, eV (D₁.tgt a) = D₂.tgt (eA a)) :
+    (IsTwoConn D₁ ↔ IsTwoConn D₂) ∧
+    (∀ (w₂ : A₂ → ℕ) (k : ℕ), HasDijoinPacking D₁ (fun a => w₂ (eA a)) k ↔ HasDijoinPacking D₂ w₂ k) ∧
+    (HasThreeStrongFlips D₁ ↔ HasThreeStrongFlips D₂) ∧
+    (rho 3 D₁ (fun _ => 1) = rho 3 D₂ (fun _ => 1)) ∧
+    (rho 3 D₁.rev (fun _ => 1) = rho 3 D₂.rev (fun _ => 1)) := by
+  have hsrc_symm : ∀ a : A₂, eV.symm (D₂.src a) = D₁.src (eA.symm a) := fun a => by
+    apply eV.injective; rw [eV.apply_symm_apply, hsrc, eA.apply_symm_apply]
+  have htgt_symm : ∀ a : A₂, eV.symm (D₂.tgt a) = D₁.tgt (eA.symm a) := fun a => by
+    apply eV.injective; rw [eV.apply_symm_apply, htgt, eA.apply_symm_apply]
+  have h2c : IsTwoConn D₁ ↔ IsTwoConn D₂ := by
+    constructor <;> rintro ⟨hc, hr, hrw⟩
+    · refine ⟨by rwa [← Fintype.card_congr eV], fun u w => ?_, fun v₀ u w hu hw => ?_⟩
+      · simpa using weakReach_map D₁ D₂ eV eA hsrc htgt (hr (eV.symm u) (eV.symm w))
+      · simpa using undirReachWithout_map D₁ D₂ eV eA hsrc htgt
+          (hrw (eV.symm v₀) (eV.symm u) (eV.symm w)
+            (fun h => hu (by simpa using congrArg eV h))
+            (fun h => hw (by simpa using congrArg eV h)))
+    · refine ⟨by rwa [Fintype.card_congr eV], fun u w => ?_, fun v₀ u w hu hw => ?_⟩
+      · simpa using weakReach_map D₂ D₁ eV.symm eA.symm hsrc_symm htgt_symm (hr (eV u) (eV w))
+      · simpa using undirReachWithout_map D₂ D₁ eV.symm eA.symm hsrc_symm htgt_symm
+          (hrw (eV v₀) (eV u) (eV w) (fun h => hu (eV.injective h)) (fun h => hw (eV.injective h)))
+  have hrho_eq : ∀ (G₁ : MultiDigraph V₁ A₁) (G₂ : MultiDigraph V₂ A₂),
+      (∀ a, eV (G₁.src a) = G₂.src (eA a)) → (∀ a, eV (G₁.tgt a) = G₂.tgt (eA a)) →
+      rho 3 G₁ (fun _ => 1) = rho 3 G₂ (fun _ => 1) := by
+    intro G₁ G₂ hs ht
+    have hdiv : ∀ v : V₁, capDiv G₁ (fun _ => 1) v = capDiv G₂ (fun _ => 1) (eV v) := fun v => by
+      simp only [capDiv, div, outArcs_singleton, inArcs_singleton, Finset.sum_const, nsmul_eq_mul,
+        Nat.cast_one, mul_one]
+      congr 1
+      · exact_mod_cast Finset.card_bij (fun a _ => eA a)
+          (fun a ha => Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [← hs, (Finset.mem_filter.mp ha).2]⟩)
+          (fun _ _ _ _ h => eA.injective h)
+          (fun b hb => ⟨eA.symm b, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+            eV.injective (by rw [hs, eA.apply_symm_apply, (Finset.mem_filter.mp hb).2])⟩, eA.apply_symm_apply b⟩)
+      · exact_mod_cast Finset.card_bij (fun a _ => eA a)
+          (fun a ha => Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [← ht, (Finset.mem_filter.mp ha).2]⟩)
+          (fun _ _ _ _ h => eA.injective h)
+          (fun b hb => ⟨eA.symm b, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+            eV.injective (by rw [ht, eA.apply_symm_apply, (Finset.mem_filter.mp hb).2])⟩, eA.apply_symm_apply b⟩)
+    dsimp only [rho, remSum]
+    congr 1
+    rw [← Equiv.sum_comp eV fun v => (capDiv G₂ (fun _ => 1) v % ((3 : ℕ) : ℤ)).toNat]
+    exact Finset.sum_congr rfl fun v _ => by rw [hdiv v]
+  refine ⟨h2c, fun w₂ k => ⟨hasDijoinPacking_map D₁ D₂ eV eA w₂ k hsrc htgt, ?_⟩,
+    ⟨hasThreeStrongFlips_map D₁ D₂ eV eA hsrc htgt,
+     hasThreeStrongFlips_map D₂ D₁ eV.symm eA.symm hsrc_symm htgt_symm⟩,
+    hrho_eq D₁ D₂ hsrc htgt, hrho_eq D₁.rev D₂.rev htgt hsrc⟩
+  intro h
+  have h' : HasDijoinPacking D₂ (fun a => w₂ (eA (eA.symm a))) k := by simpa using h
+  exact hasDijoinPacking_map D₂ D₁ eV.symm eA.symm (fun a => w₂ (eA a)) k hsrc_symm htgt_symm h'
+
+private lemma weakReach_symm {W B : Type*} {G : MultiDigraph W B} {x y : W} (hr : WeakReach G x y) :
+    WeakReach G y x := by
+  induction hr with
+  | refl => exact Relation.ReflTransGen.refl
+  | tail _ hstep ih =>
+    rcases hstep with ⟨e, h | h⟩
+    · exact Relation.ReflTransGen.head ⟨e, Or.inr h⟩ ih
+    · exact Relation.ReflTransGen.head ⟨e, Or.inl h⟩ ih
+
+/-- Cut-vertex block-heredity lemma: if `D` is weakly connected and splits at a cut-vertex `v₀`
+into `V₁, V₂`, then:
+(a) `induceSub D V₁` is weakly connected;
+(b) every `2`-connected block `B₁` of `induceSub D V₁` lifts to a `2`-connected block
+    `B = B₁.image Subtype.val` of `D` with `induceSub (induceSub D V₁) B₁ ≅ induceSub D B`. -/
+private lemma cutVertex_piece_weak_and_blocks {V A : Type*} [Fintype V] [DecidableEq V]
+    [Fintype A] [DecidableEq A] (D : MultiDigraph V A)
+    (hconn : ∀ u w : V, WeakReach D u w)
+    (v₀ : V) (V₁ V₂ : Finset V)
+    (_hVun : V₁ ∪ V₂ = Finset.univ) (hVinter : V₁ ∩ V₂ = {v₀})
+    (hno_cross : ∀ a : A, (D.src a ∈ V₁ ∧ D.tgt a ∈ V₁) ∨ (D.src a ∈ V₂ ∧ D.tgt a ∈ V₂)) :
+    (∀ u w : {v : V // v ∈ V₁}, WeakReach (induceSub D V₁) u w) ∧
+    (∀ B₁ : Finset {v : V // v ∈ V₁}, IsTwoConnBlock (induceSub D V₁) B₁ →
+      IsTwoConnBlock D (B₁.image Subtype.val) ∧
+      ∃ (eV : {v : {x : V // x ∈ V₁} // v ∈ B₁} ≃ {v : V // v ∈ B₁.image Subtype.val})
+        (eA : {a : {x : A // D.src x ∈ V₁ ∧ D.tgt x ∈ V₁} //
+            (induceSub D V₁).src a ∈ B₁ ∧ (induceSub D V₁).tgt a ∈ B₁} ≃
+            {a : A // D.src a ∈ B₁.image Subtype.val ∧ D.tgt a ∈ B₁.image Subtype.val}),
+        (∀ a, eV ((induceSub (induceSub D V₁) B₁).src a) = (induceSub D (B₁.image Subtype.val)).src (eA a)) ∧
+        (∀ a, eV ((induceSub (induceSub D V₁) B₁).tgt a) = (induceSub D (B₁.image Subtype.val)).tgt (eA a)) ∧
+        (∀ a, (eA a).1 = a.1.1)) := by
+  have hv0V1 : v₀ ∈ V₁ := (Finset.mem_inter.mp (hVinter ▸ Finset.mem_singleton_self v₀)).1
+  have hv0V2 : v₀ ∈ V₂ := (Finset.mem_inter.mp (hVinter ▸ Finset.mem_singleton_self v₀)).2
+  have hreach_v0 : ∀ u : {v : V // v ∈ V₁}, WeakReach (induceSub D V₁) u ⟨v₀, hv0V1⟩ := by
+    intro u
+    have hstep : ∀ x y : V, WeakReach D x y → (hx : x ∈ V₁) →
+        (y = v₀ ∨ y ∉ V₁) → WeakReach (induceSub D V₁) ⟨x, hx⟩ ⟨v₀, hv0V1⟩ := by
+      intro x y hr
+      induction hr using Relation.ReflTransGen.head_induction_on with
+      | refl =>
+        intro hx hy
+        rcases hy with rfl | hny
+        · exact Relation.ReflTransGen.refl
+        · exact (hny hx).elim
+      | @head a b hab _ ih =>
+        intro ha hy
+        by_cases ha0 : a = v₀
+        · subst ha0; exact Relation.ReflTransGen.refl
+        · have hbV1 : b ∈ V₁ := by
+            rcases hab with ⟨e, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩
+            · rcases hno_cross e with h1 | h2
+              · exact h1.2
+              · exact (ha0 (Finset.mem_singleton.mp (hVinter ▸ Finset.mem_inter.mpr ⟨ha, h2.1⟩))).elim
+            · rcases hno_cross e with h1 | h2
+              · exact h1.1
+              · exact (ha0 (Finset.mem_singleton.mp (hVinter ▸ Finset.mem_inter.mpr ⟨ha, h2.2⟩))).elim
+          have hab1 : ∃ e : {e : A // D.src e ∈ V₁ ∧ D.tgt e ∈ V₁},
+              ((induceSub D V₁).src e = ⟨a, ha⟩ ∧ (induceSub D V₁).tgt e = ⟨b, hbV1⟩) ∨
+              ((induceSub D V₁).src e = ⟨b, hbV1⟩ ∧ (induceSub D V₁).tgt e = ⟨a, ha⟩) := by
+            rcases hab with ⟨e, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩
+            · exact ⟨⟨e, ha, hbV1⟩, Or.inl ⟨rfl, rfl⟩⟩
+            · exact ⟨⟨e, hbV1, ha⟩, Or.inr ⟨rfl, rfl⟩⟩
+          exact Relation.ReflTransGen.head hab1 (ih hbV1 hy)
+    exact hstep u.1 v₀ (hconn u.1 v₀) u.2 (Or.inl rfl)
+  have hconn1 : ∀ u w : {v : V // v ∈ V₁}, WeakReach (induceSub D V₁) u w := fun u w =>
+    (hreach_v0 u).trans (weakReach_symm (hreach_v0 w))
+  refine ⟨hconn1, fun B₁ hB₁ => ?_⟩
+  let B : Finset V := B₁.image Subtype.val
+  let eV : {v : {x : V // x ∈ V₁} // v ∈ B₁} ≃ {v : V // v ∈ B} :=
+    { toFun := fun x => ⟨x.1.1, Finset.mem_image_of_mem Subtype.val x.2⟩
+      invFun := fun y =>
+        ⟨⟨y.1, by rcases Finset.mem_image.mp y.2 with ⟨z, _, hzeq⟩; exact hzeq ▸ z.2⟩,
+         by rcases Finset.mem_image.mp y.2 with ⟨z, hz, hzeq⟩
+            exact (Subtype.ext hzeq : z = ⟨y.1, hzeq ▸ z.2⟩) ▸ hz⟩
+      left_inv := fun ⟨⟨v, hv1⟩, hvB⟩ => Subtype.ext (Subtype.ext rfl)
+      right_inv := fun ⟨v, hvB⟩ => Subtype.ext rfl }
+  have hB_sub_V1 : B ⊆ V₁ := fun v hv => by
+    rcases Finset.mem_image.mp hv with ⟨z, _, rfl⟩; exact z.2
+  let eA : {a : {x : A // D.src x ∈ V₁ ∧ D.tgt x ∈ V₁} //
+        (induceSub D V₁).src a ∈ B₁ ∧ (induceSub D V₁).tgt a ∈ B₁} ≃
+        {a : A // D.src a ∈ B ∧ D.tgt a ∈ B} :=
+    { toFun := fun a => ⟨a.1.1, Finset.mem_image_of_mem Subtype.val a.2.1,
+        Finset.mem_image_of_mem Subtype.val a.2.2⟩
+      invFun := fun a =>
+        ⟨⟨a.1, hB_sub_V1 a.2.1, hB_sub_V1 a.2.2⟩,
+         by dsimp only [induceSub]
+            rcases Finset.mem_image.mp a.2.1 with ⟨z, hz, hzeq⟩
+            exact (Subtype.ext hzeq : z = ⟨D.src a.1, hB_sub_V1 a.2.1⟩) ▸ hz,
+         by dsimp only [induceSub]
+            rcases Finset.mem_image.mp a.2.2 with ⟨z, hz, hzeq⟩
+            exact (Subtype.ext hzeq : z = ⟨D.tgt a.1, hB_sub_V1 a.2.2⟩) ▸ hz⟩
+      left_inv := fun ⟨⟨a, ha1⟩, haB⟩ => Subtype.ext (Subtype.ext rfl)
+      right_inv := fun ⟨a, haB⟩ => Subtype.ext rfl }
+  have hsrc : ∀ a, eV ((induceSub (induceSub D V₁) B₁).src a) = (induceSub D B).src (eA a) := fun _ => rfl
+  have htgt : ∀ a, eV ((induceSub (induceSub D V₁) B₁).tgt a) = (induceSub D B).tgt (eA a) := fun _ => rfl
+  have hB_2c : IsTwoConn (induceSub D B) :=
+    (digraph_iso_transport _ _ eV eA hsrc htgt).1.mp hB₁.1
+  refine ⟨⟨hB_2c, fun B' hBB' hB'_2c => ?_⟩, eV, eA, hsrc, htgt, fun _ => rfl⟩
+  have hB'_sub_V1 : B' ⊆ V₁ := by
+    by_contra hnot
+    obtain ⟨y, hyB', hyNotV1⟩ := Finset.not_subset.mp hnot
+    have hBcard : 2 ≤ B.card := by simpa using hB_2c.1
+    have hex_x : ∃ x ∈ B, x ≠ v₀ := by
+      by_contra hall; push Not at hall
+      have hsub : B ⊆ {v₀} := fun x hx => Finset.mem_singleton.mpr (hall x hx)
+      have := Finset.card_le_card hsub
+      simp at this; omega
+    obtain ⟨x, hxB, hxv0⟩ := hex_x
+    have hxV1 : x ∈ V₁ := hB_sub_V1 hxB
+    have hv0B' : v₀ ∈ B' := by
+      by_cases h : v₀ ∈ B'
+      · exact h
+      · exfalso
+        have hstay : ∀ a b : {v : V // v ∈ B'}, WeakReach (induceSub D B') a b → a.1 ∈ V₁ → b.1 ∈ V₁ := by
+          intro a b hr
+          induction hr with
+          | refl => exact id
+          | @tail c d _ hstep ih =>
+            intro ha
+            have hcV1 : c.1 ∈ V₁ := ih ha
+            have hc0 : c.1 ≠ v₀ := fun heq => h (heq ▸ c.2)
+            rcases hstep with ⟨e, ⟨he1, he2⟩ | ⟨he1, he2⟩⟩
+            · rcases hno_cross e.1 with h1 | h2
+              · have ht : D.tgt e.1 = d.1 := congrArg Subtype.val he2
+                exact ht ▸ h1.2
+              · exfalso; have hs : D.src e.1 = c.1 := congrArg Subtype.val he1
+                exact hc0 (Finset.mem_singleton.mp (hVinter ▸ Finset.mem_inter.mpr ⟨hcV1, hs ▸ h2.1⟩))
+            · rcases hno_cross e.1 with h1 | h2
+              · have hs : D.src e.1 = d.1 := congrArg Subtype.val he1
+                exact hs ▸ h1.1
+              · exfalso; have ht : D.tgt e.1 = c.1 := congrArg Subtype.val he2
+                exact hc0 (Finset.mem_singleton.mp (hVinter ▸ Finset.mem_inter.mpr ⟨hcV1, ht ▸ h2.2⟩))
+        exact hyNotV1 (hstay ⟨x, hBB' hxB⟩ ⟨y, hyB'⟩ (hB'_2c.2.1 _ _) hxV1)
+    have hpath_avoid : UndirReachWithout (induceSub D B') ⟨v₀, hv0B'⟩ ⟨x, hBB' hxB⟩ ⟨y, hyB'⟩ := by
+      refine hB'_2c.2.2 _ _ _ (fun h => hxv0 (congrArg Subtype.val h))
+        (fun h => hyNotV1 (by have h' : v₀ = y := (congrArg Subtype.val h).symm; exact h' ▸ hv0V1))
+    have hstayW : ∀ a b : {v : V // v ∈ B'},
+        UndirReachWithout (induceSub D B') ⟨v₀, hv0B'⟩ a b → a.1 ∈ V₁ → b.1 ∈ V₁ := by
+      intro a b hr
+      induction hr with
+      | refl => exact id
+      | @tail c d _ hstep ih =>
+        intro ha
+        have hcV1 : c.1 ∈ V₁ := ih ha
+        have hc0 : c.1 ≠ v₀ := fun heq => hstep.1 (Subtype.ext heq)
+        rcases hstep.2.2 with ⟨e, ⟨he1, he2⟩ | ⟨he1, he2⟩⟩
+        · rcases hno_cross e.1 with h1 | h2
+          · have ht : D.tgt e.1 = d.1 := congrArg Subtype.val he2
+            exact ht ▸ h1.2
+          · exfalso; have hs : D.src e.1 = c.1 := congrArg Subtype.val he1
+            exact hc0 (Finset.mem_singleton.mp (hVinter ▸ Finset.mem_inter.mpr ⟨hcV1, hs ▸ h2.1⟩))
+        · rcases hno_cross e.1 with h1 | h2
+          · have hs : D.src e.1 = d.1 := congrArg Subtype.val he1
+            exact hs ▸ h1.1
+          · exfalso; have ht : D.tgt e.1 = c.1 := congrArg Subtype.val he2
+            exact hc0 (Finset.mem_singleton.mp (hVinter ▸ Finset.mem_inter.mpr ⟨hcV1, ht ▸ h2.2⟩))
+    exact hyNotV1 (hstayW _ _ hpath_avoid hxV1)
+  let B₁' : Finset {v : V // v ∈ V₁} := Finset.univ.filter fun z => z.1 ∈ B'
+  have hB₁'_img : B₁'.image Subtype.val = B' := by
+    ext v; simp only [B₁', Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
+    exact ⟨fun ⟨z, hz, hzv⟩ => hzv ▸ hz, fun hv => ⟨⟨v, hB'_sub_V1 hv⟩, hv, rfl⟩⟩
+  have hB₁_sub : B₁ ⊆ B₁' := fun z hz =>
+    Finset.mem_filter.mpr ⟨Finset.mem_univ _, hBB' (Finset.mem_image_of_mem Subtype.val hz)⟩
+  let eV' : {v : {x : V // x ∈ V₁} // v ∈ B₁'} ≃ {v : V // v ∈ B'} :=
+    { toFun := fun z => ⟨z.1.1, (Finset.mem_filter.mp z.2).2⟩
+      invFun := fun v => ⟨⟨v.1, hB'_sub_V1 v.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, v.2⟩⟩
+      left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
+      right_inv := fun _ => Subtype.ext rfl }
+  let eA' : {a : {x : A // D.src x ∈ V₁ ∧ D.tgt x ∈ V₁} //
+        (induceSub D V₁).src a ∈ B₁' ∧ (induceSub D V₁).tgt a ∈ B₁'} ≃
+        {a : A // D.src a ∈ B' ∧ D.tgt a ∈ B'} :=
+    { toFun := fun a => ⟨a.1.1, (Finset.mem_filter.mp a.2.1).2, (Finset.mem_filter.mp a.2.2).2⟩
+      invFun := fun a => ⟨⟨a.1, hB'_sub_V1 a.2.1, hB'_sub_V1 a.2.2⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.2.1⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.2.2⟩⟩
+      left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
+      right_inv := fun _ => Subtype.ext rfl }
+  have hB₁'_2c : IsTwoConn (induceSub (induceSub D V₁) B₁') :=
+    (digraph_iso_transport _ _ eV' eA' (fun _ => rfl) (fun _ => rfl)).1.mpr hB'_2c
+  have heq1 : B₁' = B₁ := hB₁.2 B₁' hB₁_sub hB₁'_2c
+  rw [← hB₁'_img, heq1]
+
+/-- **Block-Local Reversal `k`-Dijoin Packing Gluing Theorem (Arbitrary `k` & `w`):**
+For EVERY weakly connected finite loopless digraph `D`, capacity `w : A → ℕ`, and `k : ℕ`, if every
+`2`-connected block `B` of `D` satisfies `HasDijoinPacking` either in its original orientation or
+in its block-reversed orientation `(induceSub D B).rev`, then `HasDijoinPacking D w k`. -/
+theorem hasDijoinPacking_of_blocks.{u, v} {V : Type u} {A : Type v} [Fintype V] [DecidableEq V]
+    [Fintype A] [DecidableEq A] (D : MultiDigraph V A) (w : A → ℕ) (k : ℕ)
+    (hconn : ∀ u w : V, WeakReach D u w)
+    (hblocks : ∀ B : Finset V, IsTwoConnBlock D B →
+      HasDijoinPacking (induceSub D B) (fun a => w a.1) k ∨
+      HasDijoinPacking (induceSub D B).rev (fun a => w a.1) k) :
+    HasDijoinPacking D w k := by
+  have hind : ∀ (n : ℕ) {W : Type u} {B : Type v} [Fintype W] [DecidableEq W] [Fintype B] [DecidableEq B]
+      (G : MultiDigraph W B) (wG : B → ℕ),
+      Fintype.card W = n → (∀ u v : W, WeakReach G u v) →
+      (∀ K : Finset W, IsTwoConnBlock G K →
+        HasDijoinPacking (induceSub G K) (fun a => wG a.1) k ∨
+        HasDijoinPacking (induceSub G K).rev (fun a => wG a.1) k) →
+      HasDijoinPacking G wG k := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+      intro W B _ _ _ _ G wG hcard hGconn hGblocks
+      by_cases hW1 : n ≤ 1
+      · refine ⟨fun _ => ∅, fun _ U hU => ?_, fun _ => by simp⟩
+        obtain ⟨u, hu⟩ := hU.1
+        obtain ⟨v, hv⟩ := exists_not_mem_of_ne_univ hU.2.1
+        have h2 : 2 ≤ Fintype.card W := by
+          calc 2 = ({u, v} : Finset W).card := (Finset.card_pair (fun (h : u = v) => hv (h ▸ hu))).symm
+            _ ≤ Fintype.card W := Finset.card_le_univ _
+        omega
+      · have hW2 : 2 ≤ Fintype.card W := by omega
+        by_cases h2c : ∀ v₀ u w : W, u ≠ v₀ → w ≠ v₀ → UndirReachWithout G v₀ u w
+        · let eV : {v : W // v ∈ (Finset.univ : Finset W)} ≃ W := Equiv.subtypeUnivEquiv Finset.mem_univ
+          let eA : {a : B // G.src a ∈ (Finset.univ : Finset W) ∧ G.tgt a ∈ (Finset.univ : Finset W)} ≃ B :=
+            Equiv.subtypeUnivEquiv fun _ => ⟨Finset.mem_univ _, Finset.mem_univ _⟩
+          have htr := digraph_iso_transport (induceSub G Finset.univ) G eV eA (fun _ => rfl) (fun _ => rfl)
+          have hblk : IsTwoConnBlock G Finset.univ :=
+            ⟨htr.1.mpr ⟨hW2, hGconn, h2c⟩, fun K hsub _ => Finset.eq_univ_iff_forall.mpr fun x => hsub (Finset.mem_univ x)⟩
+          have hpack_univ : HasDijoinPacking (induceSub G Finset.univ) (fun a => wG a.1) k :=
+            (hGblocks Finset.univ hblk).elim id (hasDijoinPacking_rev_iff _ _ _).mp
+          exact (htr.2.1 wG k).mp hpack_univ
+        · push Not at h2c
+          obtain ⟨v₀, u₁, u₂, hu1ne, hu2ne, hnotreach⟩ := h2c
+          let C₁ : Finset W := (Finset.univ.erase v₀).filter (UndirReachWithout G v₀ u₁)
+          let V₁ : Finset W := insert v₀ C₁
+          let V₂ : Finset W := Finset.univ \ C₁
+          have hv0_notC1 : v₀ ∉ C₁ := fun h => (Finset.mem_erase.mp (Finset.mem_filter.mp h).1).1 rfl
+          have hu1_C1 : u₁ ∈ C₁ := Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨hu1ne, Finset.mem_univ _⟩, Relation.ReflTransGen.refl⟩
+          have hu2_notC1 : u₂ ∉ C₁ := fun h => hnotreach (Finset.mem_filter.mp h).2
+          have hV1_lt : V₁.card < n := by
+            rw [← hcard, ← Finset.card_univ]
+            exact Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_univ _, fun h => by
+              have hu2V1 : u₂ ∈ V₁ := h ▸ Finset.mem_univ u₂
+              exact (Finset.mem_insert.mp hu2V1).elim hu2ne hu2_notC1⟩)
+          have hV2_lt : V₂.card < n := by
+            rw [← hcard, ← Finset.card_univ]
+            exact Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_univ _, fun h => by
+              have hu1V2 : u₁ ∈ V₂ := h ▸ Finset.mem_univ u₁
+              exact (Finset.mem_sdiff.mp hu1V2).2 hu1_C1⟩)
+          have hVun : V₁ ∪ V₂ = Finset.univ := by
+            ext v; simp only [V₁, V₂, Finset.mem_union, Finset.mem_insert, Finset.mem_sdiff, Finset.mem_univ, true_and, iff_true]
+            by_cases h : v ∈ C₁; exact Or.inl (Or.inr h); exact Or.inr h
+          have hVinter : V₁ ∩ V₂ = {v₀} := by
+            ext v; simp only [V₁, V₂, Finset.mem_inter, Finset.mem_insert, Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_singleton]
+            exact ⟨fun ⟨h1, h2⟩ => h1.resolve_right h2, fun h => ⟨Or.inl h, h ▸ hv0_notC1⟩⟩
+          have hno_cross : ∀ a : B, (G.src a ∈ V₁ ∧ G.tgt a ∈ V₁) ∨ (G.src a ∈ V₂ ∧ G.tgt a ∈ V₂) := fun a => by
+            by_cases hs : G.src a ∈ C₁
+            · left; refine ⟨Finset.mem_insert.mpr (Or.inr hs), ?_⟩
+              by_cases ht0 : G.tgt a = v₀; exact Finset.mem_insert.mpr (Or.inl ht0)
+              have hsne : G.src a ≠ v₀ := (Finset.mem_erase.mp (Finset.mem_filter.mp hs).1).1
+              exact Finset.mem_insert.mpr (Or.inr (Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨ht0, Finset.mem_univ _⟩,
+                (Finset.mem_filter.mp hs).2.tail ⟨hsne, ht0, a, Or.inl ⟨rfl, rfl⟩⟩⟩))
+            · by_cases ht : G.tgt a ∈ C₁
+              · left; refine ⟨?_, Finset.mem_insert.mpr (Or.inr ht)⟩
+                by_cases hs0 : G.src a = v₀; exact Finset.mem_insert.mpr (Or.inl hs0)
+                have htne : G.tgt a ≠ v₀ := (Finset.mem_erase.mp (Finset.mem_filter.mp ht).1).1
+                exact Finset.mem_insert.mpr (Or.inr (Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨hs0, Finset.mem_univ _⟩,
+                  (Finset.mem_filter.mp ht).2.tail ⟨htne, hs0, a, Or.inr ⟨rfl, rfl⟩⟩⟩))
+              · exact Or.inr ⟨Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hs⟩, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, ht⟩⟩
+          have ⟨hconn1, hblk1⟩ := cutVertex_piece_weak_and_blocks G hGconn v₀ V₁ V₂ hVun hVinter hno_cross
+          have ⟨hconn2, hblk2⟩ := cutVertex_piece_weak_and_blocks G hGconn v₀ V₂ V₁
+            (Finset.union_comm V₁ V₂ ▸ hVun) (Finset.inter_comm V₁ V₂ ▸ hVinter) fun a => (hno_cross a).symm
+          have hpack1 : HasDijoinPacking (induceSub G V₁) (fun a => wG a.1) k :=
+            ih V₁.card hV1_lt (induceSub G V₁) (fun a => wG a.1) (Fintype.card_coe V₁) hconn1 fun K hK => by
+              obtain ⟨hKG, eV, eA, hsrc, htgt, hval⟩ := hblk1 K hK
+              have htr := digraph_iso_transport _ _ eV eA hsrc htgt
+              have hG_p : HasDijoinPacking (induceSub G (K.image Subtype.val)) (fun a => wG a.1) k :=
+                (hGblocks _ hKG).elim id (hasDijoinPacking_rev_iff _ _ _).mp
+              left
+              have h := (htr.2.1 (fun a => wG a.1) k).mpr hG_p
+              simpa [hval] using h
+          have hpack2 : HasDijoinPacking (induceSub G V₂) (fun a => wG a.1) k :=
+            ih V₂.card hV2_lt (induceSub G V₂) (fun a => wG a.1) (Fintype.card_coe V₂) hconn2 fun K hK => by
+              obtain ⟨hKG, eV, eA, hsrc, htgt, hval⟩ := hblk2 K hK
+              have htr := digraph_iso_transport _ _ eV eA hsrc htgt
+              have hG_p : HasDijoinPacking (induceSub G (K.image Subtype.val)) (fun a => wG a.1) k :=
+                (hGblocks _ hKG).elim id (hasDijoinPacking_rev_iff _ _ _).mp
+              left
+              have h := (htr.2.1 (fun a => wG a.1) k).mpr hG_p
+              simpa [hval] using h
+          exact hasDijoinPacking_of_cutVertex_split G wG k v₀ V₁ V₂ hVun hVinter hno_cross hpack1 hpack2
+  exact hind (Fintype.card V) D w rfl hconn hblocks
+
+/-- **Block-Local Reversal Strong-Flip Gluing Theorem:**
+For EVERY weakly connected finite loopless digraph `D`, if every `2`-connected block `B` of `D`
+admits three strong flips either in its original orientation or reversed, then `HasThreeStrongFlips D`. -/
+theorem three_strong_flips_of_blocks.{u, v} {V : Type u} {A : Type v} [Fintype V] [DecidableEq V]
+    [Fintype A] [DecidableEq A] (D : MultiDigraph V A)
+    (hconn : ∀ u w : V, WeakReach D u w)
+    (hblocks : ∀ B : Finset V, IsTwoConnBlock D B →
+      HasThreeStrongFlips (induceSub D B) ∨ HasThreeStrongFlips (induceSub D B).rev) :
+    HasThreeStrongFlips D := by
+  have hind : ∀ (n : ℕ) {W : Type u} {B : Type v} [Fintype W] [DecidableEq W] [Fintype B] [DecidableEq B]
+      (G : MultiDigraph W B),
+      Fintype.card W = n → (∀ u v : W, WeakReach G u v) →
+      (∀ K : Finset W, IsTwoConnBlock G K →
+        HasThreeStrongFlips (induceSub G K) ∨ HasThreeStrongFlips (induceSub G K).rev) →
+      HasThreeStrongFlips G := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+      intro W B _ _ _ _ G hcard hGconn hGblocks
+      by_cases hW1 : n ≤ 1
+      · have hvac : ∀ ori : B → Bool, IsStrongReorientation G ori := fun _ U hUne hUnu => by
+          obtain ⟨u, hu⟩ := hUne
+          obtain ⟨v, hv⟩ := exists_not_mem_of_ne_univ hUnu
+          have h2 : 2 ≤ Fintype.card W := by
+            calc 2 = ({u, v} : Finset W).card := (Finset.card_pair (fun (h : u = v) => hv (h ▸ hu))).symm
+              _ ≤ Fintype.card W := Finset.card_le_univ _
+          omega
+        exact ⟨Finset.univ, ∅, ∅, Finset.disjoint_empty_right _, Finset.disjoint_empty_right _,
+          Finset.disjoint_empty_left _, by simp, hvac _, hvac _, hvac _⟩
+      · have hW2 : 2 ≤ Fintype.card W := by omega
+        by_cases h2c : ∀ v₀ u w : W, u ≠ v₀ → w ≠ v₀ → UndirReachWithout G v₀ u w
+        · let eV : {v : W // v ∈ (Finset.univ : Finset W)} ≃ W := Equiv.subtypeUnivEquiv Finset.mem_univ
+          let eA : {a : B // G.src a ∈ (Finset.univ : Finset W) ∧ G.tgt a ∈ (Finset.univ : Finset W)} ≃ B :=
+            Equiv.subtypeUnivEquiv fun _ => ⟨Finset.mem_univ _, Finset.mem_univ _⟩
+          have htr := digraph_iso_transport (induceSub G Finset.univ) G eV eA (fun _ => rfl) (fun _ => rfl)
+          have hblk : IsTwoConnBlock G Finset.univ :=
+            ⟨htr.1.mpr ⟨hW2, hGconn, h2c⟩, fun K hsub _ => Finset.eq_univ_iff_forall.mpr fun x => hsub (Finset.mem_univ x)⟩
+          have hfl : HasThreeStrongFlips (induceSub G Finset.univ) :=
+            (hGblocks Finset.univ hblk).elim id (hasThreeStrongFlips_rev_iff _).mp
+          exact htr.2.2.1.mp hfl
+        · push Not at h2c
+          obtain ⟨v₀, u₁, u₂, hu1ne, hu2ne, hnotreach⟩ := h2c
+          let C₁ : Finset W := (Finset.univ.erase v₀).filter (UndirReachWithout G v₀ u₁)
+          let V₁ : Finset W := insert v₀ C₁
+          let V₂ : Finset W := Finset.univ \ C₁
+          have hv0_notC1 : v₀ ∉ C₁ := fun h => (Finset.mem_erase.mp (Finset.mem_filter.mp h).1).1 rfl
+          have hu1_C1 : u₁ ∈ C₁ := Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨hu1ne, Finset.mem_univ _⟩, Relation.ReflTransGen.refl⟩
+          have hu2_notC1 : u₂ ∉ C₁ := fun h => hnotreach (Finset.mem_filter.mp h).2
+          have hV1_lt : V₁.card < n := by
+            rw [← hcard, ← Finset.card_univ]
+            exact Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_univ _, fun h => by
+              have hu2V1 : u₂ ∈ V₁ := h ▸ Finset.mem_univ u₂
+              exact (Finset.mem_insert.mp hu2V1).elim hu2ne hu2_notC1⟩)
+          have hV2_lt : V₂.card < n := by
+            rw [← hcard, ← Finset.card_univ]
+            exact Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_univ _, fun h => by
+              have hu1V2 : u₁ ∈ V₂ := h ▸ Finset.mem_univ u₁
+              exact (Finset.mem_sdiff.mp hu1V2).2 hu1_C1⟩)
+          have hVun : V₁ ∪ V₂ = Finset.univ := by
+            ext v; simp only [V₁, V₂, Finset.mem_union, Finset.mem_insert, Finset.mem_sdiff, Finset.mem_univ, true_and, iff_true]
+            by_cases h : v ∈ C₁; exact Or.inl (Or.inr h); exact Or.inr h
+          have hVinter : V₁ ∩ V₂ = {v₀} := by
+            ext v; simp only [V₁, V₂, Finset.mem_inter, Finset.mem_insert, Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_singleton]
+            exact ⟨fun ⟨h1, h2⟩ => h1.resolve_right h2, fun h => ⟨Or.inl h, h ▸ hv0_notC1⟩⟩
+          have hno_cross : ∀ a : B, (G.src a ∈ V₁ ∧ G.tgt a ∈ V₁) ∨ (G.src a ∈ V₂ ∧ G.tgt a ∈ V₂) := fun a => by
+            by_cases hs : G.src a ∈ C₁
+            · left; refine ⟨Finset.mem_insert.mpr (Or.inr hs), ?_⟩
+              by_cases ht0 : G.tgt a = v₀; exact Finset.mem_insert.mpr (Or.inl ht0)
+              have hsne : G.src a ≠ v₀ := (Finset.mem_erase.mp (Finset.mem_filter.mp hs).1).1
+              exact Finset.mem_insert.mpr (Or.inr (Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨ht0, Finset.mem_univ _⟩,
+                (Finset.mem_filter.mp hs).2.tail ⟨hsne, ht0, a, Or.inl ⟨rfl, rfl⟩⟩⟩))
+            · by_cases ht : G.tgt a ∈ C₁
+              · left; refine ⟨?_, Finset.mem_insert.mpr (Or.inr ht)⟩
+                by_cases hs0 : G.src a = v₀; exact Finset.mem_insert.mpr (Or.inl hs0)
+                have htne : G.tgt a ≠ v₀ := (Finset.mem_erase.mp (Finset.mem_filter.mp ht).1).1
+                exact Finset.mem_insert.mpr (Or.inr (Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨hs0, Finset.mem_univ _⟩,
+                  (Finset.mem_filter.mp ht).2.tail ⟨htne, hs0, a, Or.inr ⟨rfl, rfl⟩⟩⟩))
+              · exact Or.inr ⟨Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hs⟩, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, ht⟩⟩
+          have ⟨hconn1, hblk1⟩ := cutVertex_piece_weak_and_blocks G hGconn v₀ V₁ V₂ hVun hVinter hno_cross
+          have ⟨hconn2, hblk2⟩ := cutVertex_piece_weak_and_blocks G hGconn v₀ V₂ V₁
+            (Finset.union_comm V₁ V₂ ▸ hVun) (Finset.inter_comm V₁ V₂ ▸ hVinter) fun a => (hno_cross a).symm
+          have hfl1 : HasThreeStrongFlips (induceSub G V₁) :=
+            ih V₁.card hV1_lt (induceSub G V₁) (Fintype.card_coe V₁) hconn1 fun K hK => by
+              obtain ⟨hKG, eV, eA, hsrc, htgt, _⟩ := hblk1 K hK
+              have htr := digraph_iso_transport _ _ eV eA hsrc htgt
+              exact Or.inl (htr.2.2.1.mpr ((hGblocks _ hKG).elim id (hasThreeStrongFlips_rev_iff _).mp))
+          have hfl2 : HasThreeStrongFlips (induceSub G V₂) :=
+            ih V₂.card hV2_lt (induceSub G V₂) (Fintype.card_coe V₂) hconn2 fun K hK => by
+              obtain ⟨hKG, eV, eA, hsrc, htgt, _⟩ := hblk2 K hK
+              have htr := digraph_iso_transport _ _ eV eA hsrc htgt
+              exact Or.inl (htr.2.2.1.mpr ((hGblocks _ hKG).elim id (hasThreeStrongFlips_rev_iff _).mp))
+          exact hasThreeStrongFlips_of_cutVertex_split G v₀ V₁ V₂ hVun hVinter hno_cross hfl1 hfl2
+  exact hind (Fintype.card V) D rfl hconn hblocks
+
+/-- **Block-Local Reversal Strong-Flip Theorem (Per-Block `min(ρ(B), ρ(B^rev)) ≤ 4`):**
+Strictly strengthening `three_strong_flips_of_min_rho_le_four`: each `2`-connected block `B` of `D`
+may independently choose either orientation `B` or `B.rev` to satisfy `ρ(3, ·, 1) ≤ 4`! -/
+theorem three_strong_flips_of_block_local_min_rho_le_four.{u, v} {V : Type u} {A : Type v}
+    [Fintype V] [DecidableEq V] [Fintype A] [DecidableEq A] (D : MultiDigraph V A)
+    (htau3 : ∀ U : Finset V, IsDicutShore D U → 3 ≤ (dicut D U).card)
+    (hblock_rho : ∀ B : Finset V, IsTwoConnBlock D B →
+      min (rho 3 (induceSub D B) (fun _ => 1)) (rho 3 (induceSub D B).rev (fun _ => 1)) ≤ 4) :
+    HasThreeStrongFlips D := by
+  have hind : ∀ (n : ℕ) {W : Type u} {B : Type v} [Fintype W] [DecidableEq W] [Fintype B] [DecidableEq B]
+      (G : MultiDigraph W B),
+      Fintype.card W = n →
+      (∀ U : Finset W, IsDicutShore G U → 3 ≤ (dicut G U).card) →
+      (∀ K : Finset W, IsTwoConnBlock G K →
+        min (rho 3 (induceSub G K) (fun _ => 1)) (rho 3 (induceSub G K).rev (fun _ => 1)) ≤ 4) →
+      HasThreeStrongFlips G := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+      intro W B _ _ _ _ G hcard hGtau3 hGblocks
+      by_cases hW1 : n ≤ 1
+      · have hvac : ∀ ori : B → Bool, IsStrongReorientation G ori := fun _ U hUne hUnu => by
+          obtain ⟨u, hu⟩ := hUne
+          obtain ⟨v, hv⟩ := exists_not_mem_of_ne_univ hUnu
+          have h2 : 2 ≤ Fintype.card W := by
+            calc 2 = ({u, v} : Finset W).card := (Finset.card_pair (fun (h : u = v) => hv (h ▸ hu))).symm
+              _ ≤ Fintype.card W := Finset.card_le_univ _
+          omega
+        exact ⟨Finset.univ, ∅, ∅, Finset.disjoint_empty_right _, Finset.disjoint_empty_right _,
+          Finset.disjoint_empty_left _, by simp, hvac _, hvac _, hvac _⟩
+      · have hW2 : 2 ≤ Fintype.card W := by omega
+        have hGconn : ∀ u v : W, WeakReach G u v := by
+          intro u v
+          by_contra hnr
+          let C : Finset W := Finset.univ.filter (WeakReach G u)
+          have huC : u ∈ C := Finset.mem_filter.mpr ⟨Finset.mem_univ _, Relation.ReflTransGen.refl⟩
+          have hvNotC : v ∉ C := fun h => hnr (Finset.mem_filter.mp h).2
+          have hCshore : IsDicutShore G C := by
+            refine ⟨⟨u, huC⟩, fun h => hvNotC (h ▸ Finset.mem_univ v), ?_⟩
+            rw [Finset.eq_empty_iff_forall_notMem]; intro a ha
+            rcases mem_inArcs.mp ha with ⟨hs, ht⟩
+            exact hs (Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+              (Finset.mem_filter.mp ht).2.tail ⟨a, Or.inr ⟨rfl, rfl⟩⟩⟩)
+          have hcut0 : (dicut G C).card = 0 := by
+            rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]; intro a ha
+            rcases mem_outArcs.mp ha with ⟨hs, ht⟩
+            exact ht (Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+              (Finset.mem_filter.mp hs).2.tail ⟨a, Or.inl ⟨rfl, rfl⟩⟩⟩)
+          have hge3 := hGtau3 C hCshore
+          omega
+        by_cases h2c : ∀ v₀ u w : W, u ≠ v₀ → w ≠ v₀ → UndirReachWithout G v₀ u w
+        · let eV : {v : W // v ∈ (Finset.univ : Finset W)} ≃ W := Equiv.subtypeUnivEquiv Finset.mem_univ
+          let eA : {a : B // G.src a ∈ (Finset.univ : Finset W) ∧ G.tgt a ∈ (Finset.univ : Finset W)} ≃ B :=
+            Equiv.subtypeUnivEquiv fun _ => ⟨Finset.mem_univ _, Finset.mem_univ _⟩
+          have htr := digraph_iso_transport (induceSub G Finset.univ) G eV eA (fun _ => rfl) (fun _ => rfl)
+          have hblk : IsTwoConnBlock G Finset.univ :=
+            ⟨htr.1.mpr ⟨hW2, hGconn, h2c⟩, fun K hsub _ => Finset.eq_univ_iff_forall.mpr fun x => hsub (Finset.mem_univ x)⟩
+          have hmin4 : min (rho 3 G (fun _ => 1)) (rho 3 G.rev (fun _ => 1)) ≤ 4 := by
+            rw [← htr.2.2.2.1, ← htr.2.2.2.2]; exact hGblocks Finset.univ hblk
+          exact three_strong_flips_of_min_rho_le_four G hGtau3 hmin4
+        · push Not at h2c
+          obtain ⟨v₀, u₁, u₂, hu1ne, hu2ne, hnotreach⟩ := h2c
+          let C₁ : Finset W := (Finset.univ.erase v₀).filter (UndirReachWithout G v₀ u₁)
+          let V₁ : Finset W := insert v₀ C₁
+          let V₂ : Finset W := Finset.univ \ C₁
+          have hv0_notC1 : v₀ ∉ C₁ := fun h => (Finset.mem_erase.mp (Finset.mem_filter.mp h).1).1 rfl
+          have hu1_C1 : u₁ ∈ C₁ := Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨hu1ne, Finset.mem_univ _⟩, Relation.ReflTransGen.refl⟩
+          have hu2_notC1 : u₂ ∉ C₁ := fun h => hnotreach (Finset.mem_filter.mp h).2
+          have hV1_lt : V₁.card < n := by
+            rw [← hcard, ← Finset.card_univ]
+            exact Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_univ _, fun h => by
+              have hu2V1 : u₂ ∈ V₁ := h ▸ Finset.mem_univ u₂
+              exact (Finset.mem_insert.mp hu2V1).elim hu2ne hu2_notC1⟩)
+          have hV2_lt : V₂.card < n := by
+            rw [← hcard, ← Finset.card_univ]
+            exact Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_univ _, fun h => by
+              have hu1V2 : u₁ ∈ V₂ := h ▸ Finset.mem_univ u₁
+              exact (Finset.mem_sdiff.mp hu1V2).2 hu1_C1⟩)
+          have hVun : V₁ ∪ V₂ = Finset.univ := by
+            ext v; simp only [V₁, V₂, Finset.mem_union, Finset.mem_insert, Finset.mem_sdiff, Finset.mem_univ, true_and, iff_true]
+            by_cases h : v ∈ C₁; exact Or.inl (Or.inr h); exact Or.inr h
+          have hVinter : V₁ ∩ V₂ = {v₀} := by
+            ext v; simp only [V₁, V₂, Finset.mem_inter, Finset.mem_insert, Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_singleton]
+            exact ⟨fun ⟨h1, h2⟩ => h1.resolve_right h2, fun h => ⟨Or.inl h, h ▸ hv0_notC1⟩⟩
+          have hno_cross : ∀ a : B, (G.src a ∈ V₁ ∧ G.tgt a ∈ V₁) ∨ (G.src a ∈ V₂ ∧ G.tgt a ∈ V₂) := fun a => by
+            by_cases hs : G.src a ∈ C₁
+            · left; refine ⟨Finset.mem_insert.mpr (Or.inr hs), ?_⟩
+              by_cases ht0 : G.tgt a = v₀; exact Finset.mem_insert.mpr (Or.inl ht0)
+              have hsne : G.src a ≠ v₀ := (Finset.mem_erase.mp (Finset.mem_filter.mp hs).1).1
+              exact Finset.mem_insert.mpr (Or.inr (Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨ht0, Finset.mem_univ _⟩,
+                (Finset.mem_filter.mp hs).2.tail ⟨hsne, ht0, a, Or.inl ⟨rfl, rfl⟩⟩⟩))
+            · by_cases ht : G.tgt a ∈ C₁
+              · left; refine ⟨?_, Finset.mem_insert.mpr (Or.inr ht)⟩
+                by_cases hs0 : G.src a = v₀; exact Finset.mem_insert.mpr (Or.inl hs0)
+                have htne : G.tgt a ≠ v₀ := (Finset.mem_erase.mp (Finset.mem_filter.mp ht).1).1
+                exact Finset.mem_insert.mpr (Or.inr (Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨hs0, Finset.mem_univ _⟩,
+                  (Finset.mem_filter.mp ht).2.tail ⟨htne, hs0, a, Or.inr ⟨rfl, rfl⟩⟩⟩))
+              · exact Or.inr ⟨Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hs⟩, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, ht⟩⟩
+          have hpiece_tau3 : ∀ (W₁ W₂ : Finset W), W₁ ∪ W₂ = Finset.univ → W₁ ∩ W₂ = {v₀} →
+              (∀ a : B, (G.src a ∈ W₁ ∧ G.tgt a ∈ W₁) ∨ (G.src a ∈ W₂ ∧ G.tgt a ∈ W₂)) →
+              ∀ U : Finset {v : W // v ∈ W₁}, IsDicutShore (induceSub G W₁) U →
+                3 ≤ (dicut (induceSub G W₁) U).card := by
+            intro W₁ W₂ hWun hWinter hno U hU
+            let Uimg : Finset W := U.image Subtype.val
+            let Ubig : Finset W := if v₀ ∈ Uimg then Uimg ∪ W₂ else Uimg
+            have hUbig_shore : IsDicutShore G Ubig := by
+              dsimp only [Ubig]
+              by_cases hv : v₀ ∈ Uimg
+              · rw [ite_eq_left hv]
+                refine ⟨hU.1.image Subtype.val |>.mono Finset.subset_union_left, ?_, ?_⟩
+                · intro hu
+                  obtain ⟨x, hx⟩ := exists_not_mem_of_ne_univ hU.2.1
+                  have hx_ne : x.1 ≠ v₀ := fun h => by
+                    rcases Finset.mem_image.mp hv with ⟨y, hy, hy0⟩
+                    exact hx (Subtype.ext (h.trans hy0.symm) ▸ hy)
+                  have hx_notW2 : x.1 ∉ W₂ := fun hw2 => hx_ne (Finset.mem_singleton.mp (hWinter ▸ Finset.mem_inter.mpr ⟨x.2, hw2⟩))
+                  rcases Finset.mem_union.mp (hu ▸ Finset.mem_univ x.1) with h1 | h2
+                  · rcases Finset.mem_image.mp h1 with ⟨y, hy, hyx⟩; exact hx (Subtype.ext hyx ▸ hy)
+                  · exact hx_notW2 h2
+                · rw [Finset.eq_empty_iff_forall_notMem]; intro a ha
+                  rcases mem_inArcs.mp ha with ⟨hs, ht⟩
+                  rcases hno a with h1 | h2
+                  · have hsU : (⟨G.src a, h1.1⟩ : {v : W // v ∈ W₁}) ∉ U := fun hm =>
+                      hs (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hm))
+                    have htU : (⟨G.tgt a, h1.2⟩ : {v : W // v ∈ W₁}) ∈ U := by
+                      rcases Finset.mem_union.mp ht with ht1 | ht2
+                      · rcases Finset.mem_image.mp ht1 with ⟨y, hy, hya⟩
+                        exact (Subtype.ext hya : y = ⟨G.tgt a, h1.2⟩) ▸ hy
+                      · have htv0 : G.tgt a = v₀ := Finset.mem_singleton.mp (hWinter ▸ Finset.mem_inter.mpr ⟨h1.2, ht2⟩)
+                        rcases Finset.mem_image.mp hv with ⟨y, hy, hyv0⟩
+                        exact (Subtype.ext (hyv0.trans htv0.symm) : y = ⟨G.tgt a, h1.2⟩) ▸ hy
+                    have hin : (⟨a, h1⟩ : {a : B // G.src a ∈ W₁ ∧ G.tgt a ∈ W₁}) ∈ inArcs (induceSub G W₁) U :=
+                      mem_inArcs.mpr ⟨hsU, htU⟩
+                    rw [hU.2.2] at hin; exact Finset.notMem_empty _ hin
+                  · exact hs (Finset.mem_union_right _ h2.1)
+              · rw [ite_eq_right hv]
+                refine ⟨hU.1.image Subtype.val, fun hu => hv (hu ▸ Finset.mem_univ v₀), ?_⟩
+                rw [Finset.eq_empty_iff_forall_notMem]; intro a ha
+                rcases mem_inArcs.mp ha with ⟨hs, ht⟩
+                rcases Finset.mem_image.mp ht with ⟨y, hy, hya⟩
+                have hyne : y.1 ≠ v₀ := fun h => hv (Finset.mem_image.mpr ⟨y, hy, h⟩)
+                have h1 : G.src a ∈ W₁ ∧ G.tgt a ∈ W₁ := (hno a).resolve_right fun h2 =>
+                  hyne (Finset.mem_singleton.mp (hWinter ▸ Finset.mem_inter.mpr ⟨y.2, hya ▸ h2.2⟩))
+                have hsU : (⟨G.src a, h1.1⟩ : {v : W // v ∈ W₁}) ∉ U := fun hm => hs (Finset.mem_image_of_mem _ hm)
+                have htU : (⟨G.tgt a, h1.2⟩ : {v : W // v ∈ W₁}) ∈ U := (Subtype.ext hya : y = ⟨G.tgt a, h1.2⟩) ▸ hy
+                have hin : (⟨a, h1⟩ : {a : B // G.src a ∈ W₁ ∧ G.tgt a ∈ W₁}) ∈ inArcs (induceSub G W₁) U :=
+                  mem_inArcs.mpr ⟨hsU, htU⟩
+                rw [hU.2.2] at hin; exact Finset.notMem_empty _ hin
+            have hcut_eq : (dicut G Ubig).card = (dicut (induceSub G W₁) U).card := by
+              refine Finset.card_bij (fun a ha => ⟨a, ?_⟩) (fun a ha => ?_) (fun _ _ _ _ h => congrArg Subtype.val h) (fun b hb => ?_)
+              · rcases mem_outArcs.mp ha with ⟨hs, ht⟩
+                refine (hno a).resolve_right fun h2 => ?_
+                dsimp only [Ubig] at hs ht; split_ifs at hs ht with hv
+                · exact ht (Finset.mem_union_right _ h2.2)
+                · rcases Finset.mem_image.mp hs with ⟨y, hy, hya⟩
+                  exact hv (Finset.mem_image.mpr ⟨y, hy, Finset.mem_singleton.mp (hWinter ▸ Finset.mem_inter.mpr ⟨y.2, hya ▸ h2.1⟩)⟩)
+              · rcases mem_outArcs.mp ha with ⟨hs, ht⟩
+                have h1 : G.src a ∈ W₁ ∧ G.tgt a ∈ W₁ := (hno a).resolve_right fun h2 => by
+                  dsimp only [Ubig] at hs ht; split_ifs at hs ht with hv
+                  · exact ht (Finset.mem_union_right _ h2.2)
+                  · rcases Finset.mem_image.mp hs with ⟨y, hy, hya⟩
+                    exact hv (Finset.mem_image.mpr ⟨y, hy, Finset.mem_singleton.mp (hWinter ▸ Finset.mem_inter.mpr ⟨y.2, hya ▸ h2.1⟩)⟩)
+                refine mem_outArcs.mpr ⟨?_, fun hm => ht ?_⟩
+                · dsimp only [induceSub]
+                  dsimp only [Ubig] at hs; split_ifs at hs with hv
+                  · rcases Finset.mem_union.mp hs with hs1 | hs2
+                    · rcases Finset.mem_image.mp hs1 with ⟨y, hy, hya⟩
+                      exact (Subtype.ext hya : y = ⟨G.src a, h1.1⟩) ▸ hy
+                    · have hsv0 : G.src a = v₀ := Finset.mem_singleton.mp (hWinter ▸ Finset.mem_inter.mpr ⟨h1.1, hs2⟩)
+                      rcases Finset.mem_image.mp hv with ⟨y, hy, hyv0⟩
+                      exact (Subtype.ext (hyv0.trans hsv0.symm) : y = ⟨G.src a, h1.1⟩) ▸ hy
+                  · rcases Finset.mem_image.mp hs with ⟨y, hy, hya⟩
+                    exact (Subtype.ext hya : y = ⟨G.src a, h1.1⟩) ▸ hy
+                · dsimp only [Ubig]; split_ifs with hv
+                  · exact Finset.mem_union_left _ (Finset.mem_image_of_mem Subtype.val hm)
+                  · exact Finset.mem_image_of_mem Subtype.val hm
+              · rcases mem_outArcs.mp hb with ⟨hs, ht⟩
+                refine ⟨b.1, mem_outArcs.mpr ⟨?_, ?_⟩, Subtype.ext rfl⟩
+                · dsimp only [Ubig]; split_ifs
+                  · exact Finset.mem_union_left _ (Finset.mem_image_of_mem Subtype.val hs)
+                  · exact Finset.mem_image_of_mem Subtype.val hs
+                · dsimp only [induceSub] at ht
+                  dsimp only [Ubig]; split_ifs with hv
+                  · intro hm; rcases Finset.mem_union.mp hm with hm1 | hm2
+                    · rcases Finset.mem_image.mp hm1 with ⟨y, hy, hya⟩
+                      exact ht ((Subtype.ext hya : y = ⟨G.tgt b.1, b.2.2⟩) ▸ hy)
+                    · have htv0 : G.tgt b.1 = v₀ := Finset.mem_singleton.mp (hWinter ▸ Finset.mem_inter.mpr ⟨b.2.2, hm2⟩)
+                      rcases Finset.mem_image.mp hv with ⟨y, hy, hyv0⟩
+                      exact ht ((Subtype.ext (hyv0.trans htv0.symm) : y = ⟨G.tgt b.1, b.2.2⟩) ▸ hy)
+                  · intro hm; rcases Finset.mem_image.mp hm with ⟨y, hy, hya⟩
+                    exact ht ((Subtype.ext hya : y = ⟨G.tgt b.1, b.2.2⟩) ▸ hy)
+            rw [← hcut_eq]; exact hGtau3 Ubig hUbig_shore
+          have ⟨_, hblk1⟩ := cutVertex_piece_weak_and_blocks G hGconn v₀ V₁ V₂ hVun hVinter hno_cross
+          have ⟨_, hblk2⟩ := cutVertex_piece_weak_and_blocks G hGconn v₀ V₂ V₁
+            (Finset.union_comm V₁ V₂ ▸ hVun) (Finset.inter_comm V₁ V₂ ▸ hVinter) fun a => (hno_cross a).symm
+          have hfl1 : HasThreeStrongFlips (induceSub G V₁) :=
+            ih V₁.card hV1_lt (induceSub G V₁) (Fintype.card_coe V₁)
+              (hpiece_tau3 V₁ V₂ hVun hVinter hno_cross) fun K hK => by
+                obtain ⟨hKG, eV, eA, hsrc, htgt, _⟩ := hblk1 K hK
+                have htr := digraph_iso_transport _ _ eV eA hsrc htgt
+                rw [htr.2.2.2.1, htr.2.2.2.2]; exact hGblocks _ hKG
+          have hfl2 : HasThreeStrongFlips (induceSub G V₂) :=
+            ih V₂.card hV2_lt (induceSub G V₂) (Fintype.card_coe V₂)
+              (hpiece_tau3 V₂ V₁ (Finset.union_comm V₁ V₂ ▸ hVun) (Finset.inter_comm V₁ V₂ ▸ hVinter)
+                fun a => (hno_cross a).symm) fun K hK => by
+                obtain ⟨hKG, eV, eA, hsrc, htgt, _⟩ := hblk2 K hK
+                have htr := digraph_iso_transport _ _ eV eA hsrc htgt
+                rw [htr.2.2.2.1, htr.2.2.2.2]; exact hGblocks _ hKG
+          exact hasThreeStrongFlips_of_cutVertex_split G v₀ V₁ V₂ hVun hVinter hno_cross hfl1 hfl2
+  exact hind (Fintype.card V) D rfl htau3 hblock_rho
+
+/-- **Block-Local Reversal Woodall `k = 3` Theorem:**
+If `D` has a dicut, `τ_dc(D, 1) ≥ 3`, and EVERY `2`-connected block `B` of `D` satisfies
+`min(ρ(3, B, 1), ρ(3, B.rev, 1)) ≤ 4` (with orientation chosen independently per block!), then
+`3 ≤ ν_dj(D, 1)`. -/
+theorem woodall_k3_of_block_local_min_rho_le_four {V A : Type*} [Fintype V] [DecidableEq V]
+    [Fintype A] [DecidableEq A] (D : MultiDigraph V A)
+    (hD : HasDicut D) (htau : 3 ≤ tauDC D (fun _ => 1))
+    (hblock_rho : ∀ B : Finset V, IsTwoConnBlock D B →
+      min (rho 3 (induceSub D B) (fun _ => 1)) (rho 3 (induceSub D B).rev (fun _ => 1)) ≤ 4) :
+    3 ≤ nuDJ D (fun _ => 1) := by
+  have htau3 : ∀ U : Finset V, IsDicutShore D U → 3 ≤ (dicut D U).card := fun U hU => by
+    have h := htau.trans (tauDC_le (w := fun _ => 1) hU)
+    simpa [cutCap] using h
+  exact (le_nuDJ_iff hD).mpr
+    (hasDijoinPacking_three_of_strongFlips D
+      (three_strong_flips_of_block_local_min_rho_le_four D htau3 hblock_rho))
+
 end WoodallK3RhoLeFour
 
 /-! ## Section 6: Helium B3 Proposition 6 (`G_012` Refutes Universal `P⃗_2`-Free Forest Peels) -/
@@ -9221,6 +9722,20 @@ private lemma g012_faces_b :
     (allLt 102 fun a =>
       ((List.range 68).countP fun f => g012FaceA0 f == a || g012FaceA1 f == a || g012FaceA2 f == a) == 2) &&
     (g012ColAt 0 == 0) && (g012ColAt 3 == 1) && (g012ColAt 9 == 2) = true := by
+  decide +kernel
+
+private lemma g012_eulerian_b :
+    allLt 36 (fun v =>
+      ((List.range 102).countP fun a => g012SrcAt a == v) ==
+      ((List.range 102).countP fun a => g012TgtAt a == v)) = true := by
+  decide +kernel
+
+private lemma g012_phi_order3_b :
+    allLt 204 (fun d =>
+      let d1 := g012PhiAt d
+      let d2 := g012PhiAt d1
+      let d3 := g012PhiAt d2
+      (d1 != d) && (d2 != d) && (d3 == d)) = true := by
   decide +kernel
 
 private def faceCheckOut (c0 xp xq ei fi : Nat) : Bool :=
@@ -9396,6 +9911,27 @@ def G012Map : OrientedCombMap (Fin 204) where
         omega
       simp [hd1, h0']
 
+private lemma xor_one_even (n : Nat) (he : n % 2 = 0) : n ^^^ 1 = n + 1 := by
+  apply Nat.eq_of_testBit_eq; intro k
+  rw [Nat.testBit_xor]
+  cases k with
+  | zero =>
+    have h1 : (n + 1) % 2 = 1 := by omega
+    simp only [Nat.testBit_zero, he, h1]; decide
+  | succ m =>
+    have h10 : (1 : Nat).testBit (m + 1) = false := by
+      rw [Nat.testBit_eq_decide_div_mod_eq]
+      have : 1 < 2 ^ (m + 1) := by
+        calc 1 < 2 ^ 1 := by decide
+          _ ≤ 2 ^ (m + 1) := Nat.pow_le_pow_right (by decide) (by omega)
+      rw [Nat.div_eq_of_lt this]; rfl
+    rw [h10, Bool.xor_false, Nat.testBit_eq_decide_div_mod_eq, Nat.testBit_eq_decide_div_mod_eq]
+    have hdiv : (n + 1) / 2 ^ (m + 1) = n / 2 ^ (m + 1) := by
+      have h2 : 2 ^ (m + 1) = 2 * 2 ^ m := by rw [pow_succ']
+      rw [h2, ← Nat.div_div_eq_div_mul, ← Nat.div_div_eq_div_mul]
+      congr 1; omega
+    rw [hdiv]
+
 private lemma iterNat_pow_val (π : Equiv.Perm (Fin 204)) (f : Nat → Nat)
     (hf : ∀ d : Fin 204, (π d).val = f d.val) :
     ∀ (k : Nat) (d : Fin 204), ((π ^ k) d).val = iterNat f k d.val := by
@@ -9406,6 +9942,182 @@ private lemma iterNat_pow_val (π : Equiv.Perm (Fin 204)) (f : Nat → Nat)
     intro d
     change ((π ^ m) (π d)).val = iterNat f m (f d.val)
     rw [ih (π d), hf d]
+
+private def g012VOfFin (d : Fin 204) : Fin 36 :=
+  ⟨g012VOfAt d.val, (g012_sigma_bounds d).2.2.2.2.1⟩
+
+private lemma g012VOfFin_sameCycle (d₁ d₂ : Fin 204) (hsc : G012Map.σ.SameCycle d₁ d₂) :
+    g012VOfFin d₁ = g012VOfFin d₂ := by
+  have ho := g012_map_orbits_b; simp only [Bool.and_eq_true] at ho
+  have hvOf_σ : ∀ d : Fin 204, g012VOfFin (G012Map.σ d) = g012VOfFin d := fun d => Fin.ext (by
+    have hd := allLt_spec ho.1.1.1 d.val d.isLt
+    simp only [Bool.and_eq_true, beq_iff_eq] at hd; exact hd.1.1.1.1.1)
+  obtain ⟨k, rfl⟩ := (sameCycle_iff_exists_nat_pow G012Map.σ d₁ d₂).mp hsc
+  clear hsc
+  induction k with
+  | zero => rfl
+  | succ m ih => rw [pow_succ', Equiv.Perm.mul_apply, hvOf_σ, ih]
+
+private def g012VRepFin (v : Fin 36) : Fin 204 :=
+  ⟨g012VRepAt v.val, by
+    have hb := g012_bounds_b; simp only [Bool.and_eq_true] at hb
+    exact of_decide_eq_true (allLt_spec hb.1.2 v.val v.isLt)⟩
+
+/-- Explicit vertex equivalence `G012Map.Vertex ≃ Fin 36` matching `G012`'s vertex set. -/
+noncomputable def g012MapVertexEquiv : G012Map.Vertex ≃ Fin 36 where
+  toFun := Quotient.lift g012VOfFin g012VOfFin_sameCycle
+  invFun v := G012Map.vertOf (g012VRepFin v)
+  left_inv q := Quotient.inductionOn q fun d => orbitOf_eq_iff.mpr (by
+    have ho := g012_map_orbits_b; simp only [Bool.and_eq_true] at ho
+    rw [sameCycle_iff_exists_nat_pow]
+    refine ⟨g012VStepAt d.val, Fin.ext ?_⟩
+    rw [iterNat_pow_val G012Map.σ g012SigmaAt (fun _ => rfl)]
+    have hd := allLt_spec ho.1.1.1 d.val d.isLt
+    simp only [Bool.and_eq_true, beq_iff_eq] at hd; exact hd.1.1.1.1.2)
+  right_inv v := Fin.ext (by
+    have ho := g012_map_orbits_b; simp only [Bool.and_eq_true] at ho
+    exact beq_iff_eq.mp (allLt_spec ho.1.1.2 v.val v.isLt))
+
+private lemma g012MapVertexEquiv_vertOf (d : Fin 204) :
+    g012MapVertexEquiv (G012Map.vertOf d) = g012VOfFin d := rfl
+
+/-- Explicit forward-dart / arc equivalence `G012Map.FwdDarts ≃ Fin 102` (`2 * a ↔ a`). -/
+def g012MapFwdDartEquiv : G012Map.FwdDarts ≃ Fin 102 where
+  toFun e := ⟨e.1.val / 2, by have := e.1.isLt; omega⟩
+  invFun a := ⟨⟨2 * a.val, by omega⟩, by change ((2 * a.val) % 2 == 0) = true; simp⟩
+  left_inv e := by
+    apply Subtype.ext; apply Fin.ext
+    have he : e.1.val % 2 = 0 := beq_iff_eq.mp e.2
+    change 2 * (e.1.val / 2) = e.1.val; omega
+  right_inv a := Fin.ext (by change (2 * a.val) / 2 = a.val; omega)
+
+private lemma g012_vof_arc_b :
+    ((List.finRange 102).all fun a =>
+      (g012VOfAt (2 * a.val) == g012SrcAt a.val) &&
+      (g012VOfAt (2 * a.val + 1) == g012TgtAt a.val)) = true := by
+  decide +kernel
+
+/-- Source-incidence preservation of `(g012MapVertexEquiv, g012MapFwdDartEquiv)`. -/
+theorem g012Map_iso_src (e : G012Map.FwdDarts) :
+    g012MapVertexEquiv (G012Map.src e) = G012.src (g012MapFwdDartEquiv e) := by
+  have he : e.1.val % 2 = 0 := beq_iff_eq.mp e.2
+  have ha := List.all_eq_true.mp g012_vof_arc_b (g012MapFwdDartEquiv e) (List.mem_finRange _)
+  simp only [Bool.and_eq_true, beq_iff_eq] at ha
+  apply Fin.ext
+  have h1 : g012MapVertexEquiv (G012Map.src e) = g012VOfFin e.1 := g012MapVertexEquiv_vertOf e.1
+  rw [h1]
+  change g012VOfAt e.1.val = g012SrcAt (e.1.val / 2)
+  have h2 : 2 * (e.1.val / 2) = e.1.val := by omega
+  conv_lhs => rw [← h2]
+  exact ha.1
+
+/-- Target-incidence preservation of `(g012MapVertexEquiv, g012MapFwdDartEquiv)`. -/
+theorem g012Map_iso_tgt (e : G012Map.FwdDarts) :
+    g012MapVertexEquiv (G012Map.tgt e) = G012.tgt (g012MapFwdDartEquiv e) := by
+  have he : e.1.val % 2 = 0 := beq_iff_eq.mp e.2
+  have ha := List.all_eq_true.mp g012_vof_arc_b (g012MapFwdDartEquiv e) (List.mem_finRange _)
+  simp only [Bool.and_eq_true, beq_iff_eq] at ha
+  apply Fin.ext
+  have h1 : g012MapVertexEquiv (G012Map.tgt e) = g012VOfFin (G012Map.α e.1) :=
+    g012MapVertexEquiv_vertOf (G012Map.α e.1)
+  rw [h1]
+  change g012VOfAt (e.1.val ^^^ 1) = g012TgtAt (e.1.val / 2)
+  rw [xor_one_even e.1.val he]
+  have h2 : 2 * (e.1.val / 2) + 1 = e.1.val + 1 := by omega
+  rw [← h2]; exact ha.2
+
+/-- **Eulerian Balance of `G_012`:** every vertex `v : Fin 36` has equal out-degree and in-degree. -/
+theorem g012_eulerian (v : Fin 36) :
+    (outArcs G012 {v}).card = (inArcs G012 {v}).card := by
+  have hcnt : ∀ (f : Nat → Nat),
+      ((List.range 102).countP fun a => f a == v.val) =
+        (Finset.univ.filter fun a : Fin 102 => f a.val = v.val).card := by
+    intro f
+    rw [List.countP_eq_length_filter, ← List.toFinset_card_of_nodup ((List.nodup_range).filter _)]
+    refine Finset.card_bij (fun a ha => ⟨a, by
+        have hm := List.mem_toFinset.mp ha
+        exact List.mem_range.mp (List.mem_filter.mp hm).1⟩)
+      (fun a ha => by
+        have hm := List.mem_filter.mp (List.mem_toFinset.mp ha)
+        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, beq_iff_eq.mp hm.2⟩)
+      (fun _ _ _ _ h => congrArg Fin.val h)
+      (fun a ha => ⟨a.val, List.mem_toFinset.mpr (List.mem_filter.mpr
+        ⟨List.mem_range.mpr a.isLt, beq_iff_eq.mpr (Finset.mem_filter.mp ha).2⟩), Fin.ext rfl⟩)
+  have hbeq : ((List.range 102).countP fun a => g012SrcAt a == v.val) =
+      ((List.range 102).countP fun a => g012TgtAt a == v.val) :=
+    beq_iff_eq.mp (allLt_spec g012_eulerian_b v.val v.isLt)
+  rw [hcnt g012SrcAt, hcnt g012TgtAt] at hbeq
+  rw [outArcs_singleton, inArcs_singleton]
+  have hout : (Finset.univ.filter fun a : Fin 102 => G012.src a = v) =
+      (Finset.univ.filter fun a : Fin 102 => g012SrcAt a.val = v.val) := by
+    ext a; simp [G012, Fin.ext_iff]
+  have hin : (Finset.univ.filter fun a : Fin 102 => G012.tgt a = v) =
+      (Finset.univ.filter fun a : Fin 102 => g012TgtAt a.val = v.val) := by
+    ext a; simp [G012, Fin.ext_iff]
+  rw [hout, hin]; exact hbeq
+
+/-- **Triangulation Certificate (`G012Map`):** every face orbit of `G012Map` has facial degree `3`. -/
+theorem g012Map_face_deg_three (f : G012Map.Face) : G012Map.faceDeg f = 3 := by
+  obtain ⟨d, rfl⟩ := orbitOf_surjective G012Map.φ f
+  have hφ_val : ∀ x : Fin 204, (G012Map.φ x).val = g012PhiAt x.val := fun _ => rfl
+  have hord : ∀ x : Fin 204, G012Map.φ x ≠ x ∧ G012Map.φ (G012Map.φ x) ≠ x ∧
+      (G012Map.φ ^ 3) x = x := by
+    intro x
+    have hx := allLt_spec g012_phi_order3_b x.val x.isLt
+    simp only [Bool.and_eq_true, bne_iff_ne, beq_iff_eq] at hx
+    refine ⟨fun h => hx.1.1 ((hφ_val x).symm.trans (congrArg Fin.val h)),
+      fun h => hx.1.2 (by
+        have h2 := congrArg Fin.val h
+        rw [hφ_val, hφ_val] at h2
+        exact h2),
+      Fin.ext (by
+        change (G012Map.φ (G012Map.φ (G012Map.φ x))).val = x.val
+        rw [hφ_val, hφ_val, hφ_val]
+        exact hx.2)⟩
+  have hpow3 : G012Map.φ ^ 3 = 1 := by
+    ext x; exact congrArg Fin.val (hord x).2.2
+  have hpow_mod : ∀ k : ℕ, G012Map.φ ^ k = G012Map.φ ^ (k % 3) := fun k => by
+    conv_lhs => rw [← Nat.div_add_mod k 3, pow_add, pow_mul, hpow3, one_pow, one_mul]
+  have hfilt : (Finset.univ.filter fun x : Fin 204 => orbitOf G012Map.φ x = orbitOf G012Map.φ d) =
+      {d, G012Map.φ d, G012Map.φ (G012Map.φ d)} := by
+    ext x
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Finset.mem_singleton]
+    constructor
+    · intro h
+      obtain ⟨k, rfl⟩ := (sameCycle_iff_exists_nat_pow G012Map.φ d x).mp (orbitOf_eq_iff.mp h).symm
+      rw [hpow_mod k]
+      have hkm : k % 3 = 0 ∨ k % 3 = 1 ∨ k % 3 = 2 := by omega
+      rcases hkm with h0 | h1 | h2
+      · rw [h0]; exact Or.inl rfl
+      · rw [h1]; exact Or.inr (Or.inl rfl)
+      · rw [h2]; exact Or.inr (Or.inr rfl)
+    · rintro (rfl | rfl | rfl)
+      · rfl
+      · exact orbitOf_apply G012Map.φ d
+      · exact (orbitOf_apply G012Map.φ (G012Map.φ d)).trans (orbitOf_apply G012Map.φ d)
+  unfold CombMap.faceDeg orbitSize
+  rw [hfilt]
+  have hd1 : d ≠ G012Map.φ d := (hord d).1.symm
+  have hd2 : d ≠ G012Map.φ (G012Map.φ d) := (hord d).2.1.symm
+  have h12 : G012Map.φ d ≠ G012Map.φ (G012Map.φ d) := fun h => hd1 (G012Map.φ.injective h)
+  have hnot1 : d ∉ ({G012Map.φ d, G012Map.φ (G012Map.φ d)} : Finset (Fin 204)) := by
+    rw [Finset.mem_insert, Finset.mem_singleton]; rintro (h | h)
+    · exact hd1 h
+    · exact hd2 h
+  have hnot2 : G012Map.φ d ∉ ({G012Map.φ (G012Map.φ d)} : Finset (Fin 204)) := by
+    rw [Finset.mem_singleton]; exact h12
+  rw [Finset.card_insert_of_notMem hnot1, Finset.card_insert_of_notMem hnot2, Finset.card_singleton]
+
+/-- **Incidence-Preserving Combinatorial-Map Isomorphism `G012Map ≃ G012`:**
+Bundles the explicit vertex equivalence `G012Map.Vertex ≃ Fin 36`, forward-dart equivalence
+`G012Map.FwdDarts ≃ Fin 102`, source and target incidence preservation, Eulerian balance on `G012`,
+and uniform facial degree `3` on all `68` faces of `G012Map`. -/
+theorem g012Map_iso_g012 :
+    (∀ e : G012Map.FwdDarts, g012MapVertexEquiv (G012Map.src e) = G012.src (g012MapFwdDartEquiv e)) ∧
+    (∀ e : G012Map.FwdDarts, g012MapVertexEquiv (G012Map.tgt e) = G012.tgt (g012MapFwdDartEquiv e)) ∧
+    (∀ v : Fin 36, (outArcs G012 {v}).card = (inArcs G012 {v}).card) ∧
+    (∀ f : G012Map.Face, G012Map.faceDeg f = 3) :=
+  ⟨g012Map_iso_src, g012Map_iso_tgt, g012_eulerian, g012Map_face_deg_three⟩
 
 /-- **Kernel-Verified Planarity & Simplicity of `G012Map`:**
 `V = 36`, `E = 102`, `F = 68`, `C = 1`, `χ = 36 - 102 + 68 = 2 = 2 * C` (`IsPlanarMap`), and `IsSimpleMap`. -/

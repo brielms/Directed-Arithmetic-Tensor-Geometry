@@ -6,6 +6,7 @@ import DATG.Core.SignedSupport
 import DATG.Core.MeasuredStability
 import DATG.Core.GaloisResidual
 import DATG.Core.DPCG
+import DATG.Core.DirectedConnectivity
 import DATG.Targets.CH
 import Mathlib.Tactic
 
@@ -839,64 +840,99 @@ theorem ch_minimal_failure_properties [Fintype V] [DecidableEq V]
   rw [hN_eq] at hid
   linarith
 
+/-- **Universal Integer-Matrix Mod-`q` Determinant Congruences (Astra §1.7 & §2.4):**
+For EVERY finite square integer matrix `A : Matrix V V ℤ` and EVERY integer `q : ℤ`:
+`det (I + q • A) ≡ 1 [ZMOD q]` and `det (I + q • A - J) ≡ 1 - |V| [ZMOD q]`. -/
+theorem intMat_one_add_smul_det_mod_q [Fintype V] [DecidableEq V]
+    (A : Matrix V V ℤ) (q : ℤ) :
+    ((1 : Matrix V V ℤ) + q • A).det ≡ 1 [ZMOD q] ∧
+    ((1 : Matrix V V ℤ) + q • A - allOnes).det ≡ 1 - (Fintype.card V : ℤ) [ZMOD q] := by
+  let m : ℕ := q.natAbs
+  let φ : ℤ →+* ZMod m := Int.castRingHom (ZMod m)
+  have hq0 : φ q = 0 := by
+    change (q : ZMod m) = 0
+    rw [ZMod.intCast_zmod_eq_zero_iff_dvd]
+    exact Int.natAbs_dvd.mpr dvd_rfl
+  have hM_map : φ.mapMatrix ((1 : Matrix V V ℤ) + q • A) = (1 : Matrix V V (ZMod m)) := by
+    ext a b
+    simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.add_apply, Matrix.one_apply,
+      Matrix.smul_apply, smul_eq_mul, map_add, map_mul, hq0, zero_mul, add_zero]
+    split_ifs <;> simp
+  have hdetM_zmod : ((((1 : Matrix V V ℤ) + q • A).det : ℤ) : ZMod m) = ((1 : ℤ) : ZMod m) := by
+    change φ ((1 : Matrix V V ℤ) + q • A).det = φ 1
+    rw [RingHom.map_det, hM_map, Matrix.det_one, map_one]
+  have hdetM_mod : ((1 : Matrix V V ℤ) + q • A).det ≡ 1 [ZMOD q] := by
+    have hm := (ZMod.intCast_eq_intCast_iff _ _ _).1 hdetM_zmod
+    rw [Int.modEq_iff_dvd] at hm ⊢
+    exact Int.natAbs_dvd.mp hm
+  have hN_map : φ.mapMatrix ((1 : Matrix V V ℤ) + q • A - allOnes) =
+      (1 : Matrix V V (ZMod m)) - allOnes := by
+    ext a b
+    simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.sub_apply, Matrix.add_apply,
+      Matrix.one_apply, Matrix.smul_apply, allOnes_apply, smul_eq_mul, map_sub, map_add, map_mul,
+      map_one, hq0, zero_mul, add_zero]
+  have hdetN_zmod : ((((1 : Matrix V V ℤ) + q • A - allOnes).det : ℤ) : ZMod m) =
+      ((1 - (Fintype.card V : ℤ) : ℤ) : ZMod m) := by
+    change φ ((1 : Matrix V V ℤ) + q • A - allOnes).det = _
+    rw [RingHom.map_det, hN_map, det_one_sub_allOnes]
+    simp
+  have hdetN_mod : ((1 : Matrix V V ℤ) + q • A - allOnes).det ≡ 1 - (Fintype.card V : ℤ) [ZMOD q] := by
+    have hm := (ZMod.intCast_eq_intCast_iff _ _ _).1 hdetN_zmod
+    rw [Int.modEq_iff_dvd] at hm ⊢
+    exact Int.natAbs_dvd.mp hm
+  exact ⟨hdetM_mod, hdetN_mod⟩
+
+/-- **Unconditional Non-Vanishing of `det(I + q • A)` for Arbitrary Integer Matrices & `|q| ≥ 2`:** -/
+theorem intMat_one_add_smul_det_ne_zero [Fintype V] [DecidableEq V]
+    (A : Matrix V V ℤ) {q : ℤ} (hq : 2 ≤ |q|) :
+    ((1 : Matrix V V ℤ) + q • A).det ≠ 0 := by
+  intro h0
+  have hmod := (intMat_one_add_smul_det_mod_q A q).1
+  rw [h0, Int.modEq_iff_dvd, sub_zero] at hmod
+  have hdvd : (q.natAbs : ℤ) ∣ 1 := Int.natAbs_dvd.mpr hmod
+  have hle : (q.natAbs : ℤ) ≤ 1 := Int.le_of_dvd zero_lt_one hdvd
+  have habs : (q.natAbs : ℤ) = |q| := Int.natCast_natAbs q
+  omega
+
+/-- **Invertibility of `I + q • A` Over Any Characteristic-Zero Field (`|q| ≥ 2`):** -/
+theorem intMat_one_add_smul_isUnit_field [Fintype V] [DecidableEq V]
+    {K : Type*} [Field K] [CharZero K] (A : Matrix V V ℤ) {q : ℤ} (hq : 2 ≤ |q|) :
+    IsUnit (((1 : Matrix V V ℤ) + q • A).map (Int.cast : ℤ → K)).det := by
+  rw [isUnit_iff_ne_zero]
+  have hmap : (((1 : Matrix V V ℤ) + q • A).map (Int.cast : ℤ → K)).det =
+      ((((1 : Matrix V V ℤ) + q • A).det : ℤ) : K) :=
+    (RingHom.map_det (Int.castRingHom K) ((1 : Matrix V V ℤ) + q • A)).symm
+  rw [hmap]
+  exact Int.cast_ne_zero.mpr (intMat_one_add_smul_det_ne_zero A hq)
+
+/-- Sharpness of `|q| ≥ 2`: at `q = 1`, the `2 × 2` swap matrix `A = ![![0, 1], ![1, 0]]` has
+`det (I + 1 • A) = 0`. -/
+theorem swapMat_one_add_det_eq_zero :
+    let A : Matrix (Fin 2) (Fin 2) ℤ := ![![0, 1], ![1, 0]]
+    ((1 : Matrix (Fin 2) (Fin 2) ℤ) + (1 : ℤ) • A).det = 0 := by
+  change ((1 : Matrix (Fin 2) (Fin 2) ℤ) + (1 : ℤ) • Matrix.of ![![0, 1], ![1, 0]]).det = 0
+  rw [Matrix.det_fin_two]
+  simp only [Matrix.add_apply, Matrix.one_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
+  norm_num
+
 /-- **Neon #36 Theorem 1A(1) & 3A(1) (Universal Mod-`q` Determinant Congruence):**
 For EVERY finite digraph `D` and `q ≥ 2`, `det(I + q A) ≡ 1 [ZMOD q]`; consequently `I + q A` is
-unconditionally invertible over both `ℚ` and `ℝ`, and `det(I + q A - J) ≡ 1 - |V| [ZMOD q]`. -/
+unconditionally invertible over both `ℚ` and `ℝ`, and `det(I + q A - J) ≡ 1 - |V| [ZMOD q]`.
+Immediate specialization of `intMat_one_add_smul_det_mod_q` and `intMat_one_add_smul_isUnit_field`. -/
 theorem ch_loadMat_det_mod_q_eq_one [Fintype V] [DecidableEq V]
     (D : Digraph V) {q : ℕ} (hq : 2 ≤ q) :
     (chLoadMatInt D q).det ≡ 1 [ZMOD (q : ℤ)] ∧
     (chSignedMatInt D q).det ≡ 1 - (Fintype.card V : ℤ) [ZMOD (q : ℤ)] ∧
     IsUnit ((chLoadMatInt D q).map (Int.cast : ℤ → ℚ)).det ∧
     IsUnit (chLoadMat D q).det := by
-  let φ : ℤ →+* ZMod q := Int.castRingHom (ZMod q)
-  have hq0 : φ (q : ℤ) = 0 := by
-    change ((q : ℤ) : ZMod q) = 0
-    simp
-  have hM_map : φ.mapMatrix (chLoadMatInt D q) = (1 : Matrix V V (ZMod q)) := by
-    ext a b
-    simp only [RingHom.mapMatrix_apply, chLoadMatInt, Matrix.map_apply, Matrix.add_apply,
-      Matrix.one_apply, Matrix.smul_apply, smul_eq_mul, map_add, map_mul, hq0, zero_mul, add_zero]
-    split_ifs <;> simp
-  have hdetM_zmod : ((chLoadMatInt D q).det : ZMod q) = (1 : ZMod q) := by
-    change φ (chLoadMatInt D q).det = (1 : ZMod q)
-    rw [RingHom.map_det, hM_map, Matrix.det_one]
-  have hdetM_mod : (chLoadMatInt D q).det ≡ 1 [ZMOD (q : ℤ)] :=
-    (ZMod.intCast_eq_intCast_iff _ _ _).1 (by simpa using hdetM_zmod)
-  have hN_map : φ.mapMatrix (chSignedMatInt D q) = (1 : Matrix V V (ZMod q)) - allOnes := by
-    ext a b
-    simp only [RingHom.mapMatrix_apply, chSignedMatInt, chLoadMatInt, Matrix.map_apply,
-      Matrix.sub_apply, Matrix.add_apply, Matrix.one_apply, Matrix.smul_apply, allOnes_apply,
-      smul_eq_mul, map_sub, map_add, map_mul, map_one, hq0, zero_mul, add_zero]
-  have hdetN_zmod : ((chSignedMatInt D q).det : ZMod q) =
-      ((1 - (Fintype.card V : ℤ) : ℤ) : ZMod q) := by
-    change φ (chSignedMatInt D q).det = _
-    rw [RingHom.map_det, hN_map, det_one_sub_allOnes]
-    simp
-  have hdetN_mod : (chSignedMatInt D q).det ≡ 1 - (Fintype.card V : ℤ) [ZMOD (q : ℤ)] :=
-    (ZMod.intCast_eq_intCast_iff _ _ _).1 hdetN_zmod
-  have hdetM_ne : (chLoadMatInt D q).det ≠ 0 := by
-    intro h0
-    rw [h0, Int.modEq_iff_dvd, sub_zero] at hdetM_mod
-    have hle : (q : ℤ) ≤ 1 := Int.le_of_dvd zero_lt_one hdetM_mod
-    omega
-  have hdetQ : ((chLoadMatInt D q).map (Int.cast : ℤ → ℚ)).det ≠ 0 := by
-    have hmap : ((chLoadMatInt D q).map (Int.cast : ℤ → ℚ)).det =
-        ((chLoadMatInt D q).det : ℚ) := by
-      change ((Int.castRingHom ℚ).mapMatrix (chLoadMatInt D q)).det =
-        Int.castRingHom ℚ (chLoadMatInt D q).det
-      exact (RingHom.map_det (Int.castRingHom ℚ) (chLoadMatInt D q)).symm
-    rw [hmap]
-    exact Int.cast_ne_zero.2 hdetM_ne
-  have hdetR : (chLoadMat D q).det ≠ 0 := by
-    rw [← chLoadMat_map_int]
-    have hmap : ((chLoadMatInt D q).map (Int.cast : ℤ → ℝ)).det =
-        ((chLoadMatInt D q).det : ℝ) := by
-      change ((Int.castRingHom ℝ).mapMatrix (chLoadMatInt D q)).det =
-        Int.castRingHom ℝ (chLoadMatInt D q).det
-      exact (RingHom.map_det (Int.castRingHom ℝ) (chLoadMatInt D q)).symm
-    rw [hmap]
-    exact Int.cast_ne_zero.2 hdetM_ne
-  exact ⟨hdetM_mod, hdetN_mod, isUnit_iff_ne_zero.2 hdetQ, isUnit_iff_ne_zero.2 hdetR⟩
+  have hqabs : (2 : ℤ) ≤ |(q : ℤ)| := by
+    rw [abs_of_nonneg (Int.natCast_nonneg q)]; exact_mod_cast hq
+  obtain ⟨hM, hN⟩ := intMat_one_add_smul_det_mod_q (adjMatInt D) (q : ℤ)
+  have hQ := intMat_one_add_smul_isUnit_field (K := ℚ) (adjMatInt D) hqabs
+  have hR : IsUnit ((chLoadMatInt D q).map (Int.cast : ℤ → ℝ)).det :=
+    intMat_one_add_smul_isUnit_field (K := ℝ) (adjMatInt D) hqabs
+  rw [chLoadMat_map_int] at hR
+  exact ⟨hM, hN, hQ, hR⟩
 
 /-- The set of ordered non-adjacent distinct pairs of `D`. -/
 noncomputable def nonEdgePairs [Fintype V] (D : Digraph V) : Finset (V × V) :=
@@ -2031,6 +2067,41 @@ def IsOneSum [Fintype V] [DecidableEq V] (D : Digraph V) (v : V) (A B : Finset V
   A.Nonempty ∧ B.Nonempty ∧ Disjoint A B ∧ v ∉ A ∧ v ∉ B ∧
     insert v (A ∪ B) = Finset.univ ∧
     ∀ a ∈ A, ∀ b ∈ B, ¬ D.adj a b ∧ ¬ D.adj b a
+
+/-- **Exact Equivalence `IsOneSum ↔ DirectedConnectivity.IsOneCut` (Astra §2.2):** -/
+theorem isOneSum_iff_isOneCut [Fintype V] [DecidableEq V] (D : Digraph V) (v : V) (A B : Finset V) :
+    IsOneSum D v A B ↔ DATG.Core.DirectedConnectivity.IsOneCut D v A B :=
+  DATG.Targets.CH.oneSum_partition_iff_isOneCut D v A B
+
+/-- **Direct Non-Hereditary 1-Sum `WeightedCH` Closure (Astra §4.8, all `q : ℕ`):**
+If `D` is a 1-sum along `(v, A, B)` whose two blocks `D[insert v A]` and `D[insert v B]` directly
+satisfy `WeightedCH · q` (with NO hereditary hypothesis!), then `WeightedCH D q` holds directly. -/
+theorem oneSum_direct_weighted_ch [Fintype V] [DecidableEq V]
+    {D : Digraph V} {q : ℕ} {v : V} {A B : Finset V}
+    (h1sum : IsOneSum D v A B)
+    (hG1 : WeightedCH (D.induce (insert v A)) q)
+    (hG2 : WeightedCH (D.induce (insert v B)) q) :
+    WeightedCH D q :=
+  DATG.Targets.CH.direct_oneCut_weighted_ch ((isOneSum_iff_isOneCut D v A B).mp h1sum) hG1 hG2
+
+/-- **Direct Non-Hereditary Lexicographic Sub-Blowup `WeightedCH` Closure (Astra §4.8, all `q : ℕ`):**
+For any `Subdigraph D (Digraph.lex B H)` where the base `B` and every fiber `H i` directly satisfy
+`WeightedCH · q` (with NO hereditary hypothesis!), `WeightedCH D q` holds directly. -/
+theorem subBlowup_direct_weighted_ch {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {α : ι → Type*} [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)]
+    {B : Digraph ι} {H : ∀ i, Digraph (α i)} {D : Digraph (Σ i, α i)} {q : ℕ}
+    (hsub : Subdigraph D (Digraph.lex B H))
+    (hB : WeightedCH B q) (hH : ∀ i : ι, WeightedCH (H i) q) :
+    WeightedCH D q :=
+  DATG.Targets.CH.direct_subBlowup_weighted_ch hsub hB hH
+
+/-- Direct non-hereditary lexicographic substitution `WeightedCH (Digraph.lex B H) q`. -/
+theorem lex_direct_weighted_ch {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {α : ι → Type*} [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)]
+    {B : Digraph ι} {H : ∀ i, Digraph (α i)} {q : ℕ}
+    (hB : WeightedCH B q) (hH : ∀ i : ι, WeightedCH (H i) q) :
+    WeightedCH (Digraph.lex B H) q :=
+  subBlowup_direct_weighted_ch (fun _ _ h => h) hB hH
 
 /-- **No 1-Sum Minimal Failure (`Neon #36 Theorem 2C(2)`):**
 NO 1-sum `G₁ ∪_v G₂` can be a minimal-support weighted `CH(q)` failure (`q ≥ 2`). -/
@@ -3587,5 +3658,1140 @@ theorem c13_fixed_point_residual_refutation :
   exact ⟨hb1, hb2, hb3, by omega, by rw [hb1, hb2, hb3]; omega⟩
 
 end Block6ResidualFixedPointRefutation
+
+/-! ## Block 7: Astra #120 Stationary & Quotient-Relaxation Obstructions (§3.3 — Zero `native_decide`) -/
+
+section Block7StationaryObstructions
+
+/-! ### 7A. Three-Block Algebraic Quotient Obstruction `(E, K, M_*)` -/
+
+/-- Exact rational `3 × 3` test matrix `E` of Astra #120's three-block algebraic obstruction. -/
+def obstr3E : Matrix (Fin 3) (Fin 3) ℚ :=
+  Matrix.of ![![12, 1, -3], ![68, 12, -66], ![-59, 16, 16]]
+
+/-- Skew-asymmetric combination `K = 2 E - Eᵀ`. -/
+def obstr3K : Matrix (Fin 3) (Fin 3) ℚ :=
+  (2 : ℚ) • obstr3E - obstr3Eᵀ
+
+/-- Quotient load matrix `M_* = J - K / 256` violating weighted `CH(3)` with `σ = 768 / 769 < 1`. -/
+def obstr3M : Matrix (Fin 3) (Fin 3) ℚ :=
+  allOnes - (1 / 256 : ℚ) • obstr3K
+
+/-- Exact strictly positive rational inverse witness `(M_* - J)⁻¹`. -/
+def obstr3Inv : Matrix (Fin 3) (Fin 3) ℚ :=
+  (256 / 30078 : ℚ) • Matrix.of ![![14696, 6250, 9132], ![14860, 6287, 8931], ![14610, 6414, 9054]]
+
+private lemma principal_nonneg_of_left_cert {n : ℕ} (M : Matrix (Fin n) (Fin n) ℚ)
+    (S : Finset (Fin n)) (c : Fin n → ℚ)
+    (hc_nn : ∀ i ∈ S, 0 ≤ c i) (hc_pos : 0 < ∑ i ∈ S, c i)
+    (hc_col : ∀ j ∈ S, 0 ≤ ∑ i ∈ S, c i * M i j) :
+    ∀ w : Fin n → ℚ, (∀ j ∈ S, 0 ≤ w j) → ∃ i ∈ S, 0 ≤ ∑ j ∈ S, M i j * w j := by
+  intro w hw
+  by_contra hneg
+  push Not at hneg
+  have hlt : ∑ i ∈ S, c i * (∑ j ∈ S, M i j * w j) < 0 := by
+    obtain ⟨i₀, hi₀S, hi₀_pos⟩ : ∃ i₀ ∈ S, 0 < c i₀ := by
+      by_contra hall
+      push Not at hall
+      have h0 : ∑ i ∈ S, c i = 0 :=
+        Finset.sum_eq_zero fun i hi => le_antisymm (hall i hi) (hc_nn i hi)
+      linarith
+    calc ∑ i ∈ S, c i * (∑ j ∈ S, M i j * w j)
+        < ∑ _i ∈ S, (0 : ℚ) := by
+          refine Finset.sum_lt_sum (fun i hi =>
+            mul_nonpos_of_nonneg_of_nonpos (hc_nn i hi) (le_of_lt (hneg i hi))) ?_
+          exact ⟨i₀, hi₀S, mul_neg_of_pos_of_neg hi₀_pos (hneg i₀ hi₀S)⟩
+      _ = 0 := by simp
+  have hge : 0 ≤ ∑ i ∈ S, c i * (∑ j ∈ S, M i j * w j) := by
+    have hswap : ∑ i ∈ S, c i * (∑ j ∈ S, M i j * w j) =
+        ∑ j ∈ S, (∑ i ∈ S, c i * M i j) * w j := by
+      simp_rw [Finset.mul_sum, Finset.sum_mul]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => by ring
+    rw [hswap]
+    exact Finset.sum_nonneg fun j hj => mul_nonneg (hc_col j hj) (hw j hj)
+  linarith
+
+/-- **Astra #120 Three-Block Algebraic Obstruction (`§3.3`):**
+For the explicit `3 × 3` rational triple `(obstr3E, obstr3K, obstr3M)`:
+1. Exact quotient SNC relation: `J - (1/3) • (2 M_* + M_*ᵀ) = (1/256) • E`;
+2. Scalar orientation feasibility: `0 < M_* i i ≤ 1` and for `i ≠ j`, `0 < M_* i j` and
+   `M_* i j + M_* j i ≤ 3`;
+3. Every nonempty principal submatrix of `E` and of `Eᵀ` passes the SNC test (no nonnegative vector
+   has strictly negative image), certified by explicit nonnegative dual multipliers;
+4. Yet `K *ᵥ 1 = -1`, `M_* *ᵥ (256/769 • 1) = 1` with total mass `σ = 768/769 < 1`,
+   `M_* - J` has strictly positive two-sided inverse `obstr3Inv > 0`, and `M_*ᵀ` likewise has a
+   strictly positive solution `y > 0` with `M_*ᵀ *ᵥ y = 1` and `∑ y = 768/769 < 1`. -/
+theorem threeBlock_algebraic_obstruction :
+    (allOnes - (1 / 3 : ℚ) • ((2 : ℚ) • obstr3M + obstr3Mᵀ) = (1 / 256 : ℚ) • obstr3E) ∧
+    (∀ i : Fin 3, 0 < obstr3M i i ∧ obstr3M i i ≤ 1) ∧
+    (∀ i j : Fin 3, i ≠ j → 0 < obstr3M i j ∧ obstr3M i j + obstr3M j i ≤ 3) ∧
+    (∀ S : Finset (Fin 3), S.Nonempty →
+      (∀ w : Fin 3 → ℚ, (∀ j ∈ S, 0 ≤ w j) → ∃ i ∈ S, 0 ≤ ∑ j ∈ S, obstr3E i j * w j) ∧
+      (∀ w : Fin 3 → ℚ, (∀ j ∈ S, 0 ≤ w j) → ∃ i ∈ S, 0 ≤ ∑ j ∈ S, obstr3E j i * w j)) ∧
+    (obstr3K *ᵥ (fun _ => (1 : ℚ)) = fun _ => -1) ∧
+    (obstr3M *ᵥ (fun _ => (256 / 769 : ℚ)) = fun _ => 1) ∧
+    (∑ _i : Fin 3, (256 / 769 : ℚ) = 768 / 769) ∧
+    ((obstr3M - allOnes) * obstr3Inv = 1) ∧
+    (obstr3Inv * (obstr3M - allOnes) = 1) ∧
+    (∀ i j : Fin 3, 0 < obstr3Inv i j) ∧
+    (let y : Fin 3 → ℚ := (1 / 769 : ℚ) • (obstr3Invᵀ *ᵥ fun _ => 1)
+     (∀ i : Fin 3, 0 < y i) ∧ obstr3Mᵀ *ᵥ y = (fun _ => 1) ∧ ∑ i : Fin 3, y i = 768 / 769) := by
+  have hrel : allOnes - (1 / 3 : ℚ) • ((2 : ℚ) • obstr3M + obstr3Mᵀ) = (1 / 256 : ℚ) • obstr3E := by
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      norm_num [obstr3M, obstr3K, obstr3E, allOnes, Matrix.sub_apply, Matrix.add_apply,
+        Matrix.smul_apply, Matrix.transpose_apply, Matrix.of_apply, smul_eq_mul]
+  have hdiag : ∀ i : Fin 3, 0 < obstr3M i i ∧ obstr3M i i ≤ 1 := by
+    intro i; fin_cases i <;>
+      norm_num [obstr3M, obstr3K, obstr3E, allOnes, Matrix.sub_apply, Matrix.smul_apply,
+        Matrix.transpose_apply, Matrix.of_apply, smul_eq_mul]
+  have hoff : ∀ i j : Fin 3, i ≠ j → 0 < obstr3M i j ∧ obstr3M i j + obstr3M j i ≤ 3 := by
+    intro i j hij
+    fin_cases i <;> fin_cases j <;>
+      first
+      | exact (hij rfl).elim
+      | norm_num [obstr3M, obstr3K, obstr3E, allOnes, Matrix.sub_apply, Matrix.smul_apply,
+          Matrix.transpose_apply, Matrix.of_apply, smul_eq_mul]
+  have hprin : ∀ S : Finset (Fin 3), S.Nonempty →
+      (∀ w : Fin 3 → ℚ, (∀ j ∈ S, 0 ≤ w j) → ∃ i ∈ S, 0 ≤ ∑ j ∈ S, obstr3E i j * w j) ∧
+      (∀ w : Fin 3 → ℚ, (∀ j ∈ S, 0 ≤ w j) → ∃ i ∈ S, 0 ≤ ∑ j ∈ S, obstr3E j i * w j) := by
+    intro S hSne
+    by_cases h0 : (0 : Fin 3) ∈ S <;> by_cases h1 : (1 : Fin 3) ∈ S <;> by_cases h2 : (2 : Fin 3) ∈ S
+    · -- S = {0, 1, 2}
+      have hS : S = Finset.univ := by
+        ext x; fin_cases x <;> simp [h0, h1, h2]
+      subst hS
+      refine ⟨principal_nonneg_of_left_cert obstr3E Finset.univ ![5, 0, 1] ?_ ?_ ?_,
+        principal_nonneg_of_left_cert obstr3Eᵀ Finset.univ ![0, 1, 0] ?_ ?_ ?_⟩
+      · intro i _; fin_cases i <;> norm_num
+      · norm_num [Fin.sum_univ_three]
+      · intro j _; fin_cases j <;> norm_num [Fin.sum_univ_three, obstr3E, Matrix.of_apply]
+      · intro i _; fin_cases i <;> norm_num
+      · norm_num [Fin.sum_univ_three]
+      · intro j _; fin_cases j <;>
+          norm_num [Fin.sum_univ_three, obstr3E, Matrix.transpose_apply, Matrix.of_apply]
+    · -- S = {0, 1}
+      have hS : S = {0, 1} := by ext x; fin_cases x <;> simp [h0, h1, h2]
+      subst hS
+      refine ⟨principal_nonneg_of_left_cert obstr3E {0, 1} ![1, 0, 0] ?_ ?_ ?_,
+        principal_nonneg_of_left_cert obstr3Eᵀ {0, 1} ![0, 1, 0] ?_ ?_ ?_⟩
+      · intro i hi; simp only [Finset.mem_insert, Finset.mem_singleton] at hi
+        rcases hi with rfl | rfl <;> norm_num
+      · norm_num
+      · intro j hj; simp only [Finset.mem_insert, Finset.mem_singleton] at hj
+        rcases hj with rfl | rfl <;> norm_num [obstr3E, Matrix.of_apply]
+      · intro i hi; simp only [Finset.mem_insert, Finset.mem_singleton] at hi
+        rcases hi with rfl | rfl <;> norm_num
+      · norm_num
+      · intro j hj; simp only [Finset.mem_insert, Finset.mem_singleton] at hj
+        rcases hj with rfl | rfl <;> norm_num [obstr3E, Matrix.transpose_apply, Matrix.of_apply]
+    · -- S = {0, 2}
+      have hS : S = {0, 2} := by ext x; fin_cases x <;> simp [h0, h1, h2]
+      subst hS
+      refine ⟨principal_nonneg_of_left_cert obstr3E {0, 2} ![5, 0, 1] ?_ ?_ ?_,
+        principal_nonneg_of_left_cert obstr3Eᵀ {0, 2} ![4, 0, 15] ?_ ?_ ?_⟩
+      · intro i hi; simp only [Finset.mem_insert, Finset.mem_singleton] at hi
+        rcases hi with rfl | rfl <;> norm_num
+      · norm_num
+      · intro j hj; simp only [Finset.mem_insert, Finset.mem_singleton] at hj
+        rcases hj with rfl | rfl <;> norm_num [obstr3E, Matrix.of_apply]
+      · intro i hi; simp only [Finset.mem_insert, Finset.mem_singleton] at hi
+        rcases hi with rfl | rfl <;> norm_num
+      · norm_num
+      · intro j hj; simp only [Finset.mem_insert, Finset.mem_singleton] at hj
+        rcases hj with rfl | rfl <;> norm_num [obstr3E, Matrix.transpose_apply, Matrix.of_apply]
+    · -- S = {0}
+      have hS : S = {0} := by ext x; fin_cases x <;> simp [h0, h1, h2]
+      subst hS
+      refine ⟨principal_nonneg_of_left_cert obstr3E {0} ![1, 0, 0] ?_ ?_ ?_,
+        principal_nonneg_of_left_cert obstr3Eᵀ {0} ![1, 0, 0] ?_ ?_ ?_⟩
+      · intro i hi; rw [Finset.mem_singleton.mp hi]; norm_num
+      · norm_num
+      · intro j hj; rw [Finset.mem_singleton.mp hj]; norm_num [obstr3E, Matrix.of_apply]
+      · intro i hi; rw [Finset.mem_singleton.mp hi]; norm_num
+      · norm_num
+      · intro j hj; rw [Finset.mem_singleton.mp hj]
+        norm_num [obstr3E, Matrix.transpose_apply, Matrix.of_apply]
+    · -- S = {1, 2}
+      have hS : S = {1, 2} := by ext x; fin_cases x <;> simp [h0, h1, h2]
+      subst hS
+      refine ⟨principal_nonneg_of_left_cert obstr3E {1, 2} ![0, 0, 1] ?_ ?_ ?_,
+        principal_nonneg_of_left_cert obstr3Eᵀ {1, 2} ![0, 1, 0] ?_ ?_ ?_⟩
+      · intro i hi; simp only [Finset.mem_insert, Finset.mem_singleton] at hi
+        rcases hi with rfl | rfl <;> norm_num
+      · norm_num
+      · intro j hj; simp only [Finset.mem_insert, Finset.mem_singleton] at hj
+        rcases hj with rfl | rfl <;> norm_num [obstr3E, Matrix.of_apply]
+      · intro i hi; simp only [Finset.mem_insert, Finset.mem_singleton] at hi
+        rcases hi with rfl | rfl <;> norm_num
+      · norm_num
+      · intro j hj; simp only [Finset.mem_insert, Finset.mem_singleton] at hj
+        rcases hj with rfl | rfl <;> norm_num [obstr3E, Matrix.transpose_apply, Matrix.of_apply]
+    · -- S = {1}
+      have hS : S = {1} := by ext x; fin_cases x <;> simp [h0, h1, h2]
+      subst hS
+      refine ⟨principal_nonneg_of_left_cert obstr3E {1} ![0, 1, 0] ?_ ?_ ?_,
+        principal_nonneg_of_left_cert obstr3Eᵀ {1} ![0, 1, 0] ?_ ?_ ?_⟩
+      · intro i hi; rw [Finset.mem_singleton.mp hi]; norm_num
+      · norm_num
+      · intro j hj; rw [Finset.mem_singleton.mp hj]; norm_num [obstr3E, Matrix.of_apply]
+      · intro i hi; rw [Finset.mem_singleton.mp hi]; norm_num
+      · norm_num
+      · intro j hj; rw [Finset.mem_singleton.mp hj]
+        norm_num [obstr3E, Matrix.transpose_apply, Matrix.of_apply]
+    · -- S = {2}
+      have hS : S = {2} := by ext x; fin_cases x <;> simp [h0, h1, h2]
+      subst hS
+      refine ⟨principal_nonneg_of_left_cert obstr3E {2} ![0, 0, 1] ?_ ?_ ?_,
+        principal_nonneg_of_left_cert obstr3Eᵀ {2} ![0, 0, 1] ?_ ?_ ?_⟩
+      · intro i hi; rw [Finset.mem_singleton.mp hi]; norm_num
+      · norm_num
+      · intro j hj; rw [Finset.mem_singleton.mp hj]; norm_num [obstr3E, Matrix.of_apply]
+      · intro i hi; rw [Finset.mem_singleton.mp hi]; norm_num
+      · norm_num
+      · intro j hj; rw [Finset.mem_singleton.mp hj]
+        norm_num [obstr3E, Matrix.transpose_apply, Matrix.of_apply]
+    · exfalso
+      obtain ⟨x, hx⟩ := hSne
+      fin_cases x <;> simp [h0, h1, h2] at hx
+  have hK1 : obstr3K *ᵥ (fun _ => (1 : ℚ)) = fun _ => -1 := by
+    ext i; fin_cases i <;>
+      norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_three, obstr3K, obstr3E,
+        Matrix.sub_apply, Matrix.smul_apply, Matrix.transpose_apply, Matrix.of_apply, smul_eq_mul]
+  have hMx : obstr3M *ᵥ (fun _ => (256 / 769 : ℚ)) = fun _ => 1 := by
+    ext i; fin_cases i <;>
+      norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_three, obstr3M, obstr3K, obstr3E, allOnes,
+        Matrix.sub_apply, Matrix.smul_apply, Matrix.transpose_apply, Matrix.of_apply, smul_eq_mul]
+  have hsumx : ∑ _i : Fin 3, (256 / 769 : ℚ) = 768 / 769 := by
+    norm_num
+  have hMI : (obstr3M - allOnes) * obstr3Inv = 1 := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      norm_num [Matrix.mul_apply, Fin.sum_univ_three, obstr3M, obstr3K, obstr3E, obstr3Inv, allOnes,
+        Matrix.sub_apply, Matrix.smul_apply, Matrix.transpose_apply, Matrix.one_apply,
+        Matrix.of_apply, smul_eq_mul]
+  have hIM : obstr3Inv * (obstr3M - allOnes) = 1 := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      norm_num [Matrix.mul_apply, Fin.sum_univ_three, obstr3M, obstr3K, obstr3E, obstr3Inv, allOnes,
+        Matrix.sub_apply, Matrix.smul_apply, Matrix.transpose_apply, Matrix.one_apply,
+        Matrix.of_apply, smul_eq_mul]
+  have hInv_pos : ∀ i j : Fin 3, 0 < obstr3Inv i j := by
+    intro i j; fin_cases i <;> fin_cases j <;>
+      norm_num [obstr3Inv, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
+  refine ⟨hrel, hdiag, hoff, hprin, hK1, hMx, hsumx, hMI, hIM, hInv_pos, ?_⟩
+  dsimp only
+  refine ⟨?_, ?_, ?_⟩
+  · intro i; fin_cases i <;>
+      norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_three, obstr3Inv,
+        Matrix.smul_apply, Matrix.transpose_apply, Matrix.of_apply, Pi.smul_apply, smul_eq_mul]
+  · ext i; fin_cases i <;>
+      norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_three, obstr3M, obstr3K, obstr3E,
+        obstr3Inv, allOnes, Matrix.sub_apply, Matrix.smul_apply, Matrix.transpose_apply,
+        Matrix.of_apply, Pi.smul_apply, smul_eq_mul]
+  · norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_three, obstr3Inv,
+      Matrix.smul_apply, Matrix.transpose_apply, Matrix.of_apply, Pi.smul_apply, smul_eq_mul]
+
+/-! ### 7B. Nine-Vertex `C_4[H, 1, 1, 1]` `(T - A)` vs `(R - A)` Separation -/
+
+/-- Decidable adjacency function for `C_4[H, 1, 1, 1]` on `Fin 9` (rows:
+`236, 236, 46, 46, 56, 016, 7, 8, 012345`). -/
+def nineVertAdj (i j : Fin 9) : Bool :=
+  match i.val with
+  | 0 => j.val == 2 || j.val == 3 || j.val == 6
+  | 1 => j.val == 2 || j.val == 3 || j.val == 6
+  | 2 => j.val == 4 || j.val == 6
+  | 3 => j.val == 4 || j.val == 6
+  | 4 => j.val == 5 || j.val == 6
+  | 5 => j.val == 0 || j.val == 1 || j.val == 6
+  | 6 => j.val == 7
+  | 7 => j.val == 8
+  | _ => j.val < 6
+
+/-- The 9-vertex digraph `D = C_4[H, 1, 1, 1]` (`H = C_4[2, 2, 1, 1]`). -/
+def nineVertDigraph : Digraph (Fin 9) where
+  adj i j := nineVertAdj i j = true
+  loopless i := by fin_cases i <;> decide
+
+/-- Self-converse reversal involution `0 ↔ 2, 1 ↔ 3, 4 ↔ 5, 6 ↔ 8, 7 ↔ 7` on `Fin 9`. -/
+def nineVertRevFun : Fin 9 → Fin 9
+  | ⟨0, _⟩ => ⟨2, by omega⟩
+  | ⟨1, _⟩ => ⟨3, by omega⟩
+  | ⟨2, _⟩ => ⟨0, by omega⟩
+  | ⟨3, _⟩ => ⟨1, by omega⟩
+  | ⟨4, _⟩ => ⟨5, by omega⟩
+  | ⟨5, _⟩ => ⟨4, by omega⟩
+  | ⟨6, _⟩ => ⟨8, by omega⟩
+  | ⟨7, _⟩ => ⟨7, by omega⟩
+  | ⟨8, _⟩ => ⟨6, by omega⟩
+
+/-- Self-converse equivalence `nineVertRev : Fin 9 ≃ Fin 9`. -/
+def nineVertRev : Fin 9 ≃ Fin 9 where
+  toFun := nineVertRevFun
+  invFun := nineVertRevFun
+  left_inv i := by fin_cases i <;> rfl
+  right_inv i := by fin_cases i <;> rfl
+
+/-- Exact integer numerator of the positive load solution `13811 * x` on `nineVertDigraph`. -/
+def nineVertXNum : Fin 9 → ℤ :=
+  ![410, 410, 470, 470, 920, 770, 3527, 3428, 3461]
+
+/-- Exact integer numerator of `13811 * s_i` on `nineVertDigraph`. -/
+def nineVertSNum : Fin 9 → ℤ :=
+  ![4467, 4467, 4447, 4447, 4297, 4347, 3428, 3461, 3450]
+
+/-- Exact positive integer stationary-balance vector `w` satisfying `w_i s_i = x_i ∑_{j → i} w_j`. -/
+def nineVertWNum : Fin 9 → ℤ :=
+  ![35299896733944319060, 35299896733944319060,
+    40646774638419659220, 40646774638419659220,
+    84630885617119475120, 70608799170832833020,
+    316002972026768755425, 312989941666501962900, 313987880610945882202]
+
+/-- Common positive denominator `D_* = wᵀ s_num = 4597251620870825586104000`. -/
+def nineVertDen : ℤ := 4597251620870825586104000
+
+/-- Positive exact-load vector `x = nineVertXNum / 13811`. -/
+noncomputable def nineVertX (i : Fin 9) : ℝ := (nineVertXNum i : ℝ) / 13811
+
+/-- Positive stationary probability `π_i = w_i * s_num_i / D_*` of `weightBiasedMarkov`. -/
+noncomputable def nineVertPi (i : Fin 9) : ℝ :=
+  ((nineVertWNum i * nineVertSNum i : ℤ) : ℝ) / (nineVertDen : ℝ)
+
+/-- Normalized stationary dual functional `ν_i = π_i / s_i = 13811 * w_i / D_*`. -/
+noncomputable def nineVertNu (i : Fin 9) : ℝ :=
+  nineVertPi i / mass nineVertX (outNbhd nineVertDigraph i)
+
+private lemma nineVert_qFree3 : GaloisResidual.QFree nineVertDigraph 3 := by
+  have h1 : ∀ v : Fin 9, ¬ nineVertDigraph.adj v v := nineVertDigraph.loopless
+  have h2 : ∀ u v : Fin 9, ¬ (nineVertDigraph.adj u v ∧ nineVertDigraph.adj v u) := by
+    have hb : ∀ u v : Fin 9, !(nineVertAdj u v && nineVertAdj v u) = true := by decide
+    intro u v ⟨huv, hvu⟩
+    have := hb u v
+    simp [nineVertDigraph] at huv hvu
+    simp [huv, hvu] at this
+  have h3 : ∀ u v w : Fin 9,
+      ¬ (nineVertDigraph.adj u v ∧ nineVertDigraph.adj v w ∧ nineVertDigraph.adj w u) := by
+    have hb : ∀ u v w : Fin 9, !(nineVertAdj u v && nineVertAdj v w && nineVertAdj w u) = true := by
+      decide
+    intro u v w ⟨huv, hvw, hwu⟩
+    have := hb u v w
+    simp [nineVertDigraph] at huv hvw hwu
+    simp [huv, hvw, hwu] at this
+  intro m hm1 hm3 ⟨v, hcyc⟩
+  interval_cases m
+  · rcases hcyc with ⟨w, hvw, rfl⟩
+    exact h1 _ hvw
+  · rcases hcyc with ⟨w, hvw, ⟨z, hwz, rfl⟩⟩
+    exact h2 _ _ ⟨hvw, hwz⟩
+  · rcases hcyc with ⟨w, hvw, ⟨u, hwu, ⟨z, huz, rfl⟩⟩⟩
+    exact h3 _ _ _ ⟨hvw, hwu, huz⟩
+
+private lemma nineVert_strong : nineVertDigraph.IsStronglyConnected := by
+  have h6_to_all : ∀ j : Fin 9, nineVertDigraph.Reaches 6 j := by
+    have h67 : nineVertDigraph.adj 6 7 := rfl
+    have h78 : nineVertDigraph.adj 7 8 := rfl
+    have h68 : nineVertDigraph.Reaches 6 8 :=
+      Relation.ReflTransGen.head h67 (Relation.ReflTransGen.single h78)
+    intro j
+    fin_cases j
+    · exact h68.tail rfl
+    · exact h68.tail rfl
+    · exact h68.tail rfl
+    · exact h68.tail rfl
+    · exact h68.tail rfl
+    · exact h68.tail rfl
+    · exact Relation.ReflTransGen.refl
+    · exact Relation.ReflTransGen.single h67
+    · exact h68
+  have hall_to_6 : ∀ i : Fin 9, nineVertDigraph.Reaches i 6 := by
+    intro i
+    fin_cases i
+    · exact Relation.ReflTransGen.single rfl
+    · exact Relation.ReflTransGen.single rfl
+    · exact Relation.ReflTransGen.single rfl
+    · exact Relation.ReflTransGen.single rfl
+    · exact Relation.ReflTransGen.single rfl
+    · exact Relation.ReflTransGen.single rfl
+    · exact Relation.ReflTransGen.refl
+    · exact Relation.ReflTransGen.head (rfl : nineVertDigraph.adj 7 8)
+        (Relation.ReflTransGen.head (rfl : nineVertDigraph.adj 8 0)
+          (Relation.ReflTransGen.single rfl))
+    · exact Relation.ReflTransGen.head (rfl : nineVertDigraph.adj 8 0)
+        (Relation.ReflTransGen.single rfl)
+  intro i j
+  exact (hall_to_6 i).trans (h6_to_all j)
+
+private lemma nineVert_outMass (i : Fin 9) :
+    mass nineVertX (outNbhd nineVertDigraph i) = (nineVertSNum i : ℝ) / 13811 := by
+  have hfilt : outNbhd nineVertDigraph i = Finset.univ.filter fun j : Fin 9 => nineVertAdj i j = true := by
+    ext j; simp [mem_outNbhd, nineVertDigraph]
+  unfold mass
+  rw [hfilt, Finset.sum_filter]
+  fin_cases i <;>
+    simp [Fin.sum_univ_succ, nineVertAdj, nineVertX, nineVertXNum, nineVertSNum] <;> norm_num
+
+private def nineVertSecondAdj (i j : Fin 9) : Bool :=
+  (j != i) && !nineVertAdj i j &&
+  ((nineVertAdj i 0 && nineVertAdj 0 j) ||
+   (nineVertAdj i 1 && nineVertAdj 1 j) ||
+   (nineVertAdj i 2 && nineVertAdj 2 j) ||
+   (nineVertAdj i 3 && nineVertAdj 3 j) ||
+   (nineVertAdj i 4 && nineVertAdj 4 j) ||
+   (nineVertAdj i 5 && nineVertAdj 5 j) ||
+   (nineVertAdj i 6 && nineVertAdj 6 j) ||
+   (nineVertAdj i 7 && nineVertAdj 7 j) ||
+   (nineVertAdj i 8 && nineVertAdj 8 j))
+
+private lemma nineVert_secondOutN_mass (i : Fin 9) :
+    mass nineVertX (secondOutN nineVertDigraph i) - mass nineVertX (outNbhd nineVertDigraph i) =
+      ((![(-119 : ℤ), -119, -249, -249, -49, 21, 33, -11, 77] i : ℤ) : ℝ) / 13811 := by
+  have hex : ∀ j : Fin 9,
+      (∃ u : Fin 9, nineVertAdj i u = true ∧ nineVertAdj u j = true) ↔
+      ((nineVertAdj i 0 && nineVertAdj 0 j) ||
+       (nineVertAdj i 1 && nineVertAdj 1 j) ||
+       (nineVertAdj i 2 && nineVertAdj 2 j) ||
+       (nineVertAdj i 3 && nineVertAdj 3 j) ||
+       (nineVertAdj i 4 && nineVertAdj 4 j) ||
+       (nineVertAdj i 5 && nineVertAdj 5 j) ||
+       (nineVertAdj i 6 && nineVertAdj 6 j) ||
+       (nineVertAdj i 7 && nineVertAdj 7 j) ||
+       (nineVertAdj i 8 && nineVertAdj 8 j)) = true := by
+    intro j
+    constructor
+    · rintro ⟨⟨u, hu⟩, hu1, hu2⟩
+      simp only [Bool.or_eq_true, Bool.and_eq_true]
+      interval_cases u
+      · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl ⟨hu1, hu2⟩)))))))
+      · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inr ⟨hu1, hu2⟩)))))))
+      · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inr ⟨hu1, hu2⟩))))))
+      · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inr ⟨hu1, hu2⟩)))))
+      · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inr ⟨hu1, hu2⟩))))
+      · exact Or.inl (Or.inl (Or.inl (Or.inr ⟨hu1, hu2⟩)))
+      · exact Or.inl (Or.inl (Or.inr ⟨hu1, hu2⟩))
+      · exact Or.inl (Or.inr ⟨hu1, hu2⟩)
+      · exact Or.inr ⟨hu1, hu2⟩
+    · intro h
+      simp only [Bool.or_eq_true, Bool.and_eq_true] at h
+      rcases h with (((((((h | h) | h) | h) | h) | h) | h) | h) | h
+      · exact ⟨0, h⟩
+      · exact ⟨1, h⟩
+      · exact ⟨2, h⟩
+      · exact ⟨3, h⟩
+      · exact ⟨4, h⟩
+      · exact ⟨5, h⟩
+      · exact ⟨6, h⟩
+      · exact ⟨7, h⟩
+      · exact ⟨8, h⟩
+  have hset : secondOutN nineVertDigraph i =
+      Finset.univ.filter fun j : Fin 9 => nineVertSecondAdj i j = true := by
+    ext j
+    simp only [mem_secondOutN, Finset.mem_filter, Finset.mem_univ, true_and, nineVertSecondAdj,
+      Bool.and_eq_true, bne_iff_ne, Bool.not_eq_true', nineVertDigraph, Bool.not_eq_true]
+    rw [hex j]
+    tauto
+  rw [nineVert_outMass i]
+  unfold mass
+  rw [hset, Finset.sum_filter]
+  fin_cases i <;>
+    norm_num [Fin.sum_univ_succ, nineVertSecondAdj, nineVertAdj, nineVertX, nineVertXNum, nineVertSNum]
+
+private lemma nineVert_nonAdjNbhd_mass (i : Fin 9) :
+    mass nineVertX (nonAdjNbhd nineVertDigraph i) - mass nineVertX (outNbhd nineVertDigraph i) =
+      ((![(291 : ℤ), 291, 221, 221, -49, 21, 33, -11, 77] i : ℤ) : ℝ) / 13811 := by
+  have hset : nonAdjNbhd nineVertDigraph i =
+      Finset.univ.filter fun j : Fin 9 =>
+        decide (j ≠ i ∧ nineVertAdj i j = false ∧ nineVertAdj j i = false) = true := by
+    ext j
+    simp only [nonAdjNbhd, Finset.mem_filter, Finset.mem_univ, true_and, decide_eq_true_eq,
+      nineVertDigraph, Bool.not_eq_true]
+  rw [nineVert_outMass i]
+  unfold mass
+  rw [hset, Finset.sum_filter]
+  fin_cases i <;>
+    simp [Fin.sum_univ_succ, nineVertAdj, nineVertX, nineVertXNum, nineVertSNum] <;> norm_num
+
+/-- **Astra #120 Nine-Vertex `(T - A)` vs `(R - A)` Stationary Separation (`§3.3`):**
+On `D = C_4[H, 1, 1, 1]` (`nineVertDigraph` on `Fin 9`, `H = C_4[2, 2, 1, 1]`):
+1. `D` is `QFree(3)`, strongly connected, and self-converse (`nineVertRev`);
+2. `x = nineVertX > 0` solves `(I + 3 A) *ᵥ x = 1` with `∑ x = 13866 / 13811`;
+3. `π = nineVertPi > 0` (`∑ π = 1`) satisfies the exact stationary balance
+   `π i = x i * ∑_{j → i} ν j` (`ν i = π i / s_i`);
+4. Exact stationary operator separation:
+   - `νᵀ (T - A) x = -145322279668422748621 / 4597251620870825586104000 < 0`
+   - `νᵀ (R - A) x = 67008561202280398547379 / 4597251620870825586104000 > 0`
+   with identical values (via `nineVertRev`) on the reversed digraph `D.op`! -/
+theorem nineVert_secondNbhd_vs_nonNbhd_separation :
+    GaloisResidual.QFree nineVertDigraph 3 ∧
+    nineVertDigraph.IsStronglyConnected ∧
+    (∀ i j : Fin 9, nineVertDigraph.adj (nineVertRev i) (nineVertRev j) ↔ nineVertDigraph.adj j i) ∧
+    (∀ i : Fin 9, 0 < nineVertX i) ∧
+    (chLoadMat nineVertDigraph 3 *ᵥ nineVertX = fun _ => 1) ∧
+    (∑ i : Fin 9, nineVertX i = 13866 / 13811) ∧
+    (∀ i : Fin 9, 0 < nineVertPi i) ∧
+    (∑ i : Fin 9, nineVertPi i = 1) ∧
+    (∀ i : Fin 9, nineVertPi i = nineVertX i * mass nineVertNu (inNbhd nineVertDigraph i)) ∧
+    (∑ i : Fin 9, nineVertNu i *
+        (mass nineVertX (secondOutN nineVertDigraph i) -
+         mass nineVertX (outNbhd nineVertDigraph i)) =
+      -145322279668422748621 / 4597251620870825586104000) ∧
+    (∑ i : Fin 9, nineVertNu i *
+        (mass nineVertX (secondOutN nineVertDigraph i) -
+         mass nineVertX (outNbhd nineVertDigraph i)) < 0) ∧
+    (∑ i : Fin 9, nineVertNu i *
+        (mass nineVertX (nonAdjNbhd nineVertDigraph i) -
+         mass nineVertX (outNbhd nineVertDigraph i)) =
+      67008561202280398547379 / 4597251620870825586104000) ∧
+    (0 < ∑ i : Fin 9, nineVertNu i *
+        (mass nineVertX (nonAdjNbhd nineVertDigraph i) -
+         mass nineVertX (outNbhd nineVertDigraph i))) := by
+  have hrev : ∀ i j : Fin 9,
+      nineVertDigraph.adj (nineVertRev i) (nineVertRev j) ↔ nineVertDigraph.adj j i := by
+    have hb : ∀ i j : Fin 9, nineVertAdj (nineVertRevFun i) (nineVertRevFun j) = nineVertAdj j i := by
+      decide
+    intro i j
+    change nineVertAdj (nineVertRevFun i) (nineVertRevFun j) = true ↔ nineVertAdj j i = true
+    rw [hb i j]
+  have hx_pos : ∀ i : Fin 9, 0 < nineVertX i := by
+    intro i; fin_cases i <;> norm_num [nineVertX, nineVertXNum]
+  have hload : chLoadMat nineVertDigraph 3 *ᵥ nineVertX = fun _ => 1 := by
+    ext i
+    rw [chLoadMat_mulVec, nineVert_outMass i]
+    fin_cases i <;> norm_num [nineVertX, nineVertXNum, nineVertSNum]
+  have hx_sum : ∑ i : Fin 9, nineVertX i = 13866 / 13811 := by
+    simp [Fin.sum_univ_succ, nineVertX, nineVertXNum]; norm_num
+  have hpi_pos : ∀ i : Fin 9, 0 < nineVertPi i := by
+    intro i; fin_cases i <;> norm_num [nineVertPi, nineVertWNum, nineVertSNum, nineVertDen]
+  have hpi_sum : ∑ i : Fin 9, nineVertPi i = 1 := by
+    simp [Fin.sum_univ_succ, nineVertPi, nineVertWNum, nineVertSNum, nineVertDen]; norm_num
+  have hnu_eq : ∀ i : Fin 9, nineVertNu i = 13811 * (nineVertWNum i : ℝ) / (nineVertDen : ℝ) := by
+    intro i
+    unfold nineVertNu nineVertPi
+    rw [nineVert_outMass i]
+    have hsne : (nineVertSNum i : ℝ) ≠ 0 := by
+      fin_cases i <;> simp [nineVertSNum]
+    have hdne : (nineVertDen : ℝ) ≠ 0 := by simp [nineVertDen]
+    push_cast
+    field_simp [hsne, hdne]
+  have hbal : ∀ i : Fin 9, nineVertPi i = nineVertX i * mass nineVertNu (inNbhd nineVertDigraph i) := by
+    intro i
+    have hfilt : inNbhd nineVertDigraph i = Finset.univ.filter fun j : Fin 9 => nineVertAdj j i = true := by
+      ext j; simp [mem_inNbhd, nineVertDigraph]
+    unfold mass
+    rw [hfilt, Finset.sum_filter]
+    simp_rw [hnu_eq]
+    fin_cases i <;>
+      simp [Fin.sum_univ_succ, nineVertAdj, nineVertPi, nineVertX, nineVertXNum,
+        nineVertWNum, nineVertSNum, nineVertDen] <;> norm_num
+  have hT_eq : ∑ i : Fin 9, nineVertNu i *
+      (mass nineVertX (secondOutN nineVertDigraph i) -
+       mass nineVertX (outNbhd nineVertDigraph i)) =
+      -145322279668422748621 / 4597251620870825586104000 := by
+    simp_rw [hnu_eq, nineVert_secondOutN_mass]
+    simp [Fin.sum_univ_succ, nineVertWNum, nineVertDen]
+    norm_num
+  have hR_eq : ∑ i : Fin 9, nineVertNu i *
+      (mass nineVertX (nonAdjNbhd nineVertDigraph i) -
+       mass nineVertX (outNbhd nineVertDigraph i)) =
+      67008561202280398547379 / 4597251620870825586104000 := by
+    simp_rw [hnu_eq, nineVert_nonAdjNbhd_mass]
+    simp [Fin.sum_univ_succ, nineVertWNum, nineVertDen]
+    norm_num
+  exact ⟨nineVert_qFree3, nineVert_strong, hrev, hx_pos, hload, hx_sum, hpi_pos, hpi_sum, hbal,
+    hT_eq, by rw [hT_eq]; norm_num, hR_eq, by rw [hR_eq]; norm_num⟩
+
+/-! ### 7C. Infinite `9/17` Three-Layer Biregular Family (`r ≥ 1`) -/
+
+/-- Vertex type of Astra #120's three-layer biregular family at parameter `r`:
+`X = Fin (3 r + 1)`, `Y = Fin (3 r + 1) × Fin (2 r)`, `Z = Fin (3 r + 1) × Fin (2 r) × Fin r`. -/
+abbrev ThreeLayerVert (r : ℕ) : Type :=
+  Fin (3 * r + 1) ⊕ (Fin (3 * r + 1) × Fin (2 * r)) ⊕ (Fin (3 * r + 1) × Fin (2 * r) × Fin r)
+
+/-- Exact adjacency of the three-layer `9/17` digraph family (`v = 3 r + 1, m = 2 r, h = r`):
+- `X i → X i'` iff `1 ≤ cycDist (3 r + 1) i i' ≤ r`;
+- `X i → Y (i', j)` iff `i' = i`;
+- `Y (i, j) → X i'` iff `1 ≤ cycDist (3 r + 1) i i' ≤ 2 r`;
+- `Y (i, j) → Z (i', j', k)` iff `i' = i ∧ j' = j`;
+- `Z (i, j, k) → X i'` iff `i' ≠ i`. -/
+def threeLayerDigraph (r : ℕ) : Digraph (ThreeLayerVert r) where
+  adj u v :=
+    match u, v with
+    | Sum.inl i, Sum.inl i' => CyclicIntervalRel (3 * r + 1) r i i'
+    | Sum.inl i, Sum.inr (Sum.inl (i', _)) => i' = i
+    | Sum.inr (Sum.inl (i, _)), Sum.inl i' => CyclicIntervalRel (3 * r + 1) (2 * r) i i'
+    | Sum.inr (Sum.inl (i, j)), Sum.inr (Sum.inr (i', j', _)) => i' = i ∧ j' = j
+    | Sum.inr (Sum.inr (i, _, _)), Sum.inl i' => i' ≠ i
+    | _, _ => False
+  loopless u := by
+    rcases u with i | ⟨i, j⟩ | ⟨i, j, k⟩
+    · intro h; have := h.1; rw [cycDist_self] at this; omega
+    · exact id
+    · exact id
+
+/-- Lumped `(9, 6, 2) / 17` stationary probability on `ThreeLayerVert r`. -/
+noncomputable def threeLayerPi (r : ℕ) : ThreeLayerVert r → ℝ
+  | Sum.inl _ => 9 / (17 * ((3 * r + 1 : ℕ) : ℝ))
+  | Sum.inr (Sum.inl _) => 3 / (17 * ((3 * r + 1 : ℕ) : ℝ) * (r : ℝ))
+  | Sum.inr (Sum.inr _) => 1 / (17 * ((3 * r + 1 : ℕ) : ℝ) * ((r : ℝ) ^ 2))
+
+private lemma cycDist_add_symm {m : ℕ} {a b : Fin m} (hab : a ≠ b) :
+    cycDist m a b + cycDist m b a = m := by
+  have ha := a.isLt
+  have hb := b.isLt
+  have hne : a.val ≠ b.val := fun h => hab (Fin.ext h)
+  simp only [cycDist]
+  have h1 : (b.val + m - a.val) % m + (a.val + m - b.val) % m = m := by
+    by_cases hlt : a.val < b.val
+    · have hba : b.val + m - a.val = m + (b.val - a.val) := by omega
+      have hab' : a.val + m - b.val < m := by omega
+      rw [hba, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt hab']
+      omega
+    · have hgt : b.val < a.val := by omega
+      have hab' : a.val + m - b.val = m + (a.val - b.val) := by omega
+      have hba : b.val + m - a.val < m := by omega
+      rw [hab', Nat.add_mod_left, Nat.mod_eq_of_lt hba, Nat.mod_eq_of_lt (by omega)]
+      omega
+  exact h1
+
+private lemma threeLayerDigraph_qFree3 {r : ℕ} : GaloisResidual.QFree (threeLayerDigraph r) 3 := by
+  have hstep3 : ∀ a b c : Fin (3 * r + 1),
+      CyclicIntervalRel (3 * r + 1) r a b →
+      CyclicIntervalRel (3 * r + 1) r b c →
+      ¬ CyclicIntervalRel (3 * r + 1) r c a := by
+    intro a b c hab hbc hca
+    have hsh : cycShift a (cycDist (3 * r + 1) a b + cycDist (3 * r + 1) b c + cycDist (3 * r + 1) c a) = a := by
+      rw [← cycShift_add, ← cycShift_add, cycShift_cycDist, cycShift_cycDist, cycShift_cycDist]
+    have hmod := (cycShift_eq_iff a a _).mp hsh
+    rw [cycDist_self, Nat.mod_eq_of_lt (by have := hab.2; have := hbc.2; have := hca.2; omega)] at hmod
+    have := hab.1; omega
+  have hno_r_2r : ∀ a b : Fin (3 * r + 1),
+      CyclicIntervalRel (3 * r + 1) r a b →
+      ¬ CyclicIntervalRel (3 * r + 1) (2 * r) b a := by
+    intro a b hab hba
+    have hne : a ≠ b := by
+      intro h; subst h; have := hab.1; rw [cycDist_self] at this; omega
+    have hsum := cycDist_add_symm hne
+    have := hab.2; have := hba.2; omega
+  have hno2 : ∀ u v : ThreeLayerVert r,
+      ¬ ((threeLayerDigraph r).adj u v ∧ (threeLayerDigraph r).adj v u) := by
+    intro u v ⟨huv, hvu⟩
+    rcases u with i | ⟨i, j⟩ | ⟨i, j, k⟩ <;> rcases v with i' | ⟨i', j'⟩ | ⟨i', j', k'⟩ <;>
+      simp only [threeLayerDigraph] at huv hvu
+    · have hne : i ≠ i' := by
+        intro h; subst h; have := huv.1; rw [cycDist_self] at this; omega
+      have hsum := cycDist_add_symm hne
+      have := huv.2; have := hvu.2; omega
+    · subst huv; have := hvu.1; rw [cycDist_self] at this; omega
+    · subst hvu; have := huv.1; rw [cycDist_self] at this; omega
+  have hno3 : ∀ u v w : ThreeLayerVert r,
+      ¬ ((threeLayerDigraph r).adj u v ∧ (threeLayerDigraph r).adj v w ∧ (threeLayerDigraph r).adj w u) := by
+    intro u v w ⟨huv, hvw, hwu⟩
+    rcases u with i | ⟨i, j⟩ | ⟨i, j, k⟩ <;>
+      rcases v with i' | ⟨i', j'⟩ | ⟨i', j', k'⟩ <;>
+      rcases w with i'' | ⟨i'', j''⟩ | ⟨i'', j'', k''⟩ <;>
+      simp only [threeLayerDigraph] at huv hvw hwu
+    · exact hstep3 i i' i'' huv hvw hwu
+    · subst hvw; exact hno_r_2r _ _ huv hwu
+    · subst huv; exact hno_r_2r _ _ hwu hvw
+    · subst huv; exact hwu hvw.1.symm
+    · subst hwu; exact hno_r_2r _ _ hvw huv
+    · subst hwu; exact hvw huv.1.symm
+    · exact huv (hvw.symm.trans hwu.1.symm)
+  intro m hm1 hm3 ⟨u, hcyc⟩
+  interval_cases m
+  · rcases hcyc with ⟨v, huv, rfl⟩; exact (threeLayerDigraph r).loopless _ huv
+  · rcases hcyc with ⟨v, huv, ⟨w, hvw, rfl⟩⟩; exact hno2 _ _ ⟨huv, hvw⟩
+  · rcases hcyc with ⟨v, huv, ⟨w, hvw, ⟨z, hwz, rfl⟩⟩⟩; exact hno3 _ _ _ ⟨huv, hvw, hwz⟩
+
+private lemma threeLayerDigraph_strong {r : ℕ} (hr : 1 ≤ r) :
+    (threeLayerDigraph r).IsStronglyConnected := by
+  have hX_step : ∀ i : Fin (3 * r + 1),
+      (threeLayerDigraph r).adj (Sum.inl i) (Sum.inl (cycShift i 1)) := fun i => by
+    change CyclicIntervalRel (3 * r + 1) r i (cycShift i 1)
+    rw [CyclicIntervalRel, cycDist_cycShift_right, Nat.mod_eq_of_lt (by omega)]
+    exact ⟨le_rfl, hr⟩
+  have hX_reach : ∀ a b : Fin (3 * r + 1),
+      (threeLayerDigraph r).Reaches (Sum.inl a) (Sum.inl b) := by
+    intro a b
+    have hwalk : ∀ d : ℕ, (threeLayerDigraph r).Reaches (Sum.inl a) (Sum.inl (cycShift a d)) := by
+      intro d
+      induction d with
+      | zero =>
+        have h0 : cycShift a 0 = a := by
+          ext; simp [cycShift, Nat.mod_eq_of_lt a.isLt]
+        rw [h0]
+        exact Relation.ReflTransGen.refl
+      | succ d ih =>
+        have hEq : cycShift a (d + 1) = cycShift (cycShift a d) 1 := (cycShift_add a d 1).symm
+        rw [hEq]
+        exact ih.tail (hX_step (cycShift a d))
+    simpa only [cycShift_cycDist] using hwalk (cycDist (3 * r + 1) a b)
+  let x0 : ThreeLayerVert r := Sum.inl ⟨0, by omega⟩
+  have hto_x0 : ∀ u : ThreeLayerVert r, (threeLayerDigraph r).Reaches u x0 := by
+    intro u
+    rcases u with i | ⟨i, j⟩ | ⟨i, j, k⟩
+    · exact hX_reach i ⟨0, by omega⟩
+    · have hadj : (threeLayerDigraph r).adj (Sum.inr (Sum.inl (i, j))) (Sum.inl (cycShift i 1)) := by
+        change CyclicIntervalRel (3 * r + 1) (2 * r) i (cycShift i 1)
+        rw [CyclicIntervalRel, cycDist_cycShift_right, Nat.mod_eq_of_lt (by omega)]
+        exact ⟨le_rfl, by omega⟩
+      exact Relation.ReflTransGen.head hadj (hX_reach (cycShift i 1) ⟨0, by omega⟩)
+    · have hne : cycShift i 1 ≠ i := by
+        intro h
+        have := congrArg (cycDist (3 * r + 1) i) h
+        rw [cycDist_cycShift_right, Nat.mod_eq_of_lt (by omega), cycDist_self] at this
+        omega
+      have hadj : (threeLayerDigraph r).adj (Sum.inr (Sum.inr (i, j, k))) (Sum.inl (cycShift i 1)) := hne
+      exact Relation.ReflTransGen.head hadj (hX_reach (cycShift i 1) ⟨0, by omega⟩)
+  have hfrom_x0 : ∀ v : ThreeLayerVert r, (threeLayerDigraph r).Reaches x0 v := by
+    intro v
+    rcases v with i | ⟨i, j⟩ | ⟨i, j, k⟩
+    · exact hX_reach ⟨0, by omega⟩ i
+    · exact (hX_reach ⟨0, by omega⟩ i).tail (show (threeLayerDigraph r).adj (Sum.inl i) (Sum.inr (Sum.inl (i, j))) from rfl)
+    · exact ((hX_reach ⟨0, by omega⟩ i).tail
+        (show (threeLayerDigraph r).adj (Sum.inl i) (Sum.inr (Sum.inl (i, j))) from rfl)).tail
+        (show (threeLayerDigraph r).adj (Sum.inr (Sum.inl (i, j))) (Sum.inr (Sum.inr (i, j, k))) from ⟨rfl, rfl⟩)
+  intro u v
+  exact (hto_x0 u).trans (hfrom_x0 v)
+
+private lemma card_cyclicInterval_inDeg_fin {m d : ℕ} (hdm : d < m) (i' : Fin m) :
+    (Finset.univ.filter fun i : Fin m => CyclicIntervalRel m d i i').card = d := by
+  have hm : 0 < m := by omega
+  let e : Fin d → Fin m := fun s => ⟨(i'.val + m - (s.val + 1)) % m, Nat.mod_lt _ hm⟩
+  have hshift : ∀ s : Fin d, cycShift (e s) (s.val + 1) = i' := fun s => by
+    ext; simp only [cycShift, e]
+    have h1 : (i'.val + m - (s.val + 1)) % m + (s.val + 1) ≡ i'.val + m [MOD m] := by
+      have := Nat.ModEq.add_right (s.val + 1) (Nat.mod_modEq (i'.val + m - (s.val + 1)) m)
+      have hsub : i'.val + m - (s.val + 1) + (s.val + 1) = i'.val + m := by omega
+      rwa [hsub] at this
+    have h2 : (i'.val + m) % m = i'.val := by rw [Nat.add_mod_right, Nat.mod_eq_of_lt i'.isLt]
+    exact Eq.trans h1 h2
+  have hdist : ∀ s : Fin d, cycDist m (e s) i' = s.val + 1 := fun s => by
+    have h := (cycShift_eq_iff (e s) i' (s.val + 1)).mp (hshift s)
+    rw [Nat.mod_eq_of_lt (by omega)] at h
+    exact h.symm
+  have hinj : Function.Injective e := fun s₁ s₂ heq => by
+    have h := congrArg (fun x => cycDist m x i') heq
+    rw [hdist s₁, hdist s₂] at h
+    exact Fin.ext (by omega)
+  have hset : (Finset.univ.filter fun i : Fin m => CyclicIntervalRel m d i i') = Finset.univ.image e := by
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
+    constructor
+    · rintro ⟨h1, h2⟩
+      let s : Fin d := ⟨cycDist m i i' - 1, by omega⟩
+      refine ⟨s, ?_⟩
+      have hsh1 : cycShift (e s) (cycDist m i i') = i' := by
+        have hs1 : s.val + 1 = cycDist m i i' := by dsimp [s]; omega
+        rw [← hs1]; exact hshift s
+      have heq : cycShift (e s) (cycDist m i i') = cycShift i (cycDist m i i') :=
+        hsh1.trans (cycShift_cycDist i i').symm
+      ext
+      have hval := congrArg Fin.val heq
+      simp only [cycShift] at hval
+      have hmod : (e s).val ≡ i.val [MOD m] := Nat.ModEq.add_right_cancel' (cycDist m i i') hval
+      rw [Nat.ModEq, Nat.mod_eq_of_lt (e s).isLt, Nat.mod_eq_of_lt i.isLt] at hmod
+      exact hmod
+    · rintro ⟨s, rfl⟩
+      rw [CyclicIntervalRel, hdist s]
+      exact ⟨by omega, by omega⟩
+  rw [hset, Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]
+
+private lemma card_cyclicInterval_outDeg_fin {m d : ℕ} (hdm : d < m) (i : Fin m) :
+    (Finset.univ.filter fun i' : Fin m => CyclicIntervalRel m d i i').card = d := by
+  let e : Fin d → Fin m := fun s => cycShift i (s.val + 1)
+  have hdist : ∀ s : Fin d, cycDist m i (e s) = s.val + 1 := fun s => by
+    dsimp only [e]
+    rw [cycDist_cycShift_right, Nat.mod_eq_of_lt (by omega)]
+  have hinj : Function.Injective e := fun s₁ s₂ heq => by
+    have h := congrArg (cycDist m i) heq
+    rw [hdist s₁, hdist s₂] at h
+    exact Fin.ext (by omega)
+  have hset : (Finset.univ.filter fun i' : Fin m => CyclicIntervalRel m d i i') = Finset.univ.image e := by
+    ext i'
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
+    constructor
+    · rintro ⟨h1, h2⟩
+      refine ⟨⟨cycDist m i i' - 1, by omega⟩, ?_⟩
+      dsimp only [e]
+      have hadd : cycDist m i i' - 1 + 1 = cycDist m i i' := by omega
+      rw [hadd]
+      exact cycShift_cycDist i i'
+    · rintro ⟨s, rfl⟩
+      rw [CyclicIntervalRel, hdist s]
+      exact ⟨by omega, by omega⟩
+  rw [hset, Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]
+
+/-- **Astra #120 Infinite `9/17` Three-Layer Family (`§3.3`, ALL `r ≥ 1`):**
+For EVERY integer `r ≥ 1`, `D = threeLayerDigraph r` on `n = (3 r + 1)(1 + 2 r + 2 r²)` vertices:
+1. Is `QFree(3)`, strongly connected, `3 r`-out-regular, with exact in-degrees `L = r + 4 r² + 6 r³`
+   on `X` and `1` on `Y, Z`;
+2. Has uniform positive exact load `x ≡ 1 / (9 r + 1)` solving `(I + 3 A) *ᵥ x = 1` and lumped
+   `(9, 6, 2) / 17` stationary law `π = threeLayerPi r`;
+3. Achieves the exact stationary incoming/excess ratio
+   `ρ(r) = (9 L + 8 - 51 r) / (17 (n - 1 - 9 r))`,
+   which strictly exceeds `1 / 2` (while remaining `< 1`) for EVERY `r ≥ 11`! -/
+theorem threeLayer_infinite_nine_seventeenths_family {r : ℕ} (hr : 1 ≤ r) :
+    let D := threeLayerDigraph r
+    let n : ℕ := (3 * r + 1) * (1 + 2 * r + 2 * r ^ 2)
+    let L : ℕ := r + 4 * r ^ 2 + 6 * r ^ 3
+    let x : ThreeLayerVert r → ℝ := fun _ => 1 / (9 * (r : ℝ) + 1)
+    let π : ThreeLayerVert r → ℝ := threeLayerPi r
+    let s : ThreeLayerVert r → ℝ := fun u => mass x (outNbhd D u)
+    let t : ThreeLayerVert r → ℝ := fun u => mass x (inNbhd D u)
+    let J_t : ℝ := ∑ u : ThreeLayerVert r, π u * ((t u - s u) / s u)
+    let Λ : ℝ := ∑ u : ThreeLayerVert r, π u / s u
+    let σ : ℝ := ∑ u : ThreeLayerVert r, x u
+    Fintype.card (ThreeLayerVert r) = n ∧
+    GaloisResidual.QFree D 3 ∧
+    D.IsStronglyConnected ∧
+    (∀ u : ThreeLayerVert r, (outNbhd D u).card = 3 * r) ∧
+    (∀ i : Fin (3 * r + 1), (inNbhd D (Sum.inl i)).card = L) ∧
+    (∀ ij : Fin (3 * r + 1) × Fin (2 * r), (inNbhd D (Sum.inr (Sum.inl ij))).card = 1) ∧
+    (∀ ijk : Fin (3 * r + 1) × Fin (2 * r) × Fin r, (inNbhd D (Sum.inr (Sum.inr ijk))).card = 1) ∧
+    (∀ u : ThreeLayerVert r, 0 < x u) ∧
+    (chLoadMat D 3 *ᵥ x = fun _ => 1) ∧
+    (∀ u : ThreeLayerVert r, 0 < π u) ∧
+    (∑ u : ThreeLayerVert r, π u = 1) ∧
+    (∀ u : ThreeLayerVert r, π u = x u * ∑ v ∈ inNbhd D u, π v / s v) ∧
+    (J_t / ((σ - 1) * Λ) =
+      (9 * (L : ℝ) + 8 - 51 * (r : ℝ)) / (17 * ((n : ℝ) - 1 - 9 * (r : ℝ)))) ∧
+    (11 ≤ r → (1 / 2 : ℝ) < J_t / ((σ - 1) * Λ)) ∧
+    (J_t / ((σ - 1) * Λ) < 1) := by
+  dsimp only
+  let D := threeLayerDigraph r
+  let n : ℕ := (3 * r + 1) * (1 + 2 * r + 2 * r ^ 2)
+  let L : ℕ := r + 4 * r ^ 2 + 6 * r ^ 3
+  let x : ThreeLayerVert r → ℝ := fun _ => 1 / (9 * (r : ℝ) + 1)
+  let π : ThreeLayerVert r → ℝ := threeLayerPi r
+  let s : ThreeLayerVert r → ℝ := fun u => mass x (outNbhd D u)
+  let t : ThreeLayerVert r → ℝ := fun u => mass x (inNbhd D u)
+  have hcard : Fintype.card (ThreeLayerVert r) = n := by
+    simp only [ThreeLayerVert, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, n]
+    ring
+  have hout_card : ∀ u : ThreeLayerVert r, (outNbhd D u).card = 3 * r := by
+    have hcard_sum : ∀ (p : ThreeLayerVert r → Prop),
+        (Finset.univ.filter p).card =
+          (Finset.univ.filter fun i : Fin (3 * r + 1) => p (Sum.inl i)).card +
+          (Finset.univ.filter fun ij : Fin (3 * r + 1) × Fin (2 * r) => p (Sum.inr (Sum.inl ij))).card +
+          (Finset.univ.filter fun ijk : Fin (3 * r + 1) × Fin (2 * r) × Fin r => p (Sum.inr (Sum.inr ijk))).card := by
+      intro p
+      simp only [Finset.card_filter, Fintype.sum_sum_type, add_assoc]
+    intro u
+    have hout_filt : outNbhd D u = Finset.univ.filter fun v => D.adj u v := by
+      ext v; simp [mem_outNbhd]
+    rw [hout_filt, hcard_sum]
+    rcases u with i | ⟨i, j⟩ | ⟨i, j, k⟩
+    · have hf1 : (Finset.univ.filter fun i' : Fin (3 * r + 1) => D.adj (Sum.inl i) (Sum.inl i')) =
+          Finset.univ.filter fun i' : Fin (3 * r + 1) => CyclicIntervalRel (3 * r + 1) r i i' := by
+        ext i'; simp [D, threeLayerDigraph]
+      have hf2 : (Finset.univ.filter fun ij : Fin (3 * r + 1) × Fin (2 * r) =>
+            D.adj (Sum.inl i) (Sum.inr (Sum.inl ij))) =
+          Finset.univ.image (fun j : Fin (2 * r) => (i, j)) := by
+        ext ⟨i', j'⟩; simp [D, threeLayerDigraph, eq_comm]
+      have hf3 : (Finset.univ.filter fun ijk : Fin (3 * r + 1) × Fin (2 * r) × Fin r =>
+            D.adj (Sum.inl i) (Sum.inr (Sum.inr ijk))) = ∅ := by
+        ext ijk; simp [D, threeLayerDigraph]
+      rw [hf1, hf2, hf3, card_cyclicInterval_outDeg_fin (by omega) i,
+        Finset.card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).2),
+        Finset.card_univ, Fintype.card_fin, Finset.card_empty]
+      omega
+    · have hf1 : (Finset.univ.filter fun i' : Fin (3 * r + 1) =>
+            D.adj (Sum.inr (Sum.inl (i, j))) (Sum.inl i')) =
+          Finset.univ.filter fun i' : Fin (3 * r + 1) => CyclicIntervalRel (3 * r + 1) (2 * r) i i' := by
+        ext i'; simp [D, threeLayerDigraph]
+      have hf2 : (Finset.univ.filter fun ij : Fin (3 * r + 1) × Fin (2 * r) =>
+            D.adj (Sum.inr (Sum.inl (i, j))) (Sum.inr (Sum.inl ij))) = ∅ := by
+        ext ij; simp [D, threeLayerDigraph]
+      have hf3 : (Finset.univ.filter fun ijk : Fin (3 * r + 1) × Fin (2 * r) × Fin r =>
+            D.adj (Sum.inr (Sum.inl (i, j))) (Sum.inr (Sum.inr ijk))) =
+          Finset.univ.image (fun k : Fin r => (i, j, k)) := by
+        ext ⟨i', j', k'⟩; simp [D, threeLayerDigraph, eq_comm]
+      rw [hf1, hf2, hf3, card_cyclicInterval_outDeg_fin (by omega) i, Finset.card_empty,
+        Finset.card_image_of_injective _ (fun _ _ h => (Prod.mk.inj (Prod.mk.inj h).2).2),
+        Finset.card_univ, Fintype.card_fin]
+      omega
+    · have hf1 : (Finset.univ.filter fun i' : Fin (3 * r + 1) =>
+            D.adj (Sum.inr (Sum.inr (i, j, k))) (Sum.inl i')) = Finset.univ.erase i := by
+        ext i'; simp [D, threeLayerDigraph]
+      have hf2 : (Finset.univ.filter fun ij : Fin (3 * r + 1) × Fin (2 * r) =>
+            D.adj (Sum.inr (Sum.inr (i, j, k))) (Sum.inr (Sum.inl ij))) = ∅ := by
+        ext ij; simp [D, threeLayerDigraph]
+      have hf3 : (Finset.univ.filter fun ijk : Fin (3 * r + 1) × Fin (2 * r) × Fin r =>
+            D.adj (Sum.inr (Sum.inr (i, j, k))) (Sum.inr (Sum.inr ijk))) = ∅ := by
+        ext ijk; simp [D, threeLayerDigraph]
+      rw [hf1, hf2, hf3, Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ,
+        Fintype.card_fin, Finset.card_empty, Finset.card_empty]
+      omega
+  -- Exact in-neighborhood counts by layer
+  have hinX_parts : ∀ i : Fin (3 * r + 1),
+      (Finset.univ.filter fun a : Fin (3 * r + 1) => D.adj (Sum.inl a) (Sum.inl i)).card = r ∧
+      (Finset.univ.filter fun ab : Fin (3 * r + 1) × Fin (2 * r) =>
+        D.adj (Sum.inr (Sum.inl ab)) (Sum.inl i)).card = 4 * r ^ 2 ∧
+      (Finset.univ.filter fun abc : Fin (3 * r + 1) × Fin (2 * r) × Fin r =>
+        D.adj (Sum.inr (Sum.inr abc)) (Sum.inl i)).card = 6 * r ^ 3 := by
+    intro i
+    refine ⟨?_, ?_, ?_⟩
+    · have hf : (Finset.univ.filter fun a : Fin (3 * r + 1) => D.adj (Sum.inl a) (Sum.inl i)) =
+          Finset.univ.filter fun a : Fin (3 * r + 1) => CyclicIntervalRel (3 * r + 1) r a i := by
+        ext a; simp [D, threeLayerDigraph]
+      rw [hf]
+      exact card_cyclicInterval_inDeg_fin (by omega) i
+    · have hprod : (Finset.univ.filter fun ab : Fin (3 * r + 1) × Fin (2 * r) =>
+          D.adj (Sum.inr (Sum.inl ab)) (Sum.inl i)) =
+          (Finset.univ.filter fun a : Fin (3 * r + 1) => CyclicIntervalRel (3 * r + 1) (2 * r) a i) ×ˢ
+            (Finset.univ : Finset (Fin (2 * r))) := by
+        ext ⟨a, b⟩; simp [D, threeLayerDigraph]
+      rw [hprod, Finset.card_product, card_cyclicInterval_inDeg_fin (by omega) i,
+        Finset.card_univ, Fintype.card_fin]
+      ring
+    · have hprod : (Finset.univ.filter fun abc : Fin (3 * r + 1) × Fin (2 * r) × Fin r =>
+          D.adj (Sum.inr (Sum.inr abc)) (Sum.inl i)) =
+          (Finset.univ.erase i) ×ˢ (Finset.univ : Finset (Fin (2 * r) × Fin r)) := by
+        ext ⟨a, b, c⟩; simp [D, threeLayerDigraph, ne_comm]
+      rw [hprod, Finset.card_product, Finset.card_erase_of_mem (Finset.mem_univ i),
+        Finset.card_univ, Finset.card_univ, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin,
+        Fintype.card_fin]
+      have hsub : 3 * r + 1 - 1 = 3 * r := by omega
+      rw [hsub]; ring
+  have hinX_card : ∀ i : Fin (3 * r + 1), (inNbhd D (Sum.inl i)).card = L := fun i => by
+    have hin_filt : inNbhd D (Sum.inl i) = Finset.univ.filter fun v => D.adj v (Sum.inl i) := by
+      ext v; simp [mem_inNbhd]
+    rw [hin_filt, Finset.card_filter, Fintype.sum_sum_type, Fintype.sum_sum_type]
+    simp only [← Finset.card_filter]
+    obtain ⟨h1, h2, h3⟩ := hinX_parts i
+    rw [h1, h2, h3]; dsimp only [L]; ring
+  have hinY_eq : ∀ ij : Fin (3 * r + 1) × Fin (2 * r), inNbhd D (Sum.inr (Sum.inl ij)) = {Sum.inl ij.1} := by
+    intro ⟨i, j⟩
+    ext v
+    simp only [mem_inNbhd, Finset.mem_singleton]
+    rcases v with i' | ⟨i', j'⟩ | ⟨i', j', k'⟩
+    · simp [D, threeLayerDigraph, eq_comm]
+    · simp [D, threeLayerDigraph]
+    · simp [D, threeLayerDigraph]
+  have hinZ_eq : ∀ ijk : Fin (3 * r + 1) × Fin (2 * r) × Fin r,
+      inNbhd D (Sum.inr (Sum.inr ijk)) = {Sum.inr (Sum.inl (ijk.1, ijk.2.1))} := by
+    intro ⟨i, j, k⟩
+    ext v
+    simp only [mem_inNbhd, Finset.mem_singleton]
+    rcases v with i' | ⟨i', j'⟩ | ⟨i', j', k'⟩
+    · simp [D, threeLayerDigraph]
+    · simp [D, threeLayerDigraph, eq_comm]
+    · simp [D, threeLayerDigraph]
+  have hinY_card : ∀ ij, (inNbhd D (Sum.inr (Sum.inl ij))).card = 1 := fun ij => by
+    rw [hinY_eq ij, Finset.card_singleton]
+  have hinZ_card : ∀ ijk, (inNbhd D (Sum.inr (Sum.inr ijk))).card = 1 := fun ijk => by
+    rw [hinZ_eq ijk, Finset.card_singleton]
+  have hr_pos : (0 : ℝ) < (r : ℝ) := by exact_mod_cast (by omega : 0 < r)
+  have hv_pos : (0 : ℝ) < ((3 * r + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos (3 * r)
+  have h9r1_pos : (0 : ℝ) < 9 * (r : ℝ) + 1 := by linarith
+  have hx_pos : ∀ u : ThreeLayerVert r, 0 < x u := fun _ => div_pos zero_lt_one h9r1_pos
+  have hs_eq : ∀ u : ThreeLayerVert r, s u = (3 * (r : ℝ)) / (9 * (r : ℝ) + 1) := fun u => by
+    dsimp only [s, mass, x]
+    rw [Finset.sum_const, hout_card u, nsmul_eq_mul]
+    push_cast; ring
+  have hs_pos : (0 : ℝ) < (3 * (r : ℝ)) / (9 * (r : ℝ) + 1) := by positivity
+  have hload : chLoadMat D 3 *ᵥ x = fun _ => 1 := by
+    ext u
+    rw [chLoadMat_mulVec]
+    change x u + ((3 : ℕ) : ℝ) * s u = 1
+    rw [hs_eq u]
+    dsimp only [x]
+    push_cast
+    field_simp [h9r1_pos.ne']
+    ring
+  have hpi_pos : ∀ u : ThreeLayerVert r, 0 < π u := by
+    intro u
+    rcases u with i | ij | ijk <;> dsimp only [π, threeLayerPi] <;> positivity
+  have hpi_sum : ∑ u : ThreeLayerVert r, π u = 1 := by
+    rw [Fintype.sum_sum_type, Fintype.sum_sum_type]
+    have h1 : ∑ _i : Fin (3 * r + 1), π (Sum.inl _i) = 9 / 17 := by
+      simp only [π, threeLayerPi, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      field_simp [hv_pos.ne']
+    have h2 : ∑ _ij : Fin (3 * r + 1) × Fin (2 * r), π (Sum.inr (Sum.inl _ij)) = 6 / 17 := by
+      simp only [π, threeLayerPi, Finset.sum_const, Finset.card_univ, Fintype.card_prod,
+        Fintype.card_fin, nsmul_eq_mul]
+      push_cast; field_simp [hv_pos.ne', hr_pos.ne']; ring
+    have h3 : ∑ _ijk : Fin (3 * r + 1) × Fin (2 * r) × Fin r, π (Sum.inr (Sum.inr _ijk)) = 2 / 17 := by
+      simp only [π, threeLayerPi, Finset.sum_const, Finset.card_univ, Fintype.card_prod,
+        Fintype.card_fin, nsmul_eq_mul]
+      push_cast; field_simp [hv_pos.ne', hr_pos.ne']
+    rw [h1, h2, h3]; norm_num
+  have hbal : ∀ u : ThreeLayerVert r, π u = x u * ∑ v ∈ inNbhd D u, π v / s v := by
+    intro u
+    have hrew : x u * ∑ v ∈ inNbhd D u, π v / s v = (∑ v ∈ inNbhd D u, π v) / (3 * (r : ℝ)) := by
+      have hdiv : ∀ v ∈ inNbhd D u, π v / s v = π v * ((9 * (r : ℝ) + 1) / (3 * (r : ℝ))) := fun v _ => by
+        rw [hs_eq v, div_div_eq_mul_div]; ring
+      rw [Finset.sum_congr rfl hdiv, ← Finset.sum_mul]
+      dsimp only [x]
+      field_simp [h9r1_pos.ne', hr_pos.ne']
+    rw [hrew]
+    rcases u with i | ij | ijk
+    · have hin_filt : inNbhd D (Sum.inl i) = Finset.univ.filter fun v => D.adj v (Sum.inl i) := by
+        ext v; simp [mem_inNbhd]
+      rw [hin_filt, Finset.sum_filter, Fintype.sum_sum_type, Fintype.sum_sum_type]
+      simp only [← Finset.sum_filter]
+      obtain ⟨h1, h2, h3⟩ := hinX_parts i
+      have hs1 : ∑ a ∈ Finset.univ.filter (fun a : Fin (3 * r + 1) => D.adj (Sum.inl a) (Sum.inl i)),
+          π (Sum.inl a) = (r : ℝ) * (9 / (17 * ((3 * r + 1 : ℕ) : ℝ))) := by
+        simp only [π, threeLayerPi, Finset.sum_const, nsmul_eq_mul]
+        congr 1; exact_mod_cast h1
+      have hs2 : ∑ ab ∈ Finset.univ.filter (fun ab : Fin (3 * r + 1) × Fin (2 * r) =>
+            D.adj (Sum.inr (Sum.inl ab)) (Sum.inl i)),
+          π (Sum.inr (Sum.inl ab)) = ((4 * r ^ 2 : ℕ) : ℝ) * (3 / (17 * ((3 * r + 1 : ℕ) : ℝ) * (r : ℝ))) := by
+        simp only [π, threeLayerPi, Finset.sum_const, nsmul_eq_mul]
+        congr 1; exact_mod_cast h2
+      have hs3 : ∑ abc ∈ Finset.univ.filter (fun abc : Fin (3 * r + 1) × Fin (2 * r) × Fin r =>
+            D.adj (Sum.inr (Sum.inr abc)) (Sum.inl i)),
+          π (Sum.inr (Sum.inr abc)) = ((6 * r ^ 3 : ℕ) : ℝ) * (1 / (17 * ((3 * r + 1 : ℕ) : ℝ) * ((r : ℝ) ^ 2))) := by
+        simp only [π, threeLayerPi, Finset.sum_const, nsmul_eq_mul]
+        congr 1; exact_mod_cast h3
+      rw [hs1, hs2, hs3]
+      dsimp only [π, threeLayerPi]
+      push_cast
+      field_simp [hv_pos.ne', hr_pos.ne']
+      ring
+    · rw [hinY_eq ij, Finset.sum_singleton]
+      dsimp only [π, threeLayerPi]
+      field_simp [hv_pos.ne', hr_pos.ne']
+      ring
+    · rw [hinZ_eq ijk, Finset.sum_singleton]
+      dsimp only [π, threeLayerPi]
+      field_simp [hv_pos.ne', hr_pos.ne']
+  -- Exact ratio calculation
+  have hden_pos : (0 : ℝ) < (n : ℝ) - 1 - 9 * (r : ℝ) := by
+    have hn_eq : (n : ℝ) = (3 * (r : ℝ) + 1) * (1 + 2 * (r : ℝ) + 2 * (r : ℝ) ^ 2) := by
+      dsimp only [n]; push_cast; ring
+    rw [hn_eq]
+    have h1 : (1 : ℝ) ≤ (r : ℝ) := by exact_mod_cast hr
+    nlinarith
+  have hratio_eq :
+      (∑ u : ThreeLayerVert r, π u * ((t u - s u) / s u)) /
+        (((∑ u : ThreeLayerVert r, x u) - 1) * ∑ u : ThreeLayerVert r, π u / s u) =
+      (9 * (L : ℝ) + 8 - 51 * (r : ℝ)) / (17 * ((n : ℝ) - 1 - 9 * (r : ℝ))) := by
+    have hΛ : ∑ u : ThreeLayerVert r, π u / s u = (9 * (r : ℝ) + 1) / (3 * (r : ℝ)) := by
+      have hpt : ∀ u : ThreeLayerVert r, π u / s u = π u * ((9 * (r : ℝ) + 1) / (3 * (r : ℝ))) := fun u => by
+        rw [hs_eq u, div_div_eq_mul_div]; ring
+      rw [Finset.sum_congr rfl fun u _ => hpt u, ← Finset.sum_mul, hpi_sum, one_mul]
+    have hσ : (∑ u : ThreeLayerVert r, x u) - 1 = ((n : ℝ) - 1 - 9 * (r : ℝ)) / (9 * (r : ℝ) + 1) := by
+      have hsum : ∑ u : ThreeLayerVert r, x u = (n : ℝ) / (9 * (r : ℝ) + 1) := by
+        simp only [x, Finset.sum_const, Finset.card_univ, hcard, nsmul_eq_mul]; ring
+      rw [hsum]
+      field_simp [h9r1_pos.ne']
+      ring
+    have hJt : ∑ u : ThreeLayerVert r, π u * ((t u - s u) / s u) =
+        (9 * (L : ℝ) + 8 - 51 * (r : ℝ)) / (17 * (3 * (r : ℝ))) := by
+      have hpt : ∀ u : ThreeLayerVert r, π u * ((t u - s u) / s u) =
+          π u * (((inNbhd D u).card : ℝ) / (3 * (r : ℝ))) - π u := fun u => by
+        have ht : t u = ((inNbhd D u).card : ℝ) / (9 * (r : ℝ) + 1) := by
+          dsimp only [t, mass, x]
+          rw [Finset.sum_const, nsmul_eq_mul]; ring
+        rw [ht, hs_eq u]
+        field_simp [h9r1_pos.ne', hr_pos.ne']
+      simp_rw [hpt, Finset.sum_sub_distrib, hpi_sum]
+      rw [Fintype.sum_sum_type, Fintype.sum_sum_type]
+      have hX : ∑ i : Fin (3 * r + 1), π (Sum.inl i) * (((inNbhd D (Sum.inl i)).card : ℝ) / (3 * (r : ℝ))) =
+          (9 * (L : ℝ)) / (17 * (3 * (r : ℝ))) := by
+        simp_rw [hinX_card]
+        simp only [π, threeLayerPi, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+        field_simp [hv_pos.ne', hr_pos.ne']
+      have hY : ∑ ij : Fin (3 * r + 1) × Fin (2 * r),
+          π (Sum.inr (Sum.inl ij)) * (((inNbhd D (Sum.inr (Sum.inl ij))).card : ℝ) / (3 * (r : ℝ))) =
+          6 / (17 * (3 * (r : ℝ))) := by
+        simp_rw [hinY_card]
+        simp only [π, threeLayerPi, Nat.cast_one, Finset.sum_const, Finset.card_univ,
+          Fintype.card_prod, Fintype.card_fin, nsmul_eq_mul]
+        push_cast; field_simp [hv_pos.ne', hr_pos.ne']; ring
+      have hZ : ∑ ijk : Fin (3 * r + 1) × Fin (2 * r) × Fin r,
+          π (Sum.inr (Sum.inr ijk)) * (((inNbhd D (Sum.inr (Sum.inr ijk))).card : ℝ) / (3 * (r : ℝ))) =
+          2 / (17 * (3 * (r : ℝ))) := by
+        simp_rw [hinZ_card]
+        simp only [π, threeLayerPi, Nat.cast_one, Finset.sum_const, Finset.card_univ,
+          Fintype.card_prod, Fintype.card_fin, nsmul_eq_mul]
+        push_cast; field_simp [hv_pos.ne', hr_pos.ne']
+      rw [hX, hY, hZ]
+      field_simp [hr_pos.ne']
+      ring
+    rw [hJt, hσ, hΛ]
+    field_simp [h9r1_pos.ne', hr_pos.ne', hden_pos.ne']
+  have hgt_half : 11 ≤ r → (1 / 2 : ℝ) <
+      (9 * (L : ℝ) + 8 - 51 * (r : ℝ)) / (17 * ((n : ℝ) - 1 - 9 * (r : ℝ))) := by
+    intro hr11
+    rw [div_lt_div_iff₀ (by norm_num : (0 : ℝ) < 2) (by positivity)]
+    have hL_eq : (L : ℝ) = (r : ℝ) + 4 * (r : ℝ) ^ 2 + 6 * (r : ℝ) ^ 3 := by
+      dsimp only [L]; push_cast; ring
+    have hn_eq : (n : ℝ) = (3 * (r : ℝ) + 1) * (1 + 2 * (r : ℝ) + 2 * (r : ℝ) ^ 2) := by
+      dsimp only [n]; push_cast; ring
+    rw [hL_eq, hn_eq]
+    set k : ℝ := (r : ℝ) - 11
+    have hk : 0 ≤ k := by
+      have : (11 : ℝ) ≤ (r : ℝ) := by exact_mod_cast hr11
+      linarith
+    have hr_k : (r : ℝ) = k + 11 := by linarith
+    rw [hr_k]
+    nlinarith [sq_nonneg k, mul_nonneg hk (sq_nonneg k)]
+  have hlt_one : (9 * (L : ℝ) + 8 - 51 * (r : ℝ)) / (17 * ((n : ℝ) - 1 - 9 * (r : ℝ))) < 1 := by
+    rw [div_lt_one (by positivity)]
+    have hL_eq : (L : ℝ) = (r : ℝ) + 4 * (r : ℝ) ^ 2 + 6 * (r : ℝ) ^ 3 := by
+      dsimp only [L]; push_cast; ring
+    have hn_eq : (n : ℝ) = (3 * (r : ℝ) + 1) * (1 + 2 * (r : ℝ) + 2 * (r : ℝ) ^ 2) := by
+      dsimp only [n]; push_cast; ring
+    rw [hL_eq, hn_eq]
+    have h1 : (1 : ℝ) ≤ (r : ℝ) := by exact_mod_cast hr
+    set k : ℝ := (r : ℝ) - 1
+    have hk : 0 ≤ k := by linarith
+    have hr_k : (r : ℝ) = k + 1 := by linarith
+    rw [hr_k]
+    nlinarith [sq_nonneg k, mul_nonneg hk (sq_nonneg k)]
+  exact ⟨hcard, threeLayerDigraph_qFree3, threeLayerDigraph_strong hr, hout_card, hinX_card,
+    hinY_card, hinZ_card, hx_pos, hload, hpi_pos, hpi_sum, hbal, hratio_eq,
+    fun hr11 => hratio_eq ▸ hgt_half hr11, hratio_eq ▸ hlt_one⟩
+
+/-- **Asymptotic `9 / 17` Limit of the Three-Layer Stationary Ratio:** -/
+theorem threeLayer_ratio_tendsto_nine_seventeenths :
+    Filter.Tendsto
+      (fun r : ℕ =>
+        (9 * ((r + 4 * r ^ 2 + 6 * r ^ 3 : ℕ) : ℝ) + 8 - 51 * (r : ℝ)) /
+          (17 * ((((3 * r + 1) * (1 + 2 * r + 2 * r ^ 2) : ℕ) : ℝ) - 1 - 9 * (r : ℝ))))
+      Filter.atTop (nhds (9 / 17 : ℝ)) := by
+  rw [Metric.tendsto_atTop]
+  intro ε hε
+  obtain ⟨N, hN⟩ := exists_nat_gt (1 / ε)
+  refine ⟨max 2 N, fun r hr => ?_⟩
+  have hr2 : (2 : ℝ) ≤ (r : ℝ) := by exact_mod_cast le_trans (le_max_left 2 N) hr
+  have hrN : (N : ℝ) ≤ (r : ℝ) := by exact_mod_cast le_trans (le_max_right 2 N) hr
+  have hden_pos : (0 : ℝ) < 6 * (r : ℝ) ^ 3 + 8 * (r : ℝ) ^ 2 - 4 * (r : ℝ) := by nlinarith
+  have hdiff :
+      (9 * ((r + 4 * r ^ 2 + 6 * r ^ 3 : ℕ) : ℝ) + 8 - 51 * (r : ℝ)) /
+        (17 * ((((3 * r + 1) * (1 + 2 * r + 2 * r ^ 2) : ℕ) : ℝ) - 1 - 9 * (r : ℝ))) -
+        (9 / 17 : ℝ) =
+      (-36 * (r : ℝ) ^ 2 - 6 * (r : ℝ) + 8) /
+        (17 * (6 * (r : ℝ) ^ 3 + 8 * (r : ℝ) ^ 2 - 4 * (r : ℝ))) := by
+    push_cast
+    have hsimp : (3 * (r : ℝ) + 1) * (1 + 2 * (r : ℝ) + 2 * (r : ℝ) ^ 2) - 1 - 9 * (r : ℝ) =
+        6 * (r : ℝ) ^ 3 + 8 * (r : ℝ) ^ 2 - 4 * (r : ℝ) := by ring
+    rw [hsimp]
+    have hd17_pos : (0 : ℝ) < 17 * (6 * (r : ℝ) ^ 3 + 8 * (r : ℝ) ^ 2 - 4 * (r : ℝ)) :=
+      mul_pos (by norm_num) hden_pos
+    rw [div_sub_div _ _ hd17_pos.ne' (by norm_num : (17 : ℝ) ≠ 0),
+      div_eq_div_iff (mul_ne_zero hd17_pos.ne' (by norm_num : (17 : ℝ) ≠ 0)) hd17_pos.ne']
+    ring
+  have hd17_pos : (0 : ℝ) < 17 * (6 * (r : ℝ) ^ 3 + 8 * (r : ℝ) ^ 2 - 4 * (r : ℝ)) :=
+    mul_pos (by norm_num) hden_pos
+  rw [Real.dist_eq, hdiff, abs_div, abs_of_pos hd17_pos]
+  have hnum_le : |-36 * (r : ℝ) ^ 2 - 6 * (r : ℝ) + 8| ≤ 40 * (r : ℝ) ^ 2 := by
+    rw [abs_le]
+    constructor <;> nlinarith
+  have hden_ge : 40 * (r : ℝ) ^ 3 ≤ 17 * (6 * (r : ℝ) ^ 3 + 8 * (r : ℝ) ^ 2 - 4 * (r : ℝ)) := by
+    nlinarith
+  have hle_inv : |-36 * (r : ℝ) ^ 2 - 6 * (r : ℝ) + 8| /
+      (17 * (6 * (r : ℝ) ^ 3 + 8 * (r : ℝ) ^ 2 - 4 * (r : ℝ))) ≤ 1 / (r : ℝ) := by
+    rw [div_le_div_iff₀ (by positivity) (by linarith)]
+    nlinarith
+  have hinv_lt : 1 / (r : ℝ) < ε := by
+    rw [div_lt_iff₀ (by linarith)]
+    have h1 : 1 < (N : ℝ) * ε := (div_lt_iff₀ hε).mp hN
+    nlinarith
+  exact lt_of_le_of_lt hle_inv hinv_lt
+
+end Block7StationaryObstructions
 
 end DATG.Targets.CH.SignedInverseAndStability

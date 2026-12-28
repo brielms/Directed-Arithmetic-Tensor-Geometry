@@ -4,26 +4,34 @@ Released under Apache 2.0 license.
 -/
 import DATG.Core.PlanarDuality
 import DATG.Core.DirectedTreewidth
+import DATG.Core.SpectralGap
+import DATG.Core.IndependentSets
 import Mathlib.Tactic
 
 /-!
-# DATG.Targets.NL.ThreeColorPlanar — Unconditional `vecChiF ≤ 12 / 5` for 3-Colorable Planar Maps
+# DATG.Targets.NL.ThreeColorPlanar — General Planar Palette Bounds & Hoffman Spectral Theorems
 
-Lean 4.35 certification of **Helium B6 Theorem 2.1**, directly powered by
-`DATG.Core.PlanarDuality.OrientedCombMap.planar_min_fas_eq_max_disjoint_dicycles_weighted`
-(zero 4CT, arbitrary directed triangles, arbitrary separating triangles, unbounded treewidth,
-`MAD → 6`, arbitrary `Δ±`, arbitrary `Q₄`):
+Lean 4.35 certification of **Helium B6 Theorem 2.1** and its Astra #121 §4.3 generalizations:
 
-1. **`threeColorable_planar_vecChiF_le_twelve_fifths`:** Every properly `3`-colorable simple
-   connected planar oriented combinatorial map `M` admits a random induced DAG with marginal
-   `5 / 12` and `HasFracAcyclicCover (12 / 5)` (`vecChiF ≤ 12 / 5 < 5 / 2`).
-2. **`threeColorable_planar_noBichromC4_vecChiF_le_two`:** If moreover `M` has no bichromatic
-   directed `4`-cycle under the `3`-coloring, then `M` admits a random induced DAG with marginal
-   `1 / 2` and `HasFracAcyclicCover 2` (`vecChiF ≤ 2`).
-3. **`fourColorable_planar_extremal_mass_barrier`:** For every properly `4`-colorable simple
-   connected planar oriented combinatorial map `M` and every vertex probability weight `w`,
-   there is an induced DAG of weight at least `(5 / 12) * (1 - w(V₃))` (in particular, if
-   `w(V₃) < 1 / 25`, then `a_w(M) > 2 / 5`).
+1. **General Planar `m`-Color Palette Bound (`planar_mColor_palette_weighted_bound`,
+   `planar_mColor_palette_vecChiF_le`):**
+   For every simple planar oriented combinatorial map `M` properly colored with `m ≥ 2` colors in
+   which every bichromatic simple directed cycle has length `≥ g ≥ 1`, and every nonnegative vertex
+   weight `w` of total `W`, there is an induced DAG of weight at least
+   `((m - 1) - 3 / g) / C(m, 2) * W` (no connectedness hypothesis required!).
+2. **Componentwise Unconditional Specializations (`_uncond`) & Legacy Wrappers:**
+   - `(m, g) = (3, 4)`: `threeColorable_planar_vecChiF_le_twelve_fifths_uncond` (`vecChiF ≤ 12 / 5`).
+   - `(m, g) = (3, 6)`: `threeColorable_planar_noBichromC4_vecChiF_le_two_uncond` (`vecChiF ≤ 2`).
+   - `(m, g) = (4, 6)`: `fourColorable_planar_noBichromC4_vecChiF_le_twelve_fifths` (`vecChiF ≤ 12 / 5`).
+   - `fourColorable_planar_extremal_mass_barrier_uncond` (almost-3-colorable mass barrier).
+   - Backward-compatible wrappers retaining `_hconn : M.numComps = 1` for downstream callers.
+3. **Weighted Planar Hoffman & Triangle-Free Subcubic Spectral Bounds:**
+   - `weighted_hoffman_minEig_le_of_coloring`: `μ_min(D⁻¹/² W D⁻¹/²) ≤ -1 / (c - 1)` for every
+     `c`-colorable (`c ≥ 2`) real symmetric weight matrix `W` with positive row sums.
+   - `planar_weighted_normAdj_minEig_le_neg_quarter`: `μ_min(D⁻¹/² W D⁻¹/²) ≤ -1 / 4` for every
+     nonempty simple planar combinatorial map via algebraic Heawood 5-coloring.
+   - `triangleFree_subcubic_regular_minEig_le`: `λ_min(A_G) ≤ -(5 / 9) * d` for every nonempty
+     triangle-free `d`-regular simple graph with `1 ≤ d ≤ 3` via Staton's `5 / 14` + Hoffman.
 -/
 
 namespace DATG.Targets.NL.ThreeColorPlanar
@@ -31,7 +39,8 @@ namespace DATG.Targets.NL.ThreeColorPlanar
 open DATG.Core.PlanarDuality
 open DATG.Core.HoleRotation
 open DATG.Core.DirectedTreewidth
-open scoped BigOperators Classical
+open DATG.Core
+open scoped BigOperators Classical Matrix
 
 /-! ## Section 1: Map-to-Digraph Bridge & Simple Planar Edge Density -/
 
@@ -1213,14 +1222,13 @@ private theorem threeColor_planar_master_weighted (M : OrientedCombMap D)
   dsimp only [ε] at hsmall
   linarith
 
-/-- **Helium B6 Theorem 2.1(1) — All `3`-Colorable Planar Oriented Maps (`vecChiF ≤ 12 / 5`):**
-Every properly `3`-colorable simple planar oriented combinatorial map `M` (allowing arbitrary
-directed triangles, separating triangles, unbounded treewidth, `MAD → 6`, arbitrary `Δ±`, and
-arbitrary `Q₄`, with zero 4CT) admits a random induced DAG with marginal `5 / 12` and
-`HasFracAcyclicCover (12 / 5)`. -/
-theorem threeColorable_planar_vecChiF_le_twelve_fifths (M : OrientedCombMap D)
+/-- **Helium B6 Theorem 2.1(1) (Componentwise, No Connectedness Needed) —
+All `3`-Colorable Planar Oriented Maps (`vecChiF ≤ 12 / 5`):**
+Every properly `3`-colorable simple planar oriented combinatorial map `M` admits a random induced
+DAG with marginal `5 / 12` and `HasFracAcyclicCover (12 / 5)`. -/
+theorem threeColorable_planar_vecChiF_le_twelve_fifths_uncond (M : OrientedCombMap D)
     [Nonempty M.Vertex]
-    (_hconn : M.numComps = 1) (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
+    (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
     (col : M.Vertex → Fin 3)
     (hprop : ∀ e : M.FwdDarts, col (M.src e) ≠ col (M.tgt e)) :
     HasRandomDAG (toDigraph M hS) (5 / 12) ∧
@@ -1242,13 +1250,25 @@ theorem threeColorable_planar_vecChiF_le_twelve_fifths (M : OrientedCombMap D)
     simpa [show (1 : ℝ) / (5 / 12) = 12 / 5 by norm_num] using
       hasFracAcyclicCover_of_hasRandomDAG (by norm_num : (0 : ℝ) < 5 / 12) hrand⟩
 
-/-- **Helium B6 Theorem 2.1(2) — `3`-Colorable Planar, No Bichromatic `C₄` (`vecChiF ≤ 2`):**
+/-- **Helium B6 Theorem 2.1(1) — All `3`-Colorable Planar Oriented Maps (`vecChiF ≤ 12 / 5`):**
+Backward-compatible wrapper retaining `_hconn : M.numComps = 1`. -/
+theorem threeColorable_planar_vecChiF_le_twelve_fifths (M : OrientedCombMap D)
+    [Nonempty M.Vertex]
+    (_hconn : M.numComps = 1) (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
+    (col : M.Vertex → Fin 3)
+    (hprop : ∀ e : M.FwdDarts, col (M.src e) ≠ col (M.tgt e)) :
+    HasRandomDAG (toDigraph M hS) (5 / 12) ∧
+    (toDigraph M hS).HasFracAcyclicCover (12 / 5) :=
+  threeColorable_planar_vecChiF_le_twelve_fifths_uncond M hP hS col hprop
+
+/-- **Helium B6 Theorem 2.1(2) (Componentwise, No Connectedness Needed) —
+`3`-Colorable Planar, No Bichromatic `C₄` (`vecChiF ≤ 2`):**
 Every properly `3`-colorable simple planar oriented combinatorial map `M` with no bichromatic
 directed `4`-cycle admits a random induced DAG with marginal `1 / 2` and
 `HasFracAcyclicCover 2`. -/
-theorem threeColorable_planar_noBichromC4_vecChiF_le_two (M : OrientedCombMap D)
+theorem threeColorable_planar_noBichromC4_vecChiF_le_two_uncond (M : OrientedCombMap D)
     [Nonempty M.Vertex]
-    (_hconn : M.numComps = 1) (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
+    (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
     (col : M.Vertex → Fin 3)
     (hprop : ∀ e : M.FwdDarts, col (M.src e) ≠ col (M.tgt e))
     (hnoC4 : ∀ u₁ u₂ u₃ u₄ : M.Vertex,
@@ -1281,12 +1301,28 @@ theorem threeColorable_planar_noBichromC4_vecChiF_le_two (M : OrientedCombMap D)
     simpa [show (1 : ℝ) / (1 / 2) = 2 by norm_num] using
       hasFracAcyclicCover_of_hasRandomDAG (by norm_num : (0 : ℝ) < 1 / 2) hrand⟩
 
-/-- **Helium B6 Theorem 2.1(3) — Almost-`3`-Colorable Threshold & Extremal Mass Barrier:**
+/-- **Helium B6 Theorem 2.1(2) — `3`-Colorable Planar, No Bichromatic `C₄` (`vecChiF ≤ 2`):**
+Backward-compatible wrapper retaining `_hconn : M.numComps = 1`. -/
+theorem threeColorable_planar_noBichromC4_vecChiF_le_two (M : OrientedCombMap D)
+    [Nonempty M.Vertex]
+    (_hconn : M.numComps = 1) (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
+    (col : M.Vertex → Fin 3)
+    (hprop : ∀ e : M.FwdDarts, col (M.src e) ≠ col (M.tgt e))
+    (hnoC4 : ∀ u₁ u₂ u₃ u₄ : M.Vertex,
+      (toDigraph M hS).adj u₁ u₂ → (toDigraph M hS).adj u₂ u₃ →
+      (toDigraph M hS).adj u₃ u₄ → (toDigraph M hS).adj u₄ u₁ →
+      ¬ (col u₁ = col u₃ ∧ col u₂ = col u₄)) :
+    HasRandomDAG (toDigraph M hS) (1 / 2) ∧
+    (toDigraph M hS).HasFracAcyclicCover 2 :=
+  threeColorable_planar_noBichromC4_vecChiF_le_two_uncond M hP hS col hprop hnoC4
+
+/-- **Helium B6 Theorem 2.1(3) (Componentwise, No Connectedness Needed) —
+Almost-`3`-Colorable Threshold & Extremal Mass Barrier:**
 For every properly `4`-colorable simple planar oriented combinatorial map `M` and every vertex
 probability weight `w` (`w ≥ 0`, `∑ w = 1`), there is an induced DAG of weight at least
 `(5 / 12) * (1 - w(V₃))`; in particular, `w(V₃) < 1 / 25` forces `a_w(M) > 2 / 5`. -/
-theorem fourColorable_planar_extremal_mass_barrier (M : OrientedCombMap D)
-    (_hconn : M.numComps = 1) (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
+theorem fourColorable_planar_extremal_mass_barrier_uncond (M : OrientedCombMap D)
+    (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
     (col : M.Vertex → Fin 4)
     (hprop : ∀ e : M.FwdDarts, col (M.src e) ≠ col (M.tgt e))
     (w : M.Vertex → ℝ) (hw : ∀ v : M.Vertex, 0 ≤ w v) (hsum : ∑ v : M.Vertex, w v = 1) :
@@ -1306,6 +1342,872 @@ theorem fourColorable_planar_extremal_mass_barrier (M : OrientedCombMap D)
     linarith
   exact ⟨⟨A, hA, hge⟩, fun hlt => ⟨A, hA, by linarith⟩⟩
 
+/-- **Helium B6 Theorem 2.1(3) — Almost-`3`-Colorable Threshold & Extremal Mass Barrier:**
+Backward-compatible wrapper retaining `_hconn : M.numComps = 1`. -/
+theorem fourColorable_planar_extremal_mass_barrier (M : OrientedCombMap D)
+    (_hconn : M.numComps = 1) (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
+    (col : M.Vertex → Fin 4)
+    (hprop : ∀ e : M.FwdDarts, col (M.src e) ≠ col (M.tgt e))
+    (w : M.Vertex → ℝ) (hw : ∀ v : M.Vertex, 0 ≤ w v) (hsum : ∑ v : M.Vertex, w v = 1) :
+    (∃ A : Finset M.Vertex, (toDigraph M hS).IsAcyclic A ∧
+      (5 / 12 : ℝ) * (1 - ∑ v ∈ Finset.univ.filter (fun v : M.Vertex => col v = 3), w v) ≤
+        ∑ v ∈ A, w v) ∧
+    ((∑ v ∈ Finset.univ.filter (fun v : M.Vertex => col v = 3), w v) < 1 / 25 →
+      ∃ A : Finset M.Vertex, (toDigraph M hS).IsAcyclic A ∧ (2 / 5 : ℝ) < ∑ v ∈ A, w v) :=
+  fourColorable_planar_extremal_mass_barrier_uncond M hP hS col hprop w hw hsum
+
 end MainTheorems
+
+/-! ## Section 4: General Planar `m`-Color Palette Weight Bound (`Astra #121 §4.3`) -/
+
+section GeneralPaletteBound
+
+variable {D : Type*} [Fintype D] [DecidableEq D]
+
+/-- Lifting a simple directed cycle from a component of an edge-filtered submap `M'` back to `M`
+preserves simplicity and cardinality. -/
+private lemma isSimpleDicycle_lift_compSub (M : OrientedCombMap D)
+    (S : Finset D) (M' : OrientedCombMap {d : D // d ∈ S})
+    (hdir' : ∀ x, M'.dir x = M.dir x.1)
+    (hα' : ∀ x, (M'.α x).1 = M.α x.1)
+    (hveq' : ∀ x y, M'.vertOf x = M'.vertOf y ↔ M.vertOf x.1 = M.vertOf y.1)
+    (c : M'.Comp) {Cc : Finset (compSubOriented M' c).FwdDarts}
+    (hCc : (compSubOriented M' c).IsSimpleDicycle Cc) :
+    let lift : (compSubOriented M' c).FwdDarts → M.FwdDarts :=
+      fun e => ⟨e.1.1.1, by rw [← hdir']; exact e.2⟩
+    M.IsSimpleDicycle (Cc.image lift) ∧ (Cc.image lift).card = Cc.card := by
+  let Mc := compSubOriented M' c
+  let lift : Mc.FwdDarts → M.FwdDarts := fun e => ⟨e.1.1.1, by rw [← hdir']; exact e.2⟩
+  have hlift_inj : Function.Injective lift := fun e₁ e₂ h =>
+    Subtype.ext (Subtype.ext (Subtype.ext (congrArg (fun a : M.FwdDarts => a.1) h)))
+  let projC : Mc.Vertex → M.Vertex :=
+    Quotient.lift (fun x => M.vertOf x.1.1) fun x y hsc =>
+      (hveq' x.1 y.1).mp ((compSub_vertOf_eq_iff M'.toCombMap c x y).mp (orbitOf_eq_iff.mpr hsc))
+  have hproj_inj : Function.Injective projC := by
+    intro q₁ q₂ h
+    obtain ⟨x, rfl⟩ := orbitOf_surjective Mc.σ q₁
+    obtain ⟨y, rfl⟩ := orbitOf_surjective Mc.σ q₂
+    exact (compSub_vertOf_eq_iff M'.toCombMap c x y).mpr ((hveq' x.1 y.1).mpr h)
+  have hsrc : ∀ e : Mc.FwdDarts, M.src (lift e) = projC (Mc.src e) := fun _ => rfl
+  have htgt : ∀ e : Mc.FwdDarts, M.tgt (lift e) = projC (Mc.tgt e) := fun e => by
+    change M.vertOf (M.α e.1.1.1) = M.vertOf (M'.α e.1.1).1
+    rw [hα']
+  have hout_eq : ∀ (A : Finset Mc.FwdDarts) (v : M.Vertex),
+      M.outDegC (A.image lift) v =
+        if h : ∃ w : Mc.Vertex, projC w = v then Mc.outDegC A h.choose else 0 := by
+    intro A v
+    unfold OrientedCombMap.outDegC
+    split_ifs with hv
+    · refine (Finset.card_bij (fun e _ => lift e)
+        (fun e he => by
+          obtain ⟨heA, hs⟩ := Finset.mem_filter.mp he
+          exact Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨e, heA, rfl⟩, by
+            rw [hsrc, hs, hv.choose_spec]⟩)
+        (fun _ _ _ _ h => hlift_inj h)
+        (fun e' he' => by
+          obtain ⟨hm, hs⟩ := Finset.mem_filter.mp he'
+          obtain ⟨e, heA, rfl⟩ := Finset.mem_image.mp hm
+          refine ⟨e, Finset.mem_filter.mpr ⟨heA, hproj_inj ?_⟩, rfl⟩
+          rw [← hsrc, hs, hv.choose_spec])).symm
+    · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+      intro e' he' hs
+      obtain ⟨e, _, rfl⟩ := Finset.mem_image.mp he'
+      exact hv ⟨Mc.src e, (hsrc e).symm.trans hs⟩
+  have hin_eq : ∀ (A : Finset Mc.FwdDarts) (v : M.Vertex),
+      M.inDegC (A.image lift) v =
+        if h : ∃ w : Mc.Vertex, projC w = v then Mc.inDegC A h.choose else 0 := by
+    intro A v
+    unfold OrientedCombMap.inDegC
+    split_ifs with hv
+    · refine (Finset.card_bij (fun e _ => lift e)
+        (fun e he => by
+          obtain ⟨heA, ht⟩ := Finset.mem_filter.mp he
+          exact Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨e, heA, rfl⟩, by
+            rw [htgt, ht, hv.choose_spec]⟩)
+        (fun _ _ _ _ h => hlift_inj h)
+        (fun e' he' => by
+          obtain ⟨hm, ht⟩ := Finset.mem_filter.mp he'
+          obtain ⟨e, heA, rfl⟩ := Finset.mem_image.mp hm
+          refine ⟨e, Finset.mem_filter.mpr ⟨heA, hproj_inj ?_⟩, rfl⟩
+          rw [← htgt, ht, hv.choose_spec])).symm
+    · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+      intro e' he' ht
+      obtain ⟨e, _, rfl⟩ := Finset.mem_image.mp he'
+      exact hv ⟨Mc.tgt e, (htgt e).symm.trans ht⟩
+  refine ⟨⟨⟨hCc.1.1.image lift, fun v => ?_⟩, fun v => ?_, ?_⟩,
+    Finset.card_image_of_injective Cc hlift_inj⟩
+  · rw [hout_eq, hin_eq]; split_ifs with hv
+    · exact hCc.1.2 hv.choose
+    · rfl
+  · rw [hout_eq]; split_ifs with hv
+    · exact hCc.2.1 hv.choose
+    · exact Nat.zero_le 1
+  · intro C' hC'sub hC'dc
+    let A : Finset Mc.FwdDarts := Cc.filter fun e => lift e ∈ C'
+    have hA_img : A.image lift = C' := by
+      ext e'
+      simp only [Finset.mem_image, A, Finset.mem_filter]
+      constructor
+      · rintro ⟨e, ⟨_, hm⟩, rfl⟩; exact hm
+      · intro hm
+        obtain ⟨e, heCc, rfl⟩ := Finset.mem_image.mp (hC'sub hm)
+        exact ⟨e, ⟨heCc, hm⟩, rfl⟩
+    have hA_ne : A.Nonempty := by
+      obtain ⟨e', he'⟩ := hC'dc.1
+      obtain ⟨e, heCc, rfl⟩ := Finset.mem_image.mp (hC'sub he')
+      exact ⟨e, Finset.mem_filter.mpr ⟨heCc, he'⟩⟩
+    have hA_bal : ∀ w : Mc.Vertex, Mc.outDegC A w = Mc.inDegC A w := by
+      intro w
+      have hbal := hC'dc.2 (projC w)
+      rw [← hA_img, hout_eq, hin_eq] at hbal
+      have hex : ∃ u : Mc.Vertex, projC u = projC w := ⟨w, rfl⟩
+      rw [dite_eq_left hex, dite_eq_left hex] at hbal
+      have hch : hex.choose = w := hproj_inj hex.choose_spec
+      rwa [hch] at hbal
+    have hA_eq : A = Cc := hCc.2.2 A (Finset.filter_subset _ _) ⟨hA_ne, hA_bal⟩
+    rw [← hA_img, hA_eq]
+
+/-- For ANY proper `m`-coloring of a simple oriented planar map `M`, every bichromatic simple
+directed cycle has length at least `4` (and at least `6` if `M` has no bichromatic `C₄`). -/
+theorem bipartite_simpleDicycle_card_ge_general (M : OrientedCombMap D) (hS : M.IsSimpleMap)
+    {m : ℕ} {col : M.Vertex → Fin m}
+    (hprop : ∀ e : M.FwdDarts, col (M.src e) ≠ col (M.tgt e))
+    {i j : Fin m}
+    {C : Finset M.FwdDarts} (hC : M.IsSimpleDicycle C)
+    (hbi : ∀ e ∈ C, (col (M.src e) = i ∨ col (M.src e) = j) ∧
+      (col (M.tgt e) = i ∨ col (M.tgt e) = j)) :
+    4 ≤ C.card ∧
+    ((∀ u₁ u₂ u₃ u₄ : M.Vertex,
+      (toDigraph M hS).adj u₁ u₂ → (toDigraph M hS).adj u₂ u₃ →
+      (toDigraph M hS).adj u₃ u₄ → (toDigraph M hS).adj u₄ u₁ →
+      ¬ (col u₁ = col u₃ ∧ col u₂ = col u₄)) → 6 ≤ C.card) := by
+  obtain ⟨k, e, hk1, hcard, hmem, _, hstep⟩ := simpleDicycle_cycle_walk M hC
+  rw [← hcard]
+  have hOr := toDigraph_isOriented M hS
+  have halt : ∀ r : ℕ, (hr : r < k) →
+      col (M.src (e ⟨r, hr⟩)) =
+        if r % 2 = 0 then col (M.src (e ⟨0, hk1⟩))
+        else if col (M.src (e ⟨0, hk1⟩)) = i then j else i := by
+    intro r
+    induction r with
+    | zero => intro _; simp
+    | succ r ihr =>
+      intro hr
+      have hprev := ihr (by omega)
+      have hs : M.tgt (e ⟨r, by omega⟩) = M.src (e ⟨r + 1, hr⟩) := by
+        have := hstep ⟨r, by omega⟩
+        rwa [show (⟨(r + 1) % k, Nat.mod_lt _ hk1⟩ : Fin k) = ⟨r + 1, hr⟩ from
+          Fin.ext (Nat.mod_eq_of_lt hr)] at this
+      have hne : col (M.src (e ⟨r, by omega⟩)) ≠ col (M.src (e ⟨r + 1, hr⟩)) := by
+        rw [← hs]; exact hprop _
+      have h0mem := (hbi (e ⟨0, hk1⟩) (hmem _)).1
+      have hrmem := (hbi (e ⟨r + 1, hr⟩) (hmem _)).1
+      by_cases hpar : r % 2 = 0
+      · have hpar' : (r + 1) % 2 ≠ 0 := by omega
+        simp only [hpar, ↓reduceIte] at hprev
+        simp only [hpar', ↓reduceIte]
+        rcases h0mem with h0 | h0 <;> rcases hrmem with hr' | hr' <;> simp_all
+      · have hpar' : (r + 1) % 2 = 0 := by omega
+        simp only [hpar, ↓reduceIte] at hprev
+        simp only [hpar', ↓reduceIte]
+        rcases h0mem with h0 | h0 <;> rcases hrmem with hr' | hr' <;> simp_all
+  have heven : k % 2 = 0 := by
+    by_contra hodd
+    have hlast := halt (k - 1) (by omega)
+    have hpar_last : (k - 1) % 2 = 0 := by omega
+    simp only [hpar_last, ↓reduceIte] at hlast
+    have hclose : M.tgt (e ⟨k - 1, by omega⟩) = M.src (e ⟨0, hk1⟩) := by
+      have := hstep ⟨k - 1, by omega⟩
+      rwa [show (⟨(k - 1 + 1) % k, Nat.mod_lt _ hk1⟩ : Fin k) = ⟨0, hk1⟩ from
+        Fin.ext (by dsimp only; rw [Nat.sub_add_cancel hk1, Nat.mod_self])] at this
+    have hne := hprop (e ⟨k - 1, by omega⟩)
+    rw [hclose, hlast] at hne; exact hne rfl
+  have hne2 : k ≠ 2 := by
+    intro h2
+    have h01 : M.tgt (e ⟨0, hk1⟩) = M.src (e ⟨1, by omega⟩) := by
+      have := hstep ⟨0, hk1⟩
+      rwa [show (⟨(0 + 1) % k, Nat.mod_lt _ hk1⟩ : Fin k) = ⟨1, by omega⟩ from
+        Fin.ext (by simp [h2])] at this
+    have h10 : M.tgt (e ⟨1, by omega⟩) = M.src (e ⟨0, hk1⟩) := by
+      have := hstep ⟨1, by omega⟩
+      rwa [show (⟨(1 + 1) % k, Nat.mod_lt _ hk1⟩ : Fin k) = ⟨0, hk1⟩ from
+        Fin.ext (by simp [h2])] at this
+    exact hOr _ _ ⟨e ⟨0, hk1⟩, rfl, h01⟩ ⟨e ⟨1, by omega⟩, rfl, h10⟩
+  have hge4 : 4 ≤ k := by omega
+  refine ⟨hge4, fun hno4 => ?_⟩
+  have hne4 : k ≠ 4 := by
+    intro h4
+    have hst : ∀ r : ℕ, (hr : r < 4) →
+        (toDigraph M hS).adj (M.src (e ⟨r, by omega⟩)) (M.src (e ⟨(r + 1) % 4, by omega⟩)) := by
+      intro r hr
+      refine ⟨e ⟨r, by omega⟩, rfl, ?_⟩
+      have := hstep ⟨r, by omega⟩
+      have hidx : (⟨(r + 1) % k, Nat.mod_lt _ hk1⟩ : Fin k) = ⟨(r + 1) % 4, by omega⟩ :=
+        Fin.ext (by dsimp only; rw [h4])
+      rwa [hidx] at this
+    have hc02 : col (M.src (e ⟨0, by omega⟩)) = col (M.src (e ⟨2, by omega⟩)) := by
+      have := halt 2 (by omega); simpa using this.symm
+    have hc13 : col (M.src (e ⟨1, by omega⟩)) = col (M.src (e ⟨3, by omega⟩)) := by
+      have h1 := halt 1 (by omega); have h3 := halt 3 (by omega)
+      simp only [show (1 : ℕ) % 2 ≠ 0 by omega, ↓reduceIte] at h1 h3
+      exact h1.trans h3.symm
+    exact hno4 _ _ _ _ (hst 0 (by omega)) (hst 1 (by omega)) (hst 2 (by omega)) (hst 3 (by omega))
+      ⟨hc02, hc13⟩
+  omega
+
+/-- **Astra #121 §4.3 — General Planar `m`-Color Palette Weight Bound:**
+For every simple planar oriented combinatorial map `M` properly colored with `m ≥ 2` colors in
+which every bichromatic simple directed cycle has length at least `g ≥ 1`, and every nonnegative
+vertex weight `w : M.Vertex → ℝ` of total weight `W = ∑ v, w v`, there exists an induced DAG
+`A ⊆ M.Vertex` of weight at least `((m - 1) - 3 / g) / C(m, 2) * W` (equivalently
+`((m - 1) - 3 / g) / (m * (m - 1) / 2) * W`). -/
+theorem planar_mColor_palette_weighted_bound (M : OrientedCombMap D)
+    (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
+    {m g : ℕ} (hm : 2 ≤ m) (hg : 1 ≤ g)
+    (col : M.Vertex → Fin m)
+    (hprop : ∀ e : M.FwdDarts, col (M.src e) ≠ col (M.tgt e))
+    (hgirth : ∀ (i j : Fin m) (C : Finset M.FwdDarts),
+      M.IsSimpleDicycle C →
+      (∀ e ∈ C, (col (M.src e) = i ∨ col (M.src e) = j) ∧
+        (col (M.tgt e) = i ∨ col (M.tgt e) = j)) →
+      g ≤ C.card)
+    (w : M.Vertex → ℝ) (hw : ∀ v : M.Vertex, 0 ≤ w v) :
+    ∃ A : Finset M.Vertex, (toDigraph M hS).IsAcyclic A ∧
+      (((m : ℝ) - 1) - 3 / (g : ℝ)) / ((m.choose 2 : ℕ) : ℝ) * (∑ v : M.Vertex, w v) ≤
+        ∑ v ∈ A, w v := by
+  let Dm := toDigraph M hS
+  let W : ℝ := ∑ v : M.Vertex, w v
+  have hW_nn : 0 ≤ W := Finset.sum_nonneg fun v _ => hw v
+  have hg_pos : (0 : ℝ) < (g : ℝ) := by exact_mod_cast (by omega : 0 < g)
+  have hch_pos : 0 < m.choose 2 := Nat.choose_pos hm
+  have hchR_pos : (0 : ℝ) < ((m.choose 2 : ℕ) : ℝ) := by exact_mod_cast hch_pos
+  by_cases hcoeff : ((m : ℝ) - 1) - 3 / (g : ℝ) ≤ 0
+  · refine ⟨∅, Dm.isAcyclic_empty, ?_⟩
+    simp only [Finset.sum_empty]
+    exact mul_nonpos_of_nonpos_of_nonneg (div_nonpos_of_nonpos_of_nonneg hcoeff hchR_pos.le) hW_nn
+  push Not at hcoeff
+  have hnum_pos : (0 : ℝ) < ((m : ℝ) - 1) * (g : ℝ) - 3 := by
+    have h1 := mul_lt_mul_of_pos_right hcoeff hg_pos
+    rw [zero_mul, sub_mul, div_mul_cancel₀ _ (ne_of_gt hg_pos)] at h1
+    exact h1
+  let Acyc : Finset (Finset M.Vertex) := Finset.univ.filter Dm.IsAcyclic
+  have hAcyc_ne : Acyc.Nonempty := ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Dm.isAcyclic_empty⟩⟩
+  let a : ℝ := Acyc.sup' hAcyc_ne (fun X => ∑ v ∈ X, w v)
+  obtain ⟨Aopt, hAopt_mem, hAopt_eq⟩ := Finset.exists_mem_eq_sup' hAcyc_ne (fun X => ∑ v ∈ X, w v)
+  have hAopt_acyc : Dm.IsAcyclic Aopt := (Finset.mem_filter.mp hAopt_mem).2
+  have hle_a : ∀ X : Finset M.Vertex, Dm.IsAcyclic X → ∑ v ∈ X, w v ≤ a := fun X hX =>
+    Finset.le_sup' (fun X => ∑ v ∈ X, w v) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hX⟩)
+  let pairs : Finset (Fin m × Fin m) := Finset.univ.filter fun p => p.1 < p.2
+  have hpairs_card : pairs.card = m.choose 2 := by
+    rw [show m.choose 2 = ((Finset.univ : Finset (Fin m)).powersetCard 2).card by
+      rw [Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]]
+    refine Finset.card_bij (fun p _ => ({p.1, p.2} : Finset (Fin m)))
+      (fun p hp => Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _,
+        Finset.card_pair (ne_of_lt (Finset.mem_filter.mp hp).2)⟩)
+      (fun p₁ h1 p₂ h2 heq => by
+        have hlt1 : p₁.1 < p₁.2 := (Finset.mem_filter.mp h1).2
+        have hlt2 : p₂.1 < p₂.2 := (Finset.mem_filter.mp h2).2
+        have hm1 : p₁.1 ∈ ({p₂.1, p₂.2} : Finset (Fin m)) := heq ▸ by simp
+        have hm2 : p₁.2 ∈ ({p₂.1, p₂.2} : Finset (Fin m)) := heq ▸ by simp
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hm1 hm2
+        rcases hm1 with h1a | h1b <;> rcases hm2 with h2a | h2b
+        · exact absurd (h1a.trans h2a.symm) (ne_of_lt hlt1)
+        · exact Prod.ext h1a h2b
+        · exfalso; rw [h1b, h2a] at hlt1; exact lt_asymm hlt1 hlt2
+        · exact absurd (h1b.trans h2b.symm) (ne_of_lt hlt1))
+      (fun s hs => by
+        obtain ⟨_, hsc⟩ := Finset.mem_powersetCard.mp hs
+        obtain ⟨x, y, hxy, rfl⟩ := Finset.card_eq_two.mp hsc
+        rcases lt_or_gt_of_ne hxy with hlt | hgt
+        · exact ⟨(x, y), Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩, rfl⟩
+        · exact ⟨(y, x), Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt⟩, Finset.pair_comm y x⟩)
+  have hdeg_pair : ∀ c : Fin m, (pairs.filter fun p => p.1 = c ∨ p.2 = c).card = m - 1 := by
+    intro c
+    have her : ((Finset.univ : Finset (Fin m)).erase c).card = m - 1 := by
+      rw [Finset.card_erase_of_mem (Finset.mem_univ c), Finset.card_univ, Fintype.card_fin]
+    rw [← her]
+    refine Finset.card_bij (fun p _ => if p.1 = c then p.2 else p.1)
+      (fun p hp => by
+        obtain ⟨hp_p, hpc⟩ := Finset.mem_filter.mp hp
+        have hlt : p.1 < p.2 := (Finset.mem_filter.mp hp_p).2
+        refine Finset.mem_erase.mpr ⟨?_, Finset.mem_univ _⟩
+        split_ifs with h1
+        · exact (ne_of_lt (h1 ▸ hlt)).symm
+        · exact h1)
+      (fun p₁ h1 p₂ h2 heq => by
+        obtain ⟨h1p, h1c⟩ := Finset.mem_filter.mp h1
+        obtain ⟨h2p, h2c⟩ := Finset.mem_filter.mp h2
+        have hlt1 : p₁.1 < p₁.2 := (Finset.mem_filter.mp h1p).2
+        have hlt2 : p₂.1 < p₂.2 := (Finset.mem_filter.mp h2p).2
+        split_ifs at heq with ha hb hb
+        · exact Prod.ext (ha.trans hb.symm) heq
+        · exfalso
+          have h2e : p₂.2 = c := h2c.resolve_left hb
+          exact lt_irrefl c ((ha ▸ hlt1).trans (heq ▸ h2e ▸ hlt2))
+        · exfalso
+          have h1e : p₁.2 = c := h1c.resolve_left ha
+          exact lt_irrefl c ((hb ▸ hlt2).trans (heq.symm ▸ h1e ▸ hlt1))
+        · exact Prod.ext heq ((h1c.resolve_left ha).trans (h2c.resolve_left hb).symm))
+      (fun x hx => by
+        have hxc : x ≠ c := (Finset.mem_erase.mp hx).1
+        rcases lt_or_gt_of_ne hxc with hlt | hgt
+        · refine ⟨(x, c), Finset.mem_filter.mpr
+            ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩, Or.inr rfl⟩, by simp [hxc]⟩
+        · refine ⟨(c, x), Finset.mem_filter.mpr
+            ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt⟩, Or.inl rfl⟩, by simp⟩)
+  suffices hgoal : (((m : ℝ) - 1) - 3 / (g : ℝ)) / ((m.choose 2 : ℕ) : ℝ) * W ≤ a by
+    exact ⟨Aopt, hAopt_acyc, hAopt_eq.symm ▸ hgoal⟩
+  have hstepN : ∀ N : ℕ, 1 ≤ N →
+      (((m : ℝ) - 1) * (g : ℝ) - 3) * (W - (Fintype.card M.Vertex : ℝ) / (N : ℝ)) ≤
+        (g : ℝ) * ((m.choose 2 : ℕ) : ℝ) * a := by
+    intro N hN
+    have hN_pos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    let wN : M.Vertex → ℕ := fun v => Nat.floor ((N : ℝ) * w v)
+    have hwN_le : ∀ v : M.Vertex, (wN v : ℝ) ≤ (N : ℝ) * w v := fun v =>
+      Nat.floor_le (mul_nonneg hN_pos.le (hw v))
+    have hwN_gt : ∀ v : M.Vertex, (N : ℝ) * w v - 1 ≤ (wN v : ℝ) := fun v => by
+      linarith [Nat.lt_floor_add_one ((N : ℝ) * w v)]
+    let cap : M.FwdDarts → ℕ := fun e => min (wN (M.src e)) (wN (M.tgt e))
+    have hpair_bound : ∀ p ∈ pairs,
+        ∃ (Pij : ℕ),
+          g * Pij ≤ ∑ e ∈ Finset.univ.filter (fun e : M.FwdDarts =>
+              (col (M.src e) = p.1 ∨ col (M.src e) = p.2) ∧
+              (col (M.tgt e) = p.1 ∨ col (M.tgt e) = p.2)), cap e ∧
+          (∑ v ∈ Finset.univ.filter (fun v : M.Vertex =>
+              col v = p.1 ∨ col v = p.2), (wN v : ℝ)) - (Pij : ℝ) ≤ (N : ℝ) * a := by
+      intro p _
+      let i : Fin m := p.1
+      let j : Fin m := p.2
+      let U : Finset M.Vertex := Finset.univ.filter fun v => col v = i ∨ col v = j
+      let keep : M.FwdDarts → Prop := fun e => (col (M.src e) = i ∨ col (M.src e) = j) ∧
+        (col (M.tgt e) = i ∨ col (M.tgt e) = j)
+      obtain ⟨S, M', hP', hS', hdir', hα', hveq', hkeep', _⟩ :=
+        exists_submap_of_edgePred M keep hP hS
+      let capC (c : M'.Comp) : (compSubOriented M' c).FwdDarts → ℕ := fun e =>
+        cap ⟨e.1.1.1, by rw [← hdir']; exact e.2⟩
+      have hyoung : ∀ c : M'.Comp,
+          ∃ (Fc : Finset (compSubOriented M' c).FwdDarts)
+            (Cc : Fin (∑ e ∈ Fc, capC c e) → Finset (compSubOriented M' c).FwdDarts),
+            (compSubOriented M' c).IsFeedbackArcSet Fc ∧
+            (∀ idx, (compSubOriented M' c).IsSimpleDicycle (Cc idx)) ∧
+            (∀ e, (∑ idx, if e ∈ Cc idx then 1 else 0) ≤ capC c e) := by
+        intro c
+        let Mc := compSubOriented M' c
+        have hconn : Mc.numComps = 1 := M'.toCombMap.compSub_numComps c
+        have hPc : Mc.IsPlanarMap := M'.toCombMap.isPlanarMap_compSub hP' c
+        obtain ⟨_, Fc, Cc, hFc, hFw, hCc, hcapC⟩ :=
+          Mc.planar_min_fas_eq_max_disjoint_dicycles_weighted hconn hPc (capC c)
+        exact ⟨Fc, fun idx => Cc (idx.cast hFw), hFc, fun idx => hCc _, fun e => by
+          calc (∑ idx : Fin (∑ e ∈ Fc, capC c e), if e ∈ Cc (idx.cast hFw) then 1 else 0)
+              = ∑ idx : Fin (Mc.tauFAS (capC c)), if e ∈ Cc idx then 1 else 0 :=
+                Equiv.sum_comp (finCongr hFw) (fun idx => if e ∈ Cc idx then 1 else 0)
+            _ ≤ capC c e := hcapC e⟩
+      let Fc : ∀ c : M'.Comp, Finset (compSubOriented M' c).FwdDarts := fun c => (hyoung c).choose
+      let Cc : ∀ c : M'.Comp, Fin (∑ e ∈ Fc c, capC c e) → Finset (compSubOriented M' c).FwdDarts :=
+        fun c => (hyoung c).choose_spec.choose
+      have hFc : ∀ c, (compSubOriented M' c).IsFeedbackArcSet (Fc c) :=
+        fun c => (hyoung c).choose_spec.choose_spec.1
+      have hCc : ∀ c idx, (compSubOriented M' c).IsSimpleDicycle (Cc c idx) :=
+        fun c => (hyoung c).choose_spec.choose_spec.2.1
+      have hcapC : ∀ c e, (∑ idx, if e ∈ Cc c idx then 1 else 0) ≤ capC c e :=
+        fun c => (hyoung c).choose_spec.choose_spec.2.2
+      let Pij : ℕ := ∑ c : M'.Comp, ∑ e ∈ Fc c, capC c e
+      have hgP : g * Pij ≤ ∑ e ∈ Finset.univ.filter keep, cap e := by
+        have hcomp_le : ∀ c : M'.Comp,
+            g * (∑ e ∈ Fc c, capC c e) ≤ ∑ e : (compSubOriented M' c).FwdDarts, capC c e := by
+          intro c
+          let Mc := compSubOriented M' c
+          let lift : Mc.FwdDarts → M.FwdDarts := fun e => ⟨e.1.1.1, by rw [← hdir']; exact e.2⟩
+          calc g * (∑ e ∈ Fc c, capC c e)
+              = ∑ _idx : Fin (∑ e ∈ Fc c, capC c e), g := by simp [mul_comm]
+            _ ≤ ∑ idx : Fin (∑ e ∈ Fc c, capC c e), (Cc c idx).card :=
+                Finset.sum_le_sum fun idx _ => by
+                  obtain ⟨hsim, hcard⟩ := isSimpleDicycle_lift_compSub M S M' hdir' hα' hveq' c (hCc c idx)
+                  rw [← hcard]
+                  refine hgirth i j ((Cc c idx).image lift) hsim fun e he => ?_
+                  obtain ⟨e', _, rfl⟩ := Finset.mem_image.mp he
+                  exact (hkeep' (lift e')).mp e'.1.1.2
+            _ = ∑ idx : Fin (∑ e ∈ Fc c, capC c e), ∑ e : Mc.FwdDarts, if e ∈ Cc c idx then 1 else 0 :=
+                Finset.sum_congr rfl fun idx _ => by simp
+            _ = ∑ e : Mc.FwdDarts, ∑ idx : Fin (∑ e ∈ Fc c, capC c e), if e ∈ Cc c idx then 1 else 0 :=
+                Finset.sum_comm
+            _ ≤ ∑ e : Mc.FwdDarts, capC c e := Finset.sum_le_sum fun e _ => hcapC c e
+        have hsum_comps : ∑ c : M'.Comp, ∑ e : (compSubOriented M' c).FwdDarts, capC c e =
+            ∑ e ∈ Finset.univ.filter keep, cap e := by
+          have hsig : ∑ c : M'.Comp, ∑ e : (compSubOriented M' c).FwdDarts, capC c e =
+              ∑ q ∈ (Finset.univ : Finset M'.Comp).sigma (fun c => (Finset.univ : Finset (compSubOriented M' c).FwdDarts)),
+                cap ⟨q.2.1.1.1, by rw [← hdir']; exact q.2.2⟩ :=
+            (Finset.sum_sigma (Finset.univ : Finset M'.Comp) (fun c => (Finset.univ : Finset (compSubOriented M' c).FwdDarts))
+              (fun q => cap ⟨q.2.1.1.1, by rw [← hdir']; exact q.2.2⟩)).symm
+          rw [hsig]
+          refine Finset.sum_bij
+            (fun q _ => (⟨q.2.1.1.1, by rw [← hdir']; exact q.2.2⟩ : M.FwdDarts))
+            (fun q _ => Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hkeep' _).mp q.2.1.1.2⟩)
+            (fun q₁ _ q₂ _ heq => by
+              have hval : q₁.2.1.1.1 = q₂.2.1.1.1 := congrArg (fun a : M.FwdDarts => a.1) heq
+              have hceq : q₁.1 = q₂.1 := by
+                rw [← q₁.2.1.2, ← q₂.2.1.2]
+                exact congrArg M'.compOf (Subtype.ext hval)
+              rcases q₁ with ⟨c₁, e₁⟩; rcases q₂ with ⟨c₂, e₂⟩
+              dsimp only at hceq hval; subst hceq
+              exact Sigma.ext rfl (heq_of_eq (Subtype.ext (Subtype.ext (Subtype.ext hval)))))
+            (fun e he => by
+              have hm' := (hkeep' e).mpr (Finset.mem_filter.mp he).2
+              let x : {d : D // d ∈ S} := ⟨e.1, hm'⟩
+              exact ⟨⟨M'.compOf x, ⟨⟨x, rfl⟩, by change M'.dir x = true; rw [hdir']; exact e.2⟩⟩,
+                Finset.mem_sigma.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩, rfl⟩)
+            (fun _ _ => rfl)
+        calc g * Pij = ∑ c : M'.Comp, g * (∑ e ∈ Fc c, capC c e) := Finset.mul_sum ..
+          _ ≤ ∑ c : M'.Comp, ∑ e : (compSubOriented M' c).FwdDarts, capC c e :=
+              Finset.sum_le_sum fun c _ => hcomp_le c
+          _ = ∑ e ∈ Finset.univ.filter keep, cap e := hsum_comps
+      let cheap (e : M.FwdDarts) : M.Vertex :=
+        if wN (M.src e) ≤ wN (M.tgt e) then M.src e else M.tgt e
+      have hcheap_wt : ∀ e : M.FwdDarts, wN (cheap e) = cap e := fun e => by
+        dsimp only [cheap, cap]; split_ifs with h
+        · exact (min_eq_left h).symm
+        · exact (min_eq_right (le_of_not_ge h)).symm
+      have hcheap_hit : ∀ e : M.FwdDarts, cheap e = M.src e ∨ cheap e = M.tgt e := fun e => by
+        dsimp only [cheap]; split_ifs
+        · exact Or.inl rfl
+        · exact Or.inr rfl
+      let allF : Finset M.FwdDarts := Finset.univ.biUnion fun c : M'.Comp =>
+        (Fc c).image fun e => (⟨e.1.1.1, by rw [← hdir']; exact e.2⟩ : M.FwdDarts)
+      let X : Finset M.Vertex := allF.image cheap
+      have hX_wt : ∑ v ∈ X, wN v ≤ Pij := by
+        have hbi_le : ∀ {α β : Type _} [DecidableEq β] (s : Finset α) (t : α → Finset β) (f : β → ℕ),
+            ∑ b ∈ s.biUnion t, f b ≤ ∑ a ∈ s, ∑ b ∈ t a, f b := by
+          intro α β _ s t f
+          induction s using Finset.induction_on with
+          | empty => simp
+          | @insert a s' ha ihs =>
+            rw [Finset.biUnion_insert, Finset.sum_insert ha]
+            calc ∑ b ∈ t a ∪ s'.biUnion t, f b
+                ≤ ∑ b ∈ t a, f b + ∑ b ∈ s'.biUnion t, f b := by
+                  have := Finset.sum_union_inter (s₁ := t a) (s₂ := s'.biUnion t) (f := f); omega
+              _ ≤ ∑ b ∈ t a, f b + ∑ x ∈ s', ∑ b ∈ t x, f b := Nat.add_le_add_left ihs _
+        calc ∑ v ∈ X, wN v ≤ ∑ e ∈ allF, wN (cheap e) := Finset.sum_image_le_of_nonneg (fun _ _ => Nat.zero_le _)
+          _ = ∑ e ∈ allF, cap e := Finset.sum_congr rfl fun e _ => hcheap_wt e
+          _ ≤ ∑ c : M'.Comp, ∑ e ∈ (Fc c).image (fun e => (⟨e.1.1.1, by rw [← hdir']; exact e.2⟩ : M.FwdDarts)), cap e :=
+              hbi_le _ _ _
+          _ ≤ ∑ c : M'.Comp, ∑ e ∈ Fc c, capC c e :=
+              Finset.sum_le_sum fun c _ => Finset.sum_image_le_of_nonneg (fun _ _ => Nat.zero_le _)
+      have hX_hit : ∀ c : M'.Comp, ∀ e ∈ Fc c, M.vertOf e.1.1.1 ∈ X ∨ M.vertOf (M.α e.1.1.1) ∈ X := by
+        intro c e he
+        let eM : M.FwdDarts := ⟨e.1.1.1, by rw [← hdir']; exact e.2⟩
+        have heM : eM ∈ allF := Finset.mem_biUnion.mpr
+          ⟨c, Finset.mem_univ _, Finset.mem_image.mpr ⟨e, he, rfl⟩⟩
+        have hcX : cheap eM ∈ X := Finset.mem_image.mpr ⟨eM, heM, rfl⟩
+        rcases hcheap_hit eM with h | h
+        · left; rw [show M.vertOf e.1.1.1 = M.src eM from rfl, ← h]; exact hcX
+        · right; rw [show M.vertOf (M.α e.1.1.1) = M.tgt eM from rfl, ← h]; exact hcX
+      have hUX_acyc : Dm.IsAcyclic (U \ X) :=
+        exists_fas_hit_of_not_acyclic M hS S M' hdir' hα' hveq' U
+          (fun e hs ht => (hkeep' e).mpr ⟨(Finset.mem_filter.mp hs).2, (Finset.mem_filter.mp ht).2⟩)
+          Fc hFc X hX_hit
+      have hUX_wt : (∑ v ∈ U, (wN v : ℝ)) - (Pij : ℝ) ≤ (N : ℝ) * a := by
+        have hpart : ∑ v ∈ U \ X, (wN v : ℝ) + ∑ v ∈ U ∩ X, (wN v : ℝ) = ∑ v ∈ U, (wN v : ℝ) := by
+          rw [← Finset.sum_union (Finset.disjoint_sdiff_inter U X), Finset.sdiff_union_inter]
+        have hinter_le : ∑ v ∈ U ∩ X, (wN v : ℝ) ≤ (Pij : ℝ) := by
+          calc ∑ v ∈ U ∩ X, (wN v : ℝ) ≤ ∑ v ∈ X, (wN v : ℝ) :=
+                Finset.sum_le_sum_of_subset_of_nonneg Finset.inter_subset_right (fun _ _ _ => Nat.cast_nonneg _)
+            _ = ((∑ v ∈ X, wN v : ℕ) : ℝ) := by simp
+            _ ≤ (Pij : ℝ) := by exact_mod_cast hX_wt
+        have hsdiff_le : ∑ v ∈ U \ X, (wN v : ℝ) ≤ (N : ℝ) * a := by
+          calc ∑ v ∈ U \ X, (wN v : ℝ)
+              ≤ ∑ v ∈ U \ X, (N : ℝ) * w v := Finset.sum_le_sum fun v _ => hwN_le v
+            _ = (N : ℝ) * ∑ v ∈ U \ X, w v := (Finset.mul_sum ..).symm
+            _ ≤ (N : ℝ) * a := mul_le_mul_of_nonneg_left (hle_a (U \ X) hUX_acyc) hN_pos.le
+        linarith
+      exact ⟨Pij, hgP, hUX_wt⟩
+    let Pfn : Fin m × Fin m → ℕ := fun p => if hp : p ∈ pairs then (hpair_bound p hp).choose else 0
+    have hP_cap : (g : ℝ) * (∑ p ∈ pairs, (Pfn p : ℝ)) ≤ 3 * (∑ v : M.Vertex, (wN v : ℝ)) := by
+      have hdisj : (pairs : Set (Fin m × Fin m)).PairwiseDisjoint (fun p =>
+          Finset.univ.filter fun e : M.FwdDarts =>
+            (col (M.src e) = p.1 ∨ col (M.src e) = p.2) ∧
+            (col (M.tgt e) = p.1 ∨ col (M.tgt e) = p.2)) := by
+        intro p₁ hp₁ p₂ hp₂ hne; change Disjoint _ _; rw [Finset.disjoint_left]; intro e h1 h2
+        have hp1 : p₁.1 < p₁.2 := (Finset.mem_filter.mp hp₁).2
+        have hp2 : p₂.1 < p₂.2 := (Finset.mem_filter.mp hp₂).2
+        have h1' := (Finset.mem_filter.mp h1).2
+        have h2' := (Finset.mem_filter.mp h2).2
+        have hnp := hprop e
+        apply hne
+        rcases h1'.1 with a1 | a1 <;> rcases h1'.2 with b1 | b1 <;>
+        rcases h2'.1 with a2 | a2 <;> rcases h2'.2 with b2 | b2
+        all_goals
+          first
+          | exact absurd (a1.trans b1.symm) hnp
+          | (apply Prod.ext <;> apply Fin.ext <;>
+              (have hlt1 : p₁.1.val < p₁.2.val := hp1
+               have hlt2 : p₂.1.val < p₂.2.val := hp2
+               have := congrArg Fin.val (a1.symm.trans a2)
+               have := congrArg Fin.val (b1.symm.trans b2)
+               omega))
+      have hnat : g * (∑ p ∈ pairs, Pfn p) ≤ 3 * ∑ v : M.Vertex, wN v := by
+        calc g * (∑ p ∈ pairs, Pfn p) = ∑ p ∈ pairs, g * Pfn p := Finset.mul_sum ..
+          _ ≤ ∑ p ∈ pairs, ∑ e ∈ Finset.univ.filter (fun e : M.FwdDarts =>
+                (col (M.src e) = p.1 ∨ col (M.src e) = p.2) ∧
+                (col (M.tgt e) = p.1 ∨ col (M.tgt e) = p.2)), cap e :=
+              Finset.sum_le_sum fun p hp => by
+                dsimp only [Pfn]; rw [dite_eq_left hp]; exact (hpair_bound p hp).choose_spec.1
+          _ = ∑ e ∈ pairs.biUnion (fun p => Finset.univ.filter fun e : M.FwdDarts =>
+                (col (M.src e) = p.1 ∨ col (M.src e) = p.2) ∧
+                (col (M.tgt e) = p.1 ∨ col (M.tgt e) = p.2)), cap e :=
+              (Finset.sum_biUnion hdisj).symm
+          _ ≤ ∑ e : M.FwdDarts, cap e :=
+              Finset.sum_le_univ_sum_of_nonneg (fun _ => Nat.zero_le _)
+          _ ≤ 3 * ∑ v : M.Vertex, wN v := planar_layer_capacity_le_three_mul M hP hS wN
+      exact_mod_cast hnat
+    have hsum_wN_pairs : ∑ p ∈ pairs, ∑ v ∈ Finset.univ.filter (fun v : M.Vertex =>
+        col v = p.1 ∨ col v = p.2), (wN v : ℝ) = ((m : ℝ) - 1) * ∑ v : M.Vertex, (wN v : ℝ) := by
+      have hm1 : ((m - 1 : ℕ) : ℝ) = (m : ℝ) - 1 := by rw [Nat.cast_sub (by omega : 1 ≤ m), Nat.cast_one]
+      calc ∑ p ∈ pairs, ∑ v ∈ Finset.univ.filter (fun v : M.Vertex => col v = p.1 ∨ col v = p.2), (wN v : ℝ)
+          = ∑ p ∈ pairs, ∑ v : M.Vertex, if col v = p.1 ∨ col v = p.2 then (wN v : ℝ) else 0 :=
+            Finset.sum_congr rfl fun _ _ => Finset.sum_filter _ _
+        _ = ∑ v : M.Vertex, ∑ p ∈ pairs, if col v = p.1 ∨ col v = p.2 then (wN v : ℝ) else 0 :=
+            Finset.sum_comm
+        _ = ∑ v : M.Vertex, ((m : ℝ) - 1) * (wN v : ℝ) := by
+            refine Finset.sum_congr rfl fun v _ => ?_
+            rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+            have hfilt : pairs.filter (fun p => col v = p.1 ∨ col v = p.2) =
+                pairs.filter (fun p => p.1 = col v ∨ p.2 = col v) := by
+              ext p; simp only [Finset.mem_filter]; exact and_congr_right fun _ => or_congr eq_comm eq_comm
+            rw [hfilt, hdeg_pair (col v), hm1]
+        _ = ((m : ℝ) - 1) * ∑ v : M.Vertex, (wN v : ℝ) := (Finset.mul_sum ..).symm
+    have hsum_cNa : ((m : ℝ) - 1) * (∑ v : M.Vertex, (wN v : ℝ)) - (∑ p ∈ pairs, (Pfn p : ℝ)) ≤
+        ((m.choose 2 : ℕ) : ℝ) * ((N : ℝ) * a) := by
+      calc ((m : ℝ) - 1) * (∑ v : M.Vertex, (wN v : ℝ)) - (∑ p ∈ pairs, (Pfn p : ℝ))
+          = ∑ p ∈ pairs, ((∑ v ∈ Finset.univ.filter (fun v : M.Vertex =>
+              col v = p.1 ∨ col v = p.2), (wN v : ℝ)) - (Pfn p : ℝ)) := by
+            rw [Finset.sum_sub_distrib, hsum_wN_pairs]
+        _ ≤ ∑ _p ∈ pairs, (N : ℝ) * a := Finset.sum_le_sum fun p hp => by
+            dsimp only [Pfn]; rw [dite_eq_left hp]; exact (hpair_bound p hp).choose_spec.2
+        _ = ((m.choose 2 : ℕ) : ℝ) * ((N : ℝ) * a) := by simp [hpairs_card]
+    have hsum_wN_ge : (N : ℝ) * W - (Fintype.card M.Vertex : ℝ) ≤ ∑ v : M.Vertex, (wN v : ℝ) := by
+      calc (N : ℝ) * W - (Fintype.card M.Vertex : ℝ)
+          = ∑ v : M.Vertex, ((N : ℝ) * w v - 1) := by
+            rw [Finset.sum_sub_distrib, ← Finset.mul_sum]; simp [W]
+        _ ≤ ∑ v : M.Vertex, (wN v : ℝ) := Finset.sum_le_sum fun v _ => hwN_gt v
+    have hcomb1 : (((m : ℝ) - 1) * (g : ℝ) - 3) * (∑ v : M.Vertex, (wN v : ℝ)) ≤
+        (g : ℝ) * ((m.choose 2 : ℕ) : ℝ) * ((N : ℝ) * a) := by
+      have hmulg := mul_le_mul_of_nonneg_left hsum_cNa hg_pos.le
+      nlinarith
+    have hcomb2 : (((m : ℝ) - 1) * (g : ℝ) - 3) * ((N : ℝ) * W - (Fintype.card M.Vertex : ℝ)) ≤
+        (g : ℝ) * ((m.choose 2 : ℕ) : ℝ) * ((N : ℝ) * a) :=
+      (mul_le_mul_of_nonneg_left hsum_wN_ge hnum_pos.le).trans hcomb1
+    have hdiv := mul_le_mul_of_nonneg_left hcomb2 (inv_nonneg.mpr hN_pos.le)
+    field_simp [ne_of_gt hN_pos] at hdiv ⊢
+    linarith
+  by_contra hlt
+  push Not at hlt
+  let K : ℝ := ((m : ℝ) - 1) * (g : ℝ) - 3
+  let ε : ℝ := K * W - (g : ℝ) * ((m.choose 2 : ℕ) : ℝ) * a
+  have hε_pos : 0 < ε := by
+    have h1 := mul_lt_mul_of_pos_left hlt (mul_pos hg_pos hchR_pos)
+    have h2 : (g : ℝ) * ((m.choose 2 : ℕ) : ℝ) *
+        ((((m : ℝ) - 1) - 3 / (g : ℝ)) / ((m.choose 2 : ℕ) : ℝ) * W) = K * W := by
+      dsimp only [K]; field_simp [ne_of_gt hg_pos, ne_of_gt hchR_pos]
+    dsimp only [ε]; linarith
+  obtain ⟨N, hNgt⟩ := exists_nat_gt (K * (Fintype.card M.Vertex : ℝ) / ε)
+  have hN1 : 1 ≤ N + 1 := Nat.succ_pos N
+  have hNpos : (0 : ℝ) < ((N + 1 : ℕ) : ℝ) := by exact_mod_cast hN1
+  have hbound := hstepN (N + 1) hN1
+  have hmul : K * (Fintype.card M.Vertex : ℝ) < ε * ((N + 1 : ℕ) : ℝ) := by
+    have : K * (Fintype.card M.Vertex : ℝ) / ε < ((N + 1 : ℕ) : ℝ) := by push_cast; linarith
+    linarith [(div_lt_iff₀ hε_pos).mp this]
+  have hsmall : K * ((Fintype.card M.Vertex : ℝ) / ((N + 1 : ℕ) : ℝ)) < ε := by
+    rw [show K * ((Fintype.card M.Vertex : ℝ) / ((N + 1 : ℕ) : ℝ)) =
+      K * (Fintype.card M.Vertex : ℝ) / ((N + 1 : ℕ) : ℝ) by ring]
+    exact (div_lt_iff₀ hNpos).mpr hmul
+  dsimp only [K, ε] at hsmall ⊢
+  linarith
+
+/-- **General Planar `m`-Color Palette Fractional Dichromatic Corollary:**
+When `((m - 1) - 3 / g) > 0`, the weighted palette bound immediately yields `HasRandomDAG` and
+`HasFracAcyclicCover` with the reciprocal fractional dichromatic bound
+`C(m, 2) / ((m - 1) - 3 / g)`. -/
+theorem planar_mColor_palette_vecChiF_le (M : OrientedCombMap D)
+    [Nonempty M.Vertex]
+    (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
+    {m g : ℕ} (hm : 2 ≤ m) (hg : 1 ≤ g)
+    (hpos : 0 < ((m : ℝ) - 1) - 3 / (g : ℝ))
+    (col : M.Vertex → Fin m)
+    (hprop : ∀ e : M.FwdDarts, col (M.src e) ≠ col (M.tgt e))
+    (hgirth : ∀ (i j : Fin m) (C : Finset M.FwdDarts),
+      M.IsSimpleDicycle C →
+      (∀ e ∈ C, (col (M.src e) = i ∨ col (M.src e) = j) ∧
+        (col (M.tgt e) = i ∨ col (M.tgt e) = j)) →
+      g ≤ C.card) :
+    let p : ℝ := (((m : ℝ) - 1) - 3 / (g : ℝ)) / ((m.choose 2 : ℕ) : ℝ)
+    HasRandomDAG (toDigraph M hS) p ∧ (toDigraph M hS).HasFracAcyclicCover (1 / p) := by
+  have hch_pos : (0 : ℝ) < ((m.choose 2 : ℕ) : ℝ) := by exact_mod_cast Nat.choose_pos hm
+  have hp_pos : 0 < (((m : ℝ) - 1) - 3 / (g : ℝ)) / ((m.choose 2 : ℕ) : ℝ) :=
+    div_pos hpos hch_pos
+  have hrand : HasRandomDAG (toDigraph M hS)
+      ((((m : ℝ) - 1) - 3 / (g : ℝ)) / ((m.choose 2 : ℕ) : ℝ)) := by
+    rw [hasRandomDAG_iff_weighted_stability (toDigraph M hS) hp_pos]
+    intro w hw hsum
+    obtain ⟨A, hA, hwt⟩ := planar_mColor_palette_weighted_bound M hP hS hm hg col hprop hgirth w hw
+    rw [hsum, mul_one] at hwt
+    exact ⟨A, hA, hwt⟩
+  exact ⟨hrand, hasFracAcyclicCover_of_hasRandomDAG hp_pos hrand⟩
+
+/-- **Direct `4`-Color No-Bichromatic-`C₄` Planar Bound (`(m, g) = (4, 6) ⇒ vecChiF ≤ 12 / 5`):**
+Direct specialization of `planar_mColor_palette_vecChiF_le` bypassing any real cycle-packing
+duality premise. -/
+theorem fourColorable_planar_noBichromC4_vecChiF_le_twelve_fifths (M : OrientedCombMap D)
+    [Nonempty M.Vertex]
+    (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
+    (col : M.Vertex → Fin 4)
+    (hprop : ∀ e : M.FwdDarts, col (M.src e) ≠ col (M.tgt e))
+    (hnoC4 : ∀ u₁ u₂ u₃ u₄ : M.Vertex,
+      (toDigraph M hS).adj u₁ u₂ → (toDigraph M hS).adj u₂ u₃ →
+      (toDigraph M hS).adj u₃ u₄ → (toDigraph M hS).adj u₄ u₁ →
+      ¬ (col u₁ = col u₃ ∧ col u₂ = col u₄)) :
+    HasRandomDAG (toDigraph M hS) (5 / 12) ∧
+    (toDigraph M hS).HasFracAcyclicCover (12 / 5) := by
+  have hgirth : ∀ (i j : Fin 4) (C : Finset M.FwdDarts),
+      M.IsSimpleDicycle C →
+      (∀ e ∈ C, (col (M.src e) = i ∨ col (M.src e) = j) ∧
+        (col (M.tgt e) = i ∨ col (M.tgt e) = j)) →
+      6 ≤ C.card := fun i j C hC hbi =>
+    (bipartite_simpleDicycle_card_ge_general M hS hprop hC hbi).2 hnoC4
+  have h := planar_mColor_palette_vecChiF_le M hP hS (m := 4) (g := 6) (by decide) (by decide)
+    (by norm_num) col hprop hgirth
+  have hp : ((((4 : ℕ) : ℝ) - 1) - 3 / ((6 : ℕ) : ℝ)) / (((4 : ℕ).choose 2 : ℕ) : ℝ) = 5 / 12 := by
+    norm_num [Nat.choose]
+  have hinv : (1 : ℝ) / (5 / 12) = 12 / 5 := by norm_num
+  simpa only [hp, hinv] using h
+
+end GeneralPaletteBound
+
+/-! ## Section 5: Planar Weighted Hoffman & Triangle-Free Subcubic Spectral Bounds (`Astra #121 §4.3`) -/
+
+section PlanarAndSubcubicSpectra
+
+/-- **General `c`-Colorable Weighted Hoffman Eigenvalue Bound (`μ_min ≤ -1 / (c - 1)`):**
+For every nonempty finite real symmetric weight matrix `W` with strictly positive row sums
+`wdeg W v > 0` and any proper `c`-coloring (`c ≥ 2`, zero weight on monochromatic pairs),
+the minimum eigenvalue of the normalized adjacency matrix `D⁻¹/² W D⁻¹/²` satisfies
+`μ_min ≤ -1 / (c - 1)`. -/
+theorem weighted_hoffman_minEig_le_of_coloring {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+    {W : Matrix V V ℝ} (hW : W.IsHermitian)
+    (hdeg : ∀ v : V, 0 < SpectralGap.wdeg W v)
+    {c : ℕ} (hc : 2 ≤ c)
+    (col : V → Fin c) (hprop : ∀ u v : V, col u = col v → W u v = 0) :
+    SpectralGap.minEig (SpectralGap.normAdj_isHermitian hW) ≤ -1 / ((c : ℝ) - 1) := by
+  set M := SpectralGap.normAdj W
+  have hM : M.IsHermitian := SpectralGap.normAdj_isHermitian hW
+  -- First establish strict negativity `μ_min < 0` via the Rayleigh quotient of `e_{u₀} - e_{v₀}`
+  -- for a strictly positive off-diagonal entry `W u₀ v₀ > 0`.
+  have hμ_neg : SpectralGap.minEig hM < 0 := by
+    obtain ⟨u₀⟩ := ‹Nonempty V›
+    have hpos_sum : 0 < ∑ v : V, W u₀ v := hdeg u₀
+    have hex_pos : ∃ v₀ : V, 0 < W u₀ v₀ := by
+      by_contra hno; push Not at hno
+      have hle : ∑ v : V, W u₀ v ≤ 0 := Finset.sum_nonpos fun v _ => hno v
+      linarith
+    obtain ⟨v₀, hv₀_pos⟩ := hex_pos
+    have huv_ne : u₀ ≠ v₀ := fun heq => by
+      subst heq
+      have h0 := hprop u₀ u₀ rfl
+      linarith
+    let x : V → ℝ := fun z => if z = u₀ then 1 else if z = v₀ then -1 else 0
+    have hxx : x ⬝ᵥ x = 2 := by
+      simp only [dotProduct, x]
+      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ u₀),
+        ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨huv_ne.symm, Finset.mem_univ v₀⟩)]
+      have hrest : ∑ z ∈ (Finset.univ.erase u₀).erase v₀,
+          (if z = u₀ then (1 : ℝ) else if z = v₀ then -1 else 0) *
+          (if z = u₀ then (1 : ℝ) else if z = v₀ then -1 else 0) = 0 :=
+        Finset.sum_eq_zero fun z hz => by
+          have hz1 : z ≠ v₀ := (Finset.mem_erase.mp hz).1
+          have hz2 : z ≠ u₀ := (Finset.mem_erase.mp (Finset.mem_of_mem_erase hz)).1
+          simp [hz1, hz2]
+      rw [hrest]
+      simp [huv_ne.symm]
+      norm_num
+    have hMu : M u₀ u₀ = 0 := by simp [M, SpectralGap.normAdj, hprop u₀ u₀ rfl]
+    have hMv : M v₀ v₀ = 0 := by simp [M, SpectralGap.normAdj, hprop v₀ v₀ rfl]
+    have hMuv_pos : 0 < M u₀ v₀ := by
+      simp only [M, SpectralGap.normAdj, Matrix.of_apply]
+      have hsu : 0 < (Real.sqrt (SpectralGap.wdeg W u₀))⁻¹ :=
+        inv_pos.mpr (Real.sqrt_pos.mpr (hdeg u₀))
+      have hsv : 0 < (Real.sqrt (SpectralGap.wdeg W v₀))⁻¹ :=
+        inv_pos.mpr (Real.sqrt_pos.mpr (hdeg v₀))
+      exact mul_pos (mul_pos hsu hv₀_pos) hsv
+    have hMvu_eq : M v₀ u₀ = M u₀ v₀ := by
+      have h := congr_fun (congr_fun hM.eq u₀) v₀
+      simpa [Matrix.conjTranspose_apply, star_trivial] using h
+    have hMx : ∀ z : V, (M *ᵥ x) z = M z u₀ - M z v₀ := by
+      intro z
+      simp only [Matrix.mulVec, dotProduct, x]
+      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ u₀),
+        ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨huv_ne.symm, Finset.mem_univ v₀⟩)]
+      have hrest : ∑ w ∈ (Finset.univ.erase u₀).erase v₀,
+          M z w * (if w = u₀ then (1 : ℝ) else if w = v₀ then -1 else 0) = 0 :=
+        Finset.sum_eq_zero fun w hw => by
+          have hw1 : w ≠ v₀ := (Finset.mem_erase.mp hw).1
+          have hw2 : w ≠ u₀ := (Finset.mem_erase.mp (Finset.mem_of_mem_erase hw)).1
+          simp [hw1, hw2]
+      rw [hrest]
+      simp [huv_ne.symm]
+      ring
+    have hxMx : x ⬝ᵥ (M *ᵥ x) = -(2 * M u₀ v₀) := by
+      simp only [dotProduct, hMx, x]
+      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ u₀),
+        ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨huv_ne.symm, Finset.mem_univ v₀⟩)]
+      have hrest : ∑ z ∈ (Finset.univ.erase u₀).erase v₀,
+          (if z = u₀ then (1 : ℝ) else if z = v₀ then -1 else 0) * (M z u₀ - M z v₀) = 0 :=
+        Finset.sum_eq_zero fun z hz => by
+          have hz1 : z ≠ v₀ := (Finset.mem_erase.mp hz).1
+          have hz2 : z ≠ u₀ := (Finset.mem_erase.mp (Finset.mem_of_mem_erase hz)).1
+          simp [hz1, hz2]
+      rw [hrest]
+      simp [huv_ne.symm, hMu, hMv, hMvu_eq]
+      ring
+    have hray := SpectralGap.minEig_le_rayleigh hM x
+    rw [hxx, hxMx] at hray
+    linarith
+  have hhoff := SpectralGap.weighted_hoffman_chromatic_bound hW hdeg hμ_neg col hprop
+  have hc1_pos : (0 : ℝ) < (c : ℝ) - 1 := by
+    have : (2 : ℝ) ≤ (c : ℝ) := by exact_mod_cast hc
+    linarith
+  have hneg_pos : (0 : ℝ) < -SpectralGap.minEig hM := by linarith
+  have h1 : 1 / (-SpectralGap.minEig hM) ≤ (c : ℝ) - 1 := by linarith
+  have h2 : 1 ≤ ((c : ℝ) - 1) * (-SpectralGap.minEig hM) := by
+    have := (div_le_iff₀ hneg_pos).mp h1
+    linarith
+  have h3 : 1 / ((c : ℝ) - 1) ≤ -SpectralGap.minEig hM := (div_le_iff₀ hc1_pos).mpr (by linarith)
+  rw [neg_div]
+  linarith
+
+/-- **Planar Weighted Hoffman Spectral Bound (`μ_min(D⁻¹/² W D⁻¹/²) ≤ -1 / 4`):**
+For every nonempty simple planar combinatorial map `M` and every real symmetric weight matrix `W`
+supported on edges of `M` with all row sums strictly positive, Heawood's algebraic 5-color theorem
+(`CombMap.planar_five_colorable`) forces **`μ_min(D⁻¹/² W D⁻¹/²) ≤ -1 / 4`**! -/
+theorem planar_weighted_normAdj_minEig_le_neg_quarter {D : Type*} [Fintype D] [DecidableEq D]
+    (M : CombMap D) [Nonempty M.Vertex]
+    (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
+    {W : Matrix M.Vertex M.Vertex ℝ} (hW : W.IsHermitian)
+    (hdeg : ∀ v : M.Vertex, 0 < SpectralGap.wdeg W v)
+    (hsupp : ∀ u v : M.Vertex, W u v ≠ 0 → ∃ d : D, M.vertOf d = u ∧ M.vertOf (M.α d) = v) :
+    SpectralGap.minEig (SpectralGap.normAdj_isHermitian hW) ≤ -(1 / 4 : ℝ) := by
+  obtain ⟨col, hcol⟩ := M.planar_five_colorable hP hS
+  have hprop : ∀ u v : M.Vertex, col u = col v → W u v = 0 := by
+    intro u v huv
+    by_contra hne
+    obtain ⟨d, rfl, rfl⟩ := hsupp u v hne
+    exact hcol d huv
+  have h := weighted_hoffman_minEig_le_of_coloring hW hdeg (by decide : 2 ≤ 5) col hprop
+  norm_num at h
+  linarith
+
+/-- Real `{0, 1}` adjacency matrix of a finite simple graph `G`. -/
+noncomputable def simpleGraphAdjMatrix {V : Type*} [DecidableEq V] (G : SimpleGraph V) :
+    Matrix V V ℝ :=
+  Matrix.of fun u v => if G.Adj u v then 1 else 0
+
+lemma simpleGraphAdjMatrix_isHermitian {V : Type*} [DecidableEq V] (G : SimpleGraph V) :
+    (simpleGraphAdjMatrix G).IsHermitian := by
+  ext u v
+  simp only [Matrix.conjTranspose_apply, star_trivial, simpleGraphAdjMatrix, Matrix.of_apply,
+    G.adj_comm]
+
+/-- **Triangle-Free Subcubic Regular Spectral Bound (`λ_min(A_G) ≤ -(5 / 9) * d`):**
+For every nonempty finite triangle-free `d`-regular simple graph `G` with `1 ≤ d ≤ 3`, combining
+**Staton's `5 / 14` Theorem** (`IndependentSets.staton_subcubic_triangleFree_indep`) with
+**Hoffman's Ratio Bound** (`SpectralGap.hoffman_ratio_bound`) proves
+**`λ_min(A_G) ≤ -(5 / 9) * d`**! -/
+theorem triangleFree_subcubic_regular_minEig_le {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+    (G : SimpleGraph V) {d : ℕ} (hd1 : 1 ≤ d) (hd3 : d ≤ 3)
+    (htf : G.CliqueFree 3) (hreg : ∀ v : V, G.degree v = d) :
+    SpectralGap.minEig (simpleGraphAdjMatrix_isHermitian G) ≤ -(5 / 9 : ℝ) * (d : ℝ) := by
+  let A := simpleGraphAdjMatrix G
+  have hA : A.IsHermitian := simpleGraphAdjMatrix_isHermitian G
+  have hd_pos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast (by omega : 0 < d)
+  have hrow : ∀ v : V, ∑ u : V, A v u = (d : ℝ) := by
+    intro v
+    calc ∑ u : V, A v u
+        = ∑ u : V, if u ∈ G.neighborFinset v then (1 : ℝ) else 0 :=
+            Finset.sum_congr rfl fun u _ => by simp [A, simpleGraphAdjMatrix, SimpleGraph.mem_neighborFinset]
+      _ = ((G.neighborFinset v).card : ℝ) := by
+            rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter,
+              Finset.sum_const, nsmul_eq_mul, mul_one]
+      _ = (d : ℝ) := by rw [SimpleGraph.card_neighborFinset_eq_degree, hreg v]
+  have hlam_neg : SpectralGap.minEig hA < 0 := by
+    obtain ⟨u₀⟩ := ‹Nonempty V›
+    have hnb_pos : 0 < (G.neighborFinset u₀).card := by
+      rw [SimpleGraph.card_neighborFinset_eq_degree, hreg u₀]; omega
+    obtain ⟨v₀, hv₀⟩ := Finset.card_pos.mp hnb_pos
+    have hadj : G.Adj u₀ v₀ := (SimpleGraph.mem_neighborFinset G u₀ v₀).mp hv₀
+    have huv_ne : u₀ ≠ v₀ := G.ne_of_adj hadj
+    let x : V → ℝ := fun z => if z = u₀ then 1 else if z = v₀ then -1 else 0
+    have hxx : x ⬝ᵥ x = 2 := by
+      simp only [dotProduct, x]
+      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ u₀),
+        ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨huv_ne.symm, Finset.mem_univ v₀⟩)]
+      have hrest : ∑ z ∈ (Finset.univ.erase u₀).erase v₀,
+          (if z = u₀ then (1 : ℝ) else if z = v₀ then -1 else 0) *
+          (if z = u₀ then (1 : ℝ) else if z = v₀ then -1 else 0) = 0 :=
+        Finset.sum_eq_zero fun z hz => by
+          have hz1 : z ≠ v₀ := (Finset.mem_erase.mp hz).1
+          have hz2 : z ≠ u₀ := (Finset.mem_erase.mp (Finset.mem_of_mem_erase hz)).1
+          simp [hz1, hz2]
+      rw [hrest]; simp [huv_ne.symm]; norm_num
+    have hAx : ∀ z : V, (A *ᵥ x) z = A z u₀ - A z v₀ := by
+      intro z
+      simp only [Matrix.mulVec, dotProduct, x]
+      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ u₀),
+        ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨huv_ne.symm, Finset.mem_univ v₀⟩)]
+      have hrest : ∑ w ∈ (Finset.univ.erase u₀).erase v₀,
+          A z w * (if w = u₀ then (1 : ℝ) else if w = v₀ then -1 else 0) = 0 :=
+        Finset.sum_eq_zero fun w hw => by
+          have hw1 : w ≠ v₀ := (Finset.mem_erase.mp hw).1
+          have hw2 : w ≠ u₀ := (Finset.mem_erase.mp (Finset.mem_of_mem_erase hw)).1
+          simp [hw1, hw2]
+      rw [hrest]; simp [huv_ne.symm]; ring
+    have hxAx : x ⬝ᵥ (A *ᵥ x) = -2 := by
+      simp only [dotProduct, hAx, x]
+      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ u₀),
+        ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨huv_ne.symm, Finset.mem_univ v₀⟩)]
+      have hrest : ∑ z ∈ (Finset.univ.erase u₀).erase v₀,
+          (if z = u₀ then (1 : ℝ) else if z = v₀ then -1 else 0) * (A z u₀ - A z v₀) = 0 :=
+        Finset.sum_eq_zero fun z hz => by
+          have hz1 : z ≠ v₀ := (Finset.mem_erase.mp hz).1
+          have hz2 : z ≠ u₀ := (Finset.mem_erase.mp (Finset.mem_of_mem_erase hz)).1
+          simp [hz1, hz2]
+      rw [hrest]
+      have hAu : A u₀ u₀ = 0 := by simp [A, simpleGraphAdjMatrix]
+      have hAv : A v₀ v₀ = 0 := by simp [A, simpleGraphAdjMatrix]
+      have hAuv : A u₀ v₀ = 1 := by simp [A, simpleGraphAdjMatrix, hadj]
+      have hAvu : A v₀ u₀ = 1 := by simp [A, simpleGraphAdjMatrix, hadj.symm]
+      simp [huv_ne.symm, hAu, hAv, hAuv, hAvu]
+      norm_num
+    have hray := SpectralGap.minEig_le_rayleigh hA x
+    rw [hxx, hxAx] at hray
+    linarith
+  obtain ⟨S, hSind, hScard⟩ := IndependentSets.exists_maxIndep G
+  have hstat_nat : 5 * Fintype.card V ≤ 14 * S.card := by
+    rw [hScard]
+    exact IndependentSets.staton_subcubic_triangleFree_indep G htf (fun v => by rw [hreg v]; exact hd3)
+  have hstat : (5 : ℝ) * (Fintype.card V : ℝ) ≤ 14 * (S.card : ℝ) := by exact_mod_cast hstat_nat
+  have hS0 : ∀ u ∈ S, ∀ v ∈ S, A u v = 0 := fun u hu v hv => by
+    simp [A, simpleGraphAdjMatrix, hSind u hu v hv]
+  have hhoff := SpectralGap.hoffman_ratio_bound hA hd_pos hrow hlam_neg hS0
+  set lm : ℝ := SpectralGap.minEig hA
+  have hdenom : 0 < (d : ℝ) - lm := by linarith
+  have hn_pos : (0 : ℝ) < (Fintype.card V : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
+  have hmul : (S.card : ℝ) * ((d : ℝ) - lm) ≤ (Fintype.card V : ℝ) * (-lm) :=
+    (le_div_iff₀ hdenom).mp hhoff
+  have h5mul : (5 : ℝ) * (Fintype.card V : ℝ) * ((d : ℝ) - lm) ≤
+      14 * (Fintype.card V : ℝ) * (-lm) := by
+    have h1 := mul_le_mul_of_nonneg_right hstat hdenom.le
+    nlinarith
+  have hcancel : 5 * ((d : ℝ) - lm) ≤ 14 * (-lm) := by nlinarith
+  linarith
+
+end PlanarAndSubcubicSpectra
 
 end DATG.Targets.NL.ThreeColorPlanar

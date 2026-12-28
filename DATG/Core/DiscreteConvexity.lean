@@ -2657,4 +2657,391 @@ theorem basePoly_fenchel_conjugate_eq_lovaszExt (f : SubmodularFn V) :
 
 end FrankSeparationFenchel
 
+/-! ## Section 5: Explicit Lovász Extension of Weighted `k`-Step Neighborhood Boundary -/
+
+section WeightedReachBoundaryLovasz
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+
+open DATG.Core.Coverage
+open DATG.Core.GaloisResidual
+
+/-- Reflexive `≤ k`-step in-neighborhood `ReachLe_k^{in}(y) = {x ∈ V | ReachLe D k x y}`. -/
+noncomputable def reachLeIn (D : Digraph V) (k : ℕ) (y : V) : Finset V :=
+  Finset.univ.filter fun x => ReachLe D k x y
+
+omit [DecidableEq V] in
+@[simp]
+lemma mem_reachLeIn {D : Digraph V} {k : ℕ} {x y : V} :
+    x ∈ reachLeIn D k y ↔ ReachLe D k x y := by
+  simp [reachLeIn]
+
+omit [DecidableEq V] in
+lemma self_mem_reachLeIn (D : Digraph V) (k : ℕ) (y : V) : y ∈ reachLeIn D k y :=
+  mem_reachLeIn.mpr (reachLe_refl D k y)
+
+omit [DecidableEq V] in
+lemma reachLeIn_nonempty (D : Digraph V) (k : ℕ) (y : V) : (reachLeIn D k y).Nonempty :=
+  ⟨y, self_mem_reachLeIn D k y⟩
+
+omit [DecidableEq V] in
+lemma reachLeIn_zero (D : Digraph V) (y : V) : reachLeIn D 0 y = {y} := by
+  ext x
+  simp only [mem_reachLeIn, ReachLe, Nat.le_zero, exists_eq_left, ReachIn, Finset.mem_singleton]
+
+lemma reachLeIn_one (D : Digraph V) (y : V) : reachLeIn D 1 y = D.closedIn {y} := by
+  ext x
+  simp only [mem_reachLeIn, reachLe_one_iff, Digraph.mem_closedIn, Finset.mem_singleton,
+    exists_eq_left]
+
+/-- **Real-Weighted `k`-Step Neighborhood Boundary `SubmodularFn`:**
+`F_k(S) = ∑ y ∈ reachBall D k S \ S, w y` for any finite digraph `D`, step horizon `k : ℕ`, and
+nonnegative real vertex weight `w : V → ℝ`. -/
+noncomputable def SubmodularFn.ofRealWeightedReachBoundary
+    (D : Digraph V) (k : ℕ) (w : V → ℝ) (hw : ∀ v : V, 0 ≤ w v) : SubmodularFn V where
+  val S := ∑ y ∈ reachBall D k S \ S, w y
+  val_empty := by
+    have h0 : reachBall D k (∅ : Finset V) = ∅ := by
+      ext y; simp [mem_reachBall]
+    simp [h0]
+  submodular A B := realWeightedReachBoundary_submodular D k hw A B
+
+/-- Explicit closed-form max-minus formula for the Lovász extension of the weighted `k`-step
+neighborhood boundary:
+`Φ̂_k(z) = ∑ y : V, w y * (max_{x ∈ ReachLe_k^{in}(y)} z x - z y)`. -/
+noncomputable def reachBoundaryLovaszFormula
+    (D : Digraph V) (k : ℕ) (w : V → ℝ) (z : V → ℝ) : ℝ :=
+  ∑ y : V, w y * ((reachLeIn D k y).sup' (reachLeIn_nonempty D k y) z - z y)
+
+/-- **MAIN THEOREM (Closed-Form Lovász Extension of Weighted `k`-Step Neighborhood Boundary):**
+For EVERY finite digraph `D`, EVERY horizon `k : ℕ`, EVERY nonnegative real vertex weight
+`w : V → ℝ`, and EVERY (arbitrary signed) real vector `z : V → ℝ`:
+`lovaszExt (ofRealWeightedReachBoundary D k w hw) z = ∑ y, w y * (max_{x ∈ ReachLe_k^{in}(y)} z x - z y)`. -/
+theorem lovaszExt_reachBoundary_eq_sum_max_sub
+    (D : Digraph V) (k : ℕ) {w : V → ℝ} (hw : ∀ v : V, 0 ≤ w v) (z : V → ℝ) :
+    lovaszExt (SubmodularFn.ofRealWeightedReachBoundary D k w hw) z =
+      reachBoundaryLovaszFormula D k w z := by
+  let n := Fintype.card V
+  let σ : Fin n ≃ V := Classical.choose (exists_decreasing_equiv z)
+  have hσ : ∀ i j : Fin n, i ≤ j → z (σ j) ≤ z (σ i) :=
+    Classical.choose_spec (exists_decreasing_equiv z)
+  let δ : Fin n → ℝ := fun j =>
+    z (σ j) - if h : j.1 + 1 < n then z (σ ⟨j.1 + 1, h⟩) else 0
+  -- Suffix telescoping identity: `∑_{j : Fin n, a ≤ j} δ j = z (σ a)`.
+  have htel : ∀ (m : ℕ) (a : Fin n), n - a.1 = m →
+      (∑ j ∈ Finset.univ.filter (fun j : Fin n => a ≤ j), δ j) = z (σ a) := by
+    intro m
+    induction m with
+    | zero => intro a ha; omega
+    | succ m ih =>
+      intro a ha
+      by_cases hlt : a.1 + 1 < n
+      · let a' : Fin n := ⟨a.1 + 1, hlt⟩
+        have hfilt : Finset.univ.filter (fun j : Fin n => a ≤ j) =
+            insert a (Finset.univ.filter (fun j : Fin n => a' ≤ j)) := by
+          ext j
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.le_def,
+            Fin.ext_iff, a']
+          omega
+        have ha_not : a ∉ Finset.univ.filter (fun j : Fin n => a' ≤ j) := by
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def, a']
+          omega
+        rw [hfilt, Finset.sum_insert ha_not, ih a' (by simp [a']; omega)]
+        simp only [δ, hlt, ↓reduceDIte, a']
+        ring
+      · have hfilt : Finset.univ.filter (fun j : Fin n => a ≤ j) = {a} := by
+          ext j
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, Fin.le_def,
+            Fin.ext_iff]
+          omega
+        rw [hfilt, Finset.sum_singleton]
+        simp [δ, hlt]
+  -- Expand `lovaszExt` along `σ` and interchange summation over `j : Fin n` and `y : V`.
+  change lovaszExtWith (fun S => ∑ y ∈ reachBall D k S \ S, w y) σ z =
+    reachBoundaryLovaszFormula D k w z
+  unfold lovaszExtWith reachBoundaryLovaszFormula
+  have hswap :
+      (∑ j : Fin n, δ j * ∑ y ∈ reachBall D k (enumPrefix σ (j.1 + 1)) \ enumPrefix σ (j.1 + 1), w y) =
+      ∑ y : V, w y * ∑ j ∈ Finset.univ.filter (fun j : Fin n =>
+        y ∈ reachBall D k (enumPrefix σ (j.1 + 1)) \ enumPrefix σ (j.1 + 1)), δ j := by
+    calc ∑ j : Fin n, δ j * ∑ y ∈ reachBall D k (enumPrefix σ (j.1 + 1)) \ enumPrefix σ (j.1 + 1), w y
+        = ∑ j : Fin n, ∑ y : V,
+            if y ∈ reachBall D k (enumPrefix σ (j.1 + 1)) \ enumPrefix σ (j.1 + 1)
+            then δ j * w y else 0 := by
+          refine Finset.sum_congr rfl fun j _ => ?_
+          rw [Finset.mul_sum, ← Finset.sum_filter]
+          congr 1; ext y; simp
+      _ = ∑ y : V, ∑ j : Fin n,
+            if y ∈ reachBall D k (enumPrefix σ (j.1 + 1)) \ enumPrefix σ (j.1 + 1)
+            then δ j * w y else 0 := Finset.sum_comm
+      _ = ∑ y : V, w y * ∑ j ∈ Finset.univ.filter (fun j : Fin n =>
+            y ∈ reachBall D k (enumPrefix σ (j.1 + 1)) \ enumPrefix σ (j.1 + 1)), δ j := by
+          refine Finset.sum_congr rfl fun y _ => ?_
+          rw [← Finset.sum_filter, Finset.mul_sum]
+          exact Finset.sum_congr rfl fun j _ => mul_comm _ _
+  change (∑ j : Fin n, δ j * ∑ y ∈ reachBall D k (enumPrefix σ (j.1 + 1)) \ enumPrefix σ (j.1 + 1), w y) = _
+  rw [hswap]
+  refine Finset.sum_congr rfl fun y _ => ?_
+  congr 1
+  -- For each `y`, let `a_y := min_{x ∈ ReachLe_k^{in}(y)} σ⁻¹(x)`.
+  let a : Fin n := (reachLeIn D k y).inf' (reachLeIn_nonempty D k y) σ.symm
+  have ha_le : ∀ x ∈ reachLeIn D k y, a ≤ σ.symm x := fun x hx =>
+    Finset.inf'_le σ.symm hx
+  have ha_le_y : a ≤ σ.symm y := ha_le y (self_mem_reachLeIn D k y)
+  -- `z (σ a) = max_{x ∈ ReachLe_k^{in}(y)} z x` because `σ` is non-increasing.
+  have hza_eq : z (σ a) = (reachLeIn D k y).sup' (reachLeIn_nonempty D k y) z := by
+    obtain ⟨x₀, hx₀, hax₀⟩ := Finset.exists_mem_eq_inf' (reachLeIn_nonempty D k y) σ.symm
+    apply le_antisymm
+    · have hx₀_eq : σ a = x₀ := by
+        change σ ((reachLeIn D k y).inf' (reachLeIn_nonempty D k y) σ.symm) = x₀
+        rw [hax₀, Equiv.apply_symm_apply]
+      rw [hx₀_eq]
+      exact Finset.le_sup' z hx₀
+    · refine Finset.sup'_le (reachLeIn_nonempty D k y) z fun x hx => ?_
+      have h1 := hσ a (σ.symm x) (ha_le x hx)
+      simpa using h1
+  -- Characterize the active index set `{j | y ∈ reachBall D k (P_σ(j+1)) \ P_σ(j+1)} = [a, σ⁻¹(y))`.
+  have hfilt_eq :
+      Finset.univ.filter (fun j : Fin n =>
+        y ∈ reachBall D k (enumPrefix σ (j.1 + 1)) \ enumPrefix σ (j.1 + 1)) =
+      Finset.univ.filter (fun j : Fin n => a ≤ j ∧ j < σ.symm y) := by
+    ext j
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_sdiff, mem_reachBall,
+      enumPrefix]
+    constructor
+    · rintro ⟨⟨x, hx, hxy⟩, hnot⟩
+      refine ⟨le_trans (ha_le x (mem_reachLeIn.mpr hxy)) (Fin.mk_le_mk.mpr (Nat.lt_succ_iff.mp hx)), ?_⟩
+      exact not_le.mp fun hle => hnot (Nat.lt_succ_of_le hle)
+    · rintro ⟨haj, hjy⟩
+      obtain ⟨x₀, hx₀, hax₀⟩ := Finset.exists_mem_eq_inf' (reachLeIn_nonempty D k y) σ.symm
+      refine ⟨⟨x₀, ?_, mem_reachLeIn.mp hx₀⟩, ?_⟩
+      · have hle : (σ.symm x₀).1 ≤ j.1 := by rw [← hax₀]; exact haj
+        omega
+      · have hlt : j.1 < (σ.symm y).1 := hjy
+        omega
+  rw [hfilt_eq]
+  -- Split `[a, n) = [a, σ⁻¹(y)) ⊔ [σ⁻¹(y), n)` and telescope!
+  have hdisj : Disjoint
+      (Finset.univ.filter fun j : Fin n => a ≤ j ∧ j < σ.symm y)
+      (Finset.univ.filter fun j : Fin n => σ.symm y ≤ j) :=
+    Finset.disjoint_filter.mpr fun j _ h1 h2 => not_lt_of_ge h2 h1.2
+  have hunion :
+      (Finset.univ.filter fun j : Fin n => a ≤ j ∧ j < σ.symm y) ∪
+        (Finset.univ.filter fun j : Fin n => σ.symm y ≤ j) =
+      Finset.univ.filter fun j : Fin n => a ≤ j := by
+    ext j
+    simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+    constructor
+    · rintro (⟨h1, _⟩ | h2)
+      · exact h1
+      · exact le_trans ha_le_y h2
+    · intro h1
+      by_cases hj : j < σ.symm y
+      · exact Or.inl ⟨h1, hj⟩
+      · exact Or.inr (le_of_not_gt hj)
+  have hsum_add :
+      (∑ j ∈ Finset.univ.filter (fun j : Fin n => a ≤ j ∧ j < σ.symm y), δ j) +
+      (∑ j ∈ Finset.univ.filter (fun j : Fin n => σ.symm y ≤ j), δ j) =
+      ∑ j ∈ Finset.univ.filter (fun j : Fin n => a ≤ j), δ j := by
+    rw [← Finset.sum_union hdisj, hunion]
+  have ht1 := htel (n - a.1) a rfl
+  have ht2 := htel (n - (σ.symm y).1) (σ.symm y) rfl
+  simp only [Equiv.apply_symm_apply] at ht2
+  rw [ht1, ht2, hza_eq] at hsum_add
+  linarith
+
+/-- Exact agreement of `reachBoundaryLovaszFormula` with the set function `F_k(S)` on indicator
+vectors `1_S`. -/
+theorem reachBoundaryLovaszFormula_indicator
+    (D : Digraph V) (k : ℕ) {w : V → ℝ} (hw : ∀ v : V, 0 ≤ w v) (S : Finset V) :
+    reachBoundaryLovaszFormula D k w (indR S) = ∑ y ∈ reachBall D k S \ S, w y := by
+  rw [← lovaszExt_reachBoundary_eq_sum_max_sub D k hw (indR S), lovaszExt_indicator]
+  rfl
+
+omit [DecidableEq V] in
+/-- At `k = 0`, the boundary Lovász extension vanishes identically. -/
+theorem reachBoundaryLovaszFormula_zero_step (D : Digraph V) (w z : V → ℝ) :
+    reachBoundaryLovaszFormula D 0 w z = 0 := by
+  unfold reachBoundaryLovaszFormula
+  refine Finset.sum_eq_zero fun y _ => ?_
+  have hsup : (reachLeIn D 0 y).sup' (reachLeIn_nonempty D 0 y) z = z y := by
+    apply le_antisymm
+    · refine Finset.sup'_le _ _ fun x hx => ?_
+      rw [reachLeIn_zero, Finset.mem_singleton] at hx
+      subst hx; exact le_rfl
+    · exact Finset.le_sup' z (self_mem_reachLeIn D 0 y)
+  rw [hsup, sub_self, mul_zero]
+
+omit [DecidableEq V] in
+/-- Nonnegativity of `reachBoundaryLovaszFormula` on all signed vectors `z : V → ℝ`. -/
+theorem reachBoundaryLovaszFormula_nonneg
+    (D : Digraph V) (k : ℕ) {w : V → ℝ} (hw : ∀ v : V, 0 ≤ w v) (z : V → ℝ) :
+    0 ≤ reachBoundaryLovaszFormula D k w z := by
+  refine Finset.sum_nonneg fun y _ => mul_nonneg (hw y) (sub_nonneg.mpr ?_)
+  exact Finset.le_sup' z (self_mem_reachLeIn D k y)
+
+/-- Positive homogeneity of `reachBoundaryLovaszFormula`: `Φ̂_k(c • z) = c * Φ̂_k(z)` for `c ≥ 0`. -/
+theorem reachBoundaryLovaszFormula_posHomog
+    (D : Digraph V) (k : ℕ) {w : V → ℝ} (hw : ∀ v : V, 0 ≤ w v)
+    {c : ℝ} (hc : 0 ≤ c) (z : V → ℝ) :
+    reachBoundaryLovaszFormula D k w (c • z) = c * reachBoundaryLovaszFormula D k w z := by
+  rw [← lovaszExt_reachBoundary_eq_sum_max_sub D k hw (c • z),
+    ← lovaszExt_reachBoundary_eq_sum_max_sub D k hw z,
+    lovaszExt_posHomog _ hc z]
+
+/-- Constant-shift invariance of `reachBoundaryLovaszFormula`: `Φ̂_k(z + c·1) = Φ̂_k(z)`. -/
+theorem reachBoundaryLovaszFormula_add_const
+    (D : Digraph V) (k : ℕ) {w : V → ℝ} (hw : ∀ v : V, 0 ≤ w v) (z : V → ℝ) (c : ℝ) :
+    reachBoundaryLovaszFormula D k w (fun v => z v + c) = reachBoundaryLovaszFormula D k w z := by
+  rw [← lovaszExt_reachBoundary_eq_sum_max_sub D k hw (fun v => z v + c),
+    ← lovaszExt_reachBoundary_eq_sum_max_sub D k hw z,
+    lovaszExt_add_const]
+  have huniv : (SubmodularFn.ofRealWeightedReachBoundary D k w hw).val Finset.univ = 0 := by
+    have h0 : reachBall D k (Finset.univ : Finset V) \ Finset.univ = ∅ := by ext y; simp
+    simp [SubmodularFn.ofRealWeightedReachBoundary, h0]
+  rw [huniv, mul_zero, add_zero]
+
+/-- Convexity of `reachBoundaryLovaszFormula` on `V → ℝ` (direct from Lovász's theorem). -/
+theorem reachBoundaryLovaszFormula_convexOn
+    (D : Digraph V) (k : ℕ) {w : V → ℝ} (hw : ∀ v : V, 0 ≤ w v) :
+    ConvexOn ℝ Set.univ (reachBoundaryLovaszFormula D k w) := by
+  have heq : reachBoundaryLovaszFormula D k w =
+      lovaszExt (SubmodularFn.ofRealWeightedReachBoundary D k w hw) := by
+    funext z; exact (lovaszExt_reachBoundary_eq_sum_max_sub D k hw z).symm
+  rw [heq]
+  exact (lovaszExt_convex_iff_submodular
+    (SubmodularFn.ofRealWeightedReachBoundary D k w hw).val_empty).mp
+    (SubmodularFn.ofRealWeightedReachBoundary D k w hw).submodular
+
+/-- Subadditivity (and hence sublinearity) of `reachBoundaryLovaszFormula` on `V → ℝ`. -/
+theorem reachBoundaryLovaszFormula_subadditive
+    (D : Digraph V) (k : ℕ) {w : V → ℝ} (hw : ∀ v : V, 0 ≤ w v) (z₁ z₂ : V → ℝ) :
+    reachBoundaryLovaszFormula D k w (z₁ + z₂) ≤
+      reachBoundaryLovaszFormula D k w z₁ + reachBoundaryLovaszFormula D k w z₂ := by
+  have hconv := (reachBoundaryLovaszFormula_convexOn D k hw).2
+    (Set.mem_univ z₁) (Set.mem_univ z₂) (by norm_num : (0 : ℝ) ≤ 1 / 2)
+    (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
+  have hmid : (1 / 2 : ℝ) • z₁ + (1 / 2 : ℝ) • z₂ = (1 / 2 : ℝ) • (z₁ + z₂) := by
+    funext v; simp [Pi.add_apply, Pi.smul_apply, smul_eq_mul]; ring
+  rw [hmid, reachBoundaryLovaszFormula_posHomog D k hw (by norm_num : (0 : ℝ) ≤ 1 / 2)] at hconv
+  simp only [smul_eq_mul] at hconv
+  linarith
+
+/-! ### Explicit Base-Polyhedron Subgradient & Support-Function Realization -/
+
+/-- Explicit base-polyhedron maximizing subgradient `g ∈ B(F_k)` for a vector `z : V → ℝ`:
+for each `y : V`, sends mass `w y` to a maximizer `x*(y) ∈ ReachLe_k^{in}(y)` of `z` and `-w y`
+to `y` itself. -/
+noncomputable def reachBoundarySubgrad
+    (D : Digraph V) (k : ℕ) (w : V → ℝ) (z : V → ℝ) : V → ℝ :=
+  let xstar : V → V := fun y =>
+    (Finset.exists_max_image (reachLeIn D k y) z (reachLeIn_nonempty D k y)).choose
+  fun v => (∑ y ∈ Finset.univ.filter (fun y : V => xstar y = v), w y) - w v
+
+/-- **Base-Polyhedron Membership & Exact Support Attainment of `reachBoundarySubgrad`:**
+For every `z : V → ℝ`, `reachBoundarySubgrad D k w z` lies in the base polyhedron
+`B(ofRealWeightedReachBoundary D k w hw)`, achieves `g ⬝ᵥ z = reachBoundaryLovaszFormula D k w z`,
+and dominates `y ⬝ᵥ z` for every `y ∈ B(F_k)`. -/
+theorem reachBoundarySubgrad_mem_basePoly_and_attains
+    (D : Digraph V) (k : ℕ) {w : V → ℝ} (hw : ∀ v : V, 0 ≤ w v) (z : V → ℝ) :
+    let F := SubmodularFn.ofRealWeightedReachBoundary D k w hw
+    let g := reachBoundarySubgrad D k w z
+    InBasePoly F g ∧
+      g ⬝ᵥ z = reachBoundaryLovaszFormula D k w z ∧
+      (∀ y : V → ℝ, InBasePoly F y → y ⬝ᵥ z ≤ reachBoundaryLovaszFormula D k w z) := by
+  let F := SubmodularFn.ofRealWeightedReachBoundary D k w hw
+  let xstar : V → V := fun y =>
+    (Finset.exists_max_image (reachLeIn D k y) z (reachLeIn_nonempty D k y)).choose
+  have hxstar_mem : ∀ y : V, xstar y ∈ reachLeIn D k y := fun y =>
+    (Finset.exists_max_image (reachLeIn D k y) z (reachLeIn_nonempty D k y)).choose_spec.1
+  have hxstar_max : ∀ y : V, z (xstar y) = (reachLeIn D k y).sup' (reachLeIn_nonempty D k y) z :=
+    fun y => by
+      have hmax := (Finset.exists_max_image (reachLeIn D k y) z (reachLeIn_nonempty D k y)).choose_spec.2
+      exact le_antisymm (Finset.le_sup' z (hxstar_mem y))
+        (Finset.sup'_le (reachLeIn_nonempty D k y) z hmax)
+  let g := reachBoundarySubgrad D k w z
+  have hg_submod : InSubmodPoly F g := by
+    intro S
+    have hsum_g : ∑ v ∈ S, g v =
+        (∑ y ∈ Finset.univ.filter (fun y : V => xstar y ∈ S), w y) - ∑ y ∈ S, w y := by
+      simp only [g, reachBoundarySubgrad, Finset.sum_sub_distrib]
+      congr 1
+      have hbiu : (S.biUnion fun v => Finset.univ.filter fun y : V => xstar y = v) =
+          Finset.univ.filter fun y : V => xstar y ∈ S := by
+        ext y; simp
+      rw [← hbiu, Finset.sum_biUnion]
+      intro v₁ _ v₂ _ hne
+      exact Finset.disjoint_filter.mpr fun y _ h1 h2 => hne (h1.symm.trans h2)
+    rw [hsum_g]
+    let A : Finset V := Finset.univ.filter fun y : V => xstar y ∈ S
+    have hA_sub : A \ S ⊆ reachBall D k S \ S := by
+      intro y hy
+      rcases Finset.mem_sdiff.mp hy with ⟨hyA, hyNotS⟩
+      have hxS : xstar y ∈ S := (Finset.mem_filter.mp hyA).2
+      exact Finset.mem_sdiff.mpr ⟨mem_reachBall.mpr ⟨xstar y, hxS, mem_reachLeIn.mp (hxstar_mem y)⟩, hyNotS⟩
+    have hsplitA : ∑ y ∈ A, w y = (∑ y ∈ A \ S, w y) + ∑ y ∈ A ∩ S, w y := by
+      rw [← Finset.sum_union (Finset.disjoint_left.mpr fun y h1 h2 =>
+        (Finset.mem_sdiff.mp h1).2 (Finset.mem_inter.mp h2).2), Finset.sdiff_union_inter]
+    have hsplitS : ∑ y ∈ A ∩ S, w y ≤ ∑ y ∈ S, w y :=
+      Finset.sum_le_sum_of_subset_of_nonneg Finset.inter_subset_right fun y _ _ => hw y
+    have hle_bnd : ∑ y ∈ A \ S, w y ≤ ∑ y ∈ reachBall D k S \ S, w y :=
+      Finset.sum_le_sum_of_subset_of_nonneg hA_sub fun y _ _ => hw y
+    change (∑ y ∈ A, w y) - ∑ y ∈ S, w y ≤ ∑ y ∈ reachBall D k S \ S, w y
+    linarith
+  have hg_sum : ∑ v : V, g v = F.val Finset.univ := by
+    have huniv : F.val Finset.univ = 0 := by
+      have h0 : reachBall D k (Finset.univ : Finset V) \ Finset.univ = ∅ := by ext y; simp
+      simp [F, SubmodularFn.ofRealWeightedReachBoundary, h0]
+    rw [huniv]
+    simp only [g, reachBoundarySubgrad, Finset.sum_sub_distrib]
+    have hbiu : (Finset.univ.biUnion fun v : V => Finset.univ.filter fun y : V => xstar y = v) =
+        Finset.univ := by
+      ext y; simp
+    have htot : (∑ v : V, ∑ y ∈ Finset.univ.filter (fun y : V => xstar y = v), w y) = ∑ y : V, w y := by
+      rw [← Finset.sum_biUnion, hbiu]
+      intro v₁ _ v₂ _ hne
+      exact Finset.disjoint_filter.mpr fun y _ h1 h2 => hne (h1.symm.trans h2)
+    rw [htot, sub_self]
+  have hg_dot : g ⬝ᵥ z = reachBoundaryLovaszFormula D k w z := by
+    have hpart : (∑ v : V, (∑ y ∈ Finset.univ.filter (fun y : V => xstar y = v), w y) * z v) =
+        ∑ y : V, w y * z (xstar y) := by
+      have h1 : ∀ v : V, (∑ y ∈ Finset.univ.filter (fun y : V => xstar y = v), w y) * z v =
+          ∑ y ∈ Finset.univ.filter (fun y : V => xstar y = v), w y * z (xstar y) := fun v => by
+        rw [Finset.sum_mul]
+        exact Finset.sum_congr rfl fun y hy => by rw [(Finset.mem_filter.mp hy).2]
+      rw [Finset.sum_congr rfl fun v _ => h1 v, ← Finset.sum_biUnion]
+      · congr 1; ext y; simp
+      · intro v₁ _ v₂ _ hne
+        exact Finset.disjoint_filter.mpr fun y _ h1 h2 => hne (h1.symm.trans h2)
+    have hsplit : g ⬝ᵥ z =
+        (∑ v : V, (∑ y ∈ Finset.univ.filter (fun y : V => xstar y = v), w y) * z v) -
+        ∑ v : V, w v * z v := by
+      simp only [dotProduct, g, reachBoundarySubgrad, xstar, sub_mul, Finset.sum_sub_distrib]
+    rw [hsplit, hpart]
+    unfold reachBoundaryLovaszFormula
+    simp only [mul_sub, Finset.sum_sub_distrib]
+    refine congrArg (· - ∑ y : V, w y * z y) ?_
+    exact Finset.sum_congr rfl fun y _ => by rw [hxstar_max y]
+  refine ⟨⟨hg_submod, hg_sum⟩, hg_dot, fun y hy => ?_⟩
+  rw [← lovaszExt_reachBoundary_eq_sum_max_sub D k hw z]
+  exact (lovaszExt_eq_sup_basePoly F z).choose_spec.2.2 y hy
+
+/-- **`k = 1` Specialization (Weighted Out-Boundary Lovász Extension):**
+For `k = 1`, `ReachLe_1^{in}(y) = D.closedIn {y}` and
+`lovaszExt (ofRealWeightedReachBoundary D 1 w hw) z = ∑ y, w y * (max_{x ∈ D.closedIn {y}} z x - z y)`. -/
+theorem lovaszExt_outBoundary_eq_sum_max_sub
+    (D : Digraph V) {w : V → ℝ} (hw : ∀ v : V, 0 ≤ w v) (z : V → ℝ) :
+    lovaszExt (SubmodularFn.ofRealWeightedReachBoundary D 1 w hw) z =
+      ∑ y : V, w y * ((D.closedIn {y}).sup' ⟨y, D.mem_closedIn.mpr (Or.inl (Finset.mem_singleton_self y))⟩ z - z y) := by
+  rw [lovaszExt_reachBoundary_eq_sum_max_sub D 1 hw z]
+  unfold reachBoundaryLovaszFormula
+  refine Finset.sum_congr rfl fun y _ => ?_
+  congr 2
+  have hEq : reachLeIn D 1 y = D.closedIn {y} := reachLeIn_one D y
+  apply le_antisymm
+  · refine Finset.sup'_le _ _ fun x hx => Finset.le_sup' z (hEq ▸ hx)
+  · refine Finset.sup'_le _ _ fun x hx => Finset.le_sup' z (hEq.symm ▸ hx)
+
+end WeightedReachBoundaryLovasz
+
 end DATG.Core.DiscreteConvexity

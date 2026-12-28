@@ -6073,4 +6073,1195 @@ theorem exists_signed_int_flow_of_comp_sum_zero [Fintype A] [DecidableEq A]
 
 end CrossingBaseAndRebalancing
 
+/-! ## Section 7: Weighted Polymatroid Intersection, Weight-Splitting Duality, & All-`j` Crossing-Base Integer Decomposition -/
+
+section WeightedPolymatroidAndAllJDecomp
+
+open scoped BigOperators Classical Matrix
+open DATG.Core.CutFlow
+open DATG.Core.TotalUnimodularity
+open DATG.Core.LucchesiYounger
+
+/-! ### Weighted Edmonds Polymatroid Intersection Theorem (Real Objectives & Integer Box Bounds) -/
+
+section WeightedPolymatroidIntersection
+
+variable {E : Type*} [Fintype E] [DecidableEq E]
+
+/-- **Weighted Box-Constrained Polymatroid Intersection Theorem (General Integer Box):**
+For any two integer polymatroids `f₁, f₂ : Polymatroid E`, any integer box bounds `l, u : E → ℤ`,
+and any real linear objective `c : E → ℝ`, whenever the box-constrained real intersection
+`{y | l ≤ y ≤ u ∧ ∀ S, ∑ e ∈ S, y e ≤ f₁(S) ∧ ∀ S, ∑ e ∈ S, y e ≤ f₂(S)}` is nonempty, the
+maximum of `∑ e, c e * y e` is attained at an **integral** vector `x : E → ℤ`.
+Proved via `LucchesiYounger.edmonds_giles_submodular_flow_int_min` on the bipartite digraph
+`L(e) → R(e)` augmented with an isolated marker vertex `none`. -/
+theorem edmonds_weighted_polymatroid_intersection_int_box
+    (f₁ f₂ : Polymatroid E) (l u : E → ℤ) (c : E → ℝ)
+    (hne : ∃ y : E → ℝ,
+      (∀ e : E, (l e : ℝ) ≤ y e ∧ y e ≤ (u e : ℝ)) ∧
+      (∀ S : Finset E, ∑ e ∈ S, y e ≤ (f₁.rank S : ℝ)) ∧
+      (∀ S : Finset E, ∑ e ∈ S, y e ≤ (f₂.rank S : ℝ))) :
+    ∃ x : E → ℤ,
+      (∀ e : E, l e ≤ x e ∧ x e ≤ u e) ∧
+      (∀ S : Finset E, ∑ e ∈ S, x e ≤ (f₁.rank S : ℤ)) ∧
+      (∀ S : Finset E, ∑ e ∈ S, x e ≤ (f₂.rank S : ℤ)) ∧
+      ∀ y : E → ℝ,
+        (∀ e : E, (l e : ℝ) ≤ y e ∧ y e ≤ (u e : ℝ)) →
+        (∀ S : Finset E, ∑ e ∈ S, y e ≤ (f₁.rank S : ℝ)) →
+        (∀ S : Finset E, ∑ e ∈ S, y e ≤ (f₂.rank S : ℝ)) →
+        ∑ e : E, c e * y e ≤ ∑ e : E, c e * (x e : ℝ) := by
+  let V := Option (E ⊕ E)
+  let D : MultiDigraph V E :=
+    { src := fun e => some (Sum.inl e)
+      tgt := fun e => some (Sum.inr e)
+      loopless := fun _ h => by cases h }
+  let Lset : Finset E → Finset V := fun S => S.image fun e => some (Sum.inl e)
+  let Rset : Finset E → Finset V := fun T => Finset.univ \ (T.image fun e => some (Sum.inr e))
+  let ℱ₁ : Finset (Finset V) := Finset.univ.image Lset
+  let ℱ₂ : Finset (Finset V) := Finset.univ.image Rset
+  let ℱ : Finset (Finset V) := ℱ₁ ∪ ℱ₂
+  let f : Finset V → ℤ := fun U =>
+    if (none : V) ∈ U then
+      (f₂.rank (Finset.univ.filter fun e : E => (some (Sum.inr e) : V) ∉ U) : ℤ)
+    else
+      (f₁.rank (Finset.univ.filter fun e : E => (some (Sum.inl e) : V) ∈ U) : ℤ)
+  have hL_none : ∀ S : Finset E, (none : V) ∉ Lset S := by
+    intro S h; rcases Finset.mem_image.mp h with ⟨_, _, h0⟩; cases h0
+  have hR_none : ∀ T : Finset E, (none : V) ∈ Rset T := by
+    intro T; simp only [Rset, Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_image]
+    rintro ⟨_, _, h0⟩; cases h0
+  have hL_sub_R : ∀ S T : Finset E, Lset S ⊆ Rset T := by
+    intro S T v hv
+    rcases Finset.mem_image.mp hv with ⟨e, _, rfl⟩
+    simp only [Rset, Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_image]
+    rintro ⟨_, _, h0⟩; cases h0
+  have hL_inter : ∀ S₁ S₂ : Finset E, Lset S₁ ∩ Lset S₂ = Lset (S₁ ∩ S₂) := by
+    intro S₁ S₂; ext v; simp only [Lset, Finset.mem_inter, Finset.mem_image]
+    constructor
+    · rintro ⟨⟨e₁, h1, rfl⟩, ⟨e₂, h2, h12⟩⟩
+      cases h12; exact ⟨e₁, ⟨h1, h2⟩, rfl⟩
+    · rintro ⟨e, ⟨h1, h2⟩, rfl⟩; exact ⟨⟨e, h1, rfl⟩, ⟨e, h2, rfl⟩⟩
+  have hL_union : ∀ S₁ S₂ : Finset E, Lset S₁ ∪ Lset S₂ = Lset (S₁ ∪ S₂) := by
+    intro S₁ S₂; ext v; simp only [Lset, Finset.mem_union, Finset.mem_image]
+    constructor
+    · rintro (⟨e, h, rfl⟩ | ⟨e, h, rfl⟩)
+      · exact ⟨e, Or.inl h, rfl⟩
+      · exact ⟨e, Or.inr h, rfl⟩
+    · rintro ⟨e, h1 | h2, rfl⟩
+      · exact Or.inl ⟨e, h1, rfl⟩
+      · exact Or.inr ⟨e, h2, rfl⟩
+  have hR_inter : ∀ T₁ T₂ : Finset E, Rset T₁ ∩ Rset T₂ = Rset (T₁ ∪ T₂) := by
+    intro T₁ T₂; ext v
+    simp only [Rset, Finset.mem_inter, Finset.mem_sdiff, Finset.mem_univ, true_and,
+      Finset.mem_image, Finset.mem_union]
+    constructor
+    · rintro ⟨h1, h2⟩ ⟨e, he1 | he2, hev⟩
+      · exact h1 ⟨e, he1, hev⟩
+      · exact h2 ⟨e, he2, hev⟩
+    · intro h
+      exact ⟨fun ⟨e, he, hev⟩ => h ⟨e, Or.inl he, hev⟩,
+             fun ⟨e, he, hev⟩ => h ⟨e, Or.inr he, hev⟩⟩
+  have hR_union : ∀ T₁ T₂ : Finset E, Rset T₁ ∪ Rset T₂ = Rset (T₁ ∩ T₂) := by
+    intro T₁ T₂; ext v
+    simp only [Rset, Finset.mem_union, Finset.mem_sdiff, Finset.mem_univ, true_and,
+      Finset.mem_image, Finset.mem_inter]
+    constructor
+    · rintro (h1 | h2) ⟨e, ⟨he1, he2⟩, hev⟩
+      · exact h1 ⟨e, he1, hev⟩
+      · exact h2 ⟨e, he2, hev⟩
+    · intro h
+      by_cases h1 : ∃ e ∈ T₁, (some (Sum.inr e) : V) = v
+      · rcases h1 with ⟨e, he1, rfl⟩
+        exact Or.inr fun ⟨e', he2, heq⟩ => by cases heq; exact h ⟨e, ⟨he1, he2⟩, rfl⟩
+      · exact Or.inl h1
+  have hf_L : ∀ S : Finset E, f (Lset S) = (f₁.rank S : ℤ) := by
+    intro S
+    have hfilt : Finset.univ.filter (fun e : E => (some (Sum.inl e) : V) ∈ Lset S) = S := by
+      ext e; simp [Lset]
+    simp [f, hL_none S, hfilt]
+  have hf_R : ∀ T : Finset E, f (Rset T) = (f₂.rank T : ℤ) := by
+    intro T
+    have hfilt : Finset.univ.filter (fun e : E => (some (Sum.inr e) : V) ∉ Rset T) = T := by
+      ext e; simp [Rset]
+    simp [f, hR_none T, hfilt]
+  have hℱ_cross : IsCrossingFamily ℱ := by
+    intro U hU W hW hcross
+    rcases Finset.mem_union.mp hU with hU1 | hU2 <;> rcases Finset.mem_union.mp hW with hW1 | hW2
+    · rcases Finset.mem_image.mp hU1 with ⟨S₁, _, rfl⟩
+      rcases Finset.mem_image.mp hW1 with ⟨S₂, _, rfl⟩
+      rw [hL_inter, hL_union]
+      exact ⟨Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ _)),
+             Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ _))⟩
+    · rcases Finset.mem_image.mp hU1 with ⟨S, _, rfl⟩
+      rcases Finset.mem_image.mp hW2 with ⟨T, _, rfl⟩
+      exact (hcross.2.2.1 (hL_sub_R S T)).elim
+    · rcases Finset.mem_image.mp hU2 with ⟨T, _, rfl⟩
+      rcases Finset.mem_image.mp hW1 with ⟨S, _, rfl⟩
+      exact (hcross.2.2.2 (hL_sub_R S T)).elim
+    · rcases Finset.mem_image.mp hU2 with ⟨T₁, _, rfl⟩
+      rcases Finset.mem_image.mp hW2 with ⟨T₂, _, rfl⟩
+      rw [hR_inter, hR_union]
+      exact ⟨Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ _)),
+             Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ _))⟩
+  have hf_submod : IsCrossingSubmodular ℱ f := by
+    intro U hU W hW hcross
+    rcases Finset.mem_union.mp hU with hU1 | hU2 <;> rcases Finset.mem_union.mp hW with hW1 | hW2
+    · rcases Finset.mem_image.mp hU1 with ⟨S₁, _, rfl⟩
+      rcases Finset.mem_image.mp hW1 with ⟨S₂, _, rfl⟩
+      rw [hL_inter, hL_union, hf_L, hf_L, hf_L, hf_L]
+      exact_mod_cast f₁.rank_submodular S₁ S₂
+    · rcases Finset.mem_image.mp hU1 with ⟨S, _, rfl⟩
+      rcases Finset.mem_image.mp hW2 with ⟨T, _, rfl⟩
+      exact (hcross.2.2.1 (hL_sub_R S T)).elim
+    · rcases Finset.mem_image.mp hU2 with ⟨T, _, rfl⟩
+      rcases Finset.mem_image.mp hW1 with ⟨S, _, rfl⟩
+      exact (hcross.2.2.2 (hL_sub_R S T)).elim
+    · rcases Finset.mem_image.mp hU2 with ⟨T₁, _, rfl⟩
+      rcases Finset.mem_image.mp hW2 with ⟨T₂, _, rfl⟩
+      rw [hR_inter, hR_union, hf_R, hf_R, hf_R, hf_R, add_comm]
+      exact_mod_cast f₂.rank_submodular T₁ T₂
+  -- Compute vertex divergences of `D`: `div D y (L e) = y e`, `div D y (R e) = -y e`, `div D y none = 0`.
+  have hdiv_L : ∀ (y : E → ℝ) (e : E), CutFlow.div D y (some (Sum.inl e)) = y e := by
+    intro y e
+    have hout : outArcs D {some (Sum.inl e)} = {e} := by
+      ext a; simp [D, V, mem_outArcs]
+    have hin : inArcs D {some (Sum.inl e)} = ∅ := by
+      ext a; simp [D, V, mem_inArcs]
+    simp [CutFlow.div, hout, hin]
+  have hdiv_R : ∀ (y : E → ℝ) (e : E), CutFlow.div D y (some (Sum.inr e)) = -y e := by
+    intro y e
+    have hout : outArcs D {some (Sum.inr e)} = ∅ := by
+      ext a; simp [D, V, mem_outArcs]
+    have hin : inArcs D {some (Sum.inr e)} = {e} := by
+      ext a; simp [D, V, mem_inArcs]
+    simp [CutFlow.div, hout, hin]
+  have hdiv_none : ∀ y : E → ℝ, CutFlow.div D y none = 0 := by
+    intro y
+    have hout : outArcs D {none} = ∅ := by ext a; simp [D, V, mem_outArcs]
+    have hin : inArcs D {none} = ∅ := by ext a; simp [D, V, mem_inArcs]
+    simp [CutFlow.div, hout, hin]
+  have hsum_L : ∀ (y : E → ℝ) (S : Finset E),
+      ∑ v ∈ Lset S, CutFlow.div D y v = ∑ e ∈ S, y e := by
+    intro y S
+    rw [Finset.sum_image (fun a _ b _ h => by cases h; rfl)]
+    exact Finset.sum_congr rfl fun e _ => hdiv_L y e
+  have hsum_R : ∀ (y : E → ℝ) (T : Finset E),
+      ∑ v ∈ Rset T, CutFlow.div D y v = ∑ e ∈ T, y e := by
+    intro y T
+    have htot : ∑ v : V, CutFlow.div D y v = 0 := by
+      change ∑ v : Option (E ⊕ E), CutFlow.div D y v = 0
+      rw [Fintype.sum_option, Fintype.sum_sum_type, hdiv_none]
+      simp_rw [hdiv_L, hdiv_R, Finset.sum_neg_distrib]
+      ring
+    have hsplit : (∑ v ∈ Rset T, CutFlow.div D y v) +
+        (∑ v ∈ T.image (fun e : E => (some (Sum.inr e) : V)), CutFlow.div D y v) =
+        ∑ v : V, CutFlow.div D y v := by
+      rw [← Finset.sum_union Finset.sdiff_disjoint,
+          Finset.sdiff_union_of_subset (Finset.subset_univ _)]
+    have hRimg : ∑ v ∈ T.image (fun e : E => (some (Sum.inr e) : V)), CutFlow.div D y v =
+        -(∑ e ∈ T, y e) := by
+      rw [Finset.sum_image (fun a _ b _ h => by cases h; rfl), ← Finset.sum_neg_distrib]
+      exact Finset.sum_congr rfl fun e _ => hdiv_R y e
+    linarith
+  -- Identify `SubmodularFlowPoly D ℱ f l u` with the box-constrained polymatroid intersection.
+  have hmem_iff : ∀ y : E → ℝ,
+      y ∈ SubmodularFlowPoly D ℱ f l u ↔
+        (∀ e : E, (l e : ℝ) ≤ y e ∧ y e ≤ (u e : ℝ)) ∧
+        (∀ S : Finset E, ∑ e ∈ S, y e ≤ (f₁.rank S : ℝ)) ∧
+        (∀ S : Finset E, ∑ e ∈ S, y e ≤ (f₂.rank S : ℝ)) := by
+    intro y
+    constructor
+    · rintro ⟨hbox, hsub⟩
+      refine ⟨hbox, fun S => ?_, fun T => ?_⟩
+      · have h := hsub (Lset S) (Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ S)))
+        rwa [hsum_L, hf_L, Int.cast_natCast] at h
+      · have h := hsub (Rset T) (Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ T)))
+        rwa [hsum_R, hf_R, Int.cast_natCast] at h
+    · rintro ⟨hbox, h1, h2⟩
+      refine ⟨hbox, fun U hU => ?_⟩
+      rcases Finset.mem_union.mp hU with hU1 | hU2
+      · rcases Finset.mem_image.mp hU1 with ⟨S, _, rfl⟩
+        rw [hsum_L, hf_L, Int.cast_natCast]; exact h1 S
+      · rcases Finset.mem_image.mp hU2 with ⟨T, _, rfl⟩
+        rw [hsum_R, hf_R, Int.cast_natCast]; exact h2 T
+  obtain ⟨y₀, hy₀⟩ := hne
+  have hne_sf : (SubmodularFlowPoly D ℱ f l u).Nonempty := ⟨y₀, (hmem_iff y₀).mpr hy₀⟩
+  obtain ⟨x, hx_mem, hx_min⟩ :=
+    edmonds_giles_submodular_flow_int_min D ℱ hℱ_cross f hf_submod l u (fun e => -c e) hne_sf
+  obtain ⟨hx_box, hx₁, hx₂⟩ := (hmem_iff (fun e => (x e : ℝ))).mp hx_mem
+  refine ⟨x, fun e => ⟨by exact_mod_cast (hx_box e).1, by exact_mod_cast (hx_box e).2⟩,
+    fun S => by exact_mod_cast hx₁ S, fun S => by exact_mod_cast hx₂ S,
+    fun y hbox hy1 hy2 => ?_⟩
+  have hle := hx_min y ((hmem_iff y).mpr ⟨hbox, hy1, hy2⟩)
+  simp only [neg_mul, Finset.sum_neg_distrib, neg_le_neg_iff] at hle
+  exact hle
+
+/-- **Weighted Nonnegative Box-Constrained Polymatroid Intersection Theorem:**
+For any two polymatroids `f₁, f₂ : Polymatroid E`, any integer coordinate box `l, u : E → ℤ`, and
+any real objective `c : E → ℝ`, whenever `P_ℝ(f₁) ∩ P_ℝ(f₂) ∩ [l, u]` is nonempty, the maximum of
+`∑ e, c e * y e` is attained at a natural-number vector `x ∈ P_ℕ(f₁) ∩ P_ℕ(f₂) ∩ [l, u]`. -/
+theorem edmonds_weighted_polymatroid_intersection_box
+    (f₁ f₂ : Polymatroid E) (l u : E → ℤ) (c : E → ℝ)
+    (hne : ∃ y : E → ℝ, InPolytope f₁ y ∧ InPolytope f₂ y ∧
+      ∀ e : E, (l e : ℝ) ≤ y e ∧ y e ≤ (u e : ℝ)) :
+    ∃ x : E → ℕ,
+      InIntPolytope f₁ x ∧ InIntPolytope f₂ x ∧
+      (∀ e : E, l e ≤ (x e : ℤ) ∧ (x e : ℤ) ≤ u e) ∧
+      ∀ y : E → ℝ, InPolytope f₁ y → InPolytope f₂ y →
+        (∀ e : E, (l e : ℝ) ≤ y e ∧ y e ≤ (u e : ℝ)) →
+        ∑ e : E, c e * y e ≤ ∑ e : E, c e * (x e : ℝ) := by
+  let l' : E → ℤ := fun e => max 0 (l e)
+  have hne' : ∃ y : E → ℝ,
+      (∀ e : E, (l' e : ℝ) ≤ y e ∧ y e ≤ (u e : ℝ)) ∧
+      (∀ S : Finset E, ∑ e ∈ S, y e ≤ (f₁.rank S : ℝ)) ∧
+      (∀ S : Finset E, ∑ e ∈ S, y e ≤ (f₂.rank S : ℝ)) := by
+    obtain ⟨y, hy1, hy2, hbox⟩ := hne
+    refine ⟨y, fun e => ⟨?_, (hbox e).2⟩, hy1.2, hy2.2⟩
+    dsimp only [l']; push_cast; exact max_le (hy1.1 e) (hbox e).1
+  obtain ⟨xZ, hx_box, hx1, hx2, hmax⟩ :=
+    edmonds_weighted_polymatroid_intersection_int_box f₁ f₂ l' u c hne'
+  have hx_nn : ∀ e : E, 0 ≤ xZ e := fun e => (le_max_left 0 (l e)).trans (hx_box e).1
+  let x : E → ℕ := fun e => (xZ e).toNat
+  have hx_castZ : ∀ e : E, (x e : ℤ) = xZ e := fun e => Int.toNat_of_nonneg (hx_nn e)
+  have hx_castR : ∀ e : E, (x e : ℝ) = (xZ e : ℝ) := fun e => by exact_mod_cast hx_castZ e
+  refine ⟨x, fun S => ?_, fun S => ?_, fun e => ?_, fun y hy1 hy2 hbox => ?_⟩
+  · have h := hx1 S; simp_rw [← hx_castZ] at h; exact_mod_cast h
+  · have h := hx2 S; simp_rw [← hx_castZ] at h; exact_mod_cast h
+  · rw [hx_castZ e]; exact ⟨(le_max_right 0 (l e)).trans (hx_box e).1, (hx_box e).2⟩
+  · simp_rw [hx_castR]
+    refine hmax y (fun e => ⟨?_, (hbox e).2⟩) hy1.2 hy2.2
+    dsimp only [l']; push_cast; exact max_le (hy1.1 e) (hbox e).1
+
+/-- **Weighted Edmonds Polymatroid Intersection Theorem (Unconditional Real Objective):**
+For ANY two integer polymatroids `f₁, f₂ : Polymatroid E` and ANY real linear objective `c : E → ℝ`,
+there exists an integral vector `x : E → ℕ` in `P_ℕ(f₁) ∩ P_ℕ(f₂)` maximizing `∑ e, c e * y e`
+over the ENTIRE real polymatroid intersection `P_ℝ(f₁) ∩ P_ℝ(f₂)`. -/
+theorem edmonds_weighted_polymatroid_intersection (f₁ f₂ : Polymatroid E) (c : E → ℝ) :
+    ∃ x : E → ℕ, InIntPolytope f₁ x ∧ InIntPolytope f₂ x ∧
+      ∀ y : E → ℝ, InPolytope f₁ y → InPolytope f₂ y →
+        ∑ e : E, c e * y e ≤ ∑ e : E, c e * (x e : ℝ) := by
+  let u : E → ℤ := fun e => (min (f₁.rank {e}) (f₂.rank {e}) : ℤ)
+  have hbox_all : ∀ y : E → ℝ, InPolytope f₁ y → InPolytope f₂ y →
+      ∀ e : E, (0 : ℝ) ≤ y e ∧ y e ≤ (u e : ℝ) := fun y hy1 hy2 e => by
+    refine ⟨hy1.1 e, ?_⟩
+    have h1 : y e ≤ (f₁.rank {e} : ℝ) := by simpa using hy1.2 {e}
+    have h2 : y e ≤ (f₂.rank {e} : ℝ) := by simpa using hy2.2 {e}
+    dsimp only [u]; push_cast; exact le_min h1 h2
+  have hzero1 : InPolytope f₁ (fun _ => 0) := ⟨fun _ => le_rfl, fun S => by simp⟩
+  have hzero2 : InPolytope f₂ (fun _ => 0) := ⟨fun _ => le_rfl, fun S => by simp⟩
+  obtain ⟨x, hx1, hx2, _, hmax⟩ := edmonds_weighted_polymatroid_intersection_box f₁ f₂ (fun _ => 0) u c
+    ⟨fun _ => 0, hzero1, hzero2, fun e => by simpa using hbox_all _ hzero1 hzero2 e⟩
+  exact ⟨x, hx1, hx2, fun y hy1 hy2 => hmax y hy1 hy2 (fun e => by simpa using hbox_all y hy1 hy2 e)⟩
+
+/-- **Weighted Edmonds Matroid Intersection Theorem:**
+For ANY two finite matroids `M₁, M₂ : FinMatroid E` and ANY real weight function `c : E → ℝ`,
+there exists a common independent set `I : Finset E` maximizing `∑ e ∈ I, c e` over the ENTIRE
+real common-independent polytope `P_ℝ(M₁) ∩ P_ℝ(M₂)` (and in particular over all common independent
+sets `J : Finset E`). -/
+theorem edmonds_weighted_matroid_intersection (M₁ M₂ : FinMatroid E) (c : E → ℝ) :
+    ∃ I : Finset E, M₁.Indep I ∧ M₂.Indep I ∧
+      (∀ y : E → ℝ, InPolytope M₁.toPolymatroid y → InPolytope M₂.toPolymatroid y →
+        ∑ e : E, c e * y e ≤ ∑ e ∈ I, c e) ∧
+      (∀ J : Finset E, M₁.Indep J → M₂.Indep J → ∑ e ∈ J, c e ≤ ∑ e ∈ I, c e) := by
+  obtain ⟨x, hx1, hx2, hmax⟩ :=
+    edmonds_weighted_polymatroid_intersection M₁.toPolymatroid M₂.toPolymatroid c
+  have hx01 : ∀ e : E, x e = 0 ∨ x e = 1 := fun e => by
+    have h1 : x e ≤ M₁.rank {e} := by simpa [FinMatroid.toPolymatroid] using hx1 {e}
+    have h2 : M₁.rank {e} ≤ 1 := by simpa using M₁.rank_le_card {e}
+    omega
+  let I : Finset E := Finset.univ.filter fun e => x e = 1
+  have hsum_I : ∑ e : E, c e * (x e : ℝ) = ∑ e ∈ I, c e := by
+    rw [Finset.sum_filter]
+    refine Finset.sum_congr rfl fun e _ => ?_
+    rcases hx01 e with h | h <;> simp [h]
+  have hI_ind : ∀ M : FinMatroid E, InIntPolytope M.toPolymatroid x → M.Indep I := fun M hxM => by
+    have hle : I.card ≤ M.rank I := by
+      have h := hxM I
+      have hcard : ∑ e ∈ I, x e = I.card := by
+        calc ∑ e ∈ I, x e = ∑ _e ∈ I, 1 := Finset.sum_congr rfl fun e he => (Finset.mem_filter.mp he).2
+          _ = I.card := by simp
+      simpa [FinMatroid.toPolymatroid, hcard] using h
+    exact M.rank_eq_card_iff_indep.mp (le_antisymm (M.rank_le_card I) hle)
+  have hind_poly : ∀ (M : FinMatroid E) (J : Finset E), M.Indep J →
+      InPolytope M.toPolymatroid (fun e => if e ∈ J then (1 : ℝ) else 0) := fun M J hJ => by
+    refine ⟨fun e => by dsimp; split_ifs <;> norm_num, fun S => ?_⟩
+    have hsum : (∑ e ∈ S, if e ∈ J then (1 : ℝ) else 0) = ((S ∩ J).card : ℝ) := by
+      rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
+      rfl
+    rw [hsum]
+    exact_mod_cast M.card_le_rank Finset.inter_subset_left (M.indep_subset Finset.inter_subset_right hJ)
+  refine ⟨I, hI_ind M₁ hx1, hI_ind M₂ hx2,
+    fun y hy1 hy2 => by rw [← hsum_I]; exact hmax y hy1 hy2,
+    fun J hJ1 hJ2 => ?_⟩
+  have hJsum : ∑ e : E, c e * (if e ∈ J then (1 : ℝ) else 0) = ∑ e ∈ J, c e := by
+    simp_rw [mul_ite, mul_one, mul_zero]
+    rw [Finset.sum_ite, Finset.sum_const_zero, add_zero]
+    have hfilt : Finset.univ.filter (fun e : E => e ∈ J) = J := by ext e; simp
+    simp [hfilt]
+  rw [← hJsum, ← hsum_I]
+  exact hmax _ (hind_poly M₁ J hJ1) (hind_poly M₂ J hJ2)
+
+/-- Maximum of a linear objective `c` over a polymatroid polytope `P_ℝ(f)` (realized integrally by
+`edmonds_polymatroid_greedy`). -/
+noncomputable def polyMax (f : Polymatroid E) (c : E → ℝ) : ℝ :=
+  ∑ e : E, c e * ((edmonds_polymatroid_greedy f c).choose e : ℝ)
+
+lemma dot_le_polyMax (f : Polymatroid E) (c : E → ℝ) {y : E → ℝ} (hy : InPolytope f y) :
+    ∑ e : E, c e * y e ≤ polyMax f c :=
+  (edmonds_polymatroid_greedy f c).choose_spec.2 y hy
+
+lemma exists_int_eq_polyMax (f : Polymatroid E) (c : E → ℝ) :
+    ∃ x : E → ℕ, InIntPolytope f x ∧ ∑ e : E, c e * (x e : ℝ) = polyMax f c :=
+  ⟨(edmonds_polymatroid_greedy f c).choose, (edmonds_polymatroid_greedy f c).choose_spec.1, rfl⟩
+
+lemma polyMax_mono (f : Polymatroid E) {c c' : E → ℝ} (h : ∀ e, c e ≤ c' e) :
+    polyMax f c ≤ polyMax f c' := by
+  obtain ⟨x, hx, hEq⟩ := exists_int_eq_polyMax f c
+  rw [← hEq]
+  calc ∑ e : E, c e * (x e : ℝ)
+      ≤ ∑ e : E, c' e * (x e : ℝ) :=
+        Finset.sum_le_sum fun e _ => mul_le_mul_of_nonneg_right (h e) (Nat.cast_nonneg _)
+    _ ≤ polyMax f c' := dot_le_polyMax f c' (inPolytope_of_inIntPolytope hx)
+
+lemma polyMax_pos_part_eq (f : Polymatroid E) (c : E → ℝ) :
+    polyMax f (fun e => max 0 (c e)) = polyMax f c := by
+  apply le_antisymm
+  · obtain ⟨x, hx, hEq⟩ := exists_int_eq_polyMax f (fun e => max 0 (c e))
+    rw [← hEq]
+    let y : E → ℝ := fun e => if 0 ≤ c e then (x e : ℝ) else 0
+    have hy : InPolytope f y := by
+      refine ⟨fun e => by dsimp only [y]; split_ifs <;> positivity, fun S => ?_⟩
+      calc ∑ e ∈ S, y e ≤ ∑ e ∈ S, (x e : ℝ) := Finset.sum_le_sum fun e _ => by
+            dsimp only [y]; split_ifs
+            · exact le_rfl
+            · positivity
+        _ ≤ (f.rank S : ℝ) := by exact_mod_cast hx S
+    calc ∑ e : E, max 0 (c e) * (x e : ℝ)
+        = ∑ e : E, c e * y e := Finset.sum_congr rfl fun e _ => by
+            dsimp only [y]; by_cases hc : 0 ≤ c e
+            · rw [ite_eq_left hc, max_eq_right hc]
+            · rw [ite_eq_right hc, max_eq_left (le_of_not_ge hc)]; ring
+      _ ≤ polyMax f c := dot_le_polyMax f c hy
+  · exact polyMax_mono f fun e => le_max_right 0 (c e)
+
+lemma continuous_polyMax (f : Polymatroid E) : Continuous (polyMax f) := by
+  let M : ℝ := ∑ e : E, (f.rank {e} : ℝ)
+  have hlip : ∀ c₁ c₂ : E → ℝ, |polyMax f c₁ - polyMax f c₂| ≤ M * dist c₁ c₂ := by
+    have hone : ∀ a b : E → ℝ, polyMax f a - polyMax f b ≤ M * dist a b := by
+      intro a b
+      obtain ⟨x, hx, hEq⟩ := exists_int_eq_polyMax f a
+      have hb := dot_le_polyMax f b (inPolytope_of_inIntPolytope hx)
+      rw [← hEq]
+      calc (∑ e : E, a e * (x e : ℝ)) - polyMax f b
+          ≤ (∑ e : E, a e * (x e : ℝ)) - ∑ e : E, b e * (x e : ℝ) := by linarith
+        _ = ∑ e : E, (a e - b e) * (x e : ℝ) := by
+            rw [← Finset.sum_sub_distrib]; exact Finset.sum_congr rfl fun e _ => by ring
+        _ ≤ ∑ e : E, dist a b * (f.rank {e} : ℝ) := Finset.sum_le_sum fun e _ => by
+            have h1 : a e - b e ≤ dist a b :=
+              (le_abs_self _).trans ((Real.dist_eq (a e) (b e)).symm ▸ dist_le_pi_dist a b e)
+            have h2 : (x e : ℝ) ≤ (f.rank {e} : ℝ) := by
+              have hxe : x e ≤ f.rank {e} := by simpa using hx {e}
+              exact_mod_cast hxe
+            have hd_nn : 0 ≤ dist a b := dist_nonneg
+            have hx_nn : (0 : ℝ) ≤ (x e : ℝ) := Nat.cast_nonneg _
+            calc (a e - b e) * (x e : ℝ) ≤ dist a b * (x e : ℝ) := mul_le_mul_of_nonneg_right h1 hx_nn
+              _ ≤ dist a b * (f.rank {e} : ℝ) := mul_le_mul_of_nonneg_left h2 hd_nn
+        _ = M * dist a b := by rw [← Finset.mul_sum]; ring
+    intro c₁ c₂
+    rw [abs_sub_le_iff]
+    exact ⟨hone c₁ c₂, by rw [dist_comm]; exact hone c₂ c₁⟩
+  rw [Metric.continuous_iff]
+  intro c ε hε
+  refine ⟨ε / (M + 1), div_pos hε (by
+    have hM : 0 ≤ M := Finset.sum_nonneg fun e _ => Nat.cast_nonneg _
+    linarith), fun c' hc' => ?_⟩
+  rw [Real.dist_eq]
+  have hM_nn : 0 ≤ M := Finset.sum_nonneg fun e _ => Nat.cast_nonneg _
+  have h1 := hlip c' c
+  have h2 : M * dist c' c < (M + 1) * (ε / (M + 1)) := by
+    have hd_nn : 0 ≤ dist c' c := dist_nonneg
+    calc M * dist c' c ≤ (M + 1) * dist c' c := mul_le_mul_of_nonneg_right (by linarith) hd_nn
+      _ < (M + 1) * (ε / (M + 1)) := mul_lt_mul_of_pos_left hc' (by linarith)
+  have h3 : (M + 1) * (ε / (M + 1)) = ε := mul_div_cancel₀ ε (by linarith)
+  linarith
+
+/-- **Edmonds Weight-Splitting Strong Duality for Weighted Polymatroid Intersection:**
+For EVERY two integer polymatroids `f₁, f₂ : Polymatroid E` and EVERY real linear objective
+`c : E → ℝ`:
+1. (Weak duality) For every splitting `c₁ + c₂ = c` and every `y ∈ P_ℝ(f₁) ∩ P_ℝ(f₂)`,
+   `c · y ≤ polyMax f₁ c₁ + polyMax f₂ c₂`.
+2. (Exact strong duality with integral primal & greedy dual attainment) There exist an integral
+   vector `x ∈ P_ℕ(f₁) ∩ P_ℕ(f₂)` and a weight splitting `c₁, c₂ : E → ℝ` (`c₁ + c₂ = c`) with
+   `∑ e, c e * x e = polyMax f₁ c₁ + polyMax f₂ c₂` (and hence integral greedy maximizers
+   `x₁ ∈ P_ℕ(f₁), x₂ ∈ P_ℕ(f₂)` achieving equality). -/
+theorem edmonds_weighted_polymatroid_intersection_split_duality
+    (f₁ f₂ : Polymatroid E) (c : E → ℝ) :
+    (∀ (c₁ c₂ : E → ℝ), (∀ e, c₁ e + c₂ e = c e) →
+      ∀ y : E → ℝ, InPolytope f₁ y → InPolytope f₂ y →
+        ∑ e : E, c e * y e ≤ polyMax f₁ c₁ + polyMax f₂ c₂) ∧
+    ∃ (x : E → ℕ) (c₁ c₂ : E → ℝ),
+      InIntPolytope f₁ x ∧ InIntPolytope f₂ x ∧
+      (∀ e : E, c₁ e + c₂ e = c e) ∧
+      (∀ y : E → ℝ, InPolytope f₁ y → InPolytope f₂ y →
+        ∑ e : E, c e * y e ≤ ∑ e : E, c e * (x e : ℝ)) ∧
+      ∑ e : E, c e * (x e : ℝ) = polyMax f₁ c₁ + polyMax f₂ c₂ := by
+  have hweak : ∀ (c₁ c₂ : E → ℝ), (∀ e, c₁ e + c₂ e = c e) →
+      ∀ y : E → ℝ, InPolytope f₁ y → InPolytope f₂ y →
+        ∑ e : E, c e * y e ≤ polyMax f₁ c₁ + polyMax f₂ c₂ := fun c₁ c₂ hsplit y hy1 hy2 => by
+    have hsum : ∑ e : E, c e * y e = (∑ e : E, c₁ e * y e) + ∑ e : E, c₂ e * y e := by
+      rw [← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun e _ => by rw [← hsplit e]; ring
+    rw [hsum]
+    exact add_le_add (dot_le_polyMax f₁ c₁ hy1) (dot_le_polyMax f₂ c₂ hy2)
+  obtain ⟨x, hx1, hx2, hx_max⟩ := edmonds_weighted_polymatroid_intersection f₁ f₂ c
+  set opt : ℝ := ∑ e : E, c e * (x e : ℝ)
+  -- Compactness & convexity of `P₁ := {y | InPolytope f₁ y}` and `P₂ := {y | InPolytope f₂ y}`.
+  have hP_comp_conv : ∀ f : Polymatroid E,
+      IsCompact {y : E → ℝ | InPolytope f y} ∧ Convex ℝ {y : E → ℝ | InPolytope f y} := by
+    intro f
+    have hclosed : IsClosed {y : E → ℝ | InPolytope f y} := by
+      have h1 : IsClosed {y : E → ℝ | ∀ e : E, 0 ≤ y e} := by
+        have : {y : E → ℝ | ∀ e : E, 0 ≤ y e} = ⋂ e : E, {y | 0 ≤ y e} := by ext; simp
+        rw [this]; exact isClosed_iInter fun e => isClosed_le continuous_const (continuous_apply e)
+      have h2 : IsClosed {y : E → ℝ | ∀ S : Finset E, ∑ e ∈ S, y e ≤ (f.rank S : ℝ)} := by
+        have : {y : E → ℝ | ∀ S : Finset E, ∑ e ∈ S, y e ≤ (f.rank S : ℝ)} =
+            ⋂ S : Finset E, {y | ∑ e ∈ S, y e ≤ (f.rank S : ℝ)} := by ext; simp
+        rw [this]
+        exact isClosed_iInter fun S =>
+          isClosed_le (continuous_finsetSum S fun e _ => continuous_apply e) continuous_const
+      exact h1.inter h2
+    have hsub : {y : E → ℝ | InPolytope f y} ⊆
+        Set.univ.pi fun e : E => Set.Icc (0 : ℝ) (f.rank {e} : ℝ) := fun y hy e _ =>
+      ⟨hy.1 e, by simpa using hy.2 {e}⟩
+    refine ⟨(isCompact_univ_pi fun e => isCompact_Icc).of_isClosed_subset hclosed hsub, ?_⟩
+    intro y₁ hy₁ y₂ hy₂ a b ha hb hab
+    refine ⟨fun e => add_nonneg (mul_nonneg ha (hy₁.1 e)) (mul_nonneg hb (hy₂.1 e)), fun S => ?_⟩
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib, ← Finset.mul_sum]
+    have h1 := mul_le_mul_of_nonneg_left (hy₁.2 S) ha
+    have h2 := mul_le_mul_of_nonneg_left (hy₂.2 S) hb
+    calc a * ∑ e ∈ S, y₁ e + b * ∑ e ∈ S, y₂ e
+        ≤ a * (f.rank S : ℝ) + b * (f.rank S : ℝ) := add_le_add h1 h2
+      _ = (a + b) * (f.rank S : ℝ) := by ring
+      _ = (f.rank S : ℝ) := by rw [hab, one_mul]
+  obtain ⟨hP1_comp, hP1_conv⟩ := hP_comp_conv f₁
+  obtain ⟨hP2_comp, hP2_conv⟩ := hP_comp_conv f₂
+  -- For every `ε > 0`, Hahn–Banach separates `{(y₁ - y₂, c · y₁) | y₁ ∈ P₁, y₂ ∈ P₂}` from `{(0, t) | t ≥ opt + ε}`.
+  have heps : ∀ ε : ℝ, 0 < ε →
+      ∃ c₂ : E → ℝ, (∀ e, 0 ≤ c₂ e ∧ c₂ e ≤ max 0 (c e)) ∧
+        polyMax f₁ (fun e => c e - c₂ e) + polyMax f₂ c₂ ≤ opt + ε := by
+    intro ε hε
+    let P12 : Set ((E → ℝ) × (E → ℝ)) := {y | InPolytope f₁ y} ×ˢ {y | InPolytope f₂ y}
+    let Φ : (E → ℝ) × (E → ℝ) → (E → ℝ) × ℝ := fun p => (p.1 - p.2, ∑ e : E, c e * p.1 e)
+    have hΦ_cont : Continuous Φ := Continuous.prodMk
+      (continuous_fst.sub continuous_snd)
+      (continuous_finsetSum _ fun e _ => continuous_const.mul ((continuous_apply e).comp continuous_fst))
+    have hK_comp : IsCompact (Φ '' P12) := (hP1_comp.prod hP2_comp).image hΦ_cont
+    have hK_conv : Convex ℝ (Φ '' P12) := by
+      rintro _ ⟨⟨y₁, z₁⟩, ⟨hy₁, hz₁⟩, rfl⟩ _ ⟨⟨y₂, z₂⟩, ⟨hy₂, hz₂⟩, rfl⟩ a b ha hb hab
+      refine ⟨(a • y₁ + b • y₂, a • z₁ + b • z₂),
+        ⟨hP1_conv hy₁ hy₂ ha hb hab, hP2_conv hz₁ hz₂ ha hb hab⟩, ?_⟩
+      apply Prod.ext
+      · funext e
+        simp only [Φ, Prod.smul_fst, Prod.fst_add, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+        ring
+      · simp only [Φ, Prod.smul_snd, Prod.snd_add, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+        rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+        exact Finset.sum_congr rfl fun e _ => by ring
+    let L : Set ((E → ℝ) × ℝ) := {q | q.1 = 0 ∧ opt + ε ≤ q.2}
+    have hL_conv : Convex ℝ L := by
+      intro q₁ hq₁ q₂ hq₂ a b ha hb hab
+      refine ⟨by simp [hq₁.1, hq₂.1], ?_⟩
+      simp only [Prod.smul_snd, Prod.snd_add, smul_eq_mul]
+      calc opt + ε = (a + b) * (opt + ε) := by rw [hab, one_mul]
+        _ = a * (opt + ε) + b * (opt + ε) := by ring
+        _ ≤ a * q₁.2 + b * q₂.2 := add_le_add
+            (mul_le_mul_of_nonneg_left hq₁.2 ha) (mul_le_mul_of_nonneg_left hq₂.2 hb)
+    have hL_closed : IsClosed L :=
+      (isClosed_eq continuous_fst continuous_const).inter (isClosed_le continuous_const continuous_snd)
+    have hdisj : Disjoint (Φ '' P12) L := by
+      rw [Set.disjoint_left]
+      rintro _ ⟨⟨y₁, y₂⟩, ⟨hy₁, hy₂⟩, rfl⟩ ⟨hzero, hge⟩
+      have heq : y₁ = y₂ := sub_eq_zero.mp hzero
+      subst heq
+      have hle := hx_max y₁ hy₁ hy₂
+      linarith
+    obtain ⟨φ, u, v, hKu, huv, hLv⟩ :=
+      geometric_hahn_banach_compact_closed hK_conv hK_comp hL_conv hL_closed hdisj
+    set α : ℝ := φ (0, 1)
+    have hα_pos : 0 < α := by
+      by_contra hle
+      push Not at hle
+      have hv_lt : v < (opt + ε) * α := by
+        have h := hLv (0, opt + ε) ⟨rfl, le_rfl⟩
+        have hsmul : (0, opt + ε) = (opt + ε) • ((0 : E → ℝ), (1 : ℝ)) := by ext <;> simp
+        rwa [hsmul, map_smul, smul_eq_mul] at h
+      by_cases hα0 : α = 0
+      · have h0 := hKu (Φ (0, 0)) ⟨(0, 0), ⟨⟨fun _ => le_rfl, fun S => by simp⟩,
+            ⟨fun _ => le_rfl, fun S => by simp⟩⟩, rfl⟩
+        have hΦ0 : Φ (0, 0) = 0 := by ext <;> simp [Φ]
+        rw [hΦ0, map_zero] at h0
+        rw [hα0, mul_zero] at hv_lt
+        linarith
+      · have hα_neg : α < 0 := lt_of_le_of_ne hle hα0
+        let t : ℝ := max (opt + ε) ((|v| + 1) / (-α))
+        have ht_mem : ((0 : E → ℝ), t) ∈ L := ⟨rfl, le_max_left _ _⟩
+        have ht_gt : v < t * α := by
+          have h := hLv (0, t) ht_mem
+          have hsmul : ((0 : E → ℝ), t) = t • ((0 : E → ℝ), (1 : ℝ)) := by ext <;> simp
+          rwa [hsmul, map_smul, smul_eq_mul] at h
+        have h1 : (|v| + 1) / (-α) ≤ t := le_max_right _ _
+        have h2 : |v| + 1 ≤ t * (-α) := (div_le_iff₀ (by linarith)).mp h1
+        have h3 : -|v| ≤ v := neg_abs_le v
+        linarith
+    -- Extract raw splitting `d₁, d₂` from `φ`: `φ (w, t) = α * t + ∑ e, w e * φ (Pi.single e 1, 0)`.
+    let d₂ : E → ℝ := fun e => -(φ (Pi.single e 1, 0)) / α
+    let d₁ : E → ℝ := fun e => c e - d₂ e
+    have hφ_decomp : ∀ (w : E → ℝ) (t : ℝ),
+        φ (w, t) = α * (t - ∑ e : E, d₂ e * w e) := by
+      intro w t
+      have hdecomp : (w, t) = (∑ e : E, w e • (Pi.single e (1 : ℝ), (0 : ℝ))) +
+          t • ((0 : E → ℝ), (1 : ℝ)) := by
+        apply Prod.ext
+        · funext e
+          simp only [Prod.fst_add, Prod.fst_sum, Prod.smul_fst, Pi.add_apply, Pi.smul_apply,
+            Pi.zero_apply, smul_zero, add_zero, Finset.sum_apply, Pi.single_apply, smul_eq_mul]
+          simp
+        · simp [Prod.snd_sum]
+      rw [hdecomp, map_add, map_sum, map_smul]
+      simp_rw [map_smul, smul_eq_mul]
+      have hαne : α ≠ 0 := ne_of_gt hα_pos
+      have hterm : ∀ e : E, w e * φ (Pi.single e 1, 0) = -(α * (d₂ e * w e)) := fun e => by
+        dsimp only [d₂]; field_simp [hαne]
+      simp_rw [hterm, Finset.sum_neg_distrib, ← Finset.mul_sum]
+      change -(α * ∑ e : E, d₂ e * w e) + t * α = α * (t - ∑ e : E, d₂ e * w e)
+      ring
+    have hu_lt_opt : u / α < opt + ε := by
+      have h := hLv (0, opt + ε) ⟨rfl, le_rfl⟩
+      rw [hφ_decomp] at h
+      simp only [Pi.zero_apply, mul_zero, Finset.sum_const_zero, sub_zero] at h
+      exact (div_lt_iff₀ hα_pos).mpr (by linarith)
+    have hraw_le : polyMax f₁ d₁ + polyMax f₂ d₂ ≤ opt + ε := by
+      obtain ⟨x₁, hx₁, hEq₁⟩ := exists_int_eq_polyMax f₁ d₁
+      obtain ⟨x₂, hx₂, hEq₂⟩ := exists_int_eq_polyMax f₂ d₂
+      have hK := hKu (Φ (fun e => (x₁ e : ℝ), fun e => (x₂ e : ℝ)))
+        ⟨(fun e => (x₁ e : ℝ), fun e => (x₂ e : ℝ)),
+          ⟨inPolytope_of_inIntPolytope hx₁, inPolytope_of_inIntPolytope hx₂⟩, rfl⟩
+      dsimp only [Φ] at hK
+      rw [hφ_decomp] at hK
+      simp only [Pi.sub_apply] at hK
+      have hval : (∑ e : E, c e * (x₁ e : ℝ)) - ∑ e : E, d₂ e * ((x₁ e : ℝ) - (x₂ e : ℝ)) =
+          polyMax f₁ d₁ + polyMax f₂ d₂ := by
+        rw [← hEq₁, ← hEq₂, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+        exact Finset.sum_congr rfl fun e _ => by dsimp only [d₁]; ring
+      rw [hval] at hK
+      have hdiv : polyMax f₁ d₁ + polyMax f₂ d₂ < u / α := (lt_div_iff₀ hα_pos).mpr (by linarith)
+      linarith
+    -- Two-step nonnegative truncation places `c₂` inside the compact box `∏ e, [0, max 0 (c e)]`.
+    let d₁' : E → ℝ := fun e => max 0 (d₁ e)
+    let d₂' : E → ℝ := fun e => c e - d₁' e
+    let c₂ : E → ℝ := fun e => max 0 (d₂' e)
+    let c₁ : E → ℝ := fun e => c e - c₂ e
+    have hc2_box : ∀ e : E, 0 ≤ c₂ e ∧ c₂ e ≤ max 0 (c e) := fun e => by
+      refine ⟨le_max_left _ _, max_le (le_max_left _ _) ?_⟩
+      have hd1'_nn : 0 ≤ d₁' e := le_max_left _ _
+      have hc_le : c e ≤ max 0 (c e) := le_max_right _ _
+      dsimp only [d₂']; linarith
+    have hstep1 : polyMax f₁ d₁' + polyMax f₂ d₂' ≤ polyMax f₁ d₁ + polyMax f₂ d₂ := by
+      have h1 : polyMax f₁ d₁' = polyMax f₁ d₁ := polyMax_pos_part_eq f₁ d₁
+      have h2 : polyMax f₂ d₂' ≤ polyMax f₂ d₂ := polyMax_mono f₂ fun e => by
+        have : d₁ e ≤ d₁' e := le_max_right _ _
+        dsimp only [d₂', d₁] at this ⊢; linarith
+      linarith
+    have hstep2 : polyMax f₁ c₁ + polyMax f₂ c₂ ≤ polyMax f₁ d₁' + polyMax f₂ d₂' := by
+      have h2 : polyMax f₂ c₂ = polyMax f₂ d₂' := polyMax_pos_part_eq f₂ d₂'
+      have h1 : polyMax f₁ c₁ ≤ polyMax f₁ d₁' := polyMax_mono f₁ fun e => by
+        have : d₂' e ≤ c₂ e := le_max_right _ _
+        dsimp only [c₁, d₂'] at this ⊢; linarith
+      linarith
+    exact ⟨c₂, hc2_box, by linarith⟩
+  -- Minimize the continuous splitting objective over the compact box `B = ∏ e, [0, max 0 (c e)]`.
+  let B : Set (E → ℝ) := Set.univ.pi fun e : E => Set.Icc (0 : ℝ) (max 0 (c e))
+  have hB_comp : IsCompact B := isCompact_univ_pi fun e => isCompact_Icc
+  have hB_ne : B.Nonempty := ⟨0, fun e _ => ⟨le_rfl, le_max_left _ _⟩⟩
+  let obj : (E → ℝ) → ℝ := fun c₂ => polyMax f₁ (fun e => c e - c₂ e) + polyMax f₂ c₂
+  have hobj_cont : Continuous obj :=
+    ((continuous_polyMax f₁).comp (continuous_pi fun e => continuous_const.sub (continuous_apply e))).add
+      (continuous_polyMax f₂)
+  obtain ⟨c₂Star, _, hc₂_min⟩ := hB_comp.exists_isMinOn hB_ne hobj_cont.continuousOn
+  let c₁Star : E → ℝ := fun e => c e - c₂Star e
+  have hsplitStar : ∀ e : E, c₁Star e + c₂Star e = c e := fun e => by dsimp only [c₁Star]; ring
+  have hle_opt : obj c₂Star ≤ opt := by
+    refine le_of_forall_pos_le_add fun ε hε => ?_
+    obtain ⟨c₂, hc₂B, hc₂_le⟩ := heps ε hε
+    exact (hc₂_min (fun e _ => hc₂B e)).trans hc₂_le
+  have hge_opt : opt ≤ obj c₂Star :=
+    hweak c₁Star c₂Star hsplitStar (fun e => (x e : ℝ))
+      (inPolytope_of_inIntPolytope hx1) (inPolytope_of_inIntPolytope hx2)
+  exact ⟨hweak, x, c₁Star, c₂Star, hx1, hx2, hsplitStar, hx_max, le_antisymm hge_opt hle_opt⟩
+
+end WeightedPolymatroidIntersection
+
+/-! ### Full Arbitrary-Multiplicity Crossing-Base Integer Decomposition (All `j ≥ 1`, All Integral `m`) -/
+
+section AllJCrossingBaseDecomp
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+
+/-- Integral membership in a box-constrained crossing-supermodular base polyhedron:
+`l ≤ x ≤ u`, `∑ v, x v = r`, and `∀ U ∈ 𝒞, p U ≤ ∑ v ∈ U, x v`. -/
+def InIntCrossingBaseBox (𝒞 : Finset (Finset V)) (p : Finset V → ℤ)
+    (l u : V → ℤ) (r : ℤ) (x : V → ℤ) : Prop :=
+  (∀ v : V, l v ≤ x v ∧ x v ≤ u v) ∧
+  (∑ v : V, x v = r) ∧
+  (∀ U ∈ 𝒞, p U ≤ ∑ v ∈ U, x v)
+
+/-- Single-peel integrality lemma: for `k ≥ 1`, if `m : V → ℤ` lies in `(k + 1) • P`, then there
+exists an integral vector `z ∈ P` such that `m - z ∈ k • P`. -/
+private theorem crossing_supermodular_box_int_peel
+    (𝒞 : Finset (Finset V)) (h𝒞 : IsCrossingFamily 𝒞)
+    (p : Finset V → ℤ) (hp : IsCrossingSupermodular 𝒞 p)
+    (l u : V → ℤ) (r : ℤ) (k : ℕ) (hk : 1 ≤ k) (m : V → ℤ)
+    (hm_box : ∀ v : V, ((k + 1 : ℕ) : ℤ) * l v ≤ m v ∧ m v ≤ ((k + 1 : ℕ) : ℤ) * u v)
+    (hm_sum : ∑ v : V, m v = ((k + 1 : ℕ) : ℤ) * r)
+    (hm_cut : ∀ U ∈ 𝒞, ((k + 1 : ℕ) : ℤ) * p U ≤ ∑ v ∈ U, m v) :
+    ∃ z : V → ℤ,
+      InIntCrossingBaseBox 𝒞 p l u r z ∧
+      (∀ v : V, (k : ℤ) * l v ≤ m v - z v ∧ m v - z v ≤ (k : ℤ) * u v) ∧
+      (∑ v : V, (m v - z v) = (k : ℤ) * r) ∧
+      (∀ U ∈ 𝒞, (k : ℤ) * p U ≤ ∑ v ∈ U, (m v - z v)) := by
+  by_cases hV : IsEmpty V
+  · have hm0 : ∑ v : V, m v = 0 := Finset.sum_eq_zero fun v _ => (IsEmpty.false v).elim
+    have hk1_ne : ((k + 1 : ℕ) : ℤ) ≠ 0 := by positivity
+    have hr0 : r = 0 := (mul_eq_zero.mp (hm0 ▸ hm_sum).symm).resolve_left hk1_ne
+    refine ⟨fun v => (IsEmpty.false v).elim,
+      ⟨fun v => (IsEmpty.false v).elim, by simp [hr0], fun U hU => ?_⟩,
+      fun v => (IsEmpty.false v).elim, by simp [hr0], fun U hU => ?_⟩
+    · have hcut := hm_cut U hU
+      have hU0 : ∑ v ∈ U, m v = 0 := Finset.sum_eq_zero fun v _ => (IsEmpty.false v).elim
+      rw [hU0] at hcut
+      rw [Finset.sum_eq_zero (fun v _ => (IsEmpty.false v).elim)]
+      have hk1_posZ : (0 : ℤ) < ((k + 1 : ℕ) : ℤ) := by positivity
+      nlinarith
+    · have hcut := hm_cut U hU
+      have hU0 : ∑ v ∈ U, m v = 0 := Finset.sum_eq_zero fun v _ => (IsEmpty.false v).elim
+      rw [hU0] at hcut
+      rw [Finset.sum_eq_zero (fun v _ => (IsEmpty.false v).elim)]
+      have hk1_posZ : (0 : ℤ) < ((k + 1 : ℕ) : ℤ) := by positivity
+      have hp0 : p U ≤ 0 := by nlinarith
+      exact mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg k) hp0
+  · rw [not_isEmpty_iff] at hV
+    obtain ⟨v₀⟩ := hV
+    let loC : V → ℤ := fun v => max (l v) (m v - (k : ℤ) * u v)
+    let hiC : V → ℤ := fun v => min (u v) (m v - (k : ℤ) * l v)
+    let hiCut : Finset V → ℤ := fun U => (∑ v ∈ U, m v) - (k : ℤ) * p U
+    let R₀ := Unit ⊕ {U : Finset V // U ∈ 𝒞}
+    let M₀ : Matrix R₀ V ℤ := fun s v =>
+      match s with
+      | Sum.inl () => 1
+      | Sum.inr U => if v ∈ U.1 then 1 else 0
+    let L₀ : R₀ → ℤ := fun s => match s with | Sum.inl () => r | Sum.inr U => p U.1
+    let U₀ : R₀ → ℤ := fun s => match s with | Sum.inl () => r | Sum.inr U => hiCut U.1
+    -- Feasibility witness `x₀ = m / (k + 1)` in `BoxPoly M₀ loC hiC L₀ U₀`.
+    have hk1_pos : (0 : ℝ) < ((k + 1 : ℕ) : ℝ) := by positivity
+    have hk1_pos' : (0 : ℝ) < (k : ℝ) + 1 := by positivity
+    let x₀ : V → ℝ := fun v => (m v : ℝ) / ((k + 1 : ℕ) : ℝ)
+    have hx₀_box : x₀ ∈ BoxPoly M₀ loC hiC L₀ U₀ := by
+      refine ⟨fun v => ⟨?_, ?_⟩, fun s => ?_⟩
+      · have ⟨hlo, hhi⟩ := hm_box v
+        have hloR : ((k + 1 : ℕ) : ℝ) * (l v : ℝ) ≤ (m v : ℝ) := by exact_mod_cast hlo
+        have hhiR : (m v : ℝ) ≤ ((k + 1 : ℕ) : ℝ) * (u v : ℝ) := by exact_mod_cast hhi
+        have hkR : ((k + 1 : ℕ) : ℝ) = (k : ℝ) + 1 := by push_cast; rfl
+        rw [hkR] at hloR hhiR
+        have hk_nn : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
+        dsimp only [loC, x₀]; push_cast
+        rw [max_le_iff, le_div_iff₀ hk1_pos', le_div_iff₀ hk1_pos']
+        constructor <;> nlinarith
+      · have ⟨hlo, hhi⟩ := hm_box v
+        have hloR : ((k + 1 : ℕ) : ℝ) * (l v : ℝ) ≤ (m v : ℝ) := by exact_mod_cast hlo
+        have hhiR : (m v : ℝ) ≤ ((k + 1 : ℕ) : ℝ) * (u v : ℝ) := by exact_mod_cast hhi
+        have hkR : ((k + 1 : ℕ) : ℝ) = (k : ℝ) + 1 := by push_cast; rfl
+        rw [hkR] at hloR hhiR
+        have hk_nn : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
+        dsimp only [hiC, x₀]; push_cast
+        rw [le_min_iff, div_le_iff₀ hk1_pos', div_le_iff₀ hk1_pos']
+        constructor <;> nlinarith
+      · cases s with
+        | inl u_unit =>
+          cases u_unit
+          have hsumR : ∑ v : V, (M₀ (Sum.inl ()) v : ℝ) * x₀ v = (r : ℝ) := by
+            have h1 : ∑ v : V, (m v : ℝ) = ((k + 1 : ℕ) : ℝ) * (r : ℝ) := by exact_mod_cast hm_sum
+            simp only [M₀, Int.cast_one, one_mul, x₀, ← Finset.sum_div, h1]
+            exact mul_div_cancel_left₀ (r : ℝ) (ne_of_gt hk1_pos)
+          rw [hsumR]; exact ⟨le_rfl, le_rfl⟩
+        | inr U =>
+          have hcutR : ((k + 1 : ℕ) : ℝ) * (p U.1 : ℝ) ≤ ∑ v ∈ U.1, (m v : ℝ) := by
+            exact_mod_cast hm_cut U.1 U.2
+          have hsumU : ∑ v : V, (M₀ (Sum.inr U) v : ℝ) * x₀ v =
+              (∑ v ∈ U.1, (m v : ℝ)) / ((k + 1 : ℕ) : ℝ) := by
+            have h1 : ∑ v : V, (if v ∈ U.1 then (1 : ℝ) else 0) * x₀ v = ∑ v ∈ U.1, x₀ v := by
+              simp [ite_mul, Finset.sum_ite_mem]
+            have hM : ∀ v : V, (M₀ (Sum.inr U) v : ℝ) = if v ∈ U.1 then (1 : ℝ) else 0 := fun v => by
+              dsimp only [M₀]; split_ifs <;> simp
+            simp_rw [hM]; rw [h1]; simp only [x₀, Finset.sum_div]
+          rw [hsumU]
+          dsimp only [L₀, U₀, hiCut]; push_cast
+          have hkR : ((k + 1 : ℕ) : ℝ) = (k : ℝ) + 1 := by push_cast; rfl
+          rw [hkR] at hcutR
+          have hk_nn : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
+          rw [le_div_iff₀ hk1_pos', div_le_iff₀ hk1_pos']
+          constructor <;> nlinarith
+    obtain ⟨xStar, hxStar_box, _, hker⟩ :=
+      CutFlow.boxPoly_exists_min_trivial_tight_kernel M₀ loC hiC L₀ U₀ (fun _ => 0) ⟨x₀, hx₀_box⟩
+    let row : Finset V → V → ℝ := fun U v => if v ∈ U then 1 else 0
+    have hsum_row_eq : ∀ U : {U : Finset V // U ∈ 𝒞}, ∀ y : V → ℝ,
+        ∑ v : V, (M₀ (Sum.inr U) v : ℝ) * y v = ∑ v : V, row U.1 v * y v := fun U y =>
+      Finset.sum_congr rfl fun v _ => by dsimp only [M₀, row]; split_ifs <;> simp
+    have hxStar_sum : ∑ v : V, xStar v = (r : ℝ) := by
+      have h := hxStar_box.2 (Sum.inl ())
+      have h1 : ∑ v : V, (M₀ (Sum.inl ()) v : ℝ) * xStar v = ∑ v : V, xStar v := by simp [M₀]
+      rw [h1] at h; exact le_antisymm h.2 h.1
+    have hmod_row : ∀ U W : Finset V, ∀ v : V, row (U ∩ W) v + row (U ∪ W) v = row U v + row W v :=
+      fun U W v => by dsimp only [row]; by_cases h1 : v ∈ U <;> by_cases h2 : v ∈ W <;> simp [h1, h2]
+    have hmod_sum : ∀ U W : Finset V,
+        (∑ v : V, row (U ∩ W) v * xStar v) + (∑ v : V, row (U ∪ W) v * xStar v) =
+        (∑ v : V, row U v * xStar v) + (∑ v : V, row W v * xStar v) := fun U W => by
+      rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun v _ => by rw [← add_mul, ← add_mul, hmod_row]
+    let ℒall := 𝒞.filter fun U => ∑ v : V, row U v * xStar v = (p U : ℝ)
+    let 𝒰all := 𝒞.filter fun U => ∑ v : V, row U v * xStar v = (hiCut U : ℝ)
+    have hℒ_cross : IsCrossingFamily ℒall := fun U hU W hW hc => by
+      rcases Finset.mem_filter.mp hU with ⟨hU𝒞, hUt⟩
+      rcases Finset.mem_filter.mp hW with ⟨hW𝒞, hWt⟩
+      obtain ⟨hI𝒞, hUcup𝒞⟩ := h𝒞 U hU𝒞 W hW𝒞 hc
+      have h1 : (p (U ∩ W) : ℝ) ≤ ∑ v : V, row (U ∩ W) v * xStar v := by
+        rw [← hsum_row_eq ⟨U ∩ W, hI𝒞⟩ xStar]; exact (hxStar_box.2 (Sum.inr ⟨U ∩ W, hI𝒞⟩)).1
+      have h2 : (p (U ∪ W) : ℝ) ≤ ∑ v : V, row (U ∪ W) v * xStar v := by
+        rw [← hsum_row_eq ⟨U ∪ W, hUcup𝒞⟩ xStar]; exact (hxStar_box.2 (Sum.inr ⟨U ∪ W, hUcup𝒞⟩)).1
+      have hm := hmod_sum U W
+      have hps : (p U : ℝ) + (p W : ℝ) ≤ (p (U ∩ W) : ℝ) + (p (U ∪ W) : ℝ) := by
+        exact_mod_cast hp U hU𝒞 W hW𝒞 hc
+      exact ⟨Finset.mem_filter.mpr ⟨hI𝒞, by linarith⟩, Finset.mem_filter.mpr ⟨hUcup𝒞, by linarith⟩⟩
+    have h𝒰_cross : IsCrossingFamily 𝒰all := fun U hU W hW hc => by
+      rcases Finset.mem_filter.mp hU with ⟨hU𝒞, hUt⟩
+      rcases Finset.mem_filter.mp hW with ⟨hW𝒞, hWt⟩
+      obtain ⟨hI𝒞, hUcup𝒞⟩ := h𝒞 U hU𝒞 W hW𝒞 hc
+      have h1 : ∑ v : V, row (U ∩ W) v * xStar v ≤ (hiCut (U ∩ W) : ℝ) := by
+        rw [← hsum_row_eq ⟨U ∩ W, hI𝒞⟩ xStar]; exact (hxStar_box.2 (Sum.inr ⟨U ∩ W, hI𝒞⟩)).2
+      have h2 : ∑ v : V, row (U ∪ W) v * xStar v ≤ (hiCut (U ∪ W) : ℝ) := by
+        rw [← hsum_row_eq ⟨U ∪ W, hUcup𝒞⟩ xStar]; exact (hxStar_box.2 (Sum.inr ⟨U ∪ W, hUcup𝒞⟩)).2
+      have hm := hmod_sum U W
+      have hm_mod : (∑ v ∈ U ∪ W, m v) + (∑ v ∈ U ∩ W, m v) = (∑ v ∈ U, m v) + (∑ v ∈ W, m v) :=
+        Finset.sum_union_inter
+      have hps := hp U hU𝒞 W hW𝒞 hc
+      have hsub_Z : hiCut (U ∩ W) + hiCut (U ∪ W) ≤ hiCut U + hiCut W := by
+        dsimp only [hiCut]
+        have hk_nn : (0 : ℤ) ≤ (k : ℤ) := Nat.cast_nonneg k
+        nlinarith
+      have hsub_R : (hiCut (U ∩ W) : ℝ) + (hiCut (U ∪ W) : ℝ) ≤ (hiCut U : ℝ) + (hiCut W : ℝ) := by
+        exact_mod_cast hsub_Z
+      exact ⟨Finset.mem_filter.mpr ⟨hI𝒞, by linarith⟩, Finset.mem_filter.mpr ⟨hUcup𝒞, by linarith⟩⟩
+    obtain ⟨ℒcf, hℒsub, hℒcf, hℒspan⟩ :=
+      exists_crossFree_span_basis ℒall hℒ_cross row (fun U _ W _ _ v => hmod_row U W v)
+    obtain ⟨𝒰cf, h𝒰sub, h𝒰cf, h𝒰span⟩ :=
+      exists_crossFree_span_basis 𝒰all h𝒰_cross row (fun U _ W _ _ v => hmod_row U W v)
+    let rootComp : Finset V → Finset V := fun U => if v₀ ∈ U then Uᶜ else U
+    let ℒ₁ : Finset (Finset V) := insert Finset.univ (ℒcf.image rootComp)
+    let ℒ₂ : Finset (Finset V) := 𝒰cf.image rootComp
+    have hℒ₁_lam : IsLaminar ℒ₁ := fun X hX Y hY => by
+      rcases Finset.mem_insert.mp hX with rfl | hX'
+      · exact Or.inr (Or.inl (Finset.subset_univ Y))
+      · rcases Finset.mem_insert.mp hY with rfl | hY'
+        · exact Or.inl (Finset.subset_univ X)
+        · exact laminar_of_crossFree_root v₀ ℒcf hℒcf X hX' Y hY'
+    have hℒ₂_lam : IsLaminar ℒ₂ := laminar_of_crossFree_root v₀ 𝒰cf h𝒰cf
+    let R := {U : Finset V // U ∈ ℒ₁} ⊕ {U : Finset V // U ∈ ℒ₂}
+    let M : Matrix R V ℤ := fun s v =>
+      match s with
+      | Sum.inl U => if v ∈ U.1 then 1 else 0
+      | Sum.inr U => if v ∈ U.1 then 1 else 0
+    have hTU : IsTotallyUnimodular M := fun n f g =>
+      twoLaminar_isTotallyUnimodular ℒ₁ ℒ₂ hℒ₁_lam hℒ₂_lam n f g
+    have hrow_int : ∀ s : R, ∃ q : ℤ, ∑ v : V, (M s v : ℝ) * xStar v = (q : ℝ) := by
+      intro s
+      have hcomp_sum : ∀ U : Finset V,
+          ∑ v : V, (if v ∈ Uᶜ then (1 : ℝ) else 0) * xStar v =
+          (r : ℝ) - ∑ v : V, row U v * xStar v := fun U => by
+        have h1 : ∑ v : V, ((if v ∈ Uᶜ then (1 : ℝ) else 0) + row U v) * xStar v =
+            ∑ v : V, xStar v :=
+          Finset.sum_congr rfl fun v _ => by by_cases h : v ∈ U <;> simp [row, h]
+        simp_rw [add_mul, Finset.sum_add_distrib] at h1
+        rw [hxStar_sum] at h1; linarith
+      cases s with
+      | inl U =>
+        rcases Finset.mem_insert.mp U.2 with hEq | hImg
+        · refine ⟨r, ?_⟩
+          have : ∑ v : V, (M (Sum.inl U) v : ℝ) * xStar v = ∑ v : V, xStar v :=
+            Finset.sum_congr rfl fun v _ => by simp [M, hEq]
+          rw [this, hxStar_sum]
+        · rcases Finset.mem_image.mp hImg with ⟨W, hWcf, hWrc⟩
+          have hWt : ∑ v : V, row W v * xStar v = (p W : ℝ) := (Finset.mem_filter.mp (hℒsub hWcf)).2
+          by_cases hv : v₀ ∈ W
+          · refine ⟨r - p W, ?_⟩
+            have : ∑ v : V, (M (Sum.inl U) v : ℝ) * xStar v =
+                ∑ v : V, (if v ∈ Wᶜ then (1 : ℝ) else 0) * xStar v :=
+              Finset.sum_congr rfl fun v _ => by simp [M, ← hWrc, rootComp, hv]
+            rw [this, hcomp_sum, hWt]; push_cast; ring
+          · refine ⟨p W, ?_⟩
+            have : ∑ v : V, (M (Sum.inl U) v : ℝ) * xStar v = ∑ v : V, row W v * xStar v :=
+              Finset.sum_congr rfl fun v _ => by simp [M, ← hWrc, rootComp, hv, row]
+            rw [this, hWt]
+      | inr U =>
+        rcases Finset.mem_image.mp U.2 with ⟨W, hWcf, hWrc⟩
+        have hWt : ∑ v : V, row W v * xStar v = (hiCut W : ℝ) := (Finset.mem_filter.mp (h𝒰sub hWcf)).2
+        by_cases hv : v₀ ∈ W
+        · refine ⟨r - hiCut W, ?_⟩
+          have : ∑ v : V, (M (Sum.inr U) v : ℝ) * xStar v =
+              ∑ v : V, (if v ∈ Wᶜ then (1 : ℝ) else 0) * xStar v :=
+            Finset.sum_congr rfl fun v _ => by simp [M, ← hWrc, rootComp, hv]
+          rw [this, hcomp_sum, hWt]; push_cast; ring
+        · refine ⟨hiCut W, ?_⟩
+          have : ∑ v : V, (M (Sum.inr U) v : ℝ) * xStar v = ∑ v : V, row W v * xStar v :=
+            Finset.sum_congr rfl fun v _ => by simp [M, ← hWrc, rootComp, hv, row]
+          rw [this, hWt]
+    let rhs : R → ℤ := fun s => (hrow_int s).choose
+    have hrhs_eq : ∀ s : R, ∑ v : V, (M s v : ℝ) * xStar v = (rhs s : ℝ) := fun s =>
+      (hrow_int s).choose_spec
+    let l' : V → ℤ := fun v => if xStar v = (hiC v : ℝ) then hiC v else loC v
+    let u' : V → ℤ := fun v => if xStar v = (loC v : ℝ) then loC v else hiC v
+    have hxStar_sub : xStar ∈ BoxPoly M l' u' rhs rhs :=
+      ⟨fun v =>
+        ⟨by dsimp only [l']; split_ifs with h
+            · linarith
+            · exact (hxStar_box.1 v).1,
+         by dsimp only [u']; split_ifs with h
+            · linarith
+            · exact (hxStar_box.1 v).2⟩,
+       fun s => by rw [hrhs_eq s]; exact ⟨le_rfl, le_rfl⟩⟩
+    obtain ⟨z, hz_box, _⟩ := tu_box_polytope_exists_int_min hTU l' u' rhs rhs (fun _ => 0) ⟨xStar, hxStar_sub⟩
+    -- Prove `z = xStar` by applying `hker` to `d = z - xStar`.
+    have hz_eq_xStar : ∀ v : V, (z v : ℝ) = xStar v := by
+      let d : V → ℝ := fun v => (z v : ℝ) - xStar v
+      have hd_sum : ∑ v : V, d v = 0 := by
+        have hU0 : (Finset.univ : Finset V) ∈ ℒ₁ := Finset.mem_insert_self _ _
+        have hzU := le_antisymm (hz_box.2 (Sum.inl ⟨Finset.univ, hU0⟩)).2
+          (hz_box.2 (Sum.inl ⟨Finset.univ, hU0⟩)).1
+        have hxU := hrhs_eq (Sum.inl ⟨Finset.univ, hU0⟩)
+        have hrew : ∀ y : V → ℝ, ∑ v : V, (M (Sum.inl ⟨Finset.univ, hU0⟩) v : ℝ) * y v = ∑ v : V, y v :=
+          fun y => Finset.sum_congr rfl fun v _ => by simp [M]
+        rw [hrew] at hzU hxU
+        dsimp only [d]; rw [Finset.sum_sub_distrib]; linarith
+      have hφ_zero_rc : ∀ U : Finset V, (U ∈ ℒ₁ ∨ U ∈ ℒ₂) →
+          ∑ v : V, (if v ∈ U then (1 : ℝ) else 0) * d v = 0 := by
+        intro U h1
+        rcases h1 with hL1 | hL2
+        · have hzU := le_antisymm (hz_box.2 (Sum.inl ⟨U, hL1⟩)).2 (hz_box.2 (Sum.inl ⟨U, hL1⟩)).1
+          have hxU := hrhs_eq (Sum.inl ⟨U, hL1⟩)
+          have hsub : ∑ v : V, (M (Sum.inl ⟨U, hL1⟩) v : ℝ) * d v = 0 := by
+            dsimp only [d]; simp_rw [mul_sub, Finset.sum_sub_distrib]; linarith
+          simpa [M] using hsub
+        · have hzU := le_antisymm (hz_box.2 (Sum.inr ⟨U, hL2⟩)).2 (hz_box.2 (Sum.inr ⟨U, hL2⟩)).1
+          have hxU := hrhs_eq (Sum.inr ⟨U, hL2⟩)
+          have hsub : ∑ v : V, (M (Sum.inr ⟨U, hL2⟩) v : ℝ) * d v = 0 := by
+            dsimp only [d]; simp_rw [mul_sub, Finset.sum_sub_distrib]; linarith
+          simpa [M] using hsub
+      let φ : (V → ℝ) →ₗ[ℝ] ℝ :=
+        { toFun := fun w => ∑ v : V, w v * d v
+          map_add' := fun _ _ => by simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib]
+          map_smul' := fun c w => by
+            simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
+            exact Finset.sum_congr rfl fun v _ => by ring }
+      have hφ_of_rc : ∀ W : Finset V, (rootComp W ∈ ℒ₁ ∨ rootComp W ∈ ℒ₂) → φ (row W) = 0 := by
+        intro W hmem
+        have hzrc := hφ_zero_rc (rootComp W) hmem
+        by_cases hv : v₀ ∈ W
+        · simp only [rootComp, hv, ite_true] at hzrc
+          have htot : ∑ v : V, ((if v ∈ Wᶜ then (1 : ℝ) else 0) + row W v) * d v = 0 := by
+            have : ∑ v : V, ((if v ∈ Wᶜ then (1 : ℝ) else 0) + row W v) * d v = ∑ v : V, d v :=
+              Finset.sum_congr rfl fun v _ => by by_cases h : v ∈ W <;> simp [row, h]
+            rw [this, hd_sum]
+          simp_rw [add_mul, Finset.sum_add_distrib] at htot
+          change ∑ v : V, row W v * d v = 0; linarith
+        · simp only [rootComp, hv, ite_false] at hzrc; exact hzrc
+      have hd0 : d = 0 := by
+        apply hker d
+        · intro v hv
+          have ⟨hlo, hhi⟩ := hz_box.1 v
+          dsimp only [l', u'] at hlo hhi
+          have hzeq : (z v : ℝ) = xStar v := by
+            rcases hv with h | h
+            · split_ifs at hlo hhi <;> linarith
+            · split_ifs at hlo hhi <;> linarith
+          simp [d, hzeq]
+        · intro s hs
+          cases s with
+          | inl u_unit => cases u_unit; simpa [M₀] using hd_sum
+          | inr U =>
+            rw [hsum_row_eq U xStar] at hs
+            rw [hsum_row_eq U d]
+            rcases hs with hlo | hhi
+            · have hmem : row U.1 ∈ Submodule.span ℝ (row '' (ℒcf : Set (Finset V))) := by
+                rw [hℒspan]; exact Submodule.subset_span ⟨U.1, Finset.mem_filter.mpr ⟨U.2, hlo⟩, rfl⟩
+              have hle : Submodule.span ℝ (row '' (ℒcf : Set (Finset V))) ≤ LinearMap.ker φ := by
+                rw [Submodule.span_le]; rintro _ ⟨W, hW, rfl⟩
+                exact hφ_of_rc W (Or.inl (Finset.mem_insert_of_mem (Finset.mem_image_of_mem rootComp hW)))
+              exact hle hmem
+            · have hmem : row U.1 ∈ Submodule.span ℝ (row '' (𝒰cf : Set (Finset V))) := by
+                rw [h𝒰span]; exact Submodule.subset_span ⟨U.1, Finset.mem_filter.mpr ⟨U.2, hhi⟩, rfl⟩
+              have hle : Submodule.span ℝ (row '' (𝒰cf : Set (Finset V))) ≤ LinearMap.ker φ := by
+                rw [Submodule.span_le]; rintro _ ⟨W, hW, rfl⟩
+                exact hφ_of_rc W (Or.inr (Finset.mem_image_of_mem rootComp hW))
+              exact hle hmem
+      intro v; have := congrFun hd0 v; dsimp only [d, Pi.zero_apply] at this; linarith
+    -- Extract integer inequalities for `z` and `m - z`.
+    have hz_lo : ∀ v : V, loC v ≤ z v := fun v => by
+      have h := (hxStar_box.1 v).1; rw [← hz_eq_xStar v] at h; exact_mod_cast h
+    have hz_hi : ∀ v : V, z v ≤ hiC v := fun v => by
+      have h := (hxStar_box.1 v).2; rw [← hz_eq_xStar v] at h; exact_mod_cast h
+    have hz_sum : ∑ v : V, z v = r := by
+      have h : ((∑ v : V, z v : ℤ) : ℝ) = (r : ℝ) := by
+        rw [Int.cast_sum, Finset.sum_congr rfl fun v _ => hz_eq_xStar v, hxStar_sum]
+      exact_mod_cast h
+    have hz_cut : ∀ U ∈ 𝒞, p U ≤ ∑ v ∈ U, z v ∧ ∑ v ∈ U, z v ≤ hiCut U := fun U hU => by
+      have h := hxStar_box.2 (Sum.inr ⟨U, hU⟩)
+      rw [hsum_row_eq ⟨U, hU⟩ xStar] at h
+      have hsumU : ∑ v : V, row U v * xStar v = ((∑ v ∈ U, z v : ℤ) : ℝ) := by
+        calc ∑ v : V, row U v * xStar v
+            = ∑ v : V, row U v * (z v : ℝ) := Finset.sum_congr rfl fun v _ => by rw [hz_eq_xStar v]
+          _ = ∑ v ∈ U, (z v : ℝ) := by simp [row, ite_mul, Finset.sum_ite_mem]
+          _ = ((∑ v ∈ U, z v : ℤ) : ℝ) := by rw [Int.cast_sum]
+      rw [hsumU] at h
+      exact ⟨by exact_mod_cast h.1, by exact_mod_cast h.2⟩
+    refine ⟨z, ⟨fun v => ⟨(le_max_left _ _).trans (hz_lo v), (hz_hi v).trans (min_le_left _ _)⟩,
+        hz_sum, fun U hU => (hz_cut U hU).1⟩,
+      fun v => ⟨by have := (hz_hi v).trans (min_le_right _ _); omega,
+                by have := (le_max_right _ _).trans (hz_lo v); omega⟩,
+      by rw [Finset.sum_sub_distrib, hm_sum, hz_sum]; push_cast; ring,
+      fun U hU => by
+        rw [Finset.sum_sub_distrib]
+        have := (hz_cut U hU).2
+        dsimp only [hiCut] at this; omega⟩
+
+/-- **Full Arbitrary-Multiplicity Crossing-Base Integer Decomposition Theorem (All `j ≥ 1`, All
+Integral `m ∈ j • P`, Arbitrary Integer Box `l ≤ x ≤ u`):**
+For EVERY crossing family `𝒞`, integer crossing-supermodular `p : Finset V → ℤ`, integer box
+bounds `l, u : V → ℤ`, integer total `r : ℤ`, multiplicity `j ≥ 1`, and integral vector
+`m : V → ℤ` satisfying `m ∈ j • P` (i.e., `j * l ≤ m ≤ j * u`, `∑ m = j * r`, and
+`∀ U ∈ 𝒞, j * p U ≤ ∑_{v ∈ U} m v`), there exist `j` integral vectors `x : Fin j → V → ℤ` in `P`
+whose sum equals `m`! -/
+theorem crossing_supermodular_box_int_decomp
+    (𝒞 : Finset (Finset V)) (h𝒞 : IsCrossingFamily 𝒞)
+    (p : Finset V → ℤ) (hp : IsCrossingSupermodular 𝒞 p)
+    (l u : V → ℤ) (r : ℤ) :
+    ∀ (j : ℕ), 1 ≤ j → ∀ (m : V → ℤ),
+      (∀ v : V, (j : ℤ) * l v ≤ m v ∧ m v ≤ (j : ℤ) * u v) →
+      (∑ v : V, m v = (j : ℤ) * r) →
+      (∀ U ∈ 𝒞, (j : ℤ) * p U ≤ ∑ v ∈ U, m v) →
+      ∃ x : Fin j → V → ℤ,
+        (∀ i : Fin j, InIntCrossingBaseBox 𝒞 p l u r (x i)) ∧
+        (∀ v : V, ∑ i : Fin j, x i v = m v) := by
+  intro j
+  induction j with
+  | zero => intro h; omega
+  | succ k ih =>
+    intro _ m hbox hsum hcut
+    by_cases hk0 : k = 0
+    · subst hk0
+      refine ⟨fun _ => m, fun _ => ⟨fun v => by simpa using hbox v, by simpa using hsum,
+        fun U hU => by simpa using hcut U hU⟩, fun v => by simp⟩
+    · have hk1 : 1 ≤ k := by omega
+      obtain ⟨z, hzP, hm'_box, hm'_sum, hm'_cut⟩ :=
+        crossing_supermodular_box_int_peel 𝒞 h𝒞 p hp l u r k hk1 m hbox hsum hcut
+      obtain ⟨y, hyP, hy_sum⟩ := ih hk1 (fun v => m v - z v) hm'_box hm'_sum hm'_cut
+      refine ⟨Fin.cons z y, fun i => ?_, fun v => ?_⟩
+      · refine Fin.cases hzP hyP i
+      · rw [Fin.sum_univ_succ]; simp only [Fin.cons_zero, Fin.cons_succ]
+        rw [hy_sum v]; ring
+
+/-- **All-`j`, All-Multiplicity `{0, 1}`-Base Integer Decomposition on `E : Finset V`:**
+For ANY `j ≥ 1` and ANY integral multiplicity vector `m : {v : V // v ∈ E} → ℕ` with `m ≤ j`,
+`∑ m = j * r`, and `∀ U ∈ 𝒞, j * p U ≤ ∑_{a ∈ E ∩ U} m a`, there exist `j` bases
+`B : Fin j → Finset {v : V // v ∈ E}` of `{B ⊆ E | |B| = r ∧ ∀ U ∈ 𝒞, p U ≤ |B ∩ U|}` covering
+each `a : {v : V // v ∈ E}` with exact multiplicity `m a`. -/
+theorem crossing_supermodular_finset_int_decomp
+    (𝒞 : Finset (Finset V)) (h𝒞 : IsCrossingFamily 𝒞)
+    (p : Finset V → ℤ) (hp : IsCrossingSupermodular 𝒞 p)
+    (E : Finset V) (r j : ℕ) (hj : 1 ≤ j)
+    (m : {v : V // v ∈ E} → ℕ)
+    (hm_le : ∀ a : {v : V // v ∈ E}, m a ≤ j)
+    (hm_sum : ∑ a : {v : V // v ∈ E}, m a = j * r)
+    (hm_cut : ∀ U ∈ 𝒞, (j : ℤ) * p U ≤ ∑ a ∈ Finset.univ.filter (fun a : {v : V // v ∈ E} => a.1 ∈ U), (m a : ℤ)) :
+    ∃ B : Fin j → Finset {v : V // v ∈ E},
+      (∀ i : Fin j, (B i).card = r) ∧
+      (∀ i : Fin j, ∀ U ∈ 𝒞, p U ≤ (((B i).filter fun a => a.1 ∈ U).card : ℤ)) ∧
+      (∀ a : {v : V // v ∈ E}, (Finset.univ.filter fun i : Fin j => a ∈ B i).card = m a) := by
+  let l : V → ℤ := fun _ => 0
+  let u : V → ℤ := fun v => if v ∈ E then 1 else 0
+  let mV : V → ℤ := fun v => if hv : v ∈ E then (m ⟨v, hv⟩ : ℤ) else 0
+  have hmV_box : ∀ v : V, (j : ℤ) * l v ≤ mV v ∧ mV v ≤ (j : ℤ) * u v := fun v => by
+    dsimp only [l, u, mV]; split_ifs with hv
+    · exact ⟨by simp, by have := hm_le ⟨v, hv⟩; omega⟩
+    · simp
+  have hmV_sum : ∑ v : V, mV v = (j : ℤ) * (r : ℤ) := by
+    have h1 : ∑ v : V, mV v = ∑ a : {v : V // v ∈ E}, (m a : ℤ) := by
+      trans ∑ v ∈ E, mV v
+      · symm; refine Finset.sum_subset (Finset.subset_univ E) fun v _ hv => by simp [mV, hv]
+      · rw [← Finset.sum_attach E mV]
+        refine Finset.sum_congr rfl fun a _ => by simp [mV, a.2]
+    rw [h1]; exact_mod_cast hm_sum
+  have hmV_cut : ∀ U ∈ 𝒞, (j : ℤ) * p U ≤ ∑ v ∈ U, mV v := fun U hU => by
+    have h1 : ∑ v ∈ U, mV v =
+        ∑ a ∈ Finset.univ.filter (fun a : {v : V // v ∈ E} => a.1 ∈ U), (m a : ℤ) := by
+      trans ∑ v ∈ E ∩ U, mV v
+      · symm; refine Finset.sum_subset Finset.inter_subset_right fun v hvU hvNot => by
+          have hvE : v ∉ E := fun h => hvNot (Finset.mem_inter.mpr ⟨h, hvU⟩)
+          simp [mV, hvE]
+      · refine Finset.sum_bij (fun v hv => ⟨v, (Finset.mem_inter.mp hv).1⟩)
+          (fun v hv => Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_inter.mp hv).2⟩)
+          (fun _ _ _ _ h => congrArg Subtype.val h)
+          (fun a ha => ⟨a.1, Finset.mem_inter.mpr ⟨a.2, (Finset.mem_filter.mp ha).2⟩, Subtype.ext rfl⟩)
+          (fun v hv => by simp [mV, (Finset.mem_inter.mp hv).1])
+    rw [h1]; exact hm_cut U hU
+  obtain ⟨x, hxP, hx_sum⟩ :=
+    crossing_supermodular_box_int_decomp 𝒞 h𝒞 p hp l u (r : ℤ) j hj mV hmV_box hmV_sum hmV_cut
+  have hx_out : ∀ (i : Fin j) (v : V), v ∉ E → x i v = 0 := fun i v hv => by
+    have ⟨hlo, hhi⟩ := (hxP i).1 v; dsimp only [l, u] at hlo hhi; simp [hv] at hhi; omega
+  have hx_01 : ∀ (i : Fin j) (a : {v : V // v ∈ E}), x i a.1 = 0 ∨ x i a.1 = 1 := fun i a => by
+    have ⟨hlo, hhi⟩ := (hxP i).1 a.1; dsimp only [l, u] at hlo hhi; simp [a.2] at hhi; omega
+  let B : Fin j → Finset {v : V // v ∈ E} := fun i => Finset.univ.filter fun a => x i a.1 = 1
+  have hsum_B : ∀ (i : Fin j) (U : Finset V),
+      (((B i).filter fun a => a.1 ∈ U).card : ℤ) = ∑ v ∈ U, x i v := fun i U => by
+    have h1 : ∑ v ∈ U, x i v = ∑ a ∈ Finset.univ.filter (fun a : {v : V // v ∈ E} => a.1 ∈ U), x i a.1 := by
+      trans ∑ v ∈ E ∩ U, x i v
+      · symm; refine Finset.sum_subset Finset.inter_subset_right fun v hvU hvNot =>
+          hx_out i v fun h => hvNot (Finset.mem_inter.mpr ⟨h, hvU⟩)
+      · refine Finset.sum_bij (fun v hv => ⟨v, (Finset.mem_inter.mp hv).1⟩)
+          (fun v hv => Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_inter.mp hv).2⟩)
+          (fun _ _ _ _ h => congrArg Subtype.val h)
+          (fun a ha => ⟨a.1, Finset.mem_inter.mpr ⟨a.2, (Finset.mem_filter.mp ha).2⟩, Subtype.ext rfl⟩)
+          (fun _ _ => rfl)
+    rw [h1]
+    calc (((B i).filter fun a => a.1 ∈ U).card : ℤ)
+        = ∑ a ∈ Finset.univ.filter (fun a : {v : V // v ∈ E} => a.1 ∈ U),
+            if x i a.1 = 1 then (1 : ℤ) else 0 := by
+          rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
+          congr 2; ext a; simp [B, and_comm]
+      _ = ∑ a ∈ Finset.univ.filter (fun a : {v : V // v ∈ E} => a.1 ∈ U), x i a.1 :=
+          Finset.sum_congr rfl fun a _ => by rcases hx_01 i a with h | h <;> simp [h]
+  refine ⟨B, fun i => ?_, fun i U hU => ?_, fun a => ?_⟩
+  · have h := hsum_B i Finset.univ
+    simp only [Finset.mem_univ, Finset.filter_true, (hxP i).2.1] at h
+    exact_mod_cast h
+  · rw [hsum_B i U]; exact (hxP i).2.2 U hU
+  · have h : ((Finset.univ.filter fun i : Fin j => a ∈ B i).card : ℤ) = (m a : ℤ) := by
+      calc ((Finset.univ.filter fun i : Fin j => a ∈ B i).card : ℤ)
+          = ∑ i : Fin j, if x i a.1 = 1 then (1 : ℤ) else 0 := by
+            rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
+            congr 2; ext i; simp [B]
+        _ = ∑ i : Fin j, x i a.1 :=
+            Finset.sum_congr rfl fun i _ => by rcases hx_01 i a with h | h <;> simp [h]
+        _ = mV a.1 := hx_sum a.1
+        _ = (m a : ℤ) := by simp [mV, a.2]
+    exact_mod_cast h
+
+/-- **All-`j` Crossing-Supermodular Base Partition Theorem (`m ≡ 1`):**
+If `j ≥ 1`, `|E| = j * r`, and `∀ U ∈ 𝒞, j * p U ≤ |E ∩ U|`, then `E` partitions into `j`
+pairwise disjoint bases `B : Fin j → Finset {v : V // v ∈ E}` of the crossing-supermodular base
+matroid. -/
+theorem crossing_supermodular_j_base_partition
+    (𝒞 : Finset (Finset V)) (h𝒞 : IsCrossingFamily 𝒞)
+    (p : Finset V → ℤ) (hp : IsCrossingSupermodular 𝒞 p)
+    (E : Finset V) (r j : ℕ) (hj : 1 ≤ j)
+    (hcard : E.card = j * r)
+    (hfeas : ∀ U ∈ 𝒞, (j : ℤ) * p U ≤ ((E ∩ U).card : ℤ)) :
+    ∃ B : Fin j → Finset {v : V // v ∈ E},
+      (∀ i₁ i₂ : Fin j, i₁ ≠ i₂ → Disjoint (B i₁) (B i₂)) ∧
+      (Finset.univ.biUnion B = Finset.univ) ∧
+      (∀ i : Fin j, (B i).card = r) ∧
+      (∀ i : Fin j, ∀ U ∈ 𝒞, p U ≤ (((B i).filter fun a => a.1 ∈ U).card : ℤ)) := by
+  have hm_sum : ∑ _a : {v : V // v ∈ E}, (1 : ℕ) = j * r := by
+    simp [hcard]
+  have hm_cut : ∀ U ∈ 𝒞, (j : ℤ) * p U ≤
+      ∑ _a ∈ Finset.univ.filter (fun a : {v : V // v ∈ E} => a.1 ∈ U), (1 : ℤ) := fun U hU => by
+    have hbij : (Finset.univ.filter (fun a : {v : V // v ∈ E} => a.1 ∈ U)).card = (E ∩ U).card :=
+      Finset.card_bij (fun a _ => a.1)
+        (fun a ha => Finset.mem_inter.mpr ⟨a.2, (Finset.mem_filter.mp ha).2⟩)
+        (fun _ _ _ _ h => Subtype.ext h)
+        (fun v hv => ⟨⟨v, (Finset.mem_inter.mp hv).1⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_inter.mp hv).2⟩, rfl⟩)
+    have hsum : (∑ _a ∈ Finset.univ.filter (fun a : {v : V // v ∈ E} => a.1 ∈ U), (1 : ℤ)) =
+        ((E ∩ U).card : ℤ) := by
+      rw [Finset.sum_const, nsmul_eq_mul, mul_one, hbij]
+    rw [hsum]
+    exact hfeas U hU
+  obtain ⟨B, hB_card, hB_cut, hB_mult⟩ :=
+    crossing_supermodular_finset_int_decomp 𝒞 h𝒞 p hp E r j hj (fun _ => 1) (fun _ => hj) hm_sum hm_cut
+  refine ⟨B, fun i₁ i₂ hne => Finset.disjoint_left.mpr fun a h1 h2 => ?_, ?_, hB_card, hB_cut⟩
+  · have hpair : ({i₁, i₂} : Finset (Fin j)) ⊆ Finset.univ.filter fun i => a ∈ B i := by
+      intro i hi
+      rcases Finset.mem_insert.mp hi with rfl | hi2
+      · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1⟩
+      · rw [Finset.mem_singleton.mp hi2]; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, h2⟩
+    have hc := Finset.card_le_card hpair
+    rw [Finset.card_pair hne, hB_mult a] at hc
+    omega
+  · ext a
+    simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, iff_true]
+    have hpos : 0 < (Finset.univ.filter fun i : Fin j => a ∈ B i).card := by rw [hB_mult a]; omega
+    obtain ⟨i, hi⟩ := Finset.card_pos.mp hpos
+    exact ⟨i, (Finset.mem_filter.mp hi).2⟩
+
+/-- Explicit `j = 2` specialization of `crossing_supermodular_j_base_partition`. -/
+theorem crossing_supermodular_two_base_partition
+    (𝒞 : Finset (Finset V)) (h𝒞 : IsCrossingFamily 𝒞)
+    (p : Finset V → ℤ) (hp : IsCrossingSupermodular 𝒞 p)
+    (E : Finset V) (r : ℕ) (hcard : E.card = 2 * r)
+    (hfeas : ∀ U ∈ 𝒞, 2 * p U ≤ ((E ∩ U).card : ℤ)) :
+    ∃ B₀ B₁ : Finset {v : V // v ∈ E},
+      Disjoint B₀ B₁ ∧ B₀ ∪ B₁ = Finset.univ ∧
+      B₀.card = r ∧ B₁.card = r ∧
+      (∀ U ∈ 𝒞, p U ≤ ((B₀.filter fun a => a.1 ∈ U).card : ℤ)) ∧
+      (∀ U ∈ 𝒞, p U ≤ ((B₁.filter fun a => a.1 ∈ U).card : ℤ)) := by
+  obtain ⟨B, hdisj, hcov, hbc, hcut⟩ :=
+    crossing_supermodular_j_base_partition 𝒞 h𝒞 p hp E r 2 (by omega) hcard (by simpa using hfeas)
+  refine ⟨B 0, B 1, hdisj 0 1 (by decide), ?_, hbc 0, hbc 1, hcut 0, hcut 1⟩
+  ext a
+  have ha := Finset.mem_biUnion.mp (hcov.symm ▸ Finset.mem_univ a)
+  simp only [Finset.mem_union, Finset.mem_univ, iff_true]
+  rcases ha with ⟨i, _, hi⟩
+  fin_cases i
+  · exact Or.inl hi
+  · exact Or.inr hi
+
+/-- Explicit `j = 3` specialization of `crossing_supermodular_j_base_partition`:
+if `|E| = 3r` and every `U ∈ 𝒞` satisfies `3 * p U ≤ |E ∩ U|`, then `E` partitions into three
+pairwise disjoint bases `B₀, B₁, B₂` of the crossing-supermodular base matroid. -/
+theorem crossing_supermodular_three_base_decomp
+    (𝒞 : Finset (Finset V)) (h𝒞 : IsCrossingFamily 𝒞)
+    (p : Finset V → ℤ) (hp : IsCrossingSupermodular 𝒞 p)
+    (E : Finset V) (r : ℕ) (hcard : E.card = 3 * r)
+    (hfeas : ∀ U ∈ 𝒞, 3 * p U ≤ ((E ∩ U).card : ℤ)) :
+    ∃ B₀ B₁ B₂ : Finset {v : V // v ∈ E},
+      Disjoint B₀ B₁ ∧ Disjoint B₀ B₂ ∧ Disjoint B₁ B₂ ∧
+      B₀ ∪ B₁ ∪ B₂ = Finset.univ ∧
+      B₀.card = r ∧ B₁.card = r ∧ B₂.card = r ∧
+      (∀ U ∈ 𝒞, p U ≤ ((B₀.filter fun a => a.1 ∈ U).card : ℤ)) ∧
+      (∀ U ∈ 𝒞, p U ≤ ((B₁.filter fun a => a.1 ∈ U).card : ℤ)) ∧
+      (∀ U ∈ 𝒞, p U ≤ ((B₂.filter fun a => a.1 ∈ U).card : ℤ)) := by
+  obtain ⟨B, hdisj, hcov, hbc, hcut⟩ :=
+    crossing_supermodular_j_base_partition 𝒞 h𝒞 p hp E r 3 (by omega) hcard (by simpa using hfeas)
+  refine ⟨B 0, B 1, B 2, hdisj 0 1 (by decide), hdisj 0 2 (by decide), hdisj 1 2 (by decide),
+    ?_, hbc 0, hbc 1, hbc 2, hcut 0, hcut 1, hcut 2⟩
+  ext a
+  have ha := Finset.mem_biUnion.mp (hcov.symm ▸ Finset.mem_univ a)
+  simp only [Finset.mem_union, Finset.mem_univ, iff_true]
+  rcases ha with ⟨i, _, hi⟩
+  fin_cases i
+  · exact Or.inl (Or.inl hi)
+  · exact Or.inl (Or.inr hi)
+  · exact Or.inr hi
+
+end AllJCrossingBaseDecomp
+
+end WeightedPolymatroidAndAllJDecomp
+
 end DATG.Core.MatroidIntersection

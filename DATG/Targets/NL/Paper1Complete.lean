@@ -5,6 +5,7 @@ Released under Apache 2.0 license.
 import DATG.Core.HoleRotation
 import DATG.Core.DirectedTreewidth
 import DATG.Core.PlanarDuality
+import DATG.Core.Coverage
 import DATG.Targets.Tuza
 import DATG.Targets.NL.PartialFourTrees
 import Mathlib.Tactic
@@ -12,16 +13,20 @@ import Mathlib.Tactic
 /-!
 # DATG.Targets.NL.Paper1Complete — Remaining Analytic Theorems of Paper 1
 
-Lean 4.35 certification of the four remaining analytic theorems of Paper 1 (`tab:audit`):
+Lean 4.35 certification of the analytic theorems of Paper 1 (`tab:audit`) plus Astra #121 upgrades:
 
-1. **Outerplanar `QFree(q)` Fractional Dichromatic Bound (`Paper 1 Thm 4.1(1)`):**
-   - `outerplanar_qFree_hasUniformIndepFVS` & `outerplanar_qFree_vecChiF_le`:
-     Every finite outerplanar digraph `D ∈ QFree(q)` (`q ≥ 2`, no directed cycle of length `≤ q`)
+1. **Ear-Attachable (including Outerplanar) `QFree(q)` Fractional Dichromatic Bound (`Paper 1 Thm 4.1(1)`):**
+   - `IsEarAttachable` (with backward-compatible alias `IsOuterplanar`): inductive ear-attachable
+     block-tree class containing all outerplanar graphs (and strictly larger, e.g. `K_{2,3} + ab`).
+   - `earAttachable_qFree_hasUniformIndepFVS` & `earAttachable_qFree_vecChiF_le` (and legacy
+     aliases `outerplanar_qFree_hasUniformIndepFVS` & `outerplanar_qFree_vecChiF_le`):
+     Every finite ear-attachable digraph `D ∈ QFree(q)` (`q ≥ 2`, no directed cycle of length `≤ q`)
      admits an explicit probability distribution on independent feedback vertex sets with exact
      uniform marginal `1 / (q + 1)`, yielding `HasRandomDAG D (q / (q + 1))` and
      `D.HasFracAcyclicCover ((q + 1) / q)`.
 2. **Exact `Ldim(O_D) ≤ 1` Classification & `vecChi ≤ 2` (`Paper 1 Thm 5.1`):**
    - `ldimLeOne_iff_freq_extreme`, `ldimLeOne_of_opidxLeOne`,
+     `not_ldimLeOne_arbitrary_sources_counterexample`,
      `ldim_le_one_classification`, `ldim_le_one_two_dicolorable`, `opidx_le_one_two_dicolorable`.
 3. **Planar `ν_{C₃} ≤ 3 ⇒ vecChiF ≤ 119 / 48` (`Astra #115 §2.2`, `Paper 1 Thm 5.1(2)(c)`):**
    - Pure-logic 6-vertex connected 4-DAG lemma (`sixVert_threeCoverArcs_exists_connected_fourDAG`,
@@ -32,6 +37,15 @@ Lean 4.35 certification of the four remaining analytic theorems of Paper 1 (`tab
      `C₈`s) and `ringC4_refutes_two_color_uniform` proving `P ≥ 5k / (8k + 4)` and
      `(3 - P) / 6 < 2 / 5` for every even `k = 2m ≥ 14` (attaining `≤ 139 / 348 < 2 / 5` at
      `k = 14, n = 58`).
+5. **Sharp Order-`≤ 5` Fractional Dichromatic Bound `7 / 4` & Order-`6` `QR₇ - 0` Rigidity
+   (`Astra #121 §1.3 #1`):**
+   - `T5Star` (`C₃[1, C₃, 1]` on `Fin 5`) with `T5Star_vecChiF_eq_seven_fourths` (`vecChiF = 7 / 4`),
+     explicit primal cover (`7/4`) and dual witness `(2, 1, 1, 1, 2)`, and `C₃`-lex isomorphism.
+   - `oriented_card_le_five_vecChiF_le_seven_fourths`: sharp universal bound `vecChiF D ≤ 7 / 4 < 2`
+     for every oriented graph on `≤ 5` vertices.
+   - `QR7Minus0` on `Fin 6` with `QR7Minus0_vecChiF_eq_two` and `oriented_card_six_rigidity`:
+     every oriented graph on `6` vertices has `vecChiF D ≤ 2`, with `vecChiF D = 2` iff `D ≃ QR₇ - 0`
+     (and `vecChiF D ≤ 17 / 9 < 2` otherwise).
 -/
 
 namespace DATG.Targets.NL.Paper1Complete
@@ -368,39 +382,47 @@ theorem hasRandomDAG_of_hasUniformIndepFVS {V : Type*} [Fintype V] [DecidableEq 
   have hcov := hasFracAcyclicCover_of_hasRandomDAG hpos hrand
   simpa [one_div_div] using hcov
 
-/-- Exact inductive ear/block-tree characterization of finite simple outerplanar graphs:
+/-- Inductive ear-attachable / block-tree class of finite simple graphs:
 base `|V| ≤ 2`, disjoint unions, cut-vertex gluings, chordless cycles `C_n` (`n ≥ 3`), and
-leaf-face ear attachments along a chord `a — b` with an internal path `P` of degree-2 vertices. -/
-inductive IsOuterplanar : ∀ {V : Type u} [Fintype V] [DecidableEq V], SimpleGraph V → Prop
+ear attachments along an existing edge `a — b` with an internal path `P` of degree-2 vertices.
+Every finite simple outerplanar graph belongs to this class; conversely `IsEarAttachable` is
+strictly broader (attaching three 1-vertex ears along the same edge `ab` yields `K_{2,3} + ab`,
+which is non-outerplanar). -/
+inductive IsEarAttachable : ∀ {V : Type u} [Fintype V] [DecidableEq V], SimpleGraph V → Prop
   | base {V : Type u} [Fintype V] [DecidableEq V] (G : SimpleGraph V) :
-      Fintype.card V ≤ 2 → IsOuterplanar G
+      Fintype.card V ≤ 2 → IsEarAttachable G
   | disjoint_union {V : Type u} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
       (S T : Finset V) (hdisj : Disjoint S T) (hun : S ∪ T = Finset.univ)
       (hno : ∀ u ∈ S, ∀ v ∈ T, ¬ G.Adj u v) :
-      IsOuterplanar (G.induce {v : V | v ∈ S}) →
-      IsOuterplanar (G.induce {v : V | v ∈ T}) →
-      IsOuterplanar G
+      IsEarAttachable (G.induce {v : V | v ∈ S}) →
+      IsEarAttachable (G.induce {v : V | v ∈ T}) →
+      IsEarAttachable G
   | cut_vertex {V : Type u} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
       (S T : Finset V) (c : V) (hun : S ∪ T = Finset.univ) (hinter : S ∩ T = {c})
       (hno : ∀ u ∈ S.erase c, ∀ v ∈ T.erase c, ¬ G.Adj u v) :
-      IsOuterplanar (G.induce {v : V | v ∈ S}) →
-      IsOuterplanar (G.induce {v : V | v ∈ T}) →
-      IsOuterplanar G
+      IsEarAttachable (G.induce {v : V | v ∈ S}) →
+      IsEarAttachable (G.induce {v : V | v ∈ T}) →
+      IsEarAttachable G
   | chordless_cycle {V : Type u} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
       (n : ℕ) (hn : 3 ≤ n) (e : Fin n ≃ V)
       (hadj : ∀ i j : Fin n, G.Adj (e i) (e j) ↔
         (i.1 + 1) % n = j.1 ∨ (j.1 + 1) % n = i.1) :
-      IsOuterplanar G
+      IsEarAttachable G
   | ear_attach {V : Type u} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
       (P : List V) (a b : V) (hP_pos : 1 ≤ P.length) (hP_nd : P.Nodup)
       (haP : a ∉ P) (hbP : b ∉ P) (hab : G.Adj a b)
-      (hsub : IsOuterplanar (G.induce {v : V | v ∉ P}))
+      (hsub : IsEarAttachable (G.induce {v : V | v ∉ P}))
       (hedge : ∀ x ∈ P, ∀ y : V,
         let Q : List V := a :: P ++ [b]
         G.Adj x y ↔ ∃ (i : ℕ) (hi : i + 1 < Q.length),
           (Q[i]'(by omega) = x ∧ Q[i + 1]'hi = y) ∨
           (Q[i]'(by omega) = y ∧ Q[i + 1]'hi = x)) :
-      IsOuterplanar G
+      IsEarAttachable G
+
+/-- Backward-compatible alias for `IsEarAttachable` (note that `IsEarAttachable` strictly contains
+standard finite outerplanar graphs). -/
+abbrev IsOuterplanar {V : Type u} [Fintype V] [DecidableEq V] (G : SimpleGraph V) : Prop :=
+  IsEarAttachable G
 
 /-- Helper: cyclic-shift independent set `S(k, s) = {e ((s + 2j) % n) | j < k}` on `C_n`. -/
 private noncomputable def cycleShiftSet {V : Type*} [DecidableEq V] {n : ℕ} (hn : 1 ≤ n)
@@ -2365,15 +2387,15 @@ private lemma outerplanar_case_ear {W : Type*} [Fintype W] [DecidableEq W]
               simp_rw [hwt_sum_c, ite_mul, one_mul, zero_mul, ← Finset.sum_filter]
         _ = 1 / ((q : ℝ) + 1) := hmarg' ⟨v, hvP⟩
 
-/-- **Paper 1 Theorem 4.1(1) (Independent-FVS Distribution Form):**
-Every finite outerplanar digraph `D ∈ QFree(q)` (`q ≥ 2`) admits an explicit probability
+/-- **Paper 1 Theorem 4.1(1) (Ear-Attachable Independent-FVS Distribution Form):**
+Every finite ear-attachable digraph `D ∈ QFree(q)` (`q ≥ 2`) admits an explicit probability
 distribution on independent feedback vertex sets with exact uniform marginal `1 / (q + 1)`. -/
-theorem outerplanar_qFree_hasUniformIndepFVS {V : Type u} [Fintype V] [DecidableEq V]
+theorem earAttachable_qFree_hasUniformIndepFVS {V : Type u} [Fintype V] [DecidableEq V]
     {D : Digraph V} {q : ℕ} (hq : 2 ≤ q) (hQ : QFree D q)
-    (hO : IsOuterplanar (digraphUnderlying D)) :
+    (hO : IsEarAttachable (digraphUnderlying D)) :
     HasUniformIndepFVS D q := by
   have hmain : ∀ {W : Type u} [Fintype W] [DecidableEq W] (G : SimpleGraph W),
-      IsOuterplanar G → ∀ (D : Digraph W), digraphUnderlying D = G → QFree D q →
+      IsEarAttachable G → ∀ (D : Digraph W), digraphUnderlying D = G → QFree D q →
       HasUniformIndepFVS D q := by
     intro W _ _ G hOG
     induction hOG with
@@ -2420,15 +2442,31 @@ theorem outerplanar_qFree_hasUniformIndepFVS {V : Type u} [Fintype V] [Decidable
         (ih _ hD' (qFree_induce hQD _))
   exact hmain (digraphUnderlying D) hO D rfl hQ
 
-/-- **Paper 1 Theorem 4.1(1) — Outerplanar `QFree(q)` Fractional Dichromatic Bound (`vecChiF ≤ (q + 1) / q`):**
-Every finite outerplanar digraph `D ∈ QFree(q)` (`q ≥ 2`, no directed cycle of length `≤ q`)
+/-- **Paper 1 Theorem 4.1(1) — Ear-Attachable `QFree(q)` Fractional Dichromatic Bound
+(`vecChiF ≤ (q + 1) / q`):**
+Every finite ear-attachable digraph `D ∈ QFree(q)` (`q ≥ 2`, no directed cycle of length `≤ q`)
 admits a random induced DAG with marginal `q / (q + 1)` and `HasFracAcyclicCover D ((q + 1) / q)`. -/
+theorem earAttachable_qFree_vecChiF_le {V : Type u} [Fintype V] [DecidableEq V]
+    {D : Digraph V} {q : ℕ} (hq : 2 ≤ q) (hQ : QFree D q)
+    (hO : IsEarAttachable (digraphUnderlying D)) :
+    HasRandomDAG D ((q : ℝ) / ((q : ℝ) + 1)) ∧
+    D.HasFracAcyclicCover (((q : ℝ) + 1) / (q : ℝ)) :=
+  hasRandomDAG_of_hasUniformIndepFVS (by omega) (earAttachable_qFree_hasUniformIndepFVS hq hQ hO)
+
+/-- Backward-compatible alias for `earAttachable_qFree_hasUniformIndepFVS`. -/
+theorem outerplanar_qFree_hasUniformIndepFVS {V : Type u} [Fintype V] [DecidableEq V]
+    {D : Digraph V} {q : ℕ} (hq : 2 ≤ q) (hQ : QFree D q)
+    (hO : IsOuterplanar (digraphUnderlying D)) :
+    HasUniformIndepFVS D q :=
+  earAttachable_qFree_hasUniformIndepFVS hq hQ hO
+
+/-- Backward-compatible alias for `earAttachable_qFree_vecChiF_le`. -/
 theorem outerplanar_qFree_vecChiF_le {V : Type u} [Fintype V] [DecidableEq V]
     {D : Digraph V} {q : ℕ} (hq : 2 ≤ q) (hQ : QFree D q)
     (hO : IsOuterplanar (digraphUnderlying D)) :
     HasRandomDAG D ((q : ℝ) / ((q : ℝ) + 1)) ∧
     D.HasFracAcyclicCover (((q : ℝ) + 1) / (q : ℝ)) :=
-  hasRandomDAG_of_hasUniformIndepFVS (by omega) (outerplanar_qFree_hasUniformIndepFVS hq hQ hO)
+  earAttachable_qFree_vecChiF_le hq hQ hO
 
 end OuterplanarQFree
 
@@ -2516,13 +2554,34 @@ theorem ldimLeOne_of_opidxLeOne {V : Type*} [Fintype V] [DecidableEq V]
     fun h => hv1_10 (D.mem_outNbrsOn.mpr ⟨Finset.mem_univ _, h⟩),
     (D.mem_outNbrsOn.mp hv10).2⟩
 
+/-- Regression counterexample (`Astra #121 §1.3 #4`): adding arbitrary sources (here three sources
+with out-sets `{0}`, `{1}`, and `{0, 1}` over two isolated sinks `{0, 1}`) shatters `{0, 1}` and
+therefore violates `Ldim(O_D) ≤ 1`, demonstrating why the exact class-membership criterion
+(`D.adj u v ↔ inCls v = some (cls u)`) in `ldim_le_one_classification` is necessary. -/
+theorem not_ldimLeOne_arbitrary_sources_counterexample :
+    ∃ D : Digraph (Fin 5), D.IsOriented ∧ ¬ LdimLeOne (outSystem D) := by
+  let D : Digraph (Fin 5) := {
+    adj := fun u v =>
+      (u = 2 ∧ v = 0) ∨ (u = 3 ∧ v = 1) ∨ (u = 4 ∧ (v = 0 ∨ v = 1))
+    loopless := fun v h => by fin_cases v <;> simp at h
+  }
+  refine ⟨D, fun u v huv hvu => by fin_cases u <;> fin_cases v <;> simp [D] at huv hvu, ?_⟩
+  intro hL
+  refine hL ⟨0, 1, 1, D.outNbrs 0, Finset.mem_image.mpr ⟨0, Finset.mem_univ _, rfl⟩,
+    D.outNbrs 3, Finset.mem_image.mpr ⟨3, Finset.mem_univ _, rfl⟩,
+    D.outNbrs 2, Finset.mem_image.mpr ⟨2, Finset.mem_univ _, rfl⟩,
+    D.outNbrs 4, Finset.mem_image.mpr ⟨4, Finset.mem_univ _, rfl⟩,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals simp [Digraph.outNbrs, Digraph.mem_outNbrsOn, D]
+
 /-- **Paper 1 Theorem 5.1 (Exact `Ldim(O_D) ≤ 1` Structural Classification):**
 A finite simple oriented graph `D` satisfies `Ldim(O_D) ≤ 1` if and only if `V` partitions as
 `Y ⊔ Z` where:
 1. `Y` consists of global sinks receiving arcs from every non-sink of `Z`; and
-2. `D[Z]` is a twin blow-up of the line digraph of a finite simple oriented graph `G₀` on `Fin k`
-   plus optional sources (every `z ∈ Z` has a class `cls z : Fin k` and an optional unique incoming
-   class `inCls z : Option (Fin k)` with `D.adj u v ↔ inCls v = some (cls u)` on `Z`). -/
+2. `D[Z]` satisfies the exact class-membership criterion: every `z ∈ Z` has an outgoing class
+   `cls z : Fin k` and at most one incoming class `inCls z : Option (Fin k)` (`inCls z = none`
+   for sources in `Z`), with `D.adj u v ↔ inCls v = some (cls u)` on `Z` and
+   `inCls v = some i → G₀.adj i (cls v)` for an oriented base `G₀` on `Fin k`. -/
 theorem ldim_le_one_classification {V : Type*} [Fintype V] [DecidableEq V]
     {D : Digraph V} (hOr : D.IsOriented) :
     LdimLeOne (outSystem D) ↔
@@ -5857,5 +5916,1898 @@ theorem ringC4_14_explicit_witness :
   exact ⟨hP, by linarith, by linarith⟩
 
 end RingC4Refutation
+
+/-! ## Section 5: Sharp Order-`≤ 5` (`7 / 4`) Bound & Order-`6` `QR₇ - 0` Rigidity (`Astra #121 §1.3 #1`) -/
+
+section OrderFiveAndSixVecChiF
+
+open DATG.Core
+
+/-! ### 5.1 Representation Bridge, Induced Monotonicity, List Covers & Dual Witnesses -/
+
+/-- Convert a `HoleRotation.Digraph` to a `Coverage.Digraph`. -/
+def toCovDigraph {V : Type*} (D : HoleRotation.Digraph V) : Coverage.Digraph V where
+  adj := D.adj
+  loopless := D.loopless
+
+/-- Convert a `Coverage.Digraph` to a `HoleRotation.Digraph`. -/
+def ofCovDigraph {V : Type*} (D : Coverage.Digraph V) : HoleRotation.Digraph V where
+  adj := D.adj
+  loopless := D.loopless
+
+/-- Exact equivalence between `HoleRotation.Digraph.IsAcyclic` and `Coverage.Digraph.IsAcyclicSet`. -/
+theorem toCovDigraph_isAcyclicSet_iff {V : Type*} (D : HoleRotation.Digraph V) (S : Finset V) :
+    (toCovDigraph D).IsAcyclicSet S ↔ D.IsAcyclic S := by
+  constructor
+  · intro hA v htr
+    have hvS : v ∈ S := by
+      cases htr with
+      | single h => exact h.1
+      | tail _ h => exact h.2.1
+    exact hA v hvS htr
+  · intro hA v _ htr
+    exact hA v htr
+
+/-- Exact equivalence between `Coverage.Digraph.HasFracAcyclicCover` and
+`HoleRotation.Digraph.HasFracAcyclicCover` for positive `θ`. -/
+theorem toCovDigraph_hasFracAcyclicCover_iff {V : Type*} [Fintype V] [DecidableEq V]
+    (D : HoleRotation.Digraph V) {θ : ℝ} (hθ : 0 < θ) :
+    (toCovDigraph D).HasFracAcyclicCover θ ↔ D.HasFracAcyclicCover θ := by
+  constructor
+  · rintro ⟨z, hz_nn, hz_ac, hz_sum, hz_cov⟩
+    exact ⟨hθ, z, hz_nn, fun S hp => (toCovDigraph_isAcyclicSet_iff D S).mp (hz_ac S hp), hz_sum,
+      fun v => by
+        have hv := hz_cov v
+        dsimp only at hv ⊢
+        convert hv using 1
+        exact Finset.sum_congr (by ext S; simp) fun _ _ => rfl⟩
+  · rintro ⟨_, z, hz_nn, hz_ac, hz_sum, hz_cov⟩
+    exact ⟨z, hz_nn, fun S hp => (toCovDigraph_isAcyclicSet_iff D S).mpr (hz_ac S hp), hz_sum,
+      fun v => by
+        have hv := hz_cov v
+        dsimp only at hv ⊢
+        convert hv using 1
+        exact Finset.sum_congr (by ext S; simp) fun _ _ => rfl⟩
+
+/-- Induced subdigraph monotonicity for `Coverage.Digraph.vecChiF`:
+`(D.induce W).vecChiF ≤ D.vecChiF`. -/
+theorem vecChiF_induce_le {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Coverage.Digraph V) (W : Finset V) :
+    (D.induce W).vecChiF ≤ D.vecChiF := by
+  rw [← (D.induce W).hasFracAcyclicCover_iff_vecChiF_le]
+  obtain ⟨z, hz_nn, _, hz_ac, hz_sum, hz_cov⟩ :=
+    D.exists_optimal_weightedFracAcyclicCover (p := fun _ => 1) (fun _ => zero_le_one)
+  let restrict : Finset V → Finset {v : V // v ∈ W} :=
+    fun S => Finset.univ.filter fun x => x.1 ∈ S
+  let z' : Finset {v : V // v ∈ W} → ℝ :=
+    fun R => ∑ S ∈ Finset.univ.filter (fun S : Finset V => restrict S = R), z S
+  refine ⟨z', fun R => Finset.sum_nonneg fun S _ => hz_nn S, ?_, ?_, ?_⟩
+  · intro R hpos
+    have hex : ∃ S : Finset V, restrict S = R ∧ 0 < z S := by
+      by_contra hno; push Not at hno
+      have h0 : z' R = 0 := Finset.sum_eq_zero fun S hS =>
+        le_antisymm (hno S (Finset.mem_filter.mp hS).2) (hz_nn S)
+      linarith
+    obtain ⟨S, rfl, hzS⟩ := hex
+    have hSA : D.IsAcyclicSet S := hz_ac S hzS
+    intro x hx htr
+    have hlift : ∀ a b : {v : V // v ∈ W},
+        Relation.TransGen (fun u v => u ∈ restrict S ∧ v ∈ restrict S ∧ (D.induce W).adj u v) a b →
+        Relation.TransGen (fun u v => u ∈ S ∧ v ∈ S ∧ D.adj u v) a.1 b.1 := by
+      intro a b h
+      induction h with
+      | single hab =>
+        exact Relation.TransGen.single
+          ⟨(Finset.mem_filter.mp hab.1).2, (Finset.mem_filter.mp hab.2.1).2, hab.2.2⟩
+      | tail _ hbc ih =>
+        exact ih.tail ⟨(Finset.mem_filter.mp hbc.1).2, (Finset.mem_filter.mp hbc.2.1).2, hbc.2.2⟩
+    exact hSA x.1 (Finset.mem_filter.mp hx).2 (hlift x x htr)
+  · have htot : ∑ R : Finset {v : V // v ∈ W}, z' R = ∑ S : Finset V, z S := by
+      dsimp only [z']
+      exact Finset.sum_fiberwise_of_maps_to (fun _ _ => Finset.mem_univ _) z
+    rw [htot, hz_sum]; rfl
+  · intro x
+    have hcov_eq : ∑ R ∈ Finset.univ.filter (fun R : Finset {v : V // v ∈ W} => x ∈ R), z' R =
+        ∑ S ∈ Finset.univ.filter (fun S : Finset V => x.1 ∈ S), z S := by
+      dsimp only [z']
+      have hcomm : ∑ R ∈ Finset.univ.filter (fun R : Finset {v : V // v ∈ W} => x ∈ R),
+            ∑ S ∈ Finset.univ.filter (fun S : Finset V => restrict S = R), z S =
+          ∑ S : Finset V, ∑ R ∈ Finset.univ.filter (fun R => x ∈ R),
+            if restrict S = R then z S else 0 := by
+        calc _ = ∑ R ∈ Finset.univ.filter (fun R => x ∈ R),
+              ∑ S : Finset V, if restrict S = R then z S else 0 :=
+              Finset.sum_congr rfl fun _ _ => Finset.sum_filter _ _
+          _ = _ := Finset.sum_comm
+      rw [hcomm, Finset.sum_filter]
+      refine Finset.sum_congr rfl fun S _ => ?_
+      by_cases hxS : x.1 ∈ S
+      · have hmem : restrict S ∈ Finset.univ.filter (fun R : Finset {v : V // v ∈ W} => x ∈ R) :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxS⟩⟩
+        rw [ite_eq_left hxS, Finset.sum_eq_single (restrict S) (fun R _ hne => by simp [hne.symm])
+          (fun h => absurd hmem h)]
+        simp
+      · rw [ite_eq_right hxS]
+        refine Finset.sum_eq_zero fun R hR => ?_
+        have hne : restrict S ≠ R := fun heq => by
+          have : x ∈ restrict S := heq ▸ (Finset.mem_filter.mp hR).2
+          exact hxS (Finset.mem_filter.mp this).2
+        simp [hne]
+    rw [hcov_eq]
+    exact hz_cov x.1
+
+/-- Complete any finite oriented graph to a tournament on the same vertex set. -/
+theorem exists_tournament_extension {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Coverage.Digraph V) (hOr : D.IsOriented) :
+    ∃ T : Coverage.Digraph V, T.IsTournament ∧ ∀ u v : V, D.adj u v → T.adj u v := by
+  let f : V → ℕ := fun v => (Fintype.equivFin V v).1
+  let T : Coverage.Digraph V := {
+    adj := fun u v => D.adj u v ∨ (¬ D.adj v u ∧ f u < f v)
+    loopless := fun v h => h.elim (D.loopless v) (fun h2 => lt_irrefl _ h2.2)
+  }
+  refine ⟨T, fun u v huv => ?_, fun _ _ h => Or.inl h⟩
+  by_cases h1 : D.adj u v
+  · exact Or.inl ⟨Or.inl h1, fun h2 => h2.elim (hOr u v h1) (fun h' => h'.1 h1)⟩
+  · by_cases h2 : D.adj v u
+    · exact Or.inr ⟨Or.inl h2, fun h3 => h3.elim h1 (fun h' => h'.1 h2)⟩
+    · have hfne : f u ≠ f v := fun heq => huv ((Fintype.equivFin V).injective (Fin.ext heq))
+      rcases lt_or_gt_of_ne hfne with hlt | hgt
+      · exact Or.inl ⟨Or.inr ⟨h2, hlt⟩, fun h3 => h3.elim h2 (fun h' => lt_asymm hlt h'.2)⟩
+      · exact Or.inr ⟨Or.inr ⟨h1, hgt⟩, fun h3 => h3.elim h1 (fun h' => lt_asymm hgt h'.2)⟩
+
+/-- Construct a fractional acyclic cover (and `vecChiF ≤ θ`) directly from a weighted list of
+acyclic vertex subsets (automatically summing duplicate sets). -/
+private lemma vecChiF_le_of_weighted_list {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Coverage.Digraph V) (L : List (ℝ × Finset V)) (θ : ℝ)
+    (hL : ∀ p ∈ L, 0 ≤ p.1 ∧ D.IsAcyclicSet p.2)
+    (hsum : (L.map Prod.fst).sum ≤ θ)
+    (hcov : ∀ v : V, 1 ≤ ((L.filter fun p => v ∈ p.2).map Prod.fst).sum) :
+    D.HasFracAcyclicCover θ ∧ D.vecChiF ≤ θ := by
+  let z : Finset V → ℝ := fun S => ((L.filter fun p => p.2 = S).map Prod.fst).sum
+  have hLsum : ∀ (P : Finset V → Prop) [DecidablePred P],
+      ∀ M : List (ℝ × Finset V),
+      (∑ S ∈ Finset.univ.filter P, ((M.filter fun p => p.2 = S).map Prod.fst).sum) =
+        ((M.filter fun p => P p.2).map Prod.fst).sum := by
+    intro P _ M
+    induction M with
+    | nil => simp
+    | cons a t ih =>
+      simp only [List.filter_cons]
+      have hstep : ∑ S ∈ Finset.univ.filter P,
+          (((if decide (a.2 = S) = true then a :: t.filter (fun p => p.2 = S)
+             else t.filter (fun p => p.2 = S)).map Prod.fst).sum) =
+          (if P a.2 then a.1 else 0) +
+          ∑ S ∈ Finset.univ.filter P, ((t.filter fun p => p.2 = S).map Prod.fst).sum := by
+        have hpt : ∀ S : Finset V,
+            (((if decide (a.2 = S) = true then a :: t.filter (fun p => p.2 = S)
+               else t.filter (fun p => p.2 = S)).map Prod.fst).sum) =
+            (if a.2 = S then a.1 else 0) + ((t.filter fun p => p.2 = S).map Prod.fst).sum := by
+          intro S; by_cases h : a.2 = S <;> simp [h]
+        calc _ = ∑ S ∈ Finset.univ.filter P,
+              ((if a.2 = S then a.1 else 0) + ((t.filter fun p => p.2 = S).map Prod.fst).sum) :=
+              Finset.sum_congr rfl fun S _ => hpt S
+          _ = (∑ S ∈ Finset.univ.filter P, if a.2 = S then a.1 else 0) +
+              ∑ S ∈ Finset.univ.filter P, ((t.filter fun p => p.2 = S).map Prod.fst).sum :=
+              Finset.sum_add_distrib
+          _ = (if P a.2 then a.1 else 0) + _ := by
+              congr 1
+              by_cases hP : P a.2
+              · rw [ite_eq_left hP, Finset.sum_eq_single a.2 (fun S _ hne => by simp [hne.symm])
+                  (fun h => absurd (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hP⟩) h)]
+                simp
+              · rw [ite_eq_right hP]
+                exact Finset.sum_eq_zero fun S hS => by
+                  have hne : a.2 ≠ S := fun h => hP (h ▸ (Finset.mem_filter.mp hS).2)
+                  simp [hne]
+      rw [hstep, ih]
+      by_cases hP : P a.2 <;> simp [hP]
+  have hfac : D.HasFracAcyclicCover θ := by
+    refine ⟨z, fun S => List.sum_nonneg fun r hr => ?_, ?_, ?_, ?_⟩
+    · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hr
+      exact (hL p (List.mem_filter.mp hp).1).1
+    · intro S hpos
+      have hex : ∃ p ∈ L, p.2 = S := by
+        by_contra hno; push Not at hno
+        have hnil : L.filter (fun p => p.2 = S) = [] :=
+          List.filter_eq_nil_iff.mpr fun p hp => by simp [hno p hp]
+        simp [z, hnil] at hpos
+      obtain ⟨p, hpL, hpS⟩ := hex
+      exact hpS ▸ (hL p hpL).2
+    · have htot := hLsum (fun _ => True) L
+      simp only [Finset.filter_true, decide_true, List.filter_true] at htot
+      exact htot.le.trans hsum
+    · intro v
+      have hv := hLsum (fun S => v ∈ S) L
+      rw [hv]
+      exact hcov v
+  exact ⟨hfac, (D.hasFracAcyclicCover_iff_vecChiF_le θ).mp hfac⟩
+
+/-- Rewrite the weight sum of a filtered cover list as a sum of `if`-terms, avoiding `decide`
+branching on concrete cover lists. -/
+private lemma list_filter_sum_eq {V : Type*} [DecidableEq V]
+    (v : V) (L : List (ℝ × Finset V)) :
+    ((L.filter fun p => v ∈ p.2).map Prod.fst).sum =
+      (L.map fun p => if v ∈ p.2 then p.1 else 0).sum := by
+  induction L with
+  | nil => simp
+  | cons a t ih =>
+    simp only [List.filter_cons, List.map_cons, List.sum_cons]
+    by_cases h : v ∈ a.2 <;> simp [h, ih]
+
+/-- Dual weighting lower bound for `vecChiF`: if every acyclic set has `w`-weight `≤ M` (`M > 0`),
+then `(∑ v, w v) / M ≤ D.vecChiF`. -/
+theorem vecChiF_ge_of_dual_weights {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Coverage.Digraph V) (w : V → ℝ) (hw : ∀ v, 0 ≤ w v) {M : ℝ} (hM : 0 < M)
+    (hbound : ∀ S : Finset V, D.IsAcyclicSet S → ∑ v ∈ S, w v ≤ M) :
+    (∑ v : V, w v) / M ≤ D.vecChiF := by
+  obtain ⟨z, hz_nn, _, hz_ac, hz_sum, hz_cov⟩ :=
+    D.exists_optimal_weightedFracAcyclicCover (p := fun _ => 1) (fun _ => zero_le_one)
+  rw [div_le_iff₀ hM]
+  calc ∑ v : V, w v
+      ≤ ∑ v : V, w v * (∑ S ∈ Finset.univ.filter (fun S : Finset V => v ∈ S), z S) :=
+          Finset.sum_le_sum fun v _ => by
+            have := mul_le_mul_of_nonneg_left (hz_cov v) (hw v)
+            linarith
+    _ = ∑ v : V, ∑ S : Finset V, if v ∈ S then w v * z S else 0 :=
+          Finset.sum_congr rfl fun v _ => by
+            rw [Finset.sum_filter, Finset.mul_sum]
+            refine Finset.sum_congr rfl fun S _ => by split_ifs <;> ring
+    _ = ∑ S : Finset V, ∑ v : V, if v ∈ S then w v * z S else 0 := Finset.sum_comm
+    _ = ∑ S : Finset V, (∑ v ∈ S, w v) * z S :=
+          Finset.sum_congr rfl fun S _ => by
+            rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter, Finset.sum_mul]
+    _ ≤ ∑ S : Finset V, M * z S := Finset.sum_le_sum fun S _ => by
+          by_cases hpos : 0 < z S
+          · exact mul_le_mul_of_nonneg_right (hbound S (hz_ac S hpos)) hpos.le
+          · have hz0 : z S = 0 := le_antisymm (le_of_not_gt hpos) (hz_nn S)
+            simp [hz0]
+    _ = M * ∑ S : Finset V, z S := (Finset.mul_sum ..).symm
+    _ = D.vecChiF * M := by rw [hz_sum, mul_comm]; rfl
+
+/-- Inserting a source preserves `Coverage.Digraph.IsAcyclicSet`. -/
+private lemma cov_isAcyclicSet_insert_source {V : Type*} [DecidableEq V]
+    {D : Coverage.Digraph V} {A : Finset V} (s : V)
+    (hsrc : ∀ u ∈ A, ¬ D.adj u s) (hA : D.IsAcyclicSet A) :
+    D.IsAcyclicSet (insert s A) := by
+  have hA' : (ofCovDigraph D).IsAcyclic A := (toCovDigraph_isAcyclicSet_iff (ofCovDigraph D) A).mp hA
+  exact (toCovDigraph_isAcyclicSet_iff (ofCovDigraph D) (insert s A)).mpr
+    (isAcyclic_insert_source (D := ofCovDigraph D) s hsrc hA')
+
+/-- Inserting a sink preserves `Coverage.Digraph.IsAcyclicSet`. -/
+private lemma cov_isAcyclicSet_insert_sink {V : Type*} [DecidableEq V]
+    {D : Coverage.Digraph V} {A : Finset V} (t : V)
+    (hsnk : ∀ u ∈ A, ¬ D.adj t u) (hA : D.IsAcyclicSet A) :
+    D.IsAcyclicSet (insert t A) := by
+  have hA' : (ofCovDigraph D).IsAcyclic A := (toCovDigraph_isAcyclicSet_iff (ofCovDigraph D) A).mp hA
+  exact (toCovDigraph_isAcyclicSet_iff (ofCovDigraph D) (insert t A)).mpr
+    (isAcyclic_insert_sink (D := ofCovDigraph D) t hsnk hA')
+
+/-- Any pair `{a, b}` in an oriented graph is acyclic. -/
+private lemma cov_isAcyclicSet_pair {V : Type*} [DecidableEq V]
+    {D : Coverage.Digraph V} (hOr : D.IsOriented) (a b : V) :
+    D.IsAcyclicSet ({a, b} : Finset V) := by
+  by_cases hab : D.adj a b
+  · exact cov_isAcyclicSet_insert_source a
+      (fun u hu => by rw [Finset.mem_singleton.mp hu]; exact hOr a b hab)
+      (D.isAcyclicSet_singleton b)
+  · exact cov_isAcyclicSet_insert_sink a
+      (fun u hu => by rw [Finset.mem_singleton.mp hu]; exact hab)
+      (D.isAcyclicSet_singleton b)
+
+/-- A triple `{u, x, y}` in an oriented graph with `¬ D.adj y x` and `¬ (D.adj y u ∧ D.adj u x)`
+is acyclic. -/
+private lemma cov_isAcyclicSet_triple_of_not_c3 {V : Type*} [DecidableEq V]
+    {D : Coverage.Digraph V} (hOr : D.IsOriented) {u x y : V}
+    (hyx : ¬ D.adj y x) (hnot : ¬ (D.adj y u ∧ D.adj u x)) :
+    D.IsAcyclicSet ({u, x, y} : Finset V) := by
+  by_cases hyu : D.adj y u
+  · have hux : ¬ D.adj u x := fun h => hnot ⟨hyu, h⟩
+    have hxy_ac : D.IsAcyclicSet ({u, y} : Finset V) := cov_isAcyclicSet_pair hOr u y
+    have hset : ({u, x, y} : Finset V) = insert x {u, y} := by ext z; simp; tauto
+    rw [hset]
+    exact cov_isAcyclicSet_insert_source x (fun z hz => by
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+      rcases hz with rfl | rfl; exact hux; exact hyx) hxy_ac
+  · have hset : ({u, x, y} : Finset V) = insert y {u, x} := by ext z; simp; tauto
+    rw [hset]
+    exact cov_isAcyclicSet_insert_sink y (fun z hz => by
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+      rcases hz with rfl | rfl; exact hyu; exact hyx) (cov_isAcyclicSet_pair hOr u x)
+
+/-- A subset `S` admitting a strict topological ranking `rank : V → ℕ` along all internal arcs is
+acyclic. -/
+private lemma cov_isAcyclicSet_of_rank {V : Type*} {D : Coverage.Digraph V} {S : Finset V}
+    (rank : V → ℕ) (hrank : ∀ u ∈ S, ∀ v ∈ S, D.adj u v → rank u < rank v) :
+    D.IsAcyclicSet S := by
+  have htr : ∀ a b : V, Relation.TransGen (fun x y => x ∈ S ∧ y ∈ S ∧ D.adj x y) a b →
+      rank a < rank b := by
+    intro a b h
+    induction h with
+    | single hab => exact hrank _ hab.1 _ hab.2.1 hab.2.2
+    | tail _ hbc ih => exact ih.trans (hrank _ hbc.1 _ hbc.2.1 hbc.2.2)
+  intro v _ hloop
+  exact lt_irrefl (rank v) (htr v v hloop)
+
+/-- A directed 3-cycle `a → b → c → a` inside `S` refutes `D.IsAcyclicSet S`. -/
+private lemma not_cov_isAcyclicSet_of_c3 {V : Type*} {D : Coverage.Digraph V} {S : Finset V}
+    {a b c : V} (ha : a ∈ S) (hb : b ∈ S) (hc : c ∈ S)
+    (hab : D.adj a b) (hbc : D.adj b c) (hca : D.adj c a) :
+    ¬ D.IsAcyclicSet S := fun hA =>
+  hA a ha (((Relation.TransGen.single ⟨ha, hb, hab⟩).tail ⟨hb, hc, hbc⟩).tail ⟨hc, ha, hca⟩)
+
+/-- Every 4-vertex subset in a tournament contains an acyclic (transitive) 3-subset. -/
+private lemma tournament_four_subset_exists_acyclic_triple {V : Type*} [DecidableEq V]
+    {T : Coverage.Digraph V} (hT : T.IsTournament) {S : Finset V} (hS : S.card = 4) :
+    ∃ U ⊆ S, U.card = 3 ∧ T.IsAcyclicSet U := by
+  have hOr : T.IsOriented := fun u v huv hvu => by
+    have hne : u ≠ v := fun h => T.loopless u (h ▸ huv)
+    rcases hT u v hne with ⟨_, h⟩ | ⟨_, h⟩
+    · exact h hvu
+    · exact h huv
+  -- Sum of outdegrees inside `S` equals `6`, so some vertex `x ∈ S` has `≥ 2` out-neighbors in `S`.
+  have hsum : ∑ u ∈ S, (S.filter fun v => T.adj u v).card = 6 := by
+    have h2sum : 2 * ∑ u ∈ S, (S.filter fun v => T.adj u v).card = S.card * (S.card - 1) := by
+      have hpair : ∑ u ∈ S, ∑ v ∈ S, (if T.adj u v then 1 else 0) +
+          ∑ u ∈ S, ∑ v ∈ S, (if T.adj v u then 1 else 0) =
+          ∑ u ∈ S, ∑ v ∈ S, (if u ≠ v then 1 else 0) := by
+        rw [← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun u _ => ?_
+        rw [← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun v _ => ?_
+        by_cases huv : u = v
+        · subst huv; simp [T.loopless]
+        · rcases hT u v huv with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp [huv, h1, h2]
+      have hcomm : ∑ u ∈ S, ∑ v ∈ S, (if T.adj v u then 1 else 0) =
+          ∑ u ∈ S, ∑ v ∈ S, (if T.adj u v then 1 else 0) := Finset.sum_comm
+      have hoff : ∑ u ∈ S, ∑ v ∈ S, (if u ≠ v then 1 else 0) = S.card * (S.card - 1) := by
+        calc _ = ∑ u ∈ S, (S.erase u).card := Finset.sum_congr rfl fun u _ => by
+                rw [← Finset.card_filter]
+                congr 1; ext v; simp [ne_comm, and_comm]
+          _ = ∑ _u ∈ S, (S.card - 1) := Finset.sum_congr rfl fun u hu => Finset.card_erase_of_mem hu
+          _ = S.card * (S.card - 1) := by simp
+      have hfilt : ∑ u ∈ S, (S.filter fun v => T.adj u v).card =
+          ∑ u ∈ S, ∑ v ∈ S, (if T.adj u v then 1 else 0) :=
+        Finset.sum_congr rfl fun u _ => by rw [Finset.card_filter]
+      omega
+    rw [hS] at h2sum; omega
+  have hex : ∃ x ∈ S, 2 ≤ (S.filter fun v => T.adj x v).card := by
+    by_contra hno; push Not at hno
+    have hle : ∑ u ∈ S, (S.filter fun v => T.adj u v).card ≤ ∑ _u ∈ S, 1 :=
+      Finset.sum_le_sum fun u hu => by have := hno u hu; omega
+    simp [hS] at hle; omega
+  obtain ⟨x, hxS, hx2⟩ := hex
+  obtain ⟨P, hPsub, hPcard⟩ := Finset.exists_subset_card_eq hx2
+  obtain ⟨y, z, hyz, rfl⟩ := Finset.card_eq_two.mp hPcard
+  have hy' := Finset.mem_filter.mp (hPsub (by simp : y ∈ ({y, z} : Finset V)))
+  have hz' := Finset.mem_filter.mp (hPsub (by simp : z ∈ ({y, z} : Finset V)))
+  have hxy_ne : x ≠ y := fun h => T.loopless x (h ▸ hy'.2)
+  have hxz_ne : x ≠ z := fun h => T.loopless x (h ▸ hz'.2)
+  refine ⟨{x, y, z}, fun w hw => by
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hw
+      rcases hw with rfl | rfl | rfl; exact hxS; exact hy'.1; exact hz'.1,
+    by rw [Finset.card_insert_of_notMem (by simp [hxy_ne, hxz_ne]), Finset.card_pair hyz],
+    cov_isAcyclicSet_insert_source x (fun u hu => by
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+      rcases hu with rfl | rfl
+      · exact hOr _ _ hy'.2
+      · exact hOr _ _ hz'.2) (cov_isAcyclicSet_pair hOr y z)⟩
+
+/-! ### 5.2 Extremal 5-Vertex Tournament `T₅* = C₃[1, C₃, 1]` (`vecChiF = 7 / 4`) -/
+
+/-- The unique extremal 5-vertex tournament `T₅* = C₃[1, C₃, 1]` on `Fin 5`:
+`0 → {1, 2, 3} → 4 → 0` and `1 → 2 → 3 → 1` (`0 = a, 1 = x, 2 = y, 3 = z, 4 = b`). -/
+def T5Star : Coverage.Digraph (Fin 5) where
+  adj u v :=
+    (u = 0 ∧ (v = 1 ∨ v = 2 ∨ v = 3)) ∨
+    ((u = 1 ∨ u = 2 ∨ u = 3) ∧ v = 4) ∨
+    (u = 4 ∧ v = 0) ∨
+    (u = 1 ∧ v = 2) ∨ (u = 2 ∧ v = 3) ∨ (u = 3 ∧ v = 1)
+  loopless v h := by fin_cases v <;> simp at h
+
+theorem T5Star_isTournament : T5Star.IsTournament := by
+  intro u v huv
+  fin_cases u <;> fin_cases v <;> simp [T5Star] at huv ⊢
+
+/-- Fiber vertex types of `T₅* = C₃[1, C₃, 1]`. -/
+abbrev t5FiberType : Fin 3 → Type
+  | ⟨0, _⟩ => Fin 1
+  | ⟨1, _⟩ => Fin 3
+  | ⟨2, _⟩ => Fin 1
+
+/-- Fiber digraphs of `T₅* = C₃[1, C₃, 1]`. -/
+def t5FiberD : ∀ i : Fin 3, Coverage.Digraph (t5FiberType i)
+  | ⟨0, _⟩ => Coverage.Digraph.empty (Fin 1)
+  | ⟨1, _⟩ => Coverage.Digraph.dirCycle 3
+  | ⟨2, _⟩ => Coverage.Digraph.empty (Fin 1)
+
+/-- Exact lexicographic-product identification `T₅* ≃ C₃[1, C₃, 1]`. -/
+theorem T5Star_iso_dirCycle3_lex :
+    ∃ e : Fin 5 ≃ Σ i : Fin 3, t5FiberType i,
+      T5Star = ((Coverage.Digraph.dirCycle 3).lex t5FiberD).comap e := by
+  let toF : Fin 5 → Σ i : Fin 3, t5FiberType i
+    | 0 => ⟨0, (0 : Fin 1)⟩
+    | 1 => ⟨1, (0 : Fin 3)⟩
+    | 2 => ⟨1, (1 : Fin 3)⟩
+    | 3 => ⟨1, (2 : Fin 3)⟩
+    | 4 => ⟨2, (0 : Fin 1)⟩
+  let invF : (Σ i : Fin 3, t5FiberType i) → Fin 5 := fun ⟨i, j⟩ =>
+    match i, j with
+    | ⟨0, _⟩, _ => 0
+    | ⟨1, _⟩, ⟨0, _⟩ => 1
+    | ⟨1, _⟩, ⟨1, _⟩ => 2
+    | ⟨1, _⟩, ⟨2, _⟩ => 3
+    | ⟨2, _⟩, _ => 4
+  let e : Fin 5 ≃ Σ i : Fin 3, t5FiberType i := {
+    toFun := toF
+    invFun := invF
+    left_inv := fun x => by fin_cases x <;> rfl
+    right_inv := fun ⟨i, j⟩ => by
+      fin_cases i
+      · dsimp only [t5FiberType] at j; fin_cases j; rfl
+      · dsimp only [t5FiberType] at j; fin_cases j <;> rfl
+      · dsimp only [t5FiberType] at j; fin_cases j; rfl
+  }
+  refine ⟨e, Coverage.Digraph.ext fun u v => ?_⟩
+  fin_cases u <;> fin_cases v <;>
+    simp [T5Star, Coverage.Digraph.comap, Coverage.Digraph.lex, Coverage.Digraph.dirCycle,
+      Coverage.Digraph.empty, t5FiberD, e, toF]
+
+/-- Explicit primal fractional acyclic cover of `T₅*` with total weight `7 / 4` (weight `1 / 4`
+on `{0, 4}` and on each of the six acyclic triples `{0, 1, 2}, {0, 2, 3}, {0, 3, 1}, {4, 1, 2},
+{4, 2, 3}, {4, 3, 1}`). -/
+theorem T5Star_primal_cover_seven_fourths :
+    T5Star.HasFracAcyclicCover (7 / 4) ∧ T5Star.vecChiF ≤ 7 / 4 := by
+  have hOr : T5Star.IsOriented := fun u v h1 h2 => by
+    fin_cases u <;> fin_cases v <;> simp [T5Star] at h1 h2
+  let L : List (ℝ × Finset (Fin 5)) :=
+    [(1 / 4, {0, 4}), (1 / 4, {0, 1, 2}), (1 / 4, {0, 2, 3}), (1 / 4, {0, 3, 1}),
+     (1 / 4, {4, 1, 2}), (1 / 4, {4, 2, 3}), (1 / 4, {4, 3, 1})]
+  refine vecChiF_le_of_weighted_list T5Star L (7 / 4) ?_ (by norm_num [L]) ?_
+  · intro p hp
+    simp only [L, List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact ⟨by norm_num, cov_isAcyclicSet_pair hOr 0 4⟩
+    · exact ⟨by norm_num, cov_isAcyclicSet_insert_source 0 (by simp [T5Star]) (cov_isAcyclicSet_pair hOr 1 2)⟩
+    · exact ⟨by norm_num, cov_isAcyclicSet_insert_source 0 (by simp [T5Star]) (cov_isAcyclicSet_pair hOr 2 3)⟩
+    · exact ⟨by norm_num, cov_isAcyclicSet_insert_source 0 (by simp [T5Star]) (cov_isAcyclicSet_pair hOr 3 1)⟩
+    · exact ⟨by norm_num, cov_isAcyclicSet_insert_sink 4 (by simp [T5Star]) (cov_isAcyclicSet_pair hOr 1 2)⟩
+    · exact ⟨by norm_num, cov_isAcyclicSet_insert_sink 4 (by simp [T5Star]) (cov_isAcyclicSet_pair hOr 2 3)⟩
+    · exact ⟨by norm_num, cov_isAcyclicSet_insert_sink 4 (by simp [T5Star]) (cov_isAcyclicSet_pair hOr 3 1)⟩
+  · intro v
+    fin_cases v <;> norm_num [L]
+
+/-- Explicit dual weight witness `w = (2, 1, 1, 1, 2)` proving every acyclic set of `T₅*` has
+weight at most `4` out of total weight `7`, hence `7 / 4 ≤ T5Star.vecChiF`. -/
+theorem T5Star_dual_lower_bound : (7 / 4 : ℝ) ≤ T5Star.vecChiF := by
+  let w : Fin 5 → ℝ := fun v => if v = 0 ∨ v = 4 then 2 else 1
+  have htot : ∑ v : Fin 5, w v = 7 := by norm_num [Fin.sum_univ_five, w]
+  have hge := vecChiF_ge_of_dual_weights T5Star w (fun v => by dsimp only [w]; split_ifs <;> norm_num)
+    (by norm_num : (0 : ℝ) < 4) ?_
+  · rw [htot] at hge; exact hge
+  · intro S hS
+    have hno04i : ∀ i ∈ ({1, 2, 3} : Finset (Fin 5)), ¬ (0 ∈ S ∧ 4 ∈ S ∧ i ∈ S) := by
+      intro i hi ⟨h0, h4, hiS⟩
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hi
+      rcases hi with rfl | rfl | rfl
+      · exact not_cov_isAcyclicSet_of_c3 h0 hiS h4 (by simp [T5Star]) (by simp [T5Star]) (by simp [T5Star]) hS
+      · exact not_cov_isAcyclicSet_of_c3 h0 hiS h4 (by simp [T5Star]) (by simp [T5Star]) (by simp [T5Star]) hS
+      · exact not_cov_isAcyclicSet_of_c3 h0 hiS h4 (by simp [T5Star]) (by simp [T5Star]) (by simp [T5Star]) hS
+    have hno123 : ¬ (1 ∈ S ∧ 2 ∈ S ∧ 3 ∈ S) := fun ⟨h1, h2, h3⟩ =>
+      not_cov_isAcyclicSet_of_c3 h1 h2 h3 (by simp [T5Star]) (by simp [T5Star]) (by simp [T5Star]) hS
+    have hsum_eq : ∑ v ∈ S, w v =
+        (if (0 : Fin 5) ∈ S then (2 : ℝ) else 0) + (if (1 : Fin 5) ∈ S then 1 else 0) +
+        (if (2 : Fin 5) ∈ S then 1 else 0) + (if (3 : Fin 5) ∈ S then 1 else 0) +
+        (if (4 : Fin 5) ∈ S then 2 else 0) := by
+      have hfilt : ∑ v ∈ S, w v = ∑ v : Fin 5, if v ∈ S then w v else 0 := by
+        rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
+      rw [hfilt, Fin.sum_univ_five]
+      simp [w]
+    rw [hsum_eq]
+    by_cases h04 : (0 : Fin 5) ∈ S ∧ (4 : Fin 5) ∈ S
+    · have h1 : (1 : Fin 5) ∉ S := fun h => hno04i 1 (by simp) ⟨h04.1, h04.2, h⟩
+      have h2 : (2 : Fin 5) ∉ S := fun h => hno04i 2 (by simp) ⟨h04.1, h04.2, h⟩
+      have h3 : (3 : Fin 5) ∉ S := fun h => hno04i 3 (by simp) ⟨h04.1, h04.2, h⟩
+      simp [h04.1, h04.2, h1, h2, h3]
+      norm_num
+    · have h04_le : (if (0 : Fin 5) ∈ S then (2 : ℝ) else 0) + (if (4 : Fin 5) ∈ S then 2 else 0) ≤ 2 := by
+        by_cases h0 : (0 : Fin 5) ∈ S <;> by_cases h4 : (4 : Fin 5) ∈ S
+        · exact absurd ⟨h0, h4⟩ h04
+        · simp [h0, h4]
+        · simp [h0, h4]
+        · simp [h0, h4]
+      have h123_le : (if (1 : Fin 5) ∈ S then (1 : ℝ) else 0) + (if (2 : Fin 5) ∈ S then 1 else 0) +
+          (if (3 : Fin 5) ∈ S then 1 else 0) ≤ 2 := by
+        by_cases h1 : (1 : Fin 5) ∈ S <;> by_cases h2 : (2 : Fin 5) ∈ S <;> by_cases h3 : (3 : Fin 5) ∈ S
+        · exact absurd ⟨h1, h2, h3⟩ hno123
+        all_goals (simp only [h1, h2, h3, ↓reduceIte]; norm_num)
+      linarith
+
+/-- **Sharp `Fin 5` Extremal Value (`Astra #121 §1.3 #1`):** `vecChiF(T₅*) = 7 / 4`. -/
+theorem T5Star_vecChiF_eq_seven_fourths : T5Star.vecChiF = 7 / 4 :=
+  le_antisymm T5Star_primal_cover_seven_fourths.2 T5Star_dual_lower_bound
+
+/-! ### 5.3 Universal Sharp Order-`≤ 5` Bound (`vecChiF ≤ 7 / 4 < 2`) -/
+
+/-- **Universal Order-`5` Tournament Sharp Bound (`vecChiF ≤ 7 / 4`):**
+Every 5-vertex tournament satisfies `T.vecChiF ≤ 7 / 4` (attained uniquely by `T₅*`),
+proved via the complete 3-case structural classification (transitive 4-set `⇒ 3/2`,
+regular `⇒ 5/3`, and `d⁺(a) = 3` yielding `5/3` or `7/4`). -/
+theorem tournament_card_five_vecChiF_le_seven_fourths {V : Type*} [Fintype V] [DecidableEq V]
+    (T : Coverage.Digraph V) (hT : T.IsTournament) (hcard : Fintype.card V = 5) :
+    T.vecChiF ≤ 7 / 4 := by
+  have hOr : T.IsOriented := fun u v huv hvu => by
+    have hne : u ≠ v := fun h => T.loopless u (h ▸ huv)
+    rcases hT u v hne with ⟨_, h⟩ | ⟨_, h⟩
+    · exact h hvu
+    · exact h huv
+  by_cases h4 : ∃ U : Finset V, U.card = 4 ∧ T.IsAcyclicSet U
+  · -- Case 1: Transitive 4-set `U` ⇒ `vecChiF ≤ 3 / 2 ≤ 7 / 4`.
+    obtain ⟨U, hUcard, hUac⟩ := h4
+    have hcompl_card : (Finset.univ \ U).card = 1 := by
+      rw [Finset.card_sdiff_of_subset (Finset.subset_univ U), Finset.card_univ, hcard, hUcard]
+    obtain ⟨v, hv_eq⟩ := Finset.card_eq_one.mp hcompl_card
+    have hv_notU : v ∉ U := by
+      have : v ∈ Finset.univ \ U := hv_eq ▸ Finset.mem_singleton_self v
+      exact (Finset.mem_sdiff.mp this).2
+    have hcov_U : ∀ w : V, w = v ∨ w ∈ U := fun w => by
+      by_cases hw : w ∈ U
+      · exact Or.inr hw
+      · left
+        have : w ∈ ({v} : Finset V) := hv_eq ▸ Finset.mem_sdiff.mpr ⟨Finset.mem_univ w, hw⟩
+        exact Finset.mem_singleton.mp this
+    let A₂ : Finset V := insert v (U.filter fun u => T.adj v u)
+    let A₃ : Finset V := insert v (U.filter fun u => T.adj u v)
+    have hA₂ : T.IsAcyclicSet A₂ :=
+      cov_isAcyclicSet_insert_source v
+        (fun u hu => hOr v u (Finset.mem_filter.mp hu).2)
+        (Coverage.Digraph.isAcyclicSet_subset (Finset.filter_subset _ _) hUac)
+    have hA₃ : T.IsAcyclicSet A₃ :=
+      cov_isAcyclicSet_insert_sink v
+        (fun u hu => hOr u v (Finset.mem_filter.mp hu).2)
+        (Coverage.Digraph.isAcyclicSet_subset (Finset.filter_subset _ _) hUac)
+    have hle := (vecChiF_le_of_weighted_list T [(1 / 2, U), (1 / 2, A₂), (1 / 2, A₃)] (3 / 2)
+      (by
+        intro p hp
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+        rcases hp with rfl | rfl | rfl
+        · exact ⟨by norm_num, hUac⟩
+        · exact ⟨by norm_num, hA₂⟩
+        · exact ⟨by norm_num, hA₃⟩)
+      (by norm_num)
+      (by
+        intro w
+        rcases hcov_U w with rfl | hwU
+        · simp [A₂, A₃, hv_notU]; norm_num
+        · have hwne : w ≠ v := fun h => hv_notU (h ▸ hwU)
+          rcases hT v w hwne.symm with ⟨hvw, hwv⟩ | ⟨hwv, hvw⟩
+          · have hw2 : w ∈ A₂ := Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨hwU, hvw⟩)
+            have hw3 : w ∉ A₃ := by simp [A₃, hwne, hwv]
+            simp [hwU, hw2, hw3]; norm_num
+          · have hw2 : w ∉ A₂ := by simp [A₂, hwne, hvw]
+            have hw3 : w ∈ A₃ := Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨hwU, hwv⟩)
+            simp [hwU, hw2, hw3]; norm_num)).2
+    linarith
+  · push Not at h4
+    let outN (v : V) : Finset V := Finset.univ.filter fun u => T.adj v u
+    have hdeg_le3 : ∀ v : V, (outN v).card ≤ 3 := by
+      intro v
+      by_contra hgt
+      have hge4 : 4 ≤ (outN v).card := by omega
+      have hle4 : (outN v).card ≤ 4 := by
+        have hsub : outN v ⊆ Finset.univ.erase v := fun u hu =>
+          Finset.mem_erase.mpr ⟨fun h => T.loopless v (h ▸ (Finset.mem_filter.mp hu).2), Finset.mem_univ _⟩
+        have hc := Finset.card_le_card hsub
+        rw [Finset.card_erase_of_mem (Finset.mem_univ v), Finset.card_univ, hcard] at hc
+        exact hc
+      obtain ⟨U, hUsub, hUcard, hUac⟩ :=
+        tournament_four_subset_exists_acyclic_triple hT (le_antisymm hle4 hge4)
+      have hv_notU : v ∉ U := fun hv =>
+        T.loopless v (Finset.mem_filter.mp (hUsub hv)).2
+      exact h4 (insert v U) (by rw [Finset.card_insert_of_notMem hv_notU, hUcard])
+        (cov_isAcyclicSet_insert_source v
+          (fun u hu => hOr v u (Finset.mem_filter.mp (hUsub hu)).2) hUac)
+    have hsum_out : ∑ v : V, (outN v).card = 10 := by
+      have h2sum : 2 * ∑ v : V, (outN v).card = 20 := by
+        have hpair : ∑ u : V, ∑ v : V, (if T.adj u v then 1 else 0) +
+            ∑ u : V, ∑ v : V, (if T.adj v u then 1 else 0) =
+            ∑ u : V, ∑ v : V, (if u ≠ v then 1 else 0) := by
+          rw [← Finset.sum_add_distrib]
+          refine Finset.sum_congr rfl fun u _ => ?_
+          rw [← Finset.sum_add_distrib]
+          refine Finset.sum_congr rfl fun v _ => ?_
+          by_cases huv : u = v
+          · subst huv; simp [T.loopless]
+          · rcases hT u v huv with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp [huv, h1, h2]
+        have hcomm : ∑ u : V, ∑ v : V, (if T.adj v u then 1 else 0) =
+            ∑ u : V, ∑ v : V, (if T.adj u v then 1 else 0) := Finset.sum_comm
+        have hoff : ∑ u : V, ∑ v : V, (if u ≠ v then 1 else 0) = 20 := by
+          calc _ = ∑ u : V, (Finset.univ.erase u).card := Finset.sum_congr rfl fun u _ => by
+                  rw [← Finset.card_filter]; congr 1; ext v; simp [ne_comm]
+            _ = ∑ _u : V, 4 := Finset.sum_congr rfl fun u _ => by
+                  rw [Finset.card_erase_of_mem (Finset.mem_univ u), Finset.card_univ, hcard]
+            _ = 20 := by simp [hcard]
+        have hfilt : ∑ u : V, (outN u).card = ∑ u : V, ∑ v : V, (if T.adj u v then 1 else 0) :=
+          Finset.sum_congr rfl fun u _ => by rw [Finset.card_filter]
+        omega
+      omega
+    by_cases hreg : ∀ v : V, (outN v).card = 2
+    · -- Case 2: Regular 5-vertex tournament (`∀ v, d⁺(v) = 2`) ⇒ `vecChiF ≤ 5 / 3 ≤ 7 / 4`.
+      have hfac : T.HasFracAcyclicCover (5 / 3) := by
+        let A (v : V) : Finset V := insert v (outN v)
+        have hA_ac : ∀ v : V, T.IsAcyclicSet (A v) := fun v => by
+          obtain ⟨x, y, _, hxy⟩ := Finset.card_eq_two.mp (hreg v)
+          exact cov_isAcyclicSet_insert_source v
+            (fun u hu => hOr v u (Finset.mem_filter.mp hu).2)
+            (hxy ▸ cov_isAcyclicSet_pair hOr x y)
+        let z : Finset V → ℝ := fun S => ∑ v : V, if A v = S then (1 / 3 : ℝ) else 0
+        refine ⟨z, fun S => Finset.sum_nonneg fun v _ => by split_ifs <;> norm_num, ?_, ?_, ?_⟩
+        · intro S hpos
+          have hex : ∃ v : V, A v = S := by
+            by_contra hno; push Not at hno
+            have h0 : z S = 0 := Finset.sum_eq_zero fun v _ => by simp [hno v]
+            linarith
+          obtain ⟨v, rfl⟩ := hex
+          exact hA_ac v
+        · have htot : ∑ S : Finset V, z S = (5 : ℝ) / 3 := by
+            dsimp only [z]
+            rw [Finset.sum_comm]
+            calc ∑ v : V, ∑ S : Finset V, (if A v = S then (1 / 3 : ℝ) else 0)
+                = ∑ _v : V, (1 / 3 : ℝ) := Finset.sum_congr rfl fun v _ => by
+                    rw [Finset.sum_eq_single (A v) (fun S _ hne => by simp [hne.symm])
+                      (fun h => absurd (Finset.mem_univ _) h)]; simp
+              _ = 5 / 3 := by simp [hcard]; ring
+          exact htot.le
+        · intro w
+          have hcov : ∑ S ∈ Finset.univ.filter (fun S : Finset V => w ∈ S), z S =
+              ∑ v : V, if w ∈ A v then (1 / 3 : ℝ) else 0 := by
+            dsimp only [z]
+            rw [Finset.sum_comm]
+            refine Finset.sum_congr rfl fun v _ => ?_
+            by_cases hw : w ∈ A v
+            · rw [ite_eq_left hw, Finset.sum_eq_single (A v)
+                (fun S _ hne => by simp [hne.symm])
+                (fun h => absurd (Finset.mem_filter.mpr ⟨Finset.mem_univ (A v), hw⟩) h)]
+              simp
+            · rw [ite_eq_right hw]
+              exact Finset.sum_eq_zero fun S hS => by
+                have hne : A v ≠ S := fun h => hw (h ▸ (Finset.mem_filter.mp hS).2)
+                simp [hne]
+          rw [hcov]
+          have hin_card : (Finset.univ.filter fun v : V => w ∈ A v).card = 3 := by
+            have hpart : (Finset.univ.filter fun v : V => w ∈ A v) ∪ outN w = Finset.univ := by
+              ext u
+              simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true,
+                A, outN, Finset.mem_insert]
+              by_cases huw : u = w
+              · exact Or.inl (Or.inl huw.symm)
+              · rcases hT u w huw with ⟨h1, _⟩ | ⟨h2, _⟩
+                · exact Or.inl (Or.inr h1)
+                · exact Or.inr h2
+            have hdisj : Disjoint (Finset.univ.filter fun v : V => w ∈ A v) (outN w) := by
+              rw [Finset.disjoint_left]; intro u h1 h2
+              have h1' := (Finset.mem_filter.mp h1).2
+              have h2' := (Finset.mem_filter.mp h2).2
+              rcases Finset.mem_insert.mp h1' with rfl | h1''
+              · exact T.loopless _ h2'
+              · exact hOr u w (Finset.mem_filter.mp h1'').2 h2'
+            have hc := Finset.card_union_of_disjoint hdisj
+            rw [hpart, Finset.card_univ, hcard, hreg w] at hc
+            omega
+          rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, hin_card]
+          norm_num
+      have hle : T.vecChiF ≤ 5 / 3 := (T.hasFracAcyclicCover_iff_vecChiF_le (5 / 3)).mp hfac
+      linarith
+    · -- Case 3: Some vertex `a` has `d⁺(a) = 3`.
+      have hex3 : ∃ a : V, (outN a).card = 3 := by
+        by_contra hno; push Not at hno
+        have hle2 : ∀ v : V, (outN v).card ≤ 2 := fun v => by
+          have := hdeg_le3 v; have := hno v; omega
+        have hall2 : ∀ v : V, (outN v).card = 2 := by
+          intro v; by_contra hne
+          have hv1 : (outN v).card ≤ 1 := by have := hle2 v; omega
+          have hsum_le : ∑ u : V, (outN u).card ≤ 9 := by
+            rw [← Finset.add_sum_erase _ _ (Finset.mem_univ v)]
+            have hrest : ∑ u ∈ Finset.univ.erase v, (outN u).card ≤ ∑ _u ∈ Finset.univ.erase v, 2 :=
+              Finset.sum_le_sum fun u _ => hle2 u
+            simp only [Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ v),
+              Finset.card_univ, hcard, smul_eq_mul] at hrest
+            omega
+          omega
+        exact hreg hall2
+      obtain ⟨a, ha3⟩ := hex3
+      obtain ⟨x₀, y₀, z₀, hxy0, hxz0, hyz0, hN_eq⟩ := Finset.card_eq_three.mp ha3
+      -- `outN a = {x₀, y₀, z₀}` must be a directed 3-cycle!
+      have hax0 : T.adj a x₀ := (Finset.mem_filter.mp (by rw [hN_eq]; simp : x₀ ∈ outN a)).2
+      have hay0 : T.adj a y₀ := (Finset.mem_filter.mp (by rw [hN_eq]; simp : y₀ ∈ outN a)).2
+      have haz0 : T.adj a z₀ := (Finset.mem_filter.mp (by rw [hN_eq]; simp : z₀ ∈ outN a)).2
+      have hcyc_N : ∃ x y z : V, outN a = {x, y, z} ∧
+          x ≠ y ∧ x ≠ z ∧ y ≠ z ∧ T.adj a x ∧ T.adj a y ∧ T.adj a z ∧
+          T.adj x y ∧ T.adj y z ∧ T.adj z x := by
+        have hnot_ac : ¬ T.IsAcyclicSet (outN a) := fun hac => by
+          have ha_not : a ∉ outN a := fun h => T.loopless a (Finset.mem_filter.mp h).2
+          exact h4 (insert a (outN a)) (by rw [Finset.card_insert_of_notMem ha_not, ha3])
+            (cov_isAcyclicSet_insert_source a
+              (fun u hu => hOr a u (Finset.mem_filter.mp hu).2) hac)
+        rcases hT x₀ y₀ hxy0 with ⟨h1, _⟩ | ⟨h1, _⟩ <;>
+        rcases hT y₀ z₀ hyz0 with ⟨h2, _⟩ | ⟨h2, _⟩ <;>
+        rcases hT z₀ x₀ hxz0.symm with ⟨h3, _⟩ | ⟨h3, _⟩
+        · exact ⟨x₀, y₀, z₀, hN_eq, hxy0, hxz0, hyz0, hax0, hay0, haz0, h1, h2, h3⟩
+        · exact absurd (hN_eq ▸ cov_isAcyclicSet_insert_source x₀
+            (fun u hu => by
+              simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+              rcases hu with rfl | rfl; exact hOr _ _ h1; exact hOr _ _ h3)
+            (cov_isAcyclicSet_pair hOr y₀ z₀)) hnot_ac
+        · exact absurd (by
+            have : outN a = insert y₀ {x₀, z₀} := by rw [hN_eq]; ext u; simp; tauto
+            rw [this]
+            exact cov_isAcyclicSet_insert_sink y₀ (fun u hu => by
+              simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+              rcases hu with rfl | rfl; exact hOr _ _ h1; exact hOr _ _ h2)
+              (cov_isAcyclicSet_pair hOr x₀ z₀)) hnot_ac
+        · exact absurd (hN_eq ▸ cov_isAcyclicSet_insert_source x₀
+            (fun u hu => by
+              simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+              rcases hu with rfl | rfl; exact hOr _ _ h1; exact hOr _ _ h3)
+            (cov_isAcyclicSet_pair hOr y₀ z₀)) hnot_ac
+        · exact absurd (hN_eq ▸ cov_isAcyclicSet_insert_sink x₀
+            (fun u hu => by
+              simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+              rcases hu with rfl | rfl; exact hOr _ _ h1; exact hOr _ _ h3)
+            (cov_isAcyclicSet_pair hOr y₀ z₀)) hnot_ac
+        · exact absurd (by
+            have : outN a = insert y₀ {x₀, z₀} := by rw [hN_eq]; ext u; simp; tauto
+            rw [this]
+            exact cov_isAcyclicSet_insert_source y₀ (fun u hu => by
+              simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+              rcases hu with rfl | rfl; exact hOr _ _ h1; exact hOr _ _ h2)
+              (cov_isAcyclicSet_pair hOr x₀ z₀)) hnot_ac
+        · exact absurd (hN_eq ▸ cov_isAcyclicSet_insert_sink x₀
+            (fun u hu => by
+              simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+              rcases hu with rfl | rfl; exact hOr _ _ h1; exact hOr _ _ h3)
+            (cov_isAcyclicSet_pair hOr y₀ z₀)) hnot_ac
+        · exact ⟨x₀, z₀, y₀, by rw [hN_eq]; ext u; simp; tauto,
+            hxz0, hxy0, hyz0.symm, hax0, haz0, hay0, h3, h2, h1⟩
+      obtain ⟨x, y, z, hNxyz, hxy_ne, hxz_ne, hyz_ne, hax, hay, haz, hxy, hyz, hzx⟩ := hcyc_N
+      have hax_ne : a ≠ x := fun h => T.loopless a (h ▸ hax)
+      have hay_ne : a ≠ y := fun h => T.loopless a (h ▸ hay)
+      have haz_ne : a ≠ z := fun h => T.loopless a (h ▸ haz)
+      let S4 : Finset V := {a, x, y, z}
+      have hS4_card : S4.card = 4 := by
+        rw [Finset.card_insert_of_notMem (by simp [hax_ne, hay_ne, haz_ne]),
+          Finset.card_insert_of_notMem (by simp [hxy_ne, hxz_ne]), Finset.card_pair hyz_ne]
+      have hc_b : (Finset.univ \ S4).card = 1 := by
+        rw [Finset.card_sdiff_of_subset (Finset.subset_univ S4), Finset.card_univ, hcard, hS4_card]
+      obtain ⟨b, hb_eq⟩ := Finset.card_eq_one.mp hc_b
+      have hb_notS4 : b ∉ S4 := (Finset.mem_sdiff.mp (by rw [hb_eq]; simp : b ∈ Finset.univ \ S4)).2
+      have hba_ne : b ≠ a := fun h => hb_notS4 (by simp [S4, h])
+      have hbx_ne : b ≠ x := fun h => hb_notS4 (by simp [S4, h])
+      have hby_ne : b ≠ y := fun h => hb_notS4 (by simp [S4, h])
+      have hbz_ne : b ≠ z := fun h => hb_notS4 (by simp [S4, h])
+      have hba : T.adj b a := by
+        rcases hT a b hba_ne.symm with ⟨hab, _⟩ | ⟨hba', _⟩
+        · exfalso
+          have : b ∈ outN a := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hab⟩
+          rw [hNxyz] at this
+          exact hb_notS4 (Finset.mem_insert_of_mem this)
+        · exact hba'
+      have hall_v : ∀ v : V, v = a ∨ v = b ∨ v = x ∨ v = y ∨ v = z := fun v => by
+        by_cases hv : v ∈ S4
+        · simp only [S4, Finset.mem_insert, Finset.mem_singleton] at hv
+          rcases hv with rfl | rfl | rfl | rfl <;> tauto
+        · have : v ∈ ({b} : Finset V) := hb_eq ▸ Finset.mem_sdiff.mpr ⟨Finset.mem_univ v, hv⟩
+          exact Or.inr (Or.inl (Finset.mem_singleton.mp this))
+      -- `b` cannot beat two vertices of `{x, y, z}` (else `{b, a, u, w}` is an acyclic 4-set!).
+      have hnot_two : ∀ u w : V, u ∈ ({x, y, z} : Finset V) → w ∈ ({x, y, z} : Finset V) →
+          u ≠ w → T.adj b u → T.adj b w → False := by
+        intro u w hu hw huw hbu hbw
+        have hau : T.adj a u := (Finset.mem_filter.mp (hNxyz.symm ▸ hu)).2
+        have haw : T.adj a w := (Finset.mem_filter.mp (hNxyz.symm ▸ hw)).2
+        have hbu_ne : b ≠ u := fun h => T.loopless b (h ▸ hbu)
+        have hbw_ne : b ≠ w := fun h => T.loopless b (h ▸ hbw)
+        have hau_ne : a ≠ u := fun h => T.loopless a (h ▸ hau)
+        have haw_ne : a ≠ w := fun h => T.loopless a (h ▸ haw)
+        have h4c : ({b, a, u, w} : Finset V).card = 4 := by
+          rw [Finset.card_insert_of_notMem (by simp [hba_ne, hbu_ne, hbw_ne]),
+            Finset.card_insert_of_notMem (by simp [hau_ne, haw_ne]), Finset.card_pair huw]
+        have h4ac : T.IsAcyclicSet ({b, a, u, w} : Finset V) :=
+          cov_isAcyclicSet_insert_source b (fun t ht => by
+            simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+            rcases ht with rfl | rfl | rfl
+            · exact hOr _ _ hba
+            · exact hOr _ _ hbu
+            · exact hOr _ _ hbw)
+            (cov_isAcyclicSet_insert_source a (fun t ht => by
+              simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+              rcases ht with rfl | rfl
+              · exact hOr _ _ hau
+              · exact hOr _ _ haw) (cov_isAcyclicSet_pair hOr u w))
+        exact h4 {b, a, u, w} h4c h4ac
+      -- Helper for subcase where `b` beats exactly one vertex `u` of the 3-cycle `u → v → w → u`.
+      have hbeat_one : ∀ u v w : V,
+          (∀ t : V, t = a ∨ t = b ∨ t = u ∨ t = v ∨ t = w) →
+          T.adj a u → T.adj a v → T.adj a w →
+          T.adj b u → T.adj v b → T.adj w b →
+          T.vecChiF ≤ 7 / 4 := by
+        intro u v w hall hau hav haw hbu hvb hwb
+        let L : List (ℝ × Finset V) :=
+          [(1 / 3, {a, b, u}), (1 / 3, {a, u, v}), (1 / 3, {a, u, w}), (2 / 3, {b, v, w})]
+        have hle := (vecChiF_le_of_weighted_list T L (5 / 3)
+          (by
+            intro p hp
+            simp only [L, List.mem_cons, List.not_mem_nil, or_false] at hp
+            rcases hp with rfl | rfl | rfl | rfl
+            · refine ⟨by norm_num, ?_⟩
+              have hset : ({a, b, u} : Finset V) = insert b {a, u} := by ext t; simp; tauto
+              rw [hset]
+              exact cov_isAcyclicSet_insert_source b (fun t ht => by
+                simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+                rcases ht with rfl | rfl; exact hOr _ _ hba; exact hOr _ _ hbu)
+                (cov_isAcyclicSet_pair hOr a u)
+            · exact ⟨by norm_num, cov_isAcyclicSet_insert_source a (fun t ht => by
+                simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+                rcases ht with rfl | rfl; exact hOr _ _ hau; exact hOr _ _ hav)
+                (cov_isAcyclicSet_pair hOr u v)⟩
+            · exact ⟨by norm_num, cov_isAcyclicSet_insert_source a (fun t ht => by
+                simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+                rcases ht with rfl | rfl; exact hOr _ _ hau; exact hOr _ _ haw)
+                (cov_isAcyclicSet_pair hOr u w)⟩
+            · exact ⟨by norm_num, cov_isAcyclicSet_insert_sink b (fun t ht => by
+                simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+                rcases ht with rfl | rfl; exact hOr _ _ hvb; exact hOr _ _ hwb)
+                (cov_isAcyclicSet_pair hOr v w)⟩)
+          (by norm_num [L])
+          (by
+            intro t
+            rw [list_filter_sum_eq]
+            dsimp only [L]
+            simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+            rcases hall t with ht | ht | ht | ht | ht <;> rw [ht]
+            · have h1 : a ∈ ({a, b, u} : Finset V) := by simp
+              have h2 : a ∈ ({a, u, v} : Finset V) := by simp
+              have h3 : a ∈ ({a, u, w} : Finset V) := by simp
+              have h4n : (0 : ℝ) ≤ if a ∈ ({b, v, w} : Finset V) then 2 / 3 else 0 := by split_ifs <;> norm_num
+              simp only [h1, h2, h3, ↓reduceIte]; linarith
+            · have h1 : b ∈ ({a, b, u} : Finset V) := by simp
+              have h4 : b ∈ ({b, v, w} : Finset V) := by simp
+              have h2n : (0 : ℝ) ≤ if b ∈ ({a, u, v} : Finset V) then 1 / 3 else 0 := by split_ifs <;> norm_num
+              have h3n : (0 : ℝ) ≤ if b ∈ ({a, u, w} : Finset V) then 1 / 3 else 0 := by split_ifs <;> norm_num
+              simp only [h1, h4, ↓reduceIte]; linarith
+            · have h1 : u ∈ ({a, b, u} : Finset V) := by simp
+              have h2 : u ∈ ({a, u, v} : Finset V) := by simp
+              have h3 : u ∈ ({a, u, w} : Finset V) := by simp
+              have h4n : (0 : ℝ) ≤ if u ∈ ({b, v, w} : Finset V) then 2 / 3 else 0 := by split_ifs <;> norm_num
+              simp only [h1, h2, h3, ↓reduceIte]; linarith
+            · have h2 : v ∈ ({a, u, v} : Finset V) := by simp
+              have h4 : v ∈ ({b, v, w} : Finset V) := by simp
+              have h1n : (0 : ℝ) ≤ if v ∈ ({a, b, u} : Finset V) then 1 / 3 else 0 := by split_ifs <;> norm_num
+              have h3n : (0 : ℝ) ≤ if v ∈ ({a, u, w} : Finset V) then 1 / 3 else 0 := by split_ifs <;> norm_num
+              simp only [h2, h4, ↓reduceIte]; linarith
+            · have h3 : w ∈ ({a, u, w} : Finset V) := by simp
+              have h4 : w ∈ ({b, v, w} : Finset V) := by simp
+              have h1n : (0 : ℝ) ≤ if w ∈ ({a, b, u} : Finset V) then 1 / 3 else 0 := by split_ifs <;> norm_num
+              have h2n : (0 : ℝ) ≤ if w ∈ ({a, u, v} : Finset V) then 1 / 3 else 0 := by split_ifs <;> norm_num
+              simp only [h3, h4, ↓reduceIte]; linarith)).2
+        linarith
+      rcases hT b x hbx_ne with ⟨hbx, _⟩ | ⟨hxb, _⟩ <;>
+      rcases hT b y hby_ne with ⟨hby, _⟩ | ⟨hyb, _⟩ <;>
+      rcases hT b z hbz_ne with ⟨hbz, _⟩ | ⟨hzb, _⟩
+      · exact absurd (hnot_two x y (by simp) (by simp) hxy_ne hbx hby) id
+      · exact absurd (hnot_two x y (by simp) (by simp) hxy_ne hbx hby) id
+      · exact absurd (hnot_two x z (by simp) (by simp) hxz_ne hbx hbz) id
+      · exact hbeat_one x y z hall_v hax hay haz hbx hyb hzb
+      · exact absurd (hnot_two y z (by simp) (by simp) hyz_ne hby hbz) id
+      · exact hbeat_one y z x (fun t => by rcases hall_v t with ht | ht | ht | ht | ht <;> simp [ht])
+          hay haz hax hby hzb hxb
+      · exact hbeat_one z x y (fun t => by rcases hall_v t with ht | ht | ht | ht | ht <;> simp [ht])
+          haz hax hay hbz hxb hyb
+      · -- Subcase 3a: `x, y, z → b`, i.e., `T ≃ T₅*` ⇒ `vecChiF ≤ 7 / 4`!
+        let L : List (ℝ × Finset V) :=
+          [(1 / 4, {a, b}), (1 / 4, {a, x, y}), (1 / 4, {a, y, z}), (1 / 4, {a, z, x}),
+           (1 / 4, {b, x, y}), (1 / 4, {b, y, z}), (1 / 4, {b, z, x})]
+        exact (vecChiF_le_of_weighted_list T L (7 / 4)
+          (by
+            intro p hp
+            simp only [L, List.mem_cons, List.not_mem_nil, or_false] at hp
+            rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+            · exact ⟨by norm_num, cov_isAcyclicSet_pair hOr a b⟩
+            · exact ⟨by norm_num, cov_isAcyclicSet_insert_source a (fun t ht => by
+                simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+                rcases ht with rfl | rfl; exact hOr _ _ hax; exact hOr _ _ hay) (cov_isAcyclicSet_pair hOr x y)⟩
+            · exact ⟨by norm_num, cov_isAcyclicSet_insert_source a (fun t ht => by
+                simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+                rcases ht with rfl | rfl; exact hOr _ _ hay; exact hOr _ _ haz) (cov_isAcyclicSet_pair hOr y z)⟩
+            · exact ⟨by norm_num, cov_isAcyclicSet_insert_source a (fun t ht => by
+                simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+                rcases ht with rfl | rfl; exact hOr _ _ haz; exact hOr _ _ hax) (cov_isAcyclicSet_pair hOr z x)⟩
+            · exact ⟨by norm_num, cov_isAcyclicSet_insert_sink b (fun t ht => by
+                simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+                rcases ht with rfl | rfl; exact hOr _ _ hxb; exact hOr _ _ hyb) (cov_isAcyclicSet_pair hOr x y)⟩
+            · exact ⟨by norm_num, cov_isAcyclicSet_insert_sink b (fun t ht => by
+                simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+                rcases ht with rfl | rfl; exact hOr _ _ hyb; exact hOr _ _ hzb) (cov_isAcyclicSet_pair hOr y z)⟩
+            · exact ⟨by norm_num, cov_isAcyclicSet_insert_sink b (fun t ht => by
+                simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+                rcases ht with rfl | rfl; exact hOr _ _ hzb; exact hOr _ _ hxb) (cov_isAcyclicSet_pair hOr z x)⟩)
+          (by norm_num [L])
+          (by
+            intro t
+            rw [list_filter_sum_eq]
+            dsimp only [L]
+            simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+            have hnn : ∀ (S : Finset V), (0 : ℝ) ≤ if t ∈ S then 1 / 4 else 0 := fun _ => by split_ifs <;> norm_num
+            rcases hall_v t with ht | ht | ht | ht | ht
+            · have h1 : t ∈ ({a, b} : Finset V) := by simp [ht]
+              have h2 : t ∈ ({a, x, y} : Finset V) := by simp [ht]
+              have h3 : t ∈ ({a, y, z} : Finset V) := by simp [ht]
+              have h4' : t ∈ ({a, z, x} : Finset V) := by simp [ht]
+              have h5n := hnn {b, x, y}; have h6n := hnn {b, y, z}; have h7n := hnn {b, z, x}
+              simp only [h1, h2, h3, h4', ↓reduceIte]; linarith
+            · have h1 : t ∈ ({a, b} : Finset V) := by simp [ht]
+              have h5 : t ∈ ({b, x, y} : Finset V) := by simp [ht]
+              have h6 : t ∈ ({b, y, z} : Finset V) := by simp [ht]
+              have h7 : t ∈ ({b, z, x} : Finset V) := by simp [ht]
+              have h2n := hnn {a, x, y}; have h3n := hnn {a, y, z}; have h4n := hnn {a, z, x}
+              simp only [h1, h5, h6, h7, ↓reduceIte]; linarith
+            · have h2 : t ∈ ({a, x, y} : Finset V) := by simp [ht]
+              have h4' : t ∈ ({a, z, x} : Finset V) := by simp [ht]
+              have h5 : t ∈ ({b, x, y} : Finset V) := by simp [ht]
+              have h7 : t ∈ ({b, z, x} : Finset V) := by simp [ht]
+              have h1n := hnn {a, b}; have h3n := hnn {a, y, z}; have h6n := hnn {b, y, z}
+              simp only [h2, h4', h5, h7, ↓reduceIte]; linarith
+            · have h2 : t ∈ ({a, x, y} : Finset V) := by simp [ht]
+              have h3 : t ∈ ({a, y, z} : Finset V) := by simp [ht]
+              have h5 : t ∈ ({b, x, y} : Finset V) := by simp [ht]
+              have h6 : t ∈ ({b, y, z} : Finset V) := by simp [ht]
+              have h1n := hnn {a, b}; have h4n := hnn {a, z, x}; have h7n := hnn {b, z, x}
+              simp only [h2, h3, h5, h6, ↓reduceIte]; linarith
+            · have h3 : t ∈ ({a, y, z} : Finset V) := by simp [ht]
+              have h4' : t ∈ ({a, z, x} : Finset V) := by simp [ht]
+              have h6 : t ∈ ({b, y, z} : Finset V) := by simp [ht]
+              have h7 : t ∈ ({b, z, x} : Finset V) := by simp [ht]
+              have h1n := hnn {a, b}; have h2n := hnn {a, x, y}; have h5n := hnn {b, x, y}
+              simp only [h3, h4', h6, h7, ↓reduceIte]; linarith)).2
+
+/-- **Universal Order-`≤ 5` Sharp Bound (`Astra #121 §1.3 #1`):**
+For EVERY finite oriented graph `D` on `≤ 5` vertices, **`D.vecChiF ≤ 7 / 4`**. -/
+theorem oriented_card_le_five_vecChiF_le_seven_fourths {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Coverage.Digraph V) (hOr : D.IsOriented) (hcard : Fintype.card V ≤ 5) :
+    D.vecChiF ≤ 7 / 4 := by
+  obtain ⟨T, hT, hsub⟩ := exists_tournament_extension D hOr
+  have hDT : D.vecChiF ≤ T.vecChiF := Coverage.Digraph.vecChiF_mono_subdigraph hsub
+  let n := Fintype.card V
+  let e : V ≃ Fin n := Fintype.equivFin V
+  -- Pad `T` to a 5-vertex tournament `T5` on `Fin 5`.
+  let T5 : Coverage.Digraph (Fin 5) := {
+    adj := fun i j =>
+      if hi : i.val < n then
+        if hj : j.val < n then T.adj (e.symm ⟨i.val, hi⟩) (e.symm ⟨j.val, hj⟩)
+        else True
+      else
+        if _hj : j.val < n then False else i.val < j.val
+    loopless := fun i h => by
+      split_ifs at h with hi
+      · exact T.loopless _ h
+      · exact lt_irrefl _ h
+  }
+  have hT5 : T5.IsTournament := by
+    intro i j hij
+    have hne : i.val ≠ j.val := fun h => hij (Fin.ext h)
+    dsimp only [T5]
+    by_cases hi : i.val < n <;> by_cases hj : j.val < n
+    · simp only [hi, hj, ↓reduceDIte]
+      have hne' : e.symm ⟨i.val, hi⟩ ≠ e.symm ⟨j.val, hj⟩ := fun h => by
+        have hfin : (⟨i.val, hi⟩ : Fin n) = ⟨j.val, hj⟩ := e.symm.injective h
+        exact hne (congrArg (fun x : Fin n => x.val) hfin)
+      exact hT _ _ hne'
+    · simp [hi, hj]
+    · simp [hi, hj]
+    · simp only [hi, hj, ↓reduceDIte]
+      rcases lt_or_gt_of_ne hne with hlt | hgt
+      · exact Or.inl ⟨hlt, not_lt.mpr hlt.le⟩
+      · exact Or.inr ⟨hgt, not_lt.mpr hgt.le⟩
+  let W : Finset (Fin 5) := Finset.univ.filter fun i => i.val < n
+  let eW : V ≃ {i : Fin 5 // i ∈ W} := {
+    toFun := fun v => ⟨⟨(e v).val, lt_of_lt_of_le (e v).isLt hcard⟩,
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _, (e v).isLt⟩⟩
+    invFun := fun x => e.symm ⟨x.1.val, (Finset.mem_filter.mp x.2).2⟩
+    left_inv := fun v => by simp
+    right_inv := fun x => by
+      apply Subtype.ext; apply Fin.ext; dsimp only
+      have := e.apply_symm_apply ⟨x.1.val, (Finset.mem_filter.mp x.2).2⟩
+      exact congrArg Fin.val this
+  }
+  have hcomap : T = (T5.induce W).comap eW := by
+    apply Coverage.Digraph.ext
+    intro u v
+    simp only [Coverage.Digraph.comap, Coverage.Digraph.induce, T5, eW, Equiv.coe_fn_mk,
+      (e u).isLt, (e v).isLt, ↓reduceDIte]
+    have hu : e.symm ⟨(e u).val, (e u).isLt⟩ = u := e.symm_apply_apply u
+    have hv : e.symm ⟨(e v).val, (e v).isLt⟩ = v := e.symm_apply_apply v
+    rw [hu, hv]
+  have hTW : T.vecChiF ≤ T5.vecChiF := by
+    rw [hcomap, Coverage.Digraph.comap_vecChiF]
+    exact vecChiF_induce_le T5 W
+  exact (hDT.trans hTW).trans
+    (tournament_card_five_vecChiF_le_seven_fourths T5 hT5 (Fintype.card_fin 5))
+
+/-- Strict `< 2` order-`≤ 5` corollary (input to the order-6 argument). -/
+theorem oriented_card_le_five_vecChiF_lt_two {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Coverage.Digraph V) (hOr : D.IsOriented) (hcard : Fintype.card V ≤ 5) :
+    D.vecChiF < 2 :=
+  lt_of_le_of_lt (oriented_card_le_five_vecChiF_le_seven_fourths D hOr hcard) (by norm_num)
+
+/-- `HoleRotation.Digraph` corollary: every oriented graph on `≤ 5` vertices admits a fractional
+acyclic cover of total weight `7 / 4`. -/
+theorem oriented_card_le_five_hasFracAcyclicCover_seven_fourths {V : Type*} [Fintype V] [DecidableEq V]
+    (D : HoleRotation.Digraph V) (hOr : D.IsOriented) (hcard : Fintype.card V ≤ 5) :
+    D.HasFracAcyclicCover (7 / 4) := by
+  rw [← toCovDigraph_hasFracAcyclicCover_iff D (by norm_num : (0 : ℝ) < 7 / 4),
+    (toCovDigraph D).hasFracAcyclicCover_iff_vecChiF_le]
+  exact oriented_card_le_five_vecChiF_le_seven_fourths (toCovDigraph D) hOr hcard
+
+/-! ### 5.4 Order-`6` `QR₇ - 0` Rigidity Theorem (`Astra #121 §1.3`) -/
+
+/-- The quadratic-residue tournament `QR₇ - 0` on `Fin 6` (representing `{1, …, 6} ⊂ ℤ / 7ℤ` via
+`i ↦ i + 1`): `i → j` iff `(j - i) mod 7 ∈ {1, 2, 4}`. -/
+def QR7Minus0 : Coverage.Digraph (Fin 6) where
+  adj i j :=
+    (j.val + 7 - i.val) % 7 = 1 ∨
+    (j.val + 7 - i.val) % 7 = 2 ∨
+    (j.val + 7 - i.val) % 7 = 4
+  loopless i h := by fin_cases i <;> simp at h
+
+theorem QR7Minus0_isTournament : QR7Minus0.IsTournament := by
+  intro i j hij
+  fin_cases i <;> fin_cases j <;> simp [QR7Minus0] at hij ⊢
+
+/-- `QR₇ - 0` contains NO acyclic 4-vertex subset. -/
+theorem QR7Minus0_no_acyclic_fourSet (S : Finset (Fin 6)) (hS : S.card = 4) :
+    ¬ QR7Minus0.IsAcyclicSet S := by
+  intro hA
+  have hc2 : (Finset.univ \ S).card = 2 := by
+    rw [Finset.card_sdiff_of_subset (Finset.subset_univ S), Finset.card_univ, Fintype.card_fin, hS]
+  obtain ⟨i, j, hij, heq⟩ := Finset.card_eq_two.mp hc2
+  have hmem : ∀ x : Fin 6, x ≠ i → x ≠ j → x ∈ S := fun x hxi hxj => by
+    by_contra hx
+    have : x ∈ ({i, j} : Finset (Fin 6)) := heq ▸ Finset.mem_sdiff.mpr ⟨Finset.mem_univ x, hx⟩
+    simp only [Finset.mem_insert, Finset.mem_singleton] at this
+    exact this.elim hxi hxj
+  have hit : ∀ a b c : Fin 6,
+      QR7Minus0.adj a b → QR7Minus0.adj b c → QR7Minus0.adj c a →
+      a ≠ i → a ≠ j → b ≠ i → b ≠ j → c ≠ i → c ≠ j → False :=
+    fun a b c h1 h2 h3 ha1 ha2 hb1 hb2 hc1 hc2 =>
+      not_cov_isAcyclicSet_of_c3 (hmem a ha1 ha2) (hmem b hb1 hb2) (hmem c hc1 hc2) h1 h2 h3 hA
+  have h235 := hit 2 3 5 (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0])
+  have h134 := hit 1 3 4 (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0])
+  have h124 := hit 1 2 4 (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0])
+  have h045 := hit 0 4 5 (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0])
+  have h023 := hit 0 2 3 (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0])
+  have h015 := hit 0 1 5 (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0])
+  fin_cases i <;> fin_cases j
+  all_goals
+    first
+    | exact absurd rfl hij
+    | exact h235 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    | exact h134 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    | exact h124 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    | exact h045 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    | exact h023 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    | exact h015 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+
+/-- **Exact Fractional Dichromatic Number of `QR₇ - 0`:** `QR7Minus0.vecChiF = 2`. -/
+theorem QR7Minus0_vecChiF_eq_two : QR7Minus0.vecChiF = 2 := by
+  apply le_antisymm
+  · -- Upper bound `≤ 2`: partition `Fin 6` into the two transitive triples `{0, 1, 2}` and `{3, 4, 5}`.
+    have hOr : QR7Minus0.IsOriented := fun u v h1 h2 => by
+      fin_cases u <;> fin_cases v <;> simp [QR7Minus0] at h1 h2
+    have h012 : QR7Minus0.IsAcyclicSet ({0, 1, 2} : Finset (Fin 6)) :=
+      cov_isAcyclicSet_insert_source 0 (by simp [QR7Minus0]) (cov_isAcyclicSet_pair hOr 1 2)
+    have h345 : QR7Minus0.IsAcyclicSet ({3, 4, 5} : Finset (Fin 6)) :=
+      cov_isAcyclicSet_insert_source 3 (by simp [QR7Minus0]) (cov_isAcyclicSet_pair hOr 4 5)
+    exact (vecChiF_le_of_weighted_list QR7Minus0 [(1, {0, 1, 2}), (1, {3, 4, 5})] 2
+      (by
+        intro p hp
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+        rcases hp with rfl | rfl
+        · exact ⟨by norm_num, h012⟩
+        · exact ⟨by norm_num, h345⟩)
+      (by norm_num)
+      (by intro v; fin_cases v <;> norm_num)).2
+  · -- Lower bound `≥ 2`: every acyclic set has size `≤ 3`, so uniform dual `w ≡ 1` gives `6 / 3 = 2`.
+    have hge := vecChiF_ge_of_dual_weights QR7Minus0 (fun _ => (1 : ℝ)) (fun _ => zero_le_one)
+      (by norm_num : (0 : ℝ) < 3) (fun S hS => by
+        have hle3 : S.card ≤ 3 := by
+          by_contra hgt
+          obtain ⟨U, hUsub, hUcard⟩ := Finset.exists_subset_card_eq (show 4 ≤ S.card by omega)
+          exact QR7Minus0_no_acyclic_fourSet U hUcard (Coverage.Digraph.isAcyclicSet_subset hUsub hS)
+        simp only [Finset.sum_const, nsmul_eq_mul, mul_one]
+        exact_mod_cast hle3)
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one] at hge
+    linarith
+
+/-- Deleting ANY single arc `(a, b)` of `QR₇ - 0` creates a 4-vertex acyclic subset! -/
+theorem QR7Minus0_delete_arc_has_acyclic_fourSet (a b : Fin 6) (hab : QR7Minus0.adj a b) :
+    let D' : Coverage.Digraph (Fin 6) := {
+      adj := fun u v => QR7Minus0.adj u v ∧ ¬ (u = a ∧ v = b)
+      loopless := fun v h => QR7Minus0.loopless v h.1
+    }
+    ∃ S : Finset (Fin 6), S.card = 4 ∧ D'.IsAcyclicSet S := by
+  intro D'
+  have hmk : ∀ v0 v1 v2 v3 : Fin 6,
+      v0 ≠ v1 → v0 ≠ v2 → v0 ≠ v3 → v1 ≠ v2 → v1 ≠ v3 → v2 ≠ v3 →
+      (QR7Minus0.adj v1 v0 → v1 = a ∧ v0 = b) →
+      (QR7Minus0.adj v2 v0 → v2 = a ∧ v0 = b) →
+      (QR7Minus0.adj v2 v1 → v2 = a ∧ v1 = b) →
+      (QR7Minus0.adj v3 v0 → v3 = a ∧ v0 = b) →
+      (QR7Minus0.adj v3 v1 → v3 = a ∧ v1 = b) →
+      (QR7Minus0.adj v3 v2 → v3 = a ∧ v2 = b) →
+      ∃ S : Finset (Fin 6), S.card = 4 ∧ D'.IsAcyclicSet S := by
+    intro v0 v1 v2 v3 h01 h02 h03 h12 h13 h23 r10 r20 r21 r30 r31 r32
+    let S : Finset (Fin 6) := {v0, v1, v2, v3}
+    have hScard : S.card = 4 := by
+      rw [Finset.card_insert_of_notMem (by simp [h01, h02, h03]),
+        Finset.card_insert_of_notMem (by simp [h12, h13]), Finset.card_pair h23]
+    let rk : Fin 6 → ℕ := fun x =>
+      if x = v0 then 0 else if x = v1 then 1 else if x = v2 then 2 else 3
+    have hrk0 : rk v0 = 0 := by simp [rk]
+    have hrk1 : rk v1 = 1 := by simp [rk, h01.symm]
+    have hrk2 : rk v2 = 2 := by simp [rk, h02.symm, h12.symm]
+    have hrk3 : rk v3 = 3 := by simp [rk, h03.symm, h13.symm, h23.symm]
+    refine ⟨S, hScard, cov_isAcyclicSet_of_rank rk fun u hu v hv ⟨huv, hnotab⟩ => ?_⟩
+    simp only [S, Finset.mem_insert, Finset.mem_singleton] at hu hv
+    rcases hu with rfl | rfl | rfl | rfl <;> rcases hv with rfl | rfl | rfl | rfl
+    all_goals
+      first
+      | exact absurd huv (QR7Minus0.loopless _)
+      | exact absurd (r10 huv) hnotab
+      | exact absurd (r20 huv) hnotab
+      | exact absurd (r21 huv) hnotab
+      | exact absurd (r30 huv) hnotab
+      | exact absurd (r31 huv) hnotab
+      | exact absurd (r32 huv) hnotab
+      | (rw [hrk0, hrk1]; omega)
+      | (rw [hrk0, hrk2]; omega)
+      | (rw [hrk0, hrk3]; omega)
+      | (rw [hrk1, hrk2]; omega)
+      | (rw [hrk1, hrk3]; omega)
+      | (rw [hrk2, hrk3]; omega)
+  fin_cases a <;> fin_cases b <;> simp [QR7Minus0] at hab
+  · exact hmk 1 3 5 0 (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0])
+  · exact hmk 2 3 0 4 (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0])
+  · exact hmk 3 4 5 0 (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0])
+  · exact hmk 0 2 4 1 (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0])
+  · exact hmk 3 0 4 1 (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0])
+  · exact hmk 5 0 1 2 (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0])
+  · exact hmk 1 3 5 2 (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0])
+  · exact hmk 0 4 1 2 (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0])
+  · exact hmk 0 1 2 3 (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0])
+  · exact hmk 4 1 3 5 (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0])
+  · exact hmk 1 5 2 3 (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0])
+  · exact hmk 0 1 2 4 (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0])
+  · exact hmk 3 5 0 4 (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0])
+  · exact hmk 0 1 5 2 (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0])
+  · exact hmk 1 2 3 5 (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0]) (by simp [QR7Minus0])
+
+/-- **Strict `< 2` Bound with an Acyclic 4-Set:**
+Every 6-vertex oriented graph containing an acyclic 4-set satisfies `D.vecChiF ≤ 17 / 9 < 2`
+via an explicit fractional acyclic cover. -/
+theorem oriented_card_six_with_acyclic_fourSet_vecChiF_le_17_9
+    {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Coverage.Digraph V) (hOr : D.IsOriented) (hcard : Fintype.card V = 6)
+    (U : Finset V) (hUcard : U.card = 4) (hUac : D.IsAcyclicSet U) :
+    D.vecChiF ≤ 17 / 9 := by
+  have hc2 : (Finset.univ \ U).card = 2 := by
+    rw [Finset.card_sdiff_of_subset (Finset.subset_univ U), Finset.card_univ, hcard, hUcard]
+  obtain ⟨x₀, y₀, hxy0, heq0⟩ := Finset.card_eq_two.mp hc2
+  -- Orient `(x, y)` so that `¬ D.adj y x`.
+  have hxy_pick : ∃ x y : V, x ≠ y ∧ Finset.univ \ U = {x, y} ∧ ¬ D.adj y x := by
+    by_cases hyx : D.adj y₀ x₀
+    · exact ⟨y₀, x₀, hxy0.symm, by rw [heq0, Finset.pair_comm], hOr y₀ x₀ hyx⟩
+    · exact ⟨x₀, y₀, hxy0, heq0, hyx⟩
+  obtain ⟨x, y, hxy_ne, hcompl_eq, hnyx⟩ := hxy_pick
+  have hx_notU : x ∉ U := (Finset.mem_sdiff.mp (by rw [hcompl_eq]; simp : x ∈ Finset.univ \ U)).2
+  have hy_notU : y ∉ U := (Finset.mem_sdiff.mp (by rw [hcompl_eq]; simp : y ∈ Finset.univ \ U)).2
+  have hpart : ∀ v : V, v ∈ U ∨ v = x ∨ v = y := fun v => by
+    by_cases hv : v ∈ U
+    · exact Or.inl hv
+    · right
+      have : v ∈ ({x, y} : Finset V) := hcompl_eq ▸ Finset.mem_sdiff.mpr ⟨Finset.mem_univ v, hv⟩
+      simpa using this
+  let U₀ : Finset V := U.filter fun u => D.adj y u ∧ D.adj u x
+  let U₁ : Finset V := U \ U₀
+  have hS1_ac : D.IsAcyclicSet (insert x U₀) :=
+    cov_isAcyclicSet_insert_sink x
+      (fun u hu => hOr u x (Finset.mem_filter.mp hu).2.2)
+      (Coverage.Digraph.isAcyclicSet_subset (Finset.filter_subset _ _) hUac)
+  have hS2_ac : D.IsAcyclicSet (insert y U₀) :=
+    cov_isAcyclicSet_insert_source y
+      (fun u hu => hOr y u (Finset.mem_filter.mp hu).2.1)
+      (Coverage.Digraph.isAcyclicSet_subset (Finset.filter_subset _ _) hUac)
+  by_cases hU1_emp : U₁ = ∅
+  · -- All of `U` lies in `U₀`: `{x, y}`, `insert x U₀`, `insert y U₀` at weight `1 / 2` give `3 / 2`.
+    have hU0_eq : U₀ = U := Finset.Subset.antisymm (Finset.filter_subset _ _) (fun u hu => by
+      by_contra hnot
+      exact Finset.notMem_empty u (hU1_emp ▸ Finset.mem_sdiff.mpr ⟨hu, hnot⟩))
+    have hle := (vecChiF_le_of_weighted_list D
+      [(1 / 2, {x, y}), (1 / 2, insert x U₀), (1 / 2, insert y U₀)] (3 / 2)
+      (by
+        intro p hp
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+        rcases hp with rfl | rfl | rfl
+        · exact ⟨by norm_num, cov_isAcyclicSet_pair hOr x y⟩
+        · exact ⟨by norm_num, hS1_ac⟩
+        · exact ⟨by norm_num, hS2_ac⟩)
+      (by norm_num)
+      (by
+        intro v
+        rw [list_filter_sum_eq]
+        simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+        have hnn : ∀ (S : Finset V), (0 : ℝ) ≤ if v ∈ S then 1 / 2 else 0 := fun _ => by split_ifs <;> norm_num
+        rcases hpart v with hvU | hvx | hvy
+        · have hv0 : v ∈ U₀ := hU0_eq ▸ hvU
+          have h2 : v ∈ insert x U₀ := Finset.mem_insert_of_mem hv0
+          have h3 : v ∈ insert y U₀ := Finset.mem_insert_of_mem hv0
+          have h1n := hnn {x, y}
+          simp only [h2, h3, ↓reduceIte]; linarith
+        · have h1 : v ∈ ({x, y} : Finset V) := by simp [hvx]
+          have h2 : v ∈ insert x U₀ := by simp [hvx]
+          have h3n := hnn (insert y U₀)
+          simp only [h1, h2, ↓reduceIte]; linarith
+        · have h1 : v ∈ ({x, y} : Finset V) := by simp [hvy]
+          have h3 : v ∈ insert y U₀ := by simp [hvy]
+          have h2n := hnn (insert x U₀)
+          simp only [h1, h3, ↓reduceIte]; linarith)).2
+    linarith
+  · -- `k = |U₁| ∈ {1, 2, 3, 4}`: explicit fractional cover of weight `(4k + 1) / (2k + 1) ≤ 17 / 9`!
+    set k : ℕ := U₁.card
+    have hk_pos : 1 ≤ k := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hU1_emp)
+    have hk_le4 : k ≤ 4 := (Finset.card_le_card Finset.sdiff_subset).trans (le_of_eq hUcard)
+    have hd_pos : (0 : ℝ) < 2 * (k : ℝ) + 1 := by positivity
+    let wU : ℝ := (2 * (k : ℝ) - 1) / (2 * (k : ℝ) + 1)
+    let wa : ℝ := 1 / (2 * (k : ℝ) + 1)
+    let wC : ℝ := 2 / (2 * (k : ℝ) + 1)
+    have hk1 : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk_pos
+    have hwU_nn : 0 ≤ wU := div_nonneg (by linarith) hd_pos.le
+    have hwa_nn : 0 ≤ wa := div_nonneg zero_le_one hd_pos.le
+    have hwC_nn : 0 ≤ wC := div_nonneg (by norm_num) hd_pos.le
+    have htri_ac : ∀ u ∈ U₁, D.IsAcyclicSet ({u, x, y} : Finset V) := fun u hu =>
+      cov_isAcyclicSet_triple_of_not_c3 hOr hnyx fun h =>
+        (Finset.mem_sdiff.mp hu).2 (Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp hu).1, h⟩)
+    let z : Finset V → ℝ := fun S =>
+      (if S = U then wU else 0) +
+      (if S = insert x U₀ then wa else 0) +
+      (if S = insert y U₀ then wa else 0) +
+      ∑ u ∈ U₁, if S = ({u, x, y} : Finset V) then wC else 0
+    have hz_nn : ∀ S : Finset V, 0 ≤ z S := fun S =>
+      add_nonneg (add_nonneg (add_nonneg (by split_ifs <;> linarith) (by split_ifs <;> linarith))
+        (by split_ifs <;> linarith))
+        (Finset.sum_nonneg fun u _ => by split_ifs <;> linarith)
+    have hz_ac : ∀ S : Finset V, 0 < z S → D.IsAcyclicSet S := fun S hpos => by
+      by_cases h1 : S = U
+      · exact h1 ▸ hUac
+      · by_cases h2 : S = insert x U₀
+        · exact h2 ▸ hS1_ac
+        · by_cases h3 : S = insert y U₀
+          · exact h3 ▸ hS2_ac
+          · have hex : ∃ u ∈ U₁, S = ({u, x, y} : Finset V) := by
+              by_contra hno; push Not at hno
+              have h0 : z S = 0 := by
+                simp only [z, h1, h2, h3, ↓reduceIte, add_zero, zero_add]
+                exact Finset.sum_eq_zero fun u hu => by simp [hno u hu]
+              linarith
+            obtain ⟨u, hu, rfl⟩ := hex
+            exact htri_ac u hu
+    have hz_sum : ∑ S : Finset V, z S ≤ 17 / 9 := by
+      have htot : ∑ S : Finset V, z S = wU + wa + wa + (k : ℝ) * wC := by
+        simp only [z, Finset.sum_add_distrib]
+        have hs1 : ∑ S : Finset V, (if S = U then wU else 0) = wU := by simp
+        have hs2 : ∑ S : Finset V, (if S = insert x U₀ then wa else 0) = wa := by simp
+        have hs3 : ∑ S : Finset V, (if S = insert y U₀ then wa else 0) = wa := by simp
+        have hs4 : ∑ S : Finset V, ∑ u ∈ U₁, (if S = ({u, x, y} : Finset V) then wC else 0) =
+            (k : ℝ) * wC := by
+          rw [Finset.sum_comm]
+          simp [k, nsmul_eq_mul]
+        rw [hs1, hs2, hs3, hs4]
+      rw [htot]
+      have hkR : (k : ℝ) ≤ 4 := by exact_mod_cast hk_le4
+      have hval : wU + wa + wa + (k : ℝ) * wC = (4 * (k : ℝ) + 1) / (2 * (k : ℝ) + 1) := by
+        dsimp only [wU, wa, wC]; field_simp [ne_of_gt hd_pos]; ring
+      rw [hval, div_le_div_iff₀ hd_pos (by norm_num : (0 : ℝ) < 9)]
+      linarith
+    have hz_cov : ∀ v : V, 1 ≤ ∑ S ∈ Finset.univ.filter (fun S : Finset V => v ∈ S), z S := by
+      intro v
+      have hsplit : ∑ S ∈ Finset.univ.filter (fun S : Finset V => v ∈ S), z S =
+          (if v ∈ U then wU else 0) +
+          (if v ∈ insert x U₀ then wa else 0) +
+          (if v ∈ insert y U₀ then wa else 0) +
+          ∑ u ∈ U₁, if v ∈ ({u, x, y} : Finset V) then wC else 0 := by
+        simp only [z, Finset.sum_add_distrib]
+        have hsing : ∀ (T : Finset V) (r : ℝ),
+            ∑ S ∈ Finset.univ.filter (fun S : Finset V => v ∈ S), (if S = T then r else 0) =
+              if v ∈ T then r else 0 := fun T r => by
+          by_cases hvT : v ∈ T
+          · rw [ite_eq_left hvT, Finset.sum_eq_single T (fun S _ hne => by simp [hne])
+              (fun h => absurd (Finset.mem_filter.mpr ⟨Finset.mem_univ T, hvT⟩) h)]
+            simp
+          · rw [ite_eq_right hvT]
+            exact Finset.sum_eq_zero fun S hS => by
+              have hne : S ≠ T := fun h => hvT (h ▸ (Finset.mem_filter.mp hS).2)
+              simp [hne]
+        rw [hsing U wU, hsing (insert x U₀) wa, hsing (insert y U₀) wa, Finset.sum_comm]
+        congr 1
+        exact Finset.sum_congr rfl fun u _ => hsing {u, x, y} wC
+      rw [hsplit]
+      rcases hpart v with hvU | hvx | hvy
+      · by_cases hv0 : v ∈ U₀
+        · have hv2 : v ∈ insert x U₀ := Finset.mem_insert_of_mem hv0
+          have hv3 : v ∈ insert y U₀ := Finset.mem_insert_of_mem hv0
+          have hnn : 0 ≤ ∑ u ∈ U₁, if v ∈ ({u, x, y} : Finset V) then wC else 0 :=
+            Finset.sum_nonneg fun u _ => by split_ifs <;> linarith
+          simp only [hvU, hv2, hv3, ↓reduceIte]
+          have h1 : wU + wa + wa = 1 := by dsimp only [wU, wa]; field_simp [ne_of_gt hd_pos]; ring
+          linarith
+        · have hv1 : v ∈ U₁ := Finset.mem_sdiff.mpr ⟨hvU, hv0⟩
+          have hle_sum : wC ≤ ∑ u ∈ U₁, if v ∈ ({u, x, y} : Finset V) then wC else 0 := by
+            calc wC = if v ∈ ({v, x, y} : Finset V) then wC else 0 := by simp
+              _ ≤ _ := Finset.single_le_sum (f := fun u => if v ∈ ({u, x, y} : Finset V) then wC else 0)
+                  (fun u _ => by split_ifs <;> linarith) hv1
+          have hnn2 : 0 ≤ (if v ∈ insert x U₀ then wa else 0) := by split_ifs <;> linarith
+          have hnn3 : 0 ≤ (if v ∈ insert y U₀ then wa else 0) := by split_ifs <;> linarith
+          have h1 : wU + wC = 1 := by dsimp only [wU, wC]; field_simp [ne_of_gt hd_pos]; ring
+          simp only [hvU, ↓reduceIte]
+          linarith
+      · rw [hvx]
+        have hx2 : x ∈ insert x U₀ := Finset.mem_insert_self _ _
+        have hsum_c : ∑ u ∈ U₁, (if x ∈ ({u, x, y} : Finset V) then wC else 0) = (k : ℝ) * wC := by
+          have : ∀ u ∈ U₁, x ∈ ({u, x, y} : Finset V) := fun u _ => by simp
+          calc _ = ∑ _u ∈ U₁, wC := Finset.sum_congr rfl fun u hu => by simp [this u hu]
+            _ = (k : ℝ) * wC := by simp [k, nsmul_eq_mul]
+        have hnn1 : 0 ≤ (if x ∈ U then wU else 0) := by simp [hx_notU]
+        have hnn3 : 0 ≤ (if x ∈ insert y U₀ then wa else 0) := by split_ifs <;> linarith
+        have h1 : wa + (k : ℝ) * wC = 1 := by dsimp only [wa, wC]; field_simp [ne_of_gt hd_pos]; ring
+        rw [hsum_c]; simp only [hx2, ↓reduceIte]; linarith
+      · rw [hvy]
+        have hy3 : y ∈ insert y U₀ := Finset.mem_insert_self _ _
+        have hsum_c : ∑ u ∈ U₁, (if y ∈ ({u, x, y} : Finset V) then wC else 0) = (k : ℝ) * wC := by
+          have : ∀ u ∈ U₁, y ∈ ({u, x, y} : Finset V) := fun u _ => by simp
+          calc _ = ∑ _u ∈ U₁, wC := Finset.sum_congr rfl fun u hu => by simp [this u hu]
+            _ = (k : ℝ) * wC := by simp [k, nsmul_eq_mul]
+        have hnn1 : 0 ≤ (if y ∈ U then wU else 0) := by simp [hy_notU]
+        have hnn2 : 0 ≤ (if y ∈ insert x U₀ then wa else 0) := by split_ifs <;> linarith
+        have h1 : wa + (k : ℝ) * wC = 1 := by dsimp only [wa, wC]; field_simp [ne_of_gt hd_pos]; ring
+        rw [hsum_c]; simp only [hy3, ↓reduceIte]; linarith
+    exact (D.hasFracAcyclicCover_iff_vecChiF_le (17 / 9)).mp ⟨z, hz_nn, hz_ac, hz_sum, hz_cov⟩
+
+/-- **Uniqueness of `QR₇ - 0` among 6-Vertex Tournaments Without an Acyclic 4-Set:**
+Every 6-vertex tournament with no acyclic 4-set is isomorphic to `QR7Minus0`! -/
+theorem tournament_card_six_no_acyclic_fourSet_iso_QR7Minus0
+    {V : Type*} [Fintype V] [DecidableEq V]
+    (T : Coverage.Digraph V) (hT : T.IsTournament) (hcard : Fintype.card V = 6)
+    (hno4 : ∀ U : Finset V, U.card = 4 → ¬ T.IsAcyclicSet U) :
+    ∃ e : V ≃ Fin 6, ∀ u v : V, T.adj u v ↔ QR7Minus0.adj (e u) (e v) := by
+  have hOr : T.IsOriented := fun u v huv hvu => by
+    have hne : u ≠ v := fun h => T.loopless u (h ▸ huv)
+    rcases hT u v hne with ⟨_, h⟩ | ⟨_, h⟩
+    · exact h hvu
+    · exact h huv
+  let outN (v : V) : Finset V := Finset.univ.filter fun u => T.adj v u
+  let inN (v : V) : Finset V := Finset.univ.filter fun u => T.adj u v
+  have hdeg_le3 : ∀ v : V, (outN v).card ≤ 3 := by
+    intro v; by_contra hgt
+    obtain ⟨S, hSsub, hScard⟩ := Finset.exists_subset_card_eq (show 4 ≤ (outN v).card by omega)
+    obtain ⟨U, hUsub, hUcard, hUac⟩ := tournament_four_subset_exists_acyclic_triple hT hScard
+    have hv_not : v ∉ U := fun hv => T.loopless v (Finset.mem_filter.mp (hSsub (hUsub hv))).2
+    exact hno4 (insert v U) (by rw [Finset.card_insert_of_notMem hv_not, hUcard])
+      (cov_isAcyclicSet_insert_source v
+        (fun u hu => hOr v u (Finset.mem_filter.mp (hSsub (hUsub hu))).2) hUac)
+  have hindeg_le3 : ∀ v : V, (inN v).card ≤ 3 := by
+    intro v; by_contra hgt
+    obtain ⟨S, hSsub, hScard⟩ := Finset.exists_subset_card_eq (show 4 ≤ (inN v).card by omega)
+    obtain ⟨U, hUsub, hUcard, hUac⟩ := tournament_four_subset_exists_acyclic_triple hT hScard
+    have hv_not : v ∉ U := fun hv => T.loopless v (Finset.mem_filter.mp (hSsub (hUsub hv))).2
+    exact hno4 (insert v U) (by rw [Finset.card_insert_of_notMem hv_not, hUcard])
+      (cov_isAcyclicSet_insert_sink v
+        (fun u hu => hOr u v (Finset.mem_filter.mp (hSsub (hUsub hu))).2) hUac)
+  have hio_sum : ∀ v : V, (outN v).card + (inN v).card = 5 := by
+    intro v
+    have hdisj : Disjoint (outN v) (inN v) := Finset.disjoint_left.mpr fun u h1 h2 =>
+      hOr v u (Finset.mem_filter.mp h1).2 (Finset.mem_filter.mp h2).2
+    have hun : outN v ∪ inN v = Finset.univ.erase v := by
+      ext u; simp only [Finset.mem_union, outN, inN, Finset.mem_filter, Finset.mem_univ,
+        true_and, Finset.mem_erase]
+      constructor
+      · rintro (h | h)
+        · exact ⟨fun heq => T.loopless v (heq ▸ h), trivial⟩
+        · exact ⟨fun heq => T.loopless v (heq ▸ h), trivial⟩
+      · rintro ⟨hne, _⟩
+        rcases hT v u hne.symm with ⟨h, _⟩ | ⟨h, _⟩
+        · exact Or.inl h
+        · exact Or.inr h
+    rw [← Finset.card_union_of_disjoint hdisj, hun, Finset.card_erase_of_mem (Finset.mem_univ v),
+      Finset.card_univ, hcard]
+  have hdeg_ge2 : ∀ v : V, 2 ≤ (outN v).card := fun v => by
+    have := hio_sum v; have := hindeg_le3 v; omega
+  -- Total arcs = 15, so some vertex `v₁` has `d⁺(v₁) = 3`.
+  have hsum_out : ∑ v : V, (outN v).card = 15 := by
+    have h2 : 2 * ∑ v : V, (outN v).card = 30 := by
+      have hpair : ∑ u : V, ∑ v : V, (if T.adj u v then 1 else 0) +
+          ∑ u : V, ∑ v : V, (if T.adj v u then 1 else 0) =
+          ∑ u : V, ∑ v : V, (if u ≠ v then 1 else 0) := by
+        rw [← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun u _ => ?_
+        rw [← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun v _ => ?_
+        by_cases huv : u = v
+        · subst huv; simp [T.loopless]
+        · rcases hT u v huv with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp [huv, h1, h2]
+      have hcomm : ∑ u : V, ∑ v : V, (if T.adj v u then 1 else 0) =
+          ∑ u : V, ∑ v : V, (if T.adj u v then 1 else 0) := Finset.sum_comm
+      have hoff : ∑ u : V, ∑ v : V, (if u ≠ v then 1 else 0) = 30 := by
+        calc _ = ∑ u : V, (Finset.univ.erase u).card := Finset.sum_congr rfl fun u _ => by
+                rw [← Finset.card_filter]; congr 1; ext v; simp [ne_comm]
+          _ = ∑ _u : V, 5 := Finset.sum_congr rfl fun u _ => by
+                rw [Finset.card_erase_of_mem (Finset.mem_univ u), Finset.card_univ, hcard]
+          _ = 30 := by simp [hcard]
+      have hfilt : ∑ u : V, (outN u).card = ∑ u : V, ∑ v : V, (if T.adj u v then 1 else 0) :=
+        Finset.sum_congr rfl fun u _ => by rw [Finset.card_filter]
+      omega
+    omega
+  have hex3 : ∃ v1 : V, (outN v1).card = 3 := by
+    by_contra hno; push Not at hno
+    have hle : ∑ v : V, (outN v).card ≤ ∑ _v : V, 2 :=
+      Finset.sum_le_sum fun v _ => by have := hdeg_le3 v; have := hno v; omega
+    simp [hcard] at hle; omega
+  obtain ⟨v1, hv1_3⟩ := hex3
+  have hv1_in2 : (inN v1).card = 2 := by have := hio_sum v1; omega
+  obtain ⟨a₀, b₀, c₀, hab0, hac0, hbc0, hO_eq⟩ := Finset.card_eq_three.mp hv1_3
+  have hv1a0 : T.adj v1 a₀ := (Finset.mem_filter.mp (by rw [hO_eq]; simp : a₀ ∈ outN v1)).2
+  have hv1b0 : T.adj v1 b₀ := (Finset.mem_filter.mp (by rw [hO_eq]; simp : b₀ ∈ outN v1)).2
+  have hv1c0 : T.adj v1 c₀ := (Finset.mem_filter.mp (by rw [hO_eq]; simp : c₀ ∈ outN v1)).2
+  -- `outN v1` must be a directed 3-cycle `a → b → c → a`.
+  have hcyc_O : ∃ a b c : V, outN v1 = {a, b, c} ∧
+      a ≠ b ∧ a ≠ c ∧ b ≠ c ∧ T.adj v1 a ∧ T.adj v1 b ∧ T.adj v1 c ∧
+      T.adj a b ∧ T.adj b c ∧ T.adj c a := by
+    have hnot_ac : ¬ T.IsAcyclicSet (outN v1) := fun hac => by
+      have hv1_not : v1 ∉ outN v1 := fun h => T.loopless v1 (Finset.mem_filter.mp h).2
+      exact hno4 (insert v1 (outN v1)) (by rw [Finset.card_insert_of_notMem hv1_not, hv1_3])
+        (cov_isAcyclicSet_insert_source v1
+          (fun u hu => hOr v1 u (Finset.mem_filter.mp hu).2) hac)
+    rcases hT a₀ b₀ hab0 with ⟨h1, _⟩ | ⟨h1, _⟩ <;>
+    rcases hT b₀ c₀ hbc0 with ⟨h2, _⟩ | ⟨h2, _⟩ <;>
+    rcases hT c₀ a₀ hac0.symm with ⟨h3, _⟩ | ⟨h3, _⟩
+    · exact ⟨a₀, b₀, c₀, hO_eq, hab0, hac0, hbc0, hv1a0, hv1b0, hv1c0, h1, h2, h3⟩
+    · exact absurd (hO_eq ▸ cov_isAcyclicSet_insert_source a₀
+        (fun u hu => by
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+          rcases hu with rfl | rfl; exact hOr _ _ h1; exact hOr _ _ h3)
+        (cov_isAcyclicSet_pair hOr b₀ c₀)) hnot_ac
+    · exact absurd (by
+        have : outN v1 = insert b₀ {a₀, c₀} := by rw [hO_eq]; ext u; simp; tauto
+        rw [this]
+        exact cov_isAcyclicSet_insert_sink b₀ (fun u hu => by
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+          rcases hu with rfl | rfl; exact hOr _ _ h1; exact hOr _ _ h2)
+          (cov_isAcyclicSet_pair hOr a₀ c₀)) hnot_ac
+    · exact absurd (hO_eq ▸ cov_isAcyclicSet_insert_source a₀
+        (fun u hu => by
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+          rcases hu with rfl | rfl; exact hOr _ _ h1; exact hOr _ _ h3)
+        (cov_isAcyclicSet_pair hOr b₀ c₀)) hnot_ac
+    · exact absurd (hO_eq ▸ cov_isAcyclicSet_insert_sink a₀
+        (fun u hu => by
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+          rcases hu with rfl | rfl; exact hOr _ _ h1; exact hOr _ _ h3)
+        (cov_isAcyclicSet_pair hOr b₀ c₀)) hnot_ac
+    · exact absurd (by
+        have : outN v1 = insert b₀ {a₀, c₀} := by rw [hO_eq]; ext u; simp; tauto
+        rw [this]
+        exact cov_isAcyclicSet_insert_source b₀ (fun u hu => by
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+          rcases hu with rfl | rfl; exact hOr _ _ h1; exact hOr _ _ h2)
+          (cov_isAcyclicSet_pair hOr a₀ c₀)) hnot_ac
+    · exact absurd (hO_eq ▸ cov_isAcyclicSet_insert_sink a₀
+        (fun u hu => by
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+          rcases hu with rfl | rfl; exact hOr _ _ h1; exact hOr _ _ h3)
+        (cov_isAcyclicSet_pair hOr b₀ c₀)) hnot_ac
+    · exact ⟨a₀, c₀, b₀, by rw [hO_eq]; ext u; simp; tauto,
+        hac0, hab0, hbc0.symm, hv1a0, hv1c0, hv1b0, h3, h2, h1⟩
+  obtain ⟨a1, b1, c1, hO1, hab1, hac1, hbc1, hv1a1, hv1b1, hv1c1, ha1b1, hb1c1, hc1a1⟩ := hcyc_O
+  -- Extract `inN v1 = {p, q}` with `p → q`.
+  obtain ⟨p₀, q₀, hpq0, hI_eq0⟩ := Finset.card_eq_two.mp hv1_in2
+  have hpq_pick : ∃ p q : V, p ≠ q ∧ inN v1 = {p, q} ∧ T.adj p q ∧ T.adj p v1 ∧ T.adj q v1 := by
+    have hp0 : T.adj p₀ v1 := (Finset.mem_filter.mp (by rw [hI_eq0]; simp : p₀ ∈ inN v1)).2
+    have hq0 : T.adj q₀ v1 := (Finset.mem_filter.mp (by rw [hI_eq0]; simp : q₀ ∈ inN v1)).2
+    rcases hT p₀ q₀ hpq0 with ⟨h, _⟩ | ⟨h, _⟩
+    · exact ⟨p₀, q₀, hpq0, hI_eq0, h, hp0, hq0⟩
+    · exact ⟨q₀, p₀, hpq0.symm, by rw [hI_eq0, Finset.pair_comm], h, hq0, hp0⟩
+  obtain ⟨p, q, hpq_ne, hI_eq, hpq, hpv1, hqv1⟩ := hpq_pick
+  -- Neither `p` nor `q` can beat two vertices of `outN v1`.
+  have hnot_two_in : ∀ w ∈ inN v1, ∀ u₁ u₂ : V, u₁ ∈ outN v1 → u₂ ∈ outN v1 → u₁ ≠ u₂ →
+      T.adj w u₁ → T.adj w u₂ → False := by
+    intro w hw u₁ u₂ hu1 hu2 hu12 hwu1 hwu2
+    have hwv1 : T.adj w v1 := (Finset.mem_filter.mp hw).2
+    have hv1u1 : T.adj v1 u₁ := (Finset.mem_filter.mp hu1).2
+    have hv1u2 : T.adj v1 u₂ := (Finset.mem_filter.mp hu2).2
+    have hwv1_ne : w ≠ v1 := fun h => T.loopless w (h ▸ hwv1)
+    have hwu1_ne : w ≠ u₁ := fun h => T.loopless w (h ▸ hwu1)
+    have hwu2_ne : w ≠ u₂ := fun h => T.loopless w (h ▸ hwu2)
+    have hv1u1_ne : v1 ≠ u₁ := fun h => T.loopless v1 (h ▸ hv1u1)
+    have hv1u2_ne : v1 ≠ u₂ := fun h => T.loopless v1 (h ▸ hv1u2)
+    have h4c : ({w, v1, u₁, u₂} : Finset V).card = 4 := by
+      rw [Finset.card_insert_of_notMem (by simp [hwv1_ne, hwu1_ne, hwu2_ne]),
+        Finset.card_insert_of_notMem (by simp [hv1u1_ne, hv1u2_ne]),
+        Finset.card_pair hu12]
+    have h4ac : T.IsAcyclicSet ({w, v1, u₁, u₂} : Finset V) :=
+      cov_isAcyclicSet_insert_source w (fun z hz => by
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+        rcases hz with rfl | rfl | rfl
+        · exact hOr _ _ hwv1
+        · exact hOr _ _ hwu1
+        · exact hOr _ _ hwu2)
+        (cov_isAcyclicSet_insert_source v1 (fun z hz => by
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+          rcases hz with rfl | rfl; exact hOr _ _ hv1u1; exact hOr _ _ hv1u2)
+          (cov_isAcyclicSet_pair hOr u₁ u₂))
+    exact hno4 {w, v1, u₁, u₂} h4c h4ac
+  -- Helper: any 4 distinct vertices forming a transitive 4-chain `x1 → x2 → x3 → x4` (all 6 forward
+  -- arcs) contradicts `hno4`.
+  have hno_trans4 : ∀ x1 x2 x3 x4 : V,
+      T.adj x1 x2 → T.adj x1 x3 → T.adj x1 x4 → T.adj x2 x3 → T.adj x2 x4 → T.adj x3 x4 → False := by
+    intro x1 x2 x3 x4 h12 h13 h14 h23 h24 h34
+    have h12_ne : x1 ≠ x2 := fun h => T.loopless x1 (h ▸ h12)
+    have h13_ne : x1 ≠ x3 := fun h => T.loopless x1 (h ▸ h13)
+    have h14_ne : x1 ≠ x4 := fun h => T.loopless x1 (h ▸ h14)
+    have h23_ne : x2 ≠ x3 := fun h => T.loopless x2 (h ▸ h23)
+    have h24_ne : x2 ≠ x4 := fun h => T.loopless x2 (h ▸ h24)
+    have h34_ne : x3 ≠ x4 := fun h => T.loopless x3 (h ▸ h34)
+    have h4c : ({x1, x2, x3, x4} : Finset V).card = 4 := by
+      rw [Finset.card_insert_of_notMem (by simp [h12_ne, h13_ne, h14_ne]),
+        Finset.card_insert_of_notMem (by simp [h23_ne, h24_ne]),
+        Finset.card_pair h34_ne]
+    have h4ac : T.IsAcyclicSet ({x1, x2, x3, x4} : Finset V) :=
+      cov_isAcyclicSet_insert_source x1 (fun z hz => by
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+        rcases hz with rfl | rfl | rfl
+        · exact hOr _ _ h12
+        · exact hOr _ _ h13
+        · exact hOr _ _ h14)
+        (cov_isAcyclicSet_insert_source x2 (fun z hz => by
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+          rcases hz with rfl | rfl; exact hOr _ _ h23; exact hOr _ _ h24)
+          (cov_isAcyclicSet_pair hOr x3 x4))
+    exact hno4 {x1, x2, x3, x4} h4c h4ac
+  -- Since `d⁺(q) ≥ 2` and `q` only beats `v1` outside `outN v1`, `q` beats at least one vertex of `outN v1`!
+  have hq_beats_O : ∃ u ∈ outN v1, T.adj q u := by
+    by_contra hno; push Not at hno
+    have hsub : outN q ⊆ {v1} := fun u hu => by
+      have hqu : T.adj q u := (Finset.mem_filter.mp hu).2
+      rw [Finset.mem_singleton]
+      by_contra huv1
+      rcases hT v1 u (Ne.symm huv1) with ⟨hv1u, _⟩ | ⟨huv1', _⟩
+      · exact hno u (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv1u⟩) hqu
+      · have huI : u ∈ ({p, q} : Finset V) := hI_eq ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ _, huv1'⟩
+        simp only [Finset.mem_insert, Finset.mem_singleton] at huI
+        rcases huI with rfl | rfl
+        · exact hOr _ _ hpq hqu
+        · exact T.loopless _ hqu
+    have hle1 : (outN q).card ≤ 1 := (Finset.card_le_card hsub).trans (by simp)
+    have hge2 := hdeg_ge2 q
+    omega
+  -- Rotate `(a1, b1, c1)` so that `q → a`!
+  have hrot_abc : ∃ a b c : V, outN v1 = {a, b, c} ∧
+      a ≠ b ∧ a ≠ c ∧ b ≠ c ∧ T.adj v1 a ∧ T.adj v1 b ∧ T.adj v1 c ∧
+      T.adj a b ∧ T.adj b c ∧ T.adj c a ∧ T.adj q a := by
+    obtain ⟨u, huO, hqu⟩ := hq_beats_O
+    rw [hO1] at huO
+    simp only [Finset.mem_insert, Finset.mem_singleton] at huO
+    rcases huO with hu | hu | hu
+    · rw [hu] at hqu
+      exact ⟨a1, b1, c1, hO1, hab1, hac1, hbc1, hv1a1, hv1b1, hv1c1, ha1b1, hb1c1, hc1a1, hqu⟩
+    · rw [hu] at hqu
+      exact ⟨b1, c1, a1, by rw [hO1]; ext z; simp; tauto,
+        hbc1, hab1.symm, hac1.symm, hv1b1, hv1c1, hv1a1, hb1c1, hc1a1, ha1b1, hqu⟩
+    · rw [hu] at hqu
+      exact ⟨c1, a1, b1, by rw [hO1]; ext z; simp; tauto,
+        hac1.symm, hbc1.symm, hab1, hv1c1, hv1a1, hv1b1, hc1a1, ha1b1, hb1c1, hqu⟩
+  obtain ⟨a, b, c, hOabc, hab_ne, hac_ne, hbc_ne, hv1a, hv1b, hv1c, hab, hbc, hca, hqa⟩ := hrot_abc
+  have hqI : q ∈ inN v1 := by rw [hI_eq]; simp
+  have hpI : p ∈ inN v1 := by rw [hI_eq]; simp
+  have haO : a ∈ outN v1 := by rw [hOabc]; simp
+  have hbO : b ∈ outN v1 := by rw [hOabc]; simp
+  have hcO : c ∈ outN v1 := by rw [hOabc]; simp
+  have hdisj_IO : ∀ u ∈ inN v1, ∀ w ∈ outN v1, u ≠ w := fun u hu w hw h =>
+    hOr v1 w (Finset.mem_filter.mp hw).2 (h ▸ (Finset.mem_filter.mp hu).2)
+  have hqb_ne : q ≠ b := hdisj_IO q hqI b hbO
+  have hqc_ne : q ≠ c := hdisj_IO q hqI c hcO
+  have hpa_ne : p ≠ a := hdisj_IO p hpI a haO
+  have hpb_ne : p ≠ b := hdisj_IO p hpI b hbO
+  have hpc_ne : p ≠ c := hdisj_IO p hpI c hcO
+  -- Since `q → a` and `q` cannot beat two vertices of `outN v1`, we get `b → q` and `c → q`!
+  have hbq : T.adj b q := (hT q b hqb_ne).resolve_left (fun h => hnot_two_in q hqI a b haO hbO hab_ne hqa h.1) |>.1
+  have hcq : T.adj c q := (hT q c hqc_ne).resolve_left (fun h => hnot_two_in q hqI a c haO hcO hac_ne hqa h.1) |>.1
+  -- Now force `p → b`, `a → p`, `c → p`!
+  have hpb : T.adj p b := by
+    by_contra hnot
+    have hbp : T.adj b p := (hT p b hpb_ne).resolve_left (fun h => hnot h.1) |>.1
+    rcases hT p c hpc_ne with ⟨hpc, _⟩ | ⟨hcp, _⟩
+    · exact hno_trans4 b p c q hbp hbc hbq hpc hpq hcq
+    · exact hno_trans4 b c p q hbc hbp hbq hcp hcq hpq
+  have hap : T.adj a p := (hT p a hpa_ne).resolve_left (fun h => hnot_two_in p hpI a b haO hbO hab_ne h.1 hpb) |>.1
+  have hcp : T.adj c p := (hT p c hpc_ne).resolve_left (fun h => hnot_two_in p hpI b c hbO hcO hbc_ne hpb h.1) |>.1
+  -- Map `0 ↦ v1, 1 ↦ c, 2 ↦ a, 3 ↦ p, 4 ↦ b, 5 ↦ q` (corresponding to `1, 2, 3, 4, 5, 6 ∈ (ℤ/7ℤ)*`)!
+  let f : Fin 6 → V
+    | 0 => v1
+    | 1 => c
+    | 2 => a
+    | 3 => p
+    | 4 => b
+    | 5 => q
+  have hv1c_ne : v1 ≠ c := fun h => T.loopless v1 (h ▸ hv1c)
+  have hv1a_ne : v1 ≠ a := fun h => T.loopless v1 (h ▸ hv1a)
+  have hv1p_ne : v1 ≠ p := fun h => T.loopless v1 (h ▸ hpv1)
+  have hv1b_ne : v1 ≠ b := fun h => T.loopless v1 (h ▸ hv1b)
+  have hv1q_ne : v1 ≠ q := fun h => T.loopless v1 (h ▸ hqv1)
+  have hqa_ne : q ≠ a := fun h => T.loopless q (h ▸ hqa)
+  have hf_inj : Function.Injective f := by
+    intro i j hij
+    fin_cases i <;> fin_cases j <;> simp [f] at hij ⊢
+    all_goals
+      first
+      | exact absurd hij hv1c_ne | exact absurd hij hv1c_ne.symm
+      | exact absurd hij hv1a_ne | exact absurd hij hv1a_ne.symm
+      | exact absurd hij hv1p_ne | exact absurd hij hv1p_ne.symm
+      | exact absurd hij hv1b_ne | exact absurd hij hv1b_ne.symm
+      | exact absurd hij hv1q_ne | exact absurd hij hv1q_ne.symm
+      | exact absurd hij hac_ne  | exact absurd hij hac_ne.symm
+      | exact absurd hij hpc_ne  | exact absurd hij hpc_ne.symm
+      | exact absurd hij hbc_ne  | exact absurd hij hbc_ne.symm
+      | exact absurd hij hqc_ne  | exact absurd hij hqc_ne.symm
+      | exact absurd hij hpa_ne  | exact absurd hij hpa_ne.symm
+      | exact absurd hij hab_ne  | exact absurd hij hab_ne.symm
+      | exact absurd hij hqa_ne  | exact absurd hij hqa_ne.symm
+      | exact absurd hij hpb_ne  | exact absurd hij hpb_ne.symm
+      | exact absurd hij hpq_ne  | exact absurd hij hpq_ne.symm
+      | exact absurd hij hqb_ne  | exact absurd hij hqb_ne.symm
+  let e : V ≃ Fin 6 := (Equiv.ofBijective f
+    ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hf_inj, by rw [Fintype.card_fin, hcard]⟩)).symm
+  refine ⟨e, fun u v => ?_⟩
+  have hrel : ∀ i j : Fin 6, T.adj (f i) (f j) ↔ QR7Minus0.adj i j := by
+    intro i j
+    fin_cases i <;> fin_cases j <;> simp [f, QR7Minus0]
+    all_goals
+      first
+      | exact T.loopless _
+      | exact hv1c | exact hv1a | exact hv1b | exact hpv1 | exact hqv1
+      | exact hca | exact hcp | exact hcq | exact hap | exact hab | exact hqa
+      | exact hpb | exact hpq | exact hbc | exact hbq
+      | exact hOr _ _ hv1c | exact hOr _ _ hv1a | exact hOr _ _ hv1b
+      | exact hOr _ _ hpv1 | exact hOr _ _ hqv1 | exact hOr _ _ hca
+      | exact hOr _ _ hcp | exact hOr _ _ hcq | exact hOr _ _ hap
+      | exact hOr _ _ hab | exact hOr _ _ hqa | exact hOr _ _ hpb
+      | exact hOr _ _ hpq | exact hOr _ _ hbc | exact hOr _ _ hbq
+  have h1 : f (e u) = u := Equiv.ofBijective_apply_symm_apply f _ u
+  have h2 : f (e v) = v := Equiv.ofBijective_apply_symm_apply f _ v
+  simpa [h1, h2] using hrel (e u) (e v)
+
+/-- **Universal Order-`6` Fractional Dichromatic Bound (`vecChiF ≤ 2`):**
+Every finite oriented graph on `6` vertices satisfies `D.vecChiF ≤ 2` (in fact is `2`-dicolorable
+via a complementary pair of transitive triples). -/
+theorem oriented_card_six_vecChiF_le_two {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Coverage.Digraph V) (hOr : D.IsOriented) (hcard : Fintype.card V = 6) :
+    D.vecChiF ≤ 2 := by
+  obtain ⟨T, hT, hsub⟩ := exists_tournament_extension D hOr
+  refine (Coverage.Digraph.vecChiF_mono_subdigraph hsub).trans ?_
+  have hTOr : T.IsOriented := fun u v h1 h2 => by
+    have hne : u ≠ v := fun h => T.loopless u (h ▸ h1)
+    rcases hT u v hne with ⟨_, h⟩ | ⟨_, h⟩
+    · exact h h2
+    · exact h h1
+  let outN (v : V) : Finset V := Finset.univ.filter fun u => T.adj v u
+  let Tri : Finset (Finset V) := (Finset.univ : Finset V).powersetCard 3
+  let Trans3 : Finset (Finset V) := Tri.filter T.IsAcyclicSet
+  -- Count transitive triples via unique-source injection `(v, {x, y}) ↦ {v, x, y}`.
+  let SrcPairs := (Finset.univ : Finset V).sigma fun v => (outN v).powersetCard 2
+  have hTrans_ge : ∑ v : V, (outN v).card.choose 2 ≤ Trans3.card := by
+    have hSrc_card : SrcPairs.card = ∑ v : V, (outN v).card.choose 2 := by
+      rw [Finset.card_sigma]
+      exact Finset.sum_congr rfl fun v _ => Finset.card_powersetCard 2 (outN v)
+    rw [← hSrc_card]
+    refine Finset.card_le_card_of_injOn (fun p => insert p.1 p.2) ?_ ?_
+    · intro ⟨v, P⟩ hp
+      obtain ⟨_, hP⟩ := Finset.mem_sigma.mp hp
+      obtain ⟨hPsub, hPcard⟩ := Finset.mem_powersetCard.mp hP
+      have hv_notP : v ∉ P := fun hv => T.loopless v (Finset.mem_filter.mp (hPsub hv)).2
+      obtain ⟨x, y, _, rfl⟩ := Finset.card_eq_two.mp hPcard
+      refine Finset.mem_filter.mpr ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _,
+        by rw [Finset.card_insert_of_notMem hv_notP, hPcard]⟩,
+        cov_isAcyclicSet_insert_source v
+          (fun u hu => hTOr v u (Finset.mem_filter.mp (hPsub hu)).2)
+          (cov_isAcyclicSet_pair hTOr x y)⟩
+    · intro ⟨v₁, P₁⟩ h1 ⟨v₂, P₂⟩ h2 heq
+      dsimp only at heq
+      obtain ⟨_, hP1⟩ := Finset.mem_sigma.mp h1
+      obtain ⟨_, hP2⟩ := Finset.mem_sigma.mp h2
+      obtain ⟨hP1sub, _⟩ := Finset.mem_powersetCard.mp hP1
+      obtain ⟨hP2sub, _⟩ := Finset.mem_powersetCard.mp hP2
+      have hv1_not : v₁ ∉ P₁ := fun hv => T.loopless v₁ (Finset.mem_filter.mp (hP1sub hv)).2
+      have hv2_not : v₂ ∉ P₂ := fun hv => T.loopless v₂ (Finset.mem_filter.mp (hP2sub hv)).2
+      have hv_eq : v₁ = v₂ := by
+        by_contra hne
+        have hv1_in : v₁ ∈ insert v₂ P₂ := heq ▸ Finset.mem_insert_self v₁ P₁
+        have hv1_P2 : v₁ ∈ P₂ := (Finset.mem_insert.mp hv1_in).resolve_left hne
+        have hv2_in : v₂ ∈ insert v₁ P₁ := heq.symm ▸ Finset.mem_insert_self v₂ P₂
+        have hv2_P1 : v₂ ∈ P₁ := (Finset.mem_insert.mp hv2_in).resolve_left (Ne.symm hne)
+        exact hTOr v₁ v₂ (Finset.mem_filter.mp (hP1sub hv2_P1)).2
+          (Finset.mem_filter.mp (hP2sub hv1_P2)).2
+      subst hv_eq
+      have hP_eq : P₁ = P₂ := by
+        have := congrArg (fun S : Finset V => S.erase v₁) heq
+        simpa [Finset.erase_insert hv1_not, Finset.erase_insert hv2_not] using this
+      subst hP_eq; rfl
+  have hsum_out : ∑ v : V, (outN v).card = 15 := by
+    have h2 : 2 * ∑ v : V, (outN v).card = 30 := by
+      have hpair : ∑ u : V, ∑ v : V, (if T.adj u v then 1 else 0) +
+          ∑ u : V, ∑ v : V, (if T.adj v u then 1 else 0) =
+          ∑ u : V, ∑ v : V, (if u ≠ v then 1 else 0) := by
+        rw [← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun u _ => ?_
+        rw [← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun v _ => ?_
+        by_cases huv : u = v
+        · subst huv; simp [T.loopless]
+        · rcases hT u v huv with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp [huv, h1, h2]
+      have hcomm : ∑ u : V, ∑ v : V, (if T.adj v u then 1 else 0) =
+          ∑ u : V, ∑ v : V, (if T.adj u v then 1 else 0) := Finset.sum_comm
+      have hoff : ∑ u : V, ∑ v : V, (if u ≠ v then 1 else 0) = 30 := by
+        calc _ = ∑ u : V, (Finset.univ.erase u).card := Finset.sum_congr rfl fun u _ => by
+                rw [← Finset.card_filter]; congr 1; ext v; simp [ne_comm]
+          _ = ∑ _u : V, 5 := Finset.sum_congr rfl fun u _ => by
+                rw [Finset.card_erase_of_mem (Finset.mem_univ u), Finset.card_univ, hcard]
+          _ = 30 := by simp [hcard]
+      have hfilt : ∑ u : V, (outN u).card = ∑ u : V, ∑ v : V, (if T.adj u v then 1 else 0) :=
+        Finset.sum_congr rfl fun u _ => by rw [Finset.card_filter]
+      omega
+    omega
+  have hge12 : 12 ≤ Trans3.card := by
+    have hquad : ∀ d : ℕ, (4 : ℤ) * (d : ℤ) - 6 ≤ 2 * ((d.choose 2 : ℕ) : ℤ) := fun d => by
+      have hch : 2 * d.choose 2 = d * (d - 1) := by
+        rw [Nat.choose_two_right]; exact Nat.mul_div_cancel' (Nat.even_mul_pred_self d).two_dvd
+      have hchZ : (2 : ℤ) * ((d.choose 2 : ℕ) : ℤ) = (d : ℤ) * ((d : ℤ) - 1) := by
+        cases d with
+        | zero => simp
+        | succ m =>
+          have : (2 * ((m + 1).choose 2) : ℤ) = ((m + 1) * m : ℤ) := by exact_mod_cast hch
+          push_cast at this ⊢; linarith
+      have hsq : 0 ≤ ((d : ℤ) - 2) * ((d : ℤ) - 3) := by
+        by_cases h2 : d ≤ 2
+        · interval_cases d <;> norm_num
+        · nlinarith
+      nlinarith
+    have hsumZ : (24 : ℤ) ≤ 2 * ((∑ v : V, (outN v).card.choose 2 : ℕ) : ℤ) := by
+      have h1 : ∑ v : V, ((4 : ℤ) * ((outN v).card : ℤ) - 6) ≤
+          ∑ v : V, (2 : ℤ) * (((outN v).card.choose 2 : ℕ) : ℤ) :=
+        Finset.sum_le_sum fun v _ => hquad (outN v).card
+      rw [Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_univ, hcard,
+        ← Finset.mul_sum, ← Nat.cast_sum, hsum_out, ← Nat.cast_sum] at h1
+      simpa using h1
+    omega
+  -- Pigeonhole on the 20 triples: `Trans3` and `Trans3.image (univ \ ·)` must intersect!
+  let complF : Finset V → Finset V := fun S => Finset.univ \ S
+  have hcompl_sub : Trans3.image complF ⊆ Tri := fun R hR => by
+    obtain ⟨S, hS, rfl⟩ := Finset.mem_image.mp hR
+    have hSc : S.card = 3 := (Finset.mem_powersetCard.mp (Finset.mem_filter.mp hS).1).2
+    exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, by
+      rw [Finset.card_sdiff_of_subset (Finset.subset_univ S), Finset.card_univ, hcard, hSc]⟩
+  have hcompl_inj : Function.Injective complF := fun A B h => by
+    have := congrArg complF h
+    simpa [complF, Finset.sdiff_sdiff_eq_self (Finset.subset_univ A),
+      Finset.sdiff_sdiff_eq_self (Finset.subset_univ B)] using this
+  have hnot_disj : ¬ Disjoint Trans3 (Trans3.image complF) := by
+    intro hdisj
+    have hTri_card : Tri.card = 20 := by
+      rw [Finset.card_powersetCard, Finset.card_univ, hcard]; decide
+    have hun := Finset.card_le_card (Finset.union_subset (Finset.filter_subset T.IsAcyclicSet Tri) hcompl_sub)
+    rw [Finset.card_union_of_disjoint hdisj, Finset.card_image_of_injective _ hcompl_inj, hTri_card] at hun
+    omega
+  rw [Finset.not_disjoint_iff] at hnot_disj
+  obtain ⟨S, hS1, hS2⟩ := hnot_disj
+  obtain ⟨S', hS', hS'_eq⟩ := Finset.mem_image.mp hS2
+  have hS_ac : T.IsAcyclicSet S := (Finset.mem_filter.mp hS1).2
+  have hS'_ac : T.IsAcyclicSet S' := (Finset.mem_filter.mp hS').2
+  exact (vecChiF_le_of_weighted_list T [(1, S), (1, S')] 2
+    (by
+      intro p hp
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl
+      · exact ⟨zero_le_one, hS_ac⟩
+      · exact ⟨zero_le_one, hS'_ac⟩)
+    (by norm_num)
+    (by
+      intro v
+      rw [list_filter_sum_eq]
+      simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+      have hnn : ∀ (R : Finset V), (0 : ℝ) ≤ if v ∈ R then 1 else 0 := fun _ => by split_ifs <;> norm_num
+      by_cases hv : v ∈ S'
+      · have h1n := hnn S
+        simp only [hv, ↓reduceIte]; linarith
+      · have hvS : v ∈ S := hS'_eq ▸ Finset.mem_sdiff.mpr ⟨Finset.mem_univ v, hv⟩
+        have h2n := hnn S'
+        simp only [hvS, ↓reduceIte]; linarith)).2
+
+/-- **Order-`6` `QR₇ - 0` Rigidity Theorem (`Astra #121 §1.3`):**
+For EVERY finite oriented graph `D` on `6` vertices:
+1. `D.vecChiF ≤ 2`;
+2. `D.vecChiF = 2` if and only if `D` is isomorphic to `QR7Minus0`;
+3. Every `6`-vertex oriented graph not isomorphic to `QR7Minus0` satisfies `D.vecChiF ≤ 17 / 9 < 2`! -/
+theorem oriented_card_six_rigidity {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Coverage.Digraph V) (hOr : D.IsOriented) (hcard : Fintype.card V = 6) :
+    D.vecChiF ≤ 2 ∧
+    (D.vecChiF = 2 ↔ ∃ e : V ≃ Fin 6, ∀ u v : V, D.adj u v ↔ QR7Minus0.adj (e u) (e v)) ∧
+    ((¬ ∃ e : V ≃ Fin 6, ∀ u v : V, D.adj u v ↔ QR7Minus0.adj (e u) (e v)) → D.vecChiF ≤ 17 / 9) := by
+  have hle2 : D.vecChiF ≤ 2 := oriented_card_six_vecChiF_le_two D hOr hcard
+  have hnot_iso_le :
+      (¬ ∃ e : V ≃ Fin 6, ∀ u v : V, D.adj u v ↔ QR7Minus0.adj (e u) (e v)) → D.vecChiF ≤ 17 / 9 := by
+    intro hnot_iso
+    by_cases h4 : ∃ U : Finset V, U.card = 4 ∧ D.IsAcyclicSet U
+    · obtain ⟨U, hUc, hUac⟩ := h4
+      exact oriented_card_six_with_acyclic_fourSet_vecChiF_le_17_9 D hOr hcard U hUc hUac
+    · push Not at h4
+      exfalso
+      obtain ⟨T, hT, hsub⟩ := exists_tournament_extension D hOr
+      have hT_no4 : ∀ U : Finset V, U.card = 4 → ¬ T.IsAcyclicSet U := fun U hUc hUac => by
+        refine h4 U hUc fun v hv htr => hUac v hv ?_
+        have hlift : ∀ a b : V, Relation.TransGen (fun x y => x ∈ U ∧ y ∈ U ∧ D.adj x y) a b →
+            Relation.TransGen (fun x y => x ∈ U ∧ y ∈ U ∧ T.adj x y) a b := by
+          intro a b h
+          induction h with
+          | single hab => exact Relation.TransGen.single ⟨hab.1, hab.2.1, hsub _ _ hab.2.2⟩
+          | tail _ hbc ih => exact ih.tail ⟨hbc.1, hbc.2.1, hsub _ _ hbc.2.2⟩
+        exact hlift v v htr
+      obtain ⟨e, heIso⟩ := tournament_card_six_no_acyclic_fourSet_iso_QR7Minus0 T hT hcard hT_no4
+      -- Since `D` is NOT isomorphic to `QR7Minus0`, `D` must omit at least one arc of `T`!
+      have hex_miss : ∃ u v : V, T.adj u v ∧ ¬ D.adj u v := by
+        by_contra hall; push Not at hall
+        exact hnot_iso ⟨e, fun u v => ⟨fun h => (heIso u v).mp (hsub u v h),
+          fun h => hall u v ((heIso u v).mpr h)⟩⟩
+      obtain ⟨u₀, v₀, huvT, huvND⟩ := hex_miss
+      have hQR_uv : QR7Minus0.adj (e u₀) (e v₀) := (heIso u₀ v₀).mp huvT
+      obtain ⟨S, hScard, hSac⟩ := QR7Minus0_delete_arc_has_acyclic_fourSet (e u₀) (e v₀) hQR_uv
+      let U : Finset V := S.image e.symm
+      have hUcard : U.card = 4 := (Finset.card_image_of_injective S e.symm.injective).trans hScard
+      refine h4 U hUcard fun x hx htr => ?_
+      have hxS : e x ∈ S := by
+        obtain ⟨y, hyS, rfl⟩ := Finset.mem_image.mp hx
+        simpa using hyS
+      have hlift : ∀ a b : V, Relation.TransGen (fun p q => p ∈ U ∧ q ∈ U ∧ D.adj p q) a b →
+          Relation.TransGen (fun p q => p ∈ S ∧ q ∈ S ∧
+            (QR7Minus0.adj p q ∧ ¬ (p = e u₀ ∧ q = e v₀))) (e a) (e b) := by
+        intro a b h
+        induction h with
+        | @single b' hab =>
+          obtain ⟨haU, hbU, hadj⟩ := hab
+          have haS : e a ∈ S := by obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp haU; simpa using hy
+          have hbS : e b' ∈ S := by obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hbU; simpa using hy
+          refine Relation.TransGen.single ⟨haS, hbS, (heIso _ _).mp (hsub _ _ hadj), ?_⟩
+          rintro ⟨ha0, hb0⟩
+          exact huvND (e.injective ha0 ▸ e.injective hb0 ▸ hadj)
+        | @tail b' c' _ hbc ih =>
+          obtain ⟨hbU, hcU, hadj⟩ := hbc
+          have hbS : e b' ∈ S := by obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hbU; simpa using hy
+          have hcS : e c' ∈ S := by obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hcU; simpa using hy
+          refine ih.tail ⟨hbS, hcS, (heIso _ _).mp (hsub _ _ hadj), ?_⟩
+          rintro ⟨hb0, hc0⟩
+          exact huvND (e.injective hb0 ▸ e.injective hc0 ▸ hadj)
+      exact hSac (e x) hxS (hlift x x htr)
+  refine ⟨hle2, ⟨fun h2 => ?_, ?_⟩, hnot_iso_le⟩
+  · by_contra hnot
+    have hle := hnot_iso_le hnot
+    linarith
+  · rintro ⟨e, he⟩
+    have hcomap : D = QR7Minus0.comap e := Coverage.Digraph.ext fun u v => by
+      simp [Coverage.Digraph.comap, he u v]
+    rw [hcomap, Coverage.Digraph.comap_vecChiF, QR7Minus0_vecChiF_eq_two]
+
+end OrderFiveAndSixVecChiF
 
 end DATG.Targets.NL.Paper1Complete

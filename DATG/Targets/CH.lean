@@ -5,6 +5,8 @@ Released under Apache 2.0 license.
 import DATG.Core.GaloisResidual
 import DATG.Core.AdditiveStructure
 import DATG.Core.CyclePacking
+import DATG.Core.DirectedConnectivity
+import DATG.Core.MeasuredStability
 import Mathlib.Tactic
 
 /-!
@@ -98,7 +100,8 @@ private lemma walkIn_iff_reachInOn {V : Type*} {D : Digraph V} {S : Finset V} {k
     · intro h; cases h with | cons hu hadj hrest => exact ⟨hu, _, hadj, ih.1 hrest⟩
     · rintro ⟨hu, w, huw, hwv⟩; exact WalkIn.cons hu huw (ih.2 hwv)
 
-private lemma qFree_iff_core {V : Type*} {D : Digraph V} {q : ℕ} :
+/-- Exact equivalence between `DATG.Targets.CH.QFree` and `DATG.Core.GaloisResidual.QFree`. -/
+theorem qFree_iff_core {V : Type*} {D : Digraph V} {q : ℕ} :
     QFree D q ↔ DATG.Core.GaloisResidual.QFree D q := by
   constructor
   · intro hQ m hm1 hmq ⟨v, hcyc⟩
@@ -344,27 +347,11 @@ theorem ch_allQ_weighted_shell_contraction {V : Type*} [Fintype V] [DecidableEq 
           (q - 1) * DATG.Core.GaloisResidual.weightedExpansion G' w' X :=
   DATG.Core.GaloisResidual.allQ_weighted_shell_contraction hq hGq hbad
 
-/-- Exact equivalence between `DATG.Targets.CH.QFree` and `DATG.Core.GaloisResidual.QFree`. -/
+/-- Exact equivalence between `DATG.Targets.CH.QFree` and `DATG.Core.GaloisResidual.QFree`
+(delegates directly to `qFree_iff_core`). -/
 theorem qFree_iff_galoisResidual_qFree {V : Type*} (D : DATG.Core.Coverage.Digraph V) (q : ℕ) :
-    QFree D q ↔ DATG.Core.GaloisResidual.QFree D q := by
-  have hwalk_iff : ∀ (k : ℕ) (u v : V), Walk D k u v ↔ DATG.Core.GaloisResidual.ReachIn D k u v := by
-    intro k
-    induction k with
-    | zero =>
-      intro u v
-      constructor
-      · intro h; cases h; rfl
-      · intro h; subst h; exact Walk.nil u
-    | succ k ih =>
-      intro u v
-      constructor
-      · intro h; cases h with | cons hadj hrest => exact ⟨_, hadj, (ih _ _).1 hrest⟩
-      · rintro ⟨w, huw, hwv⟩; exact Walk.cons huw ((ih w v).2 hwv)
-  constructor
-  · intro hQ m hm1 hmq ⟨v, hcyc⟩
-    exact hQ v m hm1 hmq ((hwalk_iff m v v).2 hcyc)
-  · intro hQ v m hm1 hmq hcyc
-    exact hQ m hm1 hmq ⟨v, (hwalk_iff m v v).1 hcyc⟩
+    QFree D q ↔ DATG.Core.GaloisResidual.QFree D q :=
+  qFree_iff_core
 
 /-! ## All-`q` Hamidoune Vertex-Transitive, Cayley, & `κ_1`-Connected `CH(q)` Exports -/
 
@@ -455,6 +442,257 @@ theorem ch_allQ_of_kappa_half_price_inequality {V : Type*} [Fintype V] [Nonempty
     (r : ℝ) ≤ (((q : ℝ) + 3) / ((q : ℝ) + 1) ^ 2) * (Fintype.card V : ℝ) :=
   DATG.Core.CyclePacking.girth_outDeg_of_kappa_half_price_inequality D r q hq
     (girth_ge_succ_of_qFree hQ) hkappa
+
+/-- **1-Sum / `DirectedConnectivity.IsOneCut` Equivalence Bridge (Astra §2.2):**
+Exact equivalence between the `insert v (A ∪ B) = univ` 1-sum decomposition predicate and
+`DATG.Core.DirectedConnectivity.IsOneCut`. -/
+theorem oneSum_partition_iff_isOneCut {V : Type*} [Fintype V] [DecidableEq V]
+    (D : DATG.Core.Coverage.Digraph V) (v : V) (A B : Finset V) :
+    (A.Nonempty ∧ B.Nonempty ∧ Disjoint A B ∧ v ∉ A ∧ v ∉ B ∧
+      insert v (A ∪ B) = Finset.univ ∧
+      ∀ a ∈ A, ∀ b ∈ B, ¬ D.adj a b ∧ ¬ D.adj b a) ↔
+    DATG.Core.DirectedConnectivity.IsOneCut D v A B := by
+  unfold DATG.Core.DirectedConnectivity.IsOneCut
+  constructor
+  · rintro ⟨hAne, hBne, hdisj, hvA, hvB, hcov, hno⟩
+    refine ⟨hvA, hvB, hAne, hBne, hdisj, ?_, hno⟩
+    ext x
+    simp only [Finset.mem_union, Finset.mem_erase, Finset.mem_univ, and_true]
+    constructor
+    · rintro (hxA | hxB)
+      · exact fun h => hvA (h ▸ hxA)
+      · exact fun h => hvB (h ▸ hxB)
+    · intro hxv
+      have hmem : x ∈ insert v (A ∪ B) := hcov ▸ Finset.mem_univ x
+      rcases Finset.mem_insert.mp hmem with rfl | hAB
+      · exact (hxv rfl).elim
+      · exact Finset.mem_union.mp hAB
+  · rintro ⟨hvA, hvB, hAne, hBne, hdisj, hcov, hno⟩
+    refine ⟨hAne, hBne, hdisj, hvA, hvB, ?_, hno⟩
+    ext x
+    simp only [Finset.mem_insert, Finset.mem_union, Finset.mem_univ, iff_true]
+    by_cases hxv : x = v
+    · exact Or.inl hxv
+    · have hmem : x ∈ A ∪ B := hcov ▸ Finset.mem_erase.mpr ⟨hxv, Finset.mem_univ x⟩
+      exact Or.inr (Finset.mem_union.mp hmem)
+
+/-- **Direct Non-Hereditary 1-Sum Weighted `CH(q)` Closure (Astra §4.8, all `q : ℕ`):**
+If `D` has a `1`-cut `(v, A, B)` (`DirectedConnectivity.IsOneCut D v A B`) whose two induced sides
+`D[insert v A]` and `D[insert v B]` EACH directly satisfy the weighted `CH(q)` inequality (with NO
+hereditary hypothesis and NO `QFree` hypothesis), then `D` directly satisfies the weighted `CH(q)`
+inequality for every nonnegative vertex weight `w : V → ℝ`. -/
+theorem direct_oneCut_weighted_ch {V : Type*} [Fintype V] [DecidableEq V]
+    {D : DATG.Core.Coverage.Digraph V} {q : ℕ} {v : V} {A B : Finset V}
+    (hcut : DATG.Core.DirectedConnectivity.IsOneCut D v A B)
+    (hA : ∀ w : {x : V // x ∈ insert v A} → ℝ, (∀ u, 0 ≤ w u) →
+      ∃ x, w x + (q : ℝ) * DATG.Core.MeasuredStability.mass w
+        (DATG.Core.MeasuredStability.outNbhd (D.induce (insert v A)) x) ≤
+        DATG.Core.MeasuredStability.mass w Finset.univ)
+    (hB : ∀ w : {x : V // x ∈ insert v B} → ℝ, (∀ u, 0 ≤ w u) →
+      ∃ x, w x + (q : ℝ) * DATG.Core.MeasuredStability.mass w
+        (DATG.Core.MeasuredStability.outNbhd (D.induce (insert v B)) x) ≤
+        DATG.Core.MeasuredStability.mass w Finset.univ) :
+    ∀ w : V → ℝ, (∀ u : V, 0 ≤ w u) →
+      ∃ x : V, w x + (q : ℝ) * DATG.Core.MeasuredStability.mass w
+        (DATG.Core.MeasuredStability.outNbhd D x) ≤
+        DATG.Core.MeasuredStability.mass w Finset.univ := by
+  rcases hcut with ⟨hvA, hvB, _, _, hdisj, hcov, hno⟩
+  intro w hw
+  have hmass_ind : ∀ (S : Finset V) (u : {x : V // x ∈ S}),
+      DATG.Core.MeasuredStability.mass (fun y : {x : V // x ∈ S} => w y.1)
+        (DATG.Core.MeasuredStability.outNbhd (D.induce S) u) =
+      DATG.Core.MeasuredStability.mass w (DATG.Core.MeasuredStability.outNbhd D u.1 ∩ S) := by
+    intro S u
+    unfold DATG.Core.MeasuredStability.mass
+    refine Finset.sum_bij (fun y _ => y.1) ?_ ?_ ?_ (fun _ _ => rfl)
+    · intro y hy
+      have hadj : (D.induce S).adj u y := DATG.Core.MeasuredStability.mem_outNbhd.mp hy
+      exact Finset.mem_inter.mpr ⟨DATG.Core.MeasuredStability.mem_outNbhd.mpr hadj, y.2⟩
+    · intro _ _ _ _ h; exact Subtype.ext h
+    · intro y hy
+      rcases Finset.mem_inter.mp hy with ⟨hyO, hyS⟩
+      have hadj : D.adj u.1 y := DATG.Core.MeasuredStability.mem_outNbhd.mp hyO
+      exact ⟨⟨y, hyS⟩, DATG.Core.MeasuredStability.mem_outNbhd.mpr hadj, rfl⟩
+  have hmass_univ : ∀ S : Finset V,
+      DATG.Core.MeasuredStability.mass (fun y : {x : V // x ∈ S} => w y.1) Finset.univ =
+      DATG.Core.MeasuredStability.mass w S := fun S => by
+    unfold DATG.Core.MeasuredStability.mass
+    rw [Finset.univ_eq_attach, Finset.sum_attach S w]
+  obtain ⟨x₁, hx₁⟩ := hA (fun u => w u.1) (fun u => hw u.1)
+  rw [hmass_ind, hmass_univ] at hx₁
+  obtain ⟨x₂, hx₂⟩ := hB (fun u => w u.1) (fun u => hw u.1)
+  rw [hmass_ind, hmass_univ] at hx₂
+  by_cases hx1v : x₁.1 = v
+  · by_cases hx2v : x₂.1 = v
+    · -- Both witnesses are the cut-vertex `v`: sum the two inequalities and cancel `w v`
+      rw [hx1v] at hx₁
+      rw [hx2v] at hx₂
+      refine ⟨v, ?_⟩
+      have hdisj_out : Disjoint (DATG.Core.MeasuredStability.outNbhd D v ∩ insert v A)
+          (DATG.Core.MeasuredStability.outNbhd D v ∩ insert v B) := by
+        rw [Finset.disjoint_left]
+        intro y hy1 hy2
+        rcases Finset.mem_inter.mp hy1 with ⟨hyO, hyA⟩
+        rcases Finset.mem_inter.mp hy2 with ⟨_, hyB⟩
+        have hyv : y ≠ v := fun h => D.loopless v (by
+          have hadj : D.adj v y := DATG.Core.MeasuredStability.mem_outNbhd.mp hyO
+          rwa [h] at hadj)
+        exact Finset.disjoint_left.mp hdisj
+          ((Finset.mem_insert.mp hyA).resolve_left hyv)
+          ((Finset.mem_insert.mp hyB).resolve_left hyv)
+      have hunion_out : (DATG.Core.MeasuredStability.outNbhd D v ∩ insert v A) ∪
+          (DATG.Core.MeasuredStability.outNbhd D v ∩ insert v B) =
+          DATG.Core.MeasuredStability.outNbhd D v := by
+        ext y
+        simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_insert]
+        constructor
+        · rintro (⟨hyO, _⟩ | ⟨hyO, _⟩) <;> exact hyO
+        · intro hyO
+          have hyv : y ≠ v := fun h => D.loopless v (by
+            have hadj : D.adj v y := DATG.Core.MeasuredStability.mem_outNbhd.mp hyO
+            rwa [h] at hadj)
+          have hyAB : y ∈ A ∪ B := by
+            rw [hcov]
+            exact Finset.mem_erase.mpr ⟨hyv, Finset.mem_univ y⟩
+          rcases Finset.mem_union.mp hyAB with hyA | hyB
+          · exact Or.inl ⟨hyO, Or.inr hyA⟩
+          · exact Or.inr ⟨hyO, Or.inr hyB⟩
+      have hout_sum :
+          DATG.Core.MeasuredStability.mass w (DATG.Core.MeasuredStability.outNbhd D v) =
+          DATG.Core.MeasuredStability.mass w (DATG.Core.MeasuredStability.outNbhd D v ∩ insert v A) +
+          DATG.Core.MeasuredStability.mass w (DATG.Core.MeasuredStability.outNbhd D v ∩ insert v B) := by
+        unfold DATG.Core.MeasuredStability.mass
+        rw [← Finset.sum_union hdisj_out, hunion_out]
+      have htot_sum :
+          DATG.Core.MeasuredStability.mass w (insert v A) +
+          DATG.Core.MeasuredStability.mass w (insert v B) =
+          w v + DATG.Core.MeasuredStability.mass w Finset.univ := by
+        unfold DATG.Core.MeasuredStability.mass
+        rw [Finset.sum_insert hvA, Finset.sum_insert hvB]
+        have hAB_sum : ∑ x ∈ A, w x + ∑ x ∈ B, w x = ∑ x ∈ Finset.univ.erase v, w x := by
+          rw [← Finset.sum_union hdisj, hcov]
+        have huniv_eq : w v + ∑ x ∈ Finset.univ.erase v, w x = ∑ x : V, w x :=
+          Finset.add_sum_erase Finset.univ w (Finset.mem_univ v)
+        linarith
+      rw [hout_sum, mul_add]
+      linarith
+    · -- `x₂ ∈ B`: every out-neighbor of `x₂` already lies in `insert v B`
+      refine ⟨x₂.1, ?_⟩
+      have hx2B : x₂.1 ∈ B := (Finset.mem_insert.mp x₂.2).resolve_left hx2v
+      have hsubO : DATG.Core.MeasuredStability.outNbhd D x₂.1 ⊆ insert v B := by
+        intro y hy
+        by_cases hyv : y = v
+        · rw [hyv]; exact Finset.mem_insert_self v B
+        · have hyAB : y ∈ A ∪ B := by
+            rw [hcov]
+            exact Finset.mem_erase.mpr ⟨hyv, Finset.mem_univ y⟩
+          rcases Finset.mem_union.mp hyAB with hyA | hyB
+          · exact ((hno y hyA x₂.1 hx2B).2 (DATG.Core.MeasuredStability.mem_outNbhd.mp hy)).elim
+          · exact Finset.mem_insert_of_mem hyB
+      have hinter : DATG.Core.MeasuredStability.outNbhd D x₂.1 ∩ insert v B =
+          DATG.Core.MeasuredStability.outNbhd D x₂.1 := Finset.inter_eq_left.mpr hsubO
+      rw [hinter] at hx₂
+      have hmass_le : DATG.Core.MeasuredStability.mass w (insert v B) ≤
+          DATG.Core.MeasuredStability.mass w Finset.univ :=
+        DATG.Core.MeasuredStability.mass_mono hw (Finset.subset_univ _)
+      linarith
+  · -- `x₁ ∈ A`: every out-neighbor of `x₁` already lies in `insert v A`
+    refine ⟨x₁.1, ?_⟩
+    have hx1A : x₁.1 ∈ A := (Finset.mem_insert.mp x₁.2).resolve_left hx1v
+    have hsubO : DATG.Core.MeasuredStability.outNbhd D x₁.1 ⊆ insert v A := by
+      intro y hy
+      by_cases hyv : y = v
+      · rw [hyv]; exact Finset.mem_insert_self v A
+      · have hyAB : y ∈ A ∪ B := by
+          rw [hcov]
+          exact Finset.mem_erase.mpr ⟨hyv, Finset.mem_univ y⟩
+        rcases Finset.mem_union.mp hyAB with hyA | hyB
+        · exact Finset.mem_insert_of_mem hyA
+        · exact ((hno x₁.1 hx1A y hyB).1 (DATG.Core.MeasuredStability.mem_outNbhd.mp hy)).elim
+    have hinter : DATG.Core.MeasuredStability.outNbhd D x₁.1 ∩ insert v A =
+        DATG.Core.MeasuredStability.outNbhd D x₁.1 := Finset.inter_eq_left.mpr hsubO
+    rw [hinter] at hx₁
+    have hmass_le : DATG.Core.MeasuredStability.mass w (insert v A) ≤
+        DATG.Core.MeasuredStability.mass w Finset.univ :=
+      DATG.Core.MeasuredStability.mass_mono hw (Finset.subset_univ _)
+    linarith
+
+/-- **Direct Non-Hereditary Lexicographic Substitution / Sub-Blowup Weighted `CH(q)` Closure (Astra §4.8, all `q : ℕ`):**
+If `D` is any spanning subdigraph of `Digraph.lex B H` where the base `B` and EVERY fiber `H i`
+directly satisfy weighted `CH(q)` (with NO hereditary hypothesis!), then `D` directly satisfies
+weighted `CH(q)`. -/
+theorem direct_subBlowup_weighted_ch {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {α : ι → Type*} [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)]
+    {B : DATG.Core.Coverage.Digraph ι} {H : ∀ i, DATG.Core.Coverage.Digraph (α i)}
+    {D : DATG.Core.Coverage.Digraph (Σ i, α i)} {q : ℕ}
+    (hsub : DATG.Core.GaloisResidual.Subdigraph D (DATG.Core.Coverage.Digraph.lex B H))
+    (hB : ∀ W : ι → ℝ, (∀ i, 0 ≤ W i) →
+      ∃ i, W i + (q : ℝ) * DATG.Core.MeasuredStability.mass W
+        (DATG.Core.MeasuredStability.outNbhd B i) ≤
+        DATG.Core.MeasuredStability.mass W Finset.univ)
+    (hH : ∀ i : ι, ∀ w : α i → ℝ, (∀ a, 0 ≤ w a) →
+      ∃ a, w a + (q : ℝ) * DATG.Core.MeasuredStability.mass w
+        (DATG.Core.MeasuredStability.outNbhd (H i) a) ≤
+        DATG.Core.MeasuredStability.mass w Finset.univ) :
+    ∀ w : (Σ i, α i) → ℝ, (∀ u, 0 ≤ w u) →
+      ∃ u, w u + (q : ℝ) * DATG.Core.MeasuredStability.mass w
+        (DATG.Core.MeasuredStability.outNbhd D u) ≤
+        DATG.Core.MeasuredStability.mass w Finset.univ := by
+  intro w hw
+  let W : ι → ℝ := fun i => ∑ a : α i, w ⟨i, a⟩
+  have hW_nn : ∀ i : ι, 0 ≤ W i := fun i => Finset.sum_nonneg fun a _ => hw ⟨i, a⟩
+  obtain ⟨i₀, hi₀⟩ := hB W hW_nn
+  obtain ⟨a₀, ha₀⟩ := hH i₀ (fun a => w ⟨i₀, a⟩) (fun a => hw ⟨i₀, a⟩)
+  refine ⟨⟨i₀, a₀⟩, ?_⟩
+  let inner : Finset (Σ i, α i) :=
+    (DATG.Core.MeasuredStability.outNbhd (H i₀) a₀).map
+      ⟨fun b => ⟨i₀, b⟩, fun _ _ h => by cases h; rfl⟩
+  let outer : Finset (Σ i, α i) :=
+    (DATG.Core.MeasuredStability.outNbhd B i₀).sigma fun j => (Finset.univ : Finset (α j))
+  have hdisj : Disjoint inner outer := by
+    rw [Finset.disjoint_left]
+    intro u hu1 hu2
+    rcases Finset.mem_map.mp hu1 with ⟨b, _, rfl⟩
+    have hiO : i₀ ∈ DATG.Core.MeasuredStability.outNbhd B i₀ := (Finset.mem_sigma.mp hu2).1
+    exact B.loopless i₀ (DATG.Core.MeasuredStability.mem_outNbhd.mp hiO)
+  have hsub_out : DATG.Core.MeasuredStability.outNbhd D ⟨i₀, a₀⟩ ⊆ inner ∪ outer := by
+    intro ⟨j, b⟩ hy
+    rcases hsub ⟨i₀, a₀⟩ ⟨j, b⟩ (DATG.Core.MeasuredStability.mem_outNbhd.mp hy) with hBj | ⟨hEq, hHb⟩
+    · exact Finset.mem_union_right _ (Finset.mem_sigma.mpr
+        ⟨DATG.Core.MeasuredStability.mem_outNbhd.mpr hBj, Finset.mem_univ b⟩)
+    · dsimp only at hEq hHb; subst hEq
+      exact Finset.mem_union_left _ (Finset.mem_map.mpr
+        ⟨b, DATG.Core.MeasuredStability.mem_outNbhd.mpr hHb, rfl⟩)
+  have hout_le :
+      DATG.Core.MeasuredStability.mass w (DATG.Core.MeasuredStability.outNbhd D ⟨i₀, a₀⟩) ≤
+        DATG.Core.MeasuredStability.mass (fun a => w ⟨i₀, a⟩)
+          (DATG.Core.MeasuredStability.outNbhd (H i₀) a₀) +
+        DATG.Core.MeasuredStability.mass W (DATG.Core.MeasuredStability.outNbhd B i₀) := by
+    have h1 := DATG.Core.MeasuredStability.mass_mono hw hsub_out
+    have h2 : DATG.Core.MeasuredStability.mass w (inner ∪ outer) =
+        DATG.Core.MeasuredStability.mass w inner + DATG.Core.MeasuredStability.mass w outer := by
+      unfold DATG.Core.MeasuredStability.mass
+      exact Finset.sum_union hdisj
+    have h3 : DATG.Core.MeasuredStability.mass w inner =
+        DATG.Core.MeasuredStability.mass (fun a => w ⟨i₀, a⟩)
+          (DATG.Core.MeasuredStability.outNbhd (H i₀) a₀) := by
+      unfold DATG.Core.MeasuredStability.mass inner
+      rw [Finset.sum_map]
+      rfl
+    have h4 : DATG.Core.MeasuredStability.mass w outer =
+        DATG.Core.MeasuredStability.mass W (DATG.Core.MeasuredStability.outNbhd B i₀) := by
+      unfold DATG.Core.MeasuredStability.mass outer W
+      exact Finset.sum_sigma _ _ _
+    linarith
+  have htot : DATG.Core.MeasuredStability.mass W Finset.univ =
+      DATG.Core.MeasuredStability.mass w Finset.univ := by
+    unfold DATG.Core.MeasuredStability.mass W
+    exact (Fintype.sum_sigma w).symm
+  have hfib : DATG.Core.MeasuredStability.mass (fun a => w ⟨i₀, a⟩) Finset.univ = W i₀ := rfl
+  rw [hfib] at ha₀
+  rw [htot] at hi₀
+  have hq_nn : (0 : ℝ) ≤ (q : ℝ) := Nat.cast_nonneg q
+  nlinarith
 
 /-- Target pillar readiness sentinel for `DATG.Targets.CH`. -/
 theorem ch_skeleton_ready : True := trivial

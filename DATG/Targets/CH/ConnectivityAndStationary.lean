@@ -8169,4 +8169,320 @@ theorem raw_eq14_allQ_refutation {q : ℕ} (hq : 3 ≤ q) :
 
 end Block5TwoBlockKneserAndRefutation
 
+/-! ## Block 6: Convergent Stationary Chain, Exact Schur Trace on Separators, Minimal-Failure `C - 1 ≥ 1 / T`, Direct Non-Hereditary Closure, & Sharp Spectral Stability (§4.7, §4.8, §4.11) -/
+
+section Block6ConvergentSchurDirectAndSpectral
+
+variable {V : Type*}
+
+/-! ### 6.1 Convergent Stationary Chain, Exact Schur Trace on Separators, & Minimal-Failure `C - 1 ≥ 1 / T` (§4.7) -/
+
+/-- **Convergent Stationary Chain (`L^r → m`, Astra §4.7):**
+On any strongly connected finite digraph `D` (`|V| ≥ 2`) with positive exact load
+`(chLoadMat D q) *ᵥ x = 1` (`1 ≤ q`) and positive stationary probability `π` of
+`weightBiasedMarkov D x`, the lazy chain `L = secondMarkov D q x` is primitive with Perron root `1`
+and converges entrywise to the dual stationary law `m = dualProb π (outMass D x)`. -/
+theorem ch_secondMarkov_pow_tendsto [Fintype V] [DecidableEq V] [Nonempty V] {D : Digraph V}
+    (hcard : 2 ≤ Fintype.card V) (hSC : D.IsStronglyConnected)
+    {q : ℕ} (hq : 1 ≤ q) {x π : V → ℝ} (hx : ∀ i, 0 < x i)
+    (hload : chLoadMat D q *ᵥ x = fun _ => 1)
+    (hπ_pos : ∀ i, 0 < π i) (hPπ : (weightBiasedMarkov D x)ᵀ *ᵥ π = π) :
+    let L := StationaryQuadratic.secondMarkov D (q : ℝ) x
+    let m := StationaryQuadratic.dualProb π (StationaryQuadratic.outMass D x)
+    IsPrimitive L ∧
+    perronRoot L = 1 ∧
+    ∀ i j : V, Filter.Tendsto (fun r : ℕ => (L ^ r) i j) Filter.atTop (nhds (m j)) := by
+  have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast (by omega : 0 < q)
+  have hload' : StationaryQuadratic.loadMatrix D (q : ℝ) *ᵥ x = fun _ => 1 := hload
+  have hprim := (StationaryQuadratic.secondMarkov_isPrimitive hcard hSC hqR hx hload').1
+  obtain ⟨hρ, htend⟩ := StationaryQuadratic.secondMarkov_pow_tendsto hcard hSC hqR hx hload' hπ_pos hPπ
+  exact ⟨hprim, hρ, htend⟩
+
+/-- **Exact Schur Trace `T_S` on General Retained Sets & `1`-Cut / `2`-Cut Separators (Astra §4.7):**
+For any strongly connected finite digraph `D` (`|V| ≥ 2`) with positive exact load
+`(chLoadMat D q) *ᵥ x = 1` (`1 ≤ q`) and positive stationary law `π`:
+1. On every nonempty retained set `S`, `T_S = schurTraceChain L S` is nonnegative row-stochastic
+   with stationary restriction `m|_S / m(S)` and satisfies the exact iterated tower identity;
+2. Across any `1`-cut `IsOneCut D c A B` (equivalently `IsOneSum D c A B`) or `2`-cut
+   `IsTwoCut D a b A B`, `T_S` decomposes additively branch-by-branch. -/
+theorem ch_secondMarkov_schurTrace_on_separators [Fintype V] [DecidableEq V] {D : Digraph V}
+    (hcard : 2 ≤ Fintype.card V) (hSC : D.IsStronglyConnected)
+    {q : ℕ} (hq : 1 ≤ q) {x π : V → ℝ} (hx : ∀ i, 0 < x i)
+    (hload : chLoadMat D q *ᵥ x = fun _ => 1)
+    (hπ_pos : ∀ i, 0 < π i) (hPπ : (weightBiasedMarkov D x)ᵀ *ᵥ π = π) :
+    let L := StationaryQuadratic.secondMarkov D (q : ℝ) x
+    let m := StationaryQuadratic.dualProb π (StationaryQuadratic.outMass D x)
+    (∀ (S : Finset V), S.Nonempty →
+      let T_S := StationaryQuadratic.schurTraceChain L S
+      let m_S : {u : V // u ∈ S} → ℝ := fun u => m u.1 / mass m S
+      IsNonneg T_S ∧
+      T_S *ᵥ (fun _ => (1 : ℝ)) = (fun _ => 1) ∧
+      T_Sᵀ *ᵥ m_S = m_S ∧
+      ∀ (K : Finset V) (_hKne : K.Nonempty) (hKS : K ⊆ S),
+        StationaryQuadratic.schurTraceChain T_S (SchurMonotonicity.nestedSub K S) =
+          (StationaryQuadratic.schurTraceChain L K).submatrix
+            (SchurMonotonicity.nestedSubEquiv hKS) (SchurMonotonicity.nestedSubEquiv hKS)) ∧
+    (∀ {c : V} {A B : Finset V}, IsOneSum D c A B →
+      StationaryQuadratic.schurTraceChain L ({c} : Finset V) =
+        principalSub L ({c} : Finset V) +
+          blockSub L ({c} : Finset V) A *
+            (principalSub ((1 : Matrix V V ℝ) - L) A)⁻¹ *
+            blockSub L A ({c} : Finset V) +
+          blockSub L ({c} : Finset V) B *
+            (principalSub ((1 : Matrix V V ℝ) - L) B)⁻¹ *
+            blockSub L B ({c} : Finset V)) ∧
+    (∀ {a b : V} {A B : Finset V}, IsTwoCut D a b A B →
+      StationaryQuadratic.schurTraceChain L ({a, b} : Finset V) =
+        principalSub L ({a, b} : Finset V) +
+          blockSub L ({a, b} : Finset V) A *
+            (principalSub ((1 : Matrix V V ℝ) - L) A)⁻¹ *
+            blockSub L A ({a, b} : Finset V) +
+          blockSub L ({a, b} : Finset V) B *
+            (principalSub ((1 : Matrix V V ℝ) - L) B)⁻¹ *
+            blockSub L B ({a, b} : Finset V)) := by
+  have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast (by omega : 0 < q)
+  have hload' : StationaryQuadratic.loadMatrix D (q : ℝ) *ᵥ x = fun _ => 1 := hload
+  obtain ⟨hgen, h1cut, h2cut⟩ :=
+    StationaryQuadratic.secondMarkov_schurTrace_on_separators hcard hSC hqR hx hload' hπ_pos hPπ
+  exact ⟨hgen, fun h1 => h1cut ((isOneSum_iff_isOneCut D _ _ _).mp h1), fun h2 => h2cut h2⟩
+
+/-- **Minimal-Failure Quantitative Quadratic Gap (`C - 1 ≥ 1 / T` in Both Orientations, Astra §4.7):**
+On EVERY nonempty minimal-support weighted `CH(q)` failure (`IsMinimalPosSupport (chSignedMat D q)`),
+with canonical common mass `T = ∑ ((chSignedMat D q)⁻¹ *ᵥ 1) > 0` and normalized positive exact loads
+`x = u / (T + 1)`, `y = v / (T + 1)`:
+1. `1 / T ≤ stationaryQuad D q m - 1` for every positive stationary law `π` of `D`;
+2. `1 / T ≤ stationaryQuad D.op q m_op - 1` for every positive stationary law `π_op` of `D.op`
+   with the SAME `T`;
+3. At `q = 3` (`QFree D 3`), `0 ≤ stationaryScore D x π → 1 / T ≤ stationaryStepCorrection D x m h`. -/
+theorem ch_minimal_failure_stationaryQuad_ge [Fintype V] [DecidableEq V] [Nonempty V]
+    {D : Digraph V} {q : ℕ} (hmin : IsMinimalPosSupport (chSignedMat D q)) :
+    let B : Matrix V V ℝ := (chSignedMat D q)⁻¹
+    let u : V → ℝ := B *ᵥ fun _ => 1
+    let v : V → ℝ := Bᵀ *ᵥ fun _ => 1
+    let T : ℝ := ∑ i : V, u i
+    let x : V → ℝ := fun i => u i / (T + 1)
+    let y : V → ℝ := fun i => v i / (T + 1)
+    0 < T ∧
+    (∀ i : V, 0 < x i) ∧
+    (∀ i : V, 0 < y i) ∧
+    chLoadMat D q *ᵥ x = (fun _ => 1) ∧
+    chLoadMat D.op q *ᵥ y = (fun _ => 1) ∧
+    ∑ i : V, x i = T / (T + 1) ∧
+    ∑ i : V, y i = T / (T + 1) ∧
+    (∀ π : V → ℝ, (∀ i, 0 < π i) → (weightBiasedMarkov D x)ᵀ *ᵥ π = π →
+      1 / T ≤ StationaryQuadratic.stationaryQuad D (q : ℝ)
+        (StationaryQuadratic.dualProb π (StationaryQuadratic.outMass D x)) - 1) ∧
+    (∀ π_op : V → ℝ, (∀ i, 0 < π_op i) → (weightBiasedMarkov D.op y)ᵀ *ᵥ π_op = π_op →
+      1 / T ≤ StationaryQuadratic.stationaryQuad D.op (q : ℝ)
+        (StationaryQuadratic.dualProb π_op (StationaryQuadratic.outMass D.op y)) - 1) ∧
+    (q = 3 → GaloisResidual.QFree D 3 → ∀ π : V → ℝ, (∀ i, 0 < π i) →
+      (weightBiasedMarkov D x)ᵀ *ᵥ π = π → 0 ≤ StationaryQuadratic.stationaryScore D x π →
+      1 / T ≤ StationaryQuadratic.stationaryStepCorrection D x
+        (StationaryQuadratic.dualProb π (StationaryQuadratic.outMass D x))
+        (StationaryQuadratic.normPotential π x (StationaryQuadratic.outMass D x))) := by
+  obtain ⟨hcard, hSC, _, _⟩ := minimal_failure_strong_and_card_ge_two hmin
+  have hmin' : IsMinimalPosSupport (StationaryQuadratic.loadMatrix D (q : ℝ) - allOnes) := hmin
+  obtain ⟨hT, hx, hy, hMx, hMy, hxsum, hysum, hC, hCop, hE3⟩ :=
+    StationaryQuadratic.minimal_support_load_stationaryQuad_sub_one_ge_inv_mass hcard hSC (q : ℝ) hmin'
+  refine ⟨hT, hx, hy, hMx, hMy, hxsum, hysum, hC, hCop, ?_⟩
+  intro hq3 hQ3 π hπ hPπ hS
+  have hOr : IsOriented D := isOriented_of_qFree (by omega) hQ3
+  have hqR : ((q : ℕ) : ℝ) = 3 := by subst hq3; norm_num
+  exact hE3 hqR hOr π hπ hPπ hS
+
+/-! ### 6.2 Direct Non-Hereditary 1-Sum, 1-Sum Tree, & Lexicographic Substitution Closures (§2.2, §4.8) -/
+
+/-- Target-level re-export of `IsOneSum ↔ DirectedConnectivity.IsOneCut`. -/
+theorem ch_isOneSum_iff_isOneCut [Fintype V] [DecidableEq V] (D : Digraph V) (v : V) (A B : Finset V) :
+    IsOneSum D v A B ↔ IsOneCut D v A B :=
+  isOneSum_iff_isOneCut D v A B
+
+/-- Direct non-hereditary 1-cut `WeightedCH` closure (`IsOneCut` form, all `q : ℕ`). -/
+theorem ch_oneCut_direct_weighted_ch [Fintype V] [DecidableEq V]
+    {D : Digraph V} {q : ℕ} {v : V} {A B : Finset V}
+    (hcut : IsOneCut D v A B)
+    (hG1 : WeightedCH (D.induce (insert v A)) q)
+    (hG2 : WeightedCH (D.induce (insert v B)) q) :
+    WeightedCH D q :=
+  oneSum_direct_weighted_ch ((isOneSum_iff_isOneCut D v A B).mpr hcut) hG1 hG2
+
+/-- Inductive 1-sum tree certificate over directly certified (non-hereditary!) leaf blocks. -/
+inductive OneSumTreeCert [Fintype V] [DecidableEq V] (D : Digraph V) (q : ℕ) : Finset V → Prop
+  | leaf {S : Finset V} : WeightedCH (D.induce S) q → OneSumTreeCert D q S
+  | glue {S : Finset V} {v : {x : V // x ∈ S}} {A B : Finset {x : V // x ∈ S}} :
+      IsOneCut (D.induce S) v A B →
+      OneSumTreeCert D q ((insert v A).map ⟨Subtype.val, Subtype.val_injective⟩) →
+      OneSumTreeCert D q ((insert v B).map ⟨Subtype.val, Subtype.val_injective⟩) →
+      OneSumTreeCert D q S
+
+/-- **Iterated Direct Non-Hereditary 1-Sum Tree Closure (Astra §4.8):**
+Any finite subdigraph `D[S]` decomposed as a tree of 1-sums of directly certified leaf blocks
+satisfies `WeightedCH (D.induce S) q` with ZERO hereditary hypothesis on any leaf! -/
+theorem oneSumTreeCert_weightedCH [Fintype V] [DecidableEq V] {D : Digraph V} {q : ℕ}
+    {S : Finset V} (hcert : OneSumTreeCert D q S) :
+    WeightedCH (D.induce S) q := by
+  induction hcert with
+  | leaf hW => exact hW
+  | @glue S v A B hcut _ _ ihA ihB =>
+    have hpull : ∀ (T : Finset {x : V // x ∈ S}),
+        WeightedCH (D.induce (T.map ⟨Subtype.val, Subtype.val_injective⟩)) q →
+        WeightedCH ((D.induce S).induce T) q := by
+      intro T hWT
+      let eT : {x : {y : V // y ∈ S} // x ∈ T} ≃
+          {z : V // z ∈ T.map ⟨Subtype.val, Subtype.val_injective⟩} :=
+        { toFun := fun x => ⟨x.1.1, Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩⟩
+          invFun := fun z =>
+            ⟨⟨z.1, by obtain ⟨a, _, ha⟩ := Finset.mem_map.mp z.2; exact ha ▸ a.2⟩,
+             by obtain ⟨a, ha, hval⟩ := Finset.mem_map.mp z.2
+                have : (⟨z.1, hval ▸ a.2⟩ : {y : V // y ∈ S}) = a := Subtype.ext hval.symm
+                simpa [this] using ha⟩
+          left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
+          right_inv := fun _ => Subtype.ext rfl }
+      have hcomap : (D.induce S).induce T =
+          (D.induce (T.map ⟨Subtype.val, Subtype.val_injective⟩)).comap eT := rfl
+      rw [hcomap, weightedCH_comap_iff]
+      exact hWT
+    exact ch_oneCut_direct_weighted_ch hcut (hpull (insert v A) ihA) (hpull (insert v B) ihB)
+
+/-- Whole-digraph corollary of `oneSumTreeCert_weightedCH`. -/
+theorem oneSumTreeCert_univ_weightedCH [Fintype V] [DecidableEq V] {D : Digraph V} {q : ℕ}
+    (hcert : OneSumTreeCert D q Finset.univ) :
+    WeightedCH D q := by
+  let e : {x : V // x ∈ (Finset.univ : Finset V)} ≃ V :=
+    { toFun := Subtype.val
+      invFun := fun x => ⟨x, Finset.mem_univ x⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl }
+  have h := oneSumTreeCert_weightedCH hcert
+  have hcomap : D.induce Finset.univ = D.comap e := rfl
+  rw [hcomap, weightedCH_comap_iff] at h
+  exact h
+
+/-- **Unconditional `WeightedCH D 3` for Every Nonempty Regular `QFree(3)` Digraph (Astra §4.8):**
+Uses `StationaryQuadratic.regular_qFree3_card_ge` (`1 + 3 d ≤ |V|`) and uniform dual certificate
+`y ≡ 1 / |V|` in `weightedCH_of_dual_sub_ones`. -/
+theorem regular_qFree3_weighted_ch3 [Fintype V] [DecidableEq V] [Nonempty V]
+    {D : Digraph V} (hQ : GaloisResidual.QFree D 3) {d : ℕ}
+    (hreg : ∀ v : V, (outNbhd D v).card = d ∧ (inNbhd D v).card = d) :
+    WeightedCH D 3 := by
+  have hcard : 1 + 3 * d ≤ Fintype.card V := StationaryQuadratic.regular_qFree3_card_ge hQ hreg
+  have hn_pos : (0 : ℝ) < (Fintype.card V : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
+  refine weightedCH_of_dual_sub_ones (y := fun _ => (1 : ℝ) / (Fintype.card V : ℝ))
+    (fun _ => div_nonneg zero_le_one hn_pos.le) ?_ ?_
+  · rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one_div_cancel hn_pos.ne']
+  · intro u
+    unfold mass
+    rw [Finset.sum_const, (hreg u).2, nsmul_eq_mul]
+    have hcardR : (1 : ℝ) + 3 * (d : ℝ) ≤ (Fintype.card V : ℝ) := by exact_mod_cast hcard
+    have h1 : (1 : ℝ) / (Fintype.card V : ℝ) + ((3 : ℕ) : ℝ) * ((d : ℝ) * (1 / (Fintype.card V : ℝ))) =
+        (1 + 3 * (d : ℝ)) / (Fintype.card V : ℝ) := by push_cast; ring
+    rw [h1, div_le_one hn_pos]
+    exact hcardR
+
+/-- **Direct Non-Hereditary Regular-Fiber Over Transitive-Triangle-Free Base `WeightedCH D 3` (Astra §4.8):**
+Arbitrary nonempty regular `QFree(3)` fibers `H i` over ANY nonempty transitive-triangle-free
+`QFree(3)` base `B` yield `WeightedCH D 3` for EVERY spanning subdigraph `Subdigraph D (B.lex H)` —
+removing strong connectivity, `|ι| ≥ 2`, and the positive dual-load hypothesis! -/
+theorem regularFiber_ttf_base_direct_weighted_ch3
+    {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    {B : Digraph ι} (hQB : GaloisResidual.QFree B 3)
+    (hTTF : ∀ u v w : ι, ¬ (B.adj u v ∧ B.adj v w ∧ B.adj u w))
+    {α : ι → Type*} [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] [∀ i, Nonempty (α i)]
+    {H : ∀ i, Digraph (α i)} {d : ι → ℕ}
+    (hQH : ∀ i, GaloisResidual.QFree (H i) 3)
+    (hreg : ∀ i, StationaryQuadratic.IsRegularDigraph (H i) (d i))
+    {D : Digraph (Σ i, α i)} (hsub : Subdigraph D (Digraph.lex B H)) :
+    WeightedCH D 3 := by
+  have hWB : WeightedCH B 3 := (transitiveTriangleFree_weighted_ch3 hQB hTTF).2 inferInstance
+  have hWH : ∀ i : ι, WeightedCH (H i) 3 := fun i =>
+    regular_qFree3_weighted_ch3 (hQH i) (hreg i)
+  exact subBlowup_direct_weighted_ch hsub hWB hWH
+
+/-- **Direct Non-Hereditary Biregular-Two-Block-Fiber Over Transitive-Triangle-Free Base `WeightedCH D 3` (Astra §4.8):**
+Arbitrary biregular two-block `QFree(3)` fibers `H i` over ANY nonempty transitive-triangle-free
+`QFree(3)` base `B` yield `WeightedCH D 3` for EVERY spanning subdigraph `Subdigraph D (B.lex H)`. -/
+theorem biregularTwoBlockFiber_ttf_base_direct_weighted_ch3
+    {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    {B : Digraph ι} (hQB : GaloisResidual.QFree B 3)
+    (hTTF : ∀ u v w : ι, ¬ (B.adj u v ∧ B.adj v w ∧ B.adj u w))
+    {α : ι → Type*} [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)]
+    {H : ∀ i, Digraph (α i)}
+    (hQH : ∀ i, GaloisResidual.QFree (H i) 3)
+    (hB : ∀ i, ∃ (V₀ V₁ : Finset (α i)) (d₀₀ d₁₁ d₀₁ d₁₀ : ℕ),
+      StationaryQuadratic.IsBiregularTwoBlock (H i) V₀ V₁ d₀₀ d₁₁ d₀₁ d₁₀)
+    {D : Digraph (Σ i, α i)} (hsub : Subdigraph D (Digraph.lex B H)) :
+    WeightedCH D 3 := by
+  have hWB : WeightedCH B 3 := (transitiveTriangleFree_weighted_ch3 hQB hTTF).2 inferInstance
+  have hWH : ∀ i : ι, WeightedCH (H i) 3 := fun i => by
+    obtain ⟨V₀, V₁, d₀₀, d₁₁, d₀₁, d₁₀, hBi⟩ := hB i
+    exact biregular_twoBlock_weighted_ch3 (hQH i) hBi
+  exact subBlowup_direct_weighted_ch hsub hWB hWH
+
+/-! ### 6.3 Sharp Degree-Free Cut-Norm & Two-Law Spectral Interval Stability (§4.11) -/
+
+/-- **Degree-Free Cut-Norm Interval Deficit Sufficiency (Astra §4.11):**
+For a pairwise disjoint partition `part : Fin (q * d + 1) → Finset V`, being within
+`η² / (32 * m³)` in directed cut norm (eliminating the extra `d` factor!) suffices for Eq. (9). -/
+theorem dirCutNorm_le_implies_interval_deficit_sharp [Fintype V] [DecidableEq V]
+    {q d : ℕ}
+    (D : Digraph V) (hn : 1 ≤ Fintype.card V)
+    (part : Fin (q * d + 1) → Finset V)
+    (hpart_disj : Pairwise fun i j => Disjoint (part i) (part j))
+    (H : Matrix V V ℝ)
+    (hH_one : ∀ i j : Fin (q * d + 1), CyclicIntervalRel (q * d + 1) d i j →
+      ∀ x ∈ part i, ∀ y ∈ part j, H x y = 1)
+    (hcut : dirCutNorm (adjMat D) H ≤
+      (cleanupEta q d) ^ 2 / (32 * (((q * d + 1 : ℕ) : ℝ) ^ 3))) :
+    ∑ e ∈ (Finset.univ : Finset (Fin (q * d + 1) × Fin (q * d + 1))).filter
+        (fun e => CyclicIntervalRel (q * d + 1) d e.1 e.2),
+      (((part e.1).card : ℝ) * ((part e.2).card : ℝ) / ((Fintype.card V : ℝ) ^ 2)) *
+        (1 - dirDensity D (part e.1) (part e.2)) ≤
+      (cleanupEta q d) ^ 2 / (32 * (((q * d + 1 : ℕ) : ℝ) ^ 2)) := by
+  let m : ℕ := q * d + 1
+  have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast Nat.succ_pos (q * d)
+  have h1 := uniform_template_deficit_le_card_mul_dirCutNorm D (CyclicIntervalRel m d) hn part
+    hpart_disj H hH_one
+  rw [Fintype.card_fin] at h1
+  have hAeq : SpectralPerron.adjMatrix D = adjMat D := rfl
+  rw [hAeq] at h1
+  calc _ ≤ (m : ℝ) * dirCutNorm (adjMat D) H := h1
+    _ ≤ (m : ℝ) * ((cleanupEta q d) ^ 2 / (32 * ((m : ℝ) ^ 3))) :=
+        mul_le_mul_of_nonneg_left hcut hm_pos.le
+    _ = (cleanupEta q d) ^ 2 / (32 * ((m : ℝ) ^ 2)) := by
+        field_simp [hm_pos.ne']
+
+/-- **Spectral Two-Law Cyclic-Interval Cleanup Export for `CH(q)` (Astra §4.11):**
+Directly wires `RegularityStability.twoLaw_spectral_interval_cleanup`: under balanced part masses
+and `√d · σ₁(H - A) · ‖w + p‖₂² ≤ (cleanupEta q d)² / 8` (retaining the `q = 3` discrepancy guard),
+`D` snaps to exact zero-error cyclic-interval cross-arc rigidity. -/
+theorem ch_twoLaw_spectral_interval_cleanup [Fintype V] [DecidableEq V] [Nonempty V]
+    {q d : ℕ} (hq : 3 ≤ q) (hd : 1 ≤ d)
+    (D : Digraph V) (hQFree : GaloisResidual.QFree D q)
+    (w p : V → ℝ) (hw : ∀ x, 0 ≤ w x) (hp : ∀ x, 0 ≤ p x)
+    (part : Fin (q * d + 1) → Finset V)
+    (hpart_disj : Pairwise fun i j => Disjoint (part i) (part j))
+    (hpart_cover : Finset.univ.biUnion part = Finset.univ)
+    (H : Matrix V V ℝ)
+    (hH_one : ∀ i j : Fin (q * d + 1), CyclicIntervalRel (q * d + 1) d i j →
+      ∀ x ∈ part i, ∀ y ∈ part j, H x y = 1)
+    (hw_load : ∀ x : V, w x + (q : ℝ) * mass w (outNbhd D x) ≥ ((q * d + 1 : ℕ) : ℝ) - 1 / 32)
+    (hp_load : ∀ x : V, p x + (q : ℝ) * mass p (inNbhd D x) ≥ ((q * d + 1 : ℕ) : ℝ) - 1 / 32)
+    (hw_part : ∀ i, 1 - cleanupEta q d / 2 ≤ mass w (part i) ∧
+      mass w (part i) ≤ 1 + cleanupEta q d / 2)
+    (hp_part : ∀ i, 1 - cleanupEta q d / 2 ≤ mass p (part i) ∧
+      mass p (part i) ≤ 1 + cleanupEta q d / 2)
+    (hspec : Real.sqrt (d : ℝ) * SpectralGap.singularVal1 (H - adjMat D) *
+      (∑ x : V, (w x + p x) ^ 2) ≤ (cleanupEta q d) ^ 2 / 8)
+    (hdisc : q = 3 → ∀ i, ∑ x ∈ part i, max (w x - p x) 0 ≤ 1 / 16) :
+    ∃ K : Fin (q * d + 1) → Finset V, ∃ label : V → Fin (q * d + 1),
+      (∀ i, K i ⊆ part i) ∧
+      (∀ i, 1 - cleanupEta q d ≤ mass w (K i)) ∧
+      (∀ i, ∀ u ∈ K i, label u = i) ∧
+      (∀ x y : V, D.adj x y → label x ≠ label y →
+        CyclicIntervalRel (q * d + 1) d (label x) (label y)) :=
+  twoLaw_spectral_interval_cleanup hq hd D hQFree w p hw hp part hpart_disj hpart_cover H hH_one
+    hw_load hp_load hw_part hp_part hspec hdisc
+
+end Block6ConvergentSchurDirectAndSpectral
+
 end DATG.Targets.CH.ConnectivityAndStationary

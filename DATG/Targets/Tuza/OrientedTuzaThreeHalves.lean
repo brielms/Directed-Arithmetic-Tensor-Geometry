@@ -14,22 +14,29 @@ import Mathlib.Tactic
 
 Lean 4.35 certification of:
 
-1. **Paper 1 §6.1 (`Astra #115`) — Private-Arc Weighted Oriented `C₃`-Tuza:**
-   - `oriented_tuza_three_halves_privateArc_weighted`: For every finite oriented graph `D` in which
-     every directed triangle contains a private arc, and every arc capacity `c : Arc D → ℕ`,
-     `2 * tauC3W D c ≤ 3 * nuC3W D c` (proved purely via `DATG.Core.BlossomMatching.tutte_berge_formula`
-     on Tutte's `b`-factor reduction graph `tutteGraph J b λ` plus the exact odd-weight independent-set
-     estimate on `J`).
-   - `oriented_tuza_three_halves_privateArc`: Unweighted corollary `2 * tauC3 D ≤ 3 * nuC3 D`.
+1. **Paper 1 §6.1 (`Astra #115`) — Private-Arc Weighted `C₃`-Tuza (digons allowed):**
+   - `tuza_three_halves_privateArc_weighted` & `oriented_tuza_three_halves_privateArc_weighted`:
+     For every finite loopless digraph `D` in which every directed triangle contains a private arc,
+     and every arc capacity `c : Arc D → ℕ`, `2 * tauC3W D c ≤ 3 * nuC3W D c` (delegating Tutte's
+     capacitated `b`-matching barrier to `DATG.Core.BlossomMatching`).
+   - `tuza_three_halves_privateArc` & `oriented_tuza_three_halves_privateArc`: Unweighted `2τ ≤ 3ν`.
 2. **Staton's `5 / 14` Theorem (`staton_subcubic_triangleFree_indep`):**
    - Delegated to Sovereign Core Engine #28 (`DATG.Core.IndependentSets`).
-3. **Helium B6 Theorem 1.1 — Multiplicity-≤2 Oriented `C₃`-Tuza (Zero Private Arcs Required):**
-   - `triangleAdjGraph D`, `triangleAdjGraph_maxDeg_le_three`, `triangleAdjGraph_triangleFree`,
-     `nuC3_eq_indepNum_dual`, `tauC3_eq_card_sub_matchingNum_dual`,
-     `oriented_tuza_three_halves_multLeTwo`, `oriented_tuza_frac_seven_fifths_multLeTwo`,
-     and **Theorem 1.1(2)** `oriented_tuza_seven_fifths_bridgeless_cubic_dual` /
-     `oriented_tuza_seven_fifths_bridgeless_exactTwoReg` (`5 * tauC3 D ≤ 7 * nuC3 D` via
-     Petersen's Theorem + Staton `5/14`).
+3. **Helium B6 Theorem 1.1 & Boundary-Parity / Pentagon Upgrades (`MultLeTwo`):**
+   - `triangleAdjGraph D`, `triangleAdjGraph_maxDeg_le_three`,
+     `triangleAdjGraph_triangleFree_of_multLeTwo`, `nuC3_eq_indepNum_dual`,
+     `tauC3_eq_card_sub_matchingNum_dual`, `tuza_three_halves_multLeTwo`,
+     `tuza_frac_seven_fifths_multLeTwo`.
+   - **Triangle-Boundary Parity (`triBoundary`, `triBoundary_card_eq`, `triBoundary_eulerian_parity`,
+     `triBoundary_card_ne_one`, `triBoundary_card_ne_two_of_isOriented`):**
+     For any subset `S` of directed triangles under `MultLeTwo D`, `|B(S)| = 3|S| - 2|E(H[S])|`,
+     `B(S)` has even total degree at every vertex, hence `|B(S)| ≠ 1` (and `≠ 2` if `D.IsOriented`).
+   - **Unconditional Exact-2-Reg `5τ ≤ 7ν` (NO bridgelessness `hnob`, NO `hOr`!):**
+     `triangleAdjGraph_isBridgeless_of_exactTwoReg`, `tuza_seven_fifths_exactTwoReg`,
+     `oriented_tuza_seven_fifths_exactTwoReg` (with legacy bridgeless wrapper retained).
+   - **Pentagon Theorem (`7τ ≤ 10ν + t`):** `tuza_seven_tenths_add_pentagons` and
+     `tuza_seven_tenths_of_c5Free` (`7 * tauC3 D ≤ 10 * nuC3 D` when `triangleAdjGraph D` has no
+     induced `C₅`).
 4. **Helium B6 Corollary 1.2 — Hybrid Shared-Arc Gluing** (via `DATG.Targets.Tuza.sharedArc_tuza_gluing`).
 -/
 
@@ -72,12 +79,30 @@ lemma dirTri_verts_ne {D : Digraph V} (t : DirTri D) :
    fun h => D.loopless _ (h ▸ t.2.2.1),
    fun h => D.loopless _ (h ▸ t.2.2.2.1)⟩
 
-/-- Any two distinct arcs of a directed triangle uniquely determine the triangle. -/
-lemma dirTri_unique_of_two_arcs {D : Digraph V} (hOr : D.IsOriented)
+/-- Any two distinct arcs of a directed triangle uniquely determine the triangle
+(no digon-freeness / orientation hypothesis required, since a directed triangle has three pairwise
+distinct vertices and hence cannot contain two opposite arcs). -/
+lemma dirTri_unique_of_two_arcs_general {D : Digraph V}
     {t₁ t₂ : DirTri D} {e₁ e₂ : Arc D}
     (hne : e₁ ≠ e₂)
     (h11 : triHasArc D t₁ e₁) (h12 : triHasArc D t₁ e₂)
     (h21 : triHasArc D t₂ e₁) (h22 : triHasArc D t₂ e₂) : t₁ = t₂ := by
+  have hno_opp : ∀ (t : DirTri D), triHasArc D t e₁ → triHasArc D t e₂ →
+      ¬ (e₁.1.2 = e₂.1.1 ∧ e₂.1.2 = e₁.1.1) := by
+    intro t h1 h2 ⟨ha, hb⟩
+    have ⟨h12, h23, h31⟩ := dirTri_verts_ne t
+    have hval_ne : e₁.1 ≠ e₂.1 := fun h => hne (Subtype.ext h)
+    simp only [triHasArc] at h1 h2
+    rcases h1 with h1 | h1 | h1 <;> rcases h2 with h2 | h2 | h2
+    · exact hval_ne (h1.trans h2.symm)
+    · rw [h1, h2] at hb; exact h31 hb
+    · rw [h1, h2] at ha; exact h23 ha
+    · rw [h1, h2] at ha; exact h31 ha
+    · exact hval_ne (h1.trans h2.symm)
+    · rw [h1, h2] at hb; exact h12 hb
+    · rw [h1, h2] at hb; exact h23 hb
+    · rw [h1, h2] at ha; exact h12 ha
+    · exact hval_ne (h1.trans h2.symm)
   have hrot : ∀ (t : DirTri D), triHasArc D t e₁ → triHasArc D t e₂ →
       (e₁.1.2 = e₂.1.1 ∧
         ((t.1.1, t.1.2.1, t.1.2.2) = (e₁.1.1, e₁.1.2, e₂.1.2) ∨
@@ -126,11 +151,18 @@ lemma dirTri_unique_of_two_arcs {D : Digraph V} (hOr : D.IsOriented)
   apply hcanon_eq t₁.1 t₂.1 _ t₁.2.2.2.2.1 t₁.2.2.2.2.2 t₂.2.2.2.2.1 t₂.2.2.2.2.2
   rcases hrot t₁ h11 h12 with ⟨hs1, h1⟩ | ⟨hs1, h1⟩ <;> rcases hrot t₂ h21 h22 with ⟨hs2, h2⟩ | ⟨hs2, h2⟩
   · exact hcyc _ _ _ h1 h2
-  · exfalso; have h2' : D.adj e₁.1.2 e₁.1.1 := by rw [hs1, ← hs2]; exact e₂.2
-    exact hOr _ _ e₁.2 h2'
-  · exfalso; have h2' : D.adj e₁.1.2 e₁.1.1 := by rw [hs2, ← hs1]; exact e₂.2
-    exact hOr _ _ e₁.2 h2'
+  · exact absurd ⟨hs1, hs2⟩ (hno_opp t₁ h11 h12)
+  · exact absurd ⟨hs2, hs1⟩ (hno_opp t₁ h11 h12)
   · exact hcyc _ _ _ h1 h2
+
+/-- Any two distinct arcs of a directed triangle uniquely determine the triangle
+(backward-compatible alias retaining `_hOr : D.IsOriented`). -/
+lemma dirTri_unique_of_two_arcs {D : Digraph V} (_hOr : D.IsOriented)
+    {t₁ t₂ : DirTri D} {e₁ e₂ : Arc D}
+    (hne : e₁ ≠ e₂)
+    (h11 : triHasArc D t₁ e₁) (h12 : triHasArc D t₁ e₂)
+    (h21 : triHasArc D t₂ e₁) (h22 : triHasArc D t₂ e₂) : t₁ = t₂ :=
+  dirTri_unique_of_two_arcs_general hne h11 h12 h21 h22
 
 /-- The three arcs of a directed triangle `t`. -/
 noncomputable def triArcs (D : Digraph V) (t : DirTri D) : Finset (Arc D) :=
@@ -898,1655 +930,6 @@ private lemma indep_weight_ge_odd {D : Digraph V} (c : Arc D → ℕ) (priv : Di
     _ = 4 * ∑ u ∈ Iall, h u := by
           rw [← Finset.mul_sum, ← Finset.sum_biUnion hIall_disj]
 
-/-- **Tutte–Berge Characterization for `tutteGraph G b u`:**
-For any finite simple graph `G` and positive capacities `b : W → ℕ`, `u : Sym2 W → ℕ`,
-there exist disjoint vertex subsets `S, T ⊆ W` such that
-`2 * maxBMatching(G, b, u) = 2 * b(S) + 2 * u(E[T]) + ∑_{K ∈ comps(G - (S ∪ T))} (b(K) + u(E(K, T)) - [Odd])`. -/
-private lemma tutte_bMatching_barrier {W : Type*} [Fintype W] [DecidableEq W]
-    (G : SimpleGraph W) (b : W → ℕ) (u : Sym2 W → ℕ)
-    (hb_pos : ∀ v : W, 0 < b v) (hu_pos : ∀ e ∈ G.edgeFinset, 0 < u e) :
-    ∃ (S T : Finset W) (fmax : ℕ),
-      Disjoint S T ∧
-      fmax = matchingNumber (tutteGraph G b u) - ∑ e ∈ G.edgeFinset, u e ∧
-      (∀ f : Sym2 W → ℕ, IsBMatching G b u f → ∑ e ∈ G.edgeFinset, f e ≤ fmax) ∧
-      2 * fmax =
-        2 * (∑ v ∈ S, b v) + 2 * (∑ e ∈ innerEdges G T, u e) +
-        ∑ K : (deleteVerts G (S ∪ T)).ConnectedComponent,
-          let UK := (compVerts (deleteVerts G (S ∪ T)) K).image Subtype.val
-          let valK := ∑ v ∈ UK, b v + ∑ e ∈ betweenEdges G UK T, u e
-          if Odd valK then valK - 1 else valK := by
-  let H := tutteGraph G b u
-  -- Exact relation `matchingNumber H = (∑ e ∈ G.edgeFinset, u e) + fmax`.
-  let fmax : ℕ := matchingNumber H - ∑ e ∈ G.edgeFinset, u e
-  have hsum_u_le : ∑ e ∈ G.edgeFinset, u e ≤ matchingNumber H := by
-    let Mg : Finset (Sym2 (TutteVert G b u)) :=
-      G.edgeFinset.attach.biUnion fun e =>
-        (Finset.univ : Finset (Fin (u e.1))).image fun k =>
-          s(Sum.inr ⟨e, false, k⟩, Sum.inr ⟨e, true, k⟩)
-    have hMg : IsMatching H Mg := by
-      refine ⟨fun g hg => ?_, fun z => ?_⟩
-      · obtain ⟨e, _, hg'⟩ := Finset.mem_biUnion.mp hg
-        obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hg'
-        rw [SimpleGraph.mem_edgeFinset]
-        exact ⟨rfl, rfl, by decide⟩
-      · refine Finset.card_le_one.mpr fun g₁ hg₁ g₂ hg₂ => ?_
-        obtain ⟨hg₁M, hz₁⟩ := Finset.mem_filter.mp hg₁
-        obtain ⟨hg₂M, hz₂⟩ := Finset.mem_filter.mp hg₂
-        obtain ⟨e₁, _, h1⟩ := Finset.mem_biUnion.mp hg₁M
-        obtain ⟨k₁, _, rfl⟩ := Finset.mem_image.mp h1
-        obtain ⟨e₂, _, h2⟩ := Finset.mem_biUnion.mp hg₂M
-        obtain ⟨k₂, _, rfl⟩ := Finset.mem_image.mp h2
-        rcases Sym2.mem_iff.mp hz₁ with rfl | rfl <;> rcases Sym2.mem_iff.mp hz₂ with h | h
-        · have heq := Sum.inr.inj h
-          have he : e₁ = e₂ := congrArg Sigma.fst heq
-          subst he
-          have hk : k₁ = k₂ := (Prod.mk.inj (eq_of_heq (Sigma.mk.inj heq).2)).2
-          subst hk; rfl
-        · have heq := Sum.inr.inj h; have he : e₁ = e₂ := congrArg Sigma.fst heq; subst he
-          exact absurd (Prod.mk.inj (eq_of_heq (Sigma.mk.inj heq).2)).1 (by decide)
-        · have heq := Sum.inr.inj h; have he : e₁ = e₂ := congrArg Sigma.fst heq; subst he
-          exact absurd (Prod.mk.inj (eq_of_heq (Sigma.mk.inj heq).2)).1 (by decide)
-        · have heq := Sum.inr.inj h
-          have he : e₁ = e₂ := congrArg Sigma.fst heq
-          subst he
-          have hk : k₁ = k₂ := (Prod.mk.inj (eq_of_heq (Sigma.mk.inj heq).2)).2
-          subst hk; rfl
-    have hcard_Mg : Mg.card = ∑ e ∈ G.edgeFinset, u e := by
-      have hdisj : ((G.edgeFinset.attach : Finset {e : Sym2 W // e ∈ G.edgeFinset}) :
-          Set {e : Sym2 W // e ∈ G.edgeFinset}).PairwiseDisjoint (fun e =>
-          (Finset.univ : Finset (Fin (u e.1))).image fun k =>
-            s((Sum.inr ⟨e, false, k⟩ : TutteVert G b u), Sum.inr ⟨e, true, k⟩)) := by
-        intro e₁ _ e₂ _ hne; change Disjoint _ _; rw [Finset.disjoint_left]; intro g h1 h2
-        obtain ⟨k₁, _, rfl⟩ := Finset.mem_image.mp h1
-        obtain ⟨k₂, _, heq⟩ := Finset.mem_image.mp h2
-        rcases Sym2.eq_iff.mp heq with ⟨hl, _⟩ | ⟨hl, _⟩
-        · exact hne (congrArg Sigma.fst (Sum.inr.inj hl)).symm
-        · exact hne (congrArg Sigma.fst (Sum.inr.inj hl)).symm
-      rw [Finset.card_biUnion hdisj, ← Finset.sum_attach G.edgeFinset u]
-      exact Finset.sum_congr rfl fun e _ =>
-        (Finset.card_image_of_injective _ fun k₁ k₂ heq => by
-          rcases Sym2.eq_iff.mp heq with ⟨hl, _⟩ | ⟨hl, _⟩
-          · exact (Prod.mk.inj (eq_of_heq (Sigma.mk.inj (Sum.inr.inj hl)).2)).2
-          · exact absurd (Prod.mk.inj (eq_of_heq (Sigma.mk.inj (Sum.inr.inj hl)).2)).1 (by decide)).trans
-          (Finset.card_fin _)
-    exact hcard_Mg ▸ hMg.card_le_matchingNumber
-  have hbmatch_le : ∀ f : Sym2 W → ℕ, IsBMatching G b u f → ∑ e ∈ G.edgeFinset, f e ≤ fmax := by
-    intro f hf
-    let Used (v : W) := Σ e : {e : Sym2 W // e ∈ G.edgeFinset}, {s : Bool // edgeEnd e s = v} × Fin (f e.1)
-    have hcard_used : ∀ v : W, Fintype.card (Used v) ≤ b v := fun v => by
-      rw [Fintype.card_sigma]
-      calc ∑ e : {e : Sym2 W // e ∈ G.edgeFinset},
-              Fintype.card ({s : Bool // edgeEnd e s = v} × Fin (f e.1))
-          = ∑ e ∈ G.edgeFinset.attach, if v ∈ e.1 then f e.1 else 0 := by
-              refine Finset.sum_bij (fun e _ => e) (fun _ _ => Finset.mem_attach _ _)
-                (fun _ _ _ _ h => h) (fun e _ => ⟨e, Finset.mem_univ _, rfl⟩) fun e _ => ?_
-              rw [Fintype.card_prod, Fintype.card_fin]
-              by_cases hve : v ∈ e.1
-              · obtain ⟨s₀, hs₀⟩ := (mem_edge_iff_exists_side e v).mp hve
-                have hc1 : Fintype.card {s : Bool // edgeEnd e s = v} = 1 :=
-                  Fintype.card_eq_one_iff.mpr ⟨⟨s₀, hs₀⟩, fun s =>
-                    Subtype.ext (edgeEnd_unique_side e (s.2.trans hs₀.symm))⟩
-                simp [hve, hc1]
-              · have hc0 : Fintype.card {s : Bool // edgeEnd e s = v} = 0 :=
-                  Fintype.card_eq_zero_iff.mpr ⟨fun s => hve ((mem_edge_iff_exists_side e v).mpr ⟨s.1, s.2⟩)⟩
-                simp [hve, hc0]
-        _ = ∑ e ∈ incidentEdges G v, f e := by
-              rw [Finset.sum_attach G.edgeFinset (fun e => if v ∈ e then f e else 0),
-                ← Finset.sum_filter]; rfl
-        _ ≤ b v := hf.2.2 v
-    have hinj_ex : ∀ v : W, ∃ ι : Used v → Fin (b v), Function.Injective ι := fun v => by
-      obtain ⟨ι⟩ := Function.Embedding.nonempty_of_card_le (α := Used v) (β := Fin (b v))
-        (by simpa [Fintype.card_fin] using hcard_used v)
-      exact ⟨ι, ι.injective⟩
-    let ι (v : W) : Used v → Fin (b v) := (hinj_ex v).choose
-    have hι_inj : ∀ v : W, Function.Injective (ι v) := fun v => (hinj_ex v).choose_spec
-    let Mcell (e : {e : Sym2 W // e ∈ G.edgeFinset}) (k : Fin (u e.1)) :
-        Finset (Sym2 (TutteVert G b u)) :=
-      if hk : k.1 < f e.1 then
-        {s(Sum.inl ⟨edgeEnd e false, ι (edgeEnd e false) ⟨e, ⟨false, rfl⟩, ⟨k.1, hk⟩⟩⟩,
-           Sum.inr ⟨e, false, k⟩),
-         s(Sum.inl ⟨edgeEnd e true, ι (edgeEnd e true) ⟨e, ⟨true, rfl⟩, ⟨k.1, hk⟩⟩⟩,
-           Sum.inr ⟨e, true, k⟩)}
-      else {s(Sum.inr ⟨e, false, k⟩, Sum.inr ⟨e, true, k⟩)}
-    let M : Finset (Sym2 (TutteVert G b u)) :=
-      G.edgeFinset.attach.biUnion fun e => (Finset.univ : Finset (Fin (u e.1))).biUnion (Mcell e)
-    have hM_sub : M ⊆ H.edgeFinset := fun g hg => by
-      obtain ⟨e, _, hg'⟩ := Finset.mem_biUnion.mp hg
-      obtain ⟨k, _, hg''⟩ := Finset.mem_biUnion.mp hg'
-      rw [SimpleGraph.mem_edgeFinset]
-      dsimp only [Mcell] at hg''
-      split_ifs at hg'' with hk
-      · simp only [Finset.mem_insert, Finset.mem_singleton] at hg''
-        rcases hg'' with rfl | rfl <;> exact rfl
-      · simp only [Finset.mem_singleton] at hg''; subst hg''; exact ⟨rfl, rfl, by decide⟩
-    have hM_deg : ∀ z : TutteVert G b u, (M.filter fun g => z ∈ g).card ≤ 1 := by
-      intro z
-      refine Finset.card_le_one.mpr fun g₁ hg₁ g₂ hg₂ => ?_
-      obtain ⟨h1M, hz1⟩ := Finset.mem_filter.mp hg₁
-      obtain ⟨h2M, hz2⟩ := Finset.mem_filter.mp hg₂
-      obtain ⟨e₁, _, h1'⟩ := Finset.mem_biUnion.mp h1M
-      obtain ⟨k₁, _, h1''⟩ := Finset.mem_biUnion.mp h1'
-      obtain ⟨e₂, _, h2'⟩ := Finset.mem_biUnion.mp h2M
-      obtain ⟨k₂, _, h2''⟩ := Finset.mem_biUnion.mp h2'
-      cases z with
-      | inl p =>
-        rcases p with ⟨v, i⟩
-        dsimp only [Mcell] at h1'' h2''
-        split_ifs at h1'' with hk1 <;> split_ifs at h2'' with hk2
-        · simp only [Finset.mem_insert, Finset.mem_singleton] at h1'' h2''
-          have hex1 : ∃ s₁ : Bool, ∃ hs₁ : edgeEnd e₁ s₁ = v,
-              ι v ⟨e₁, ⟨s₁, hs₁⟩, ⟨k₁.1, hk1⟩⟩ = i ∧
-              g₁ = s(Sum.inl ⟨v, i⟩, Sum.inr ⟨e₁, s₁, k₁⟩) := by
-            rcases h1'' with rfl | rfl
-            · rcases Sym2.mem_iff.mp hz1 with h | h
-              · have hs := Sigma.mk.inj (Sum.inl.inj h)
-                have hv : edgeEnd e₁ false = v := hs.1.symm; subst hv
-                exact ⟨false, rfl, (eq_of_heq hs.2).symm, by rw [(eq_of_heq hs.2).symm]⟩
-              · cases h
-            · rcases Sym2.mem_iff.mp hz1 with h | h
-              · have hs := Sigma.mk.inj (Sum.inl.inj h)
-                have hv : edgeEnd e₁ true = v := hs.1.symm; subst hv
-                exact ⟨true, rfl, (eq_of_heq hs.2).symm, by rw [(eq_of_heq hs.2).symm]⟩
-              · cases h
-          have hex2 : ∃ s₂ : Bool, ∃ hs₂ : edgeEnd e₂ s₂ = v,
-              ι v ⟨e₂, ⟨s₂, hs₂⟩, ⟨k₂.1, hk2⟩⟩ = i ∧
-              g₂ = s(Sum.inl ⟨v, i⟩, Sum.inr ⟨e₂, s₂, k₂⟩) := by
-            rcases h2'' with rfl | rfl
-            · rcases Sym2.mem_iff.mp hz2 with h | h
-              · have hs := Sigma.mk.inj (Sum.inl.inj h)
-                have hv : edgeEnd e₂ false = v := hs.1.symm; subst hv
-                exact ⟨false, rfl, (eq_of_heq hs.2).symm, by rw [(eq_of_heq hs.2).symm]⟩
-              · cases h
-            · rcases Sym2.mem_iff.mp hz2 with h | h
-              · have hs := Sigma.mk.inj (Sum.inl.inj h)
-                have hv : edgeEnd e₂ true = v := hs.1.symm; subst hv
-                exact ⟨true, rfl, (eq_of_heq hs.2).symm, by rw [(eq_of_heq hs.2).symm]⟩
-              · cases h
-          obtain ⟨s₁, hs₁, hi1, rfl⟩ := hex1
-          obtain ⟨s₂, hs₂, hi2, rfl⟩ := hex2
-          have hu_eq := hι_inj v (hi1.trans hi2.symm)
-          have he_eq : e₁ = e₂ := congrArg Sigma.fst hu_eq
-          subst he_eq
-          have hpair_eq := eq_of_heq (Sigma.mk.inj hu_eq).2
-          have hs_eq : s₁ = s₂ := congrArg (fun p => p.1.1) hpair_eq
-          have hk_eq : k₁ = k₂ := Fin.ext (congrArg (fun p => p.2.1) hpair_eq)
-          subst hs_eq hk_eq; rfl
-        · simp only [Finset.mem_singleton] at h2''; subst h2''; simp at hz2
-        · simp only [Finset.mem_singleton] at h1''; subst h1''; simp at hz1
-        · simp only [Finset.mem_singleton] at h1''; subst h1''; simp at hz1
-      | inr q =>
-        rcases q with ⟨e, s, k⟩
-        have hmem_cell : ∀ (e' : {e : Sym2 W // e ∈ G.edgeFinset}) (k' : Fin (u e'.1))
-            {g : Sym2 (TutteVert G b u)}, g ∈ Mcell e' k' →
-            Sum.inr ⟨e, s, k⟩ ∈ g → e' = e ∧ k'.1 = k.1 := by
-          intro e' k' g hg hzg
-          dsimp only [Mcell] at hg
-          split_ifs at hg with hk
-          · simp only [Finset.mem_insert, Finset.mem_singleton] at hg
-            rcases hg with rfl | rfl
-            · rcases Sym2.mem_iff.mp hzg with h | h
-              · cases h
-              · have heq := Sum.inr.inj h
-                have he : e = e' := congrArg Sigma.fst heq; subst he
-                exact ⟨rfl, (congrArg Fin.val (Prod.mk.inj (eq_of_heq (Sigma.mk.inj heq).2)).2).symm⟩
-            · rcases Sym2.mem_iff.mp hzg with h | h
-              · cases h
-              · have heq := Sum.inr.inj h
-                have he : e = e' := congrArg Sigma.fst heq; subst he
-                exact ⟨rfl, (congrArg Fin.val (Prod.mk.inj (eq_of_heq (Sigma.mk.inj heq).2)).2).symm⟩
-          · simp only [Finset.mem_singleton] at hg; subst hg
-            rcases Sym2.mem_iff.mp hzg with h | h <;>
-              (have heq := Sum.inr.inj h
-               have he : e = e' := congrArg Sigma.fst heq; subst he
-               exact ⟨rfl, (congrArg Fin.val (Prod.mk.inj (eq_of_heq (Sigma.mk.inj heq).2)).2).symm⟩)
-        obtain ⟨he1, hk1e⟩ := hmem_cell e₁ k₁ h1'' hz1
-        obtain ⟨he2, hk2e⟩ := hmem_cell e₂ k₂ h2'' hz2
-        subst he1 he2
-        have hke : k₁ = k₂ := Fin.ext (hk1e.trans hk2e.symm)
-        subst hke
-        dsimp only [Mcell] at h1'' h2''
-        split_ifs at h1'' h2'' with hk
-        · simp only [Finset.mem_insert, Finset.mem_singleton] at h1'' h2''
-          rcases h1'' with rfl | rfl <;> rcases h2'' with rfl | rfl
-          · rfl
-          · exfalso; rcases Sym2.mem_iff.mp hz1 with h | h; cases h
-            rcases Sym2.mem_iff.mp hz2 with h' | h'; cases h'
-            have hs1 := (Prod.mk.inj (eq_of_heq (Sigma.mk.inj (Sum.inr.inj h)).2)).1
-            have hs2 := (Prod.mk.inj (eq_of_heq (Sigma.mk.inj (Sum.inr.inj h')).2)).1
-            rw [hs1] at hs2; cases hs2
-          · exfalso; rcases Sym2.mem_iff.mp hz1 with h | h; cases h
-            rcases Sym2.mem_iff.mp hz2 with h' | h'; cases h'
-            have hs1 := (Prod.mk.inj (eq_of_heq (Sigma.mk.inj (Sum.inr.inj h)).2)).1
-            have hs2 := (Prod.mk.inj (eq_of_heq (Sigma.mk.inj (Sum.inr.inj h')).2)).1
-            rw [hs1] at hs2; cases hs2
-          · rfl
-        · simp only [Finset.mem_singleton] at h1'' h2''; rw [h1'', h2'']
-    have hM_card : M.card = ∑ e ∈ G.edgeFinset, (u e + f e) := by
-      have htag : ∀ (e : {e : Sym2 W // e ∈ G.edgeFinset}) (k : Fin (u e.1))
-          (g : Sym2 (TutteVert G b u)), g ∈ Mcell e k →
-          (∃ q, Sum.inr q ∈ g) ∧ (∀ q, Sum.inr q ∈ g → q.1 = e ∧ q.2.2.1 = k.1) := by
-        intro e k g hg
-        dsimp only [Mcell] at hg
-        split_ifs at hg with hk
-        · simp only [Finset.mem_insert, Finset.mem_singleton] at hg
-          rcases hg with rfl | rfl
-          · refine ⟨⟨⟨e, false, k⟩, Sym2.mem_mk_right _ _⟩, fun q hq => ?_⟩
-            rcases Sym2.mem_iff.mp hq with h | h
-            · cases h
-            · have heq := Sum.inr.inj h
-              rcases q with ⟨qe, qs, qk⟩
-              have he : qe = e := congrArg Sigma.fst heq; subst qe
-              exact ⟨rfl, congrArg Fin.val (Prod.mk.inj (eq_of_heq (Sigma.mk.inj heq).2)).2⟩
-          · refine ⟨⟨⟨e, true, k⟩, Sym2.mem_mk_right _ _⟩, fun q hq => ?_⟩
-            rcases Sym2.mem_iff.mp hq with h | h
-            · cases h
-            · have heq := Sum.inr.inj h
-              rcases q with ⟨qe, qs, qk⟩
-              have he : qe = e := congrArg Sigma.fst heq; subst qe
-              exact ⟨rfl, congrArg Fin.val (Prod.mk.inj (eq_of_heq (Sigma.mk.inj heq).2)).2⟩
-        · simp only [Finset.mem_singleton] at hg; subst hg
-          refine ⟨⟨⟨e, false, k⟩, Sym2.mem_mk_left _ _⟩, fun q hq => ?_⟩
-          rcases Sym2.mem_iff.mp hq with h | h <;>
-            (have heq := Sum.inr.inj h
-             rcases q with ⟨qe, qs, qk⟩
-             have he : qe = e := congrArg Sigma.fst heq; subst qe
-             exact ⟨rfl, congrArg Fin.val (Prod.mk.inj (eq_of_heq (Sigma.mk.inj heq).2)).2⟩)
-      have hdisj_e : ((G.edgeFinset.attach : Finset {e : Sym2 W // e ∈ G.edgeFinset}) :
-          Set {e : Sym2 W // e ∈ G.edgeFinset}).PairwiseDisjoint
-          (fun e => (Finset.univ : Finset (Fin (u e.1))).biUnion (Mcell e)) := by
-        intro e₁ _ e₂ _ hne; change Disjoint _ _; rw [Finset.disjoint_left]; intro g h1 h2
-        obtain ⟨k₁, _, h1'⟩ := Finset.mem_biUnion.mp h1
-        obtain ⟨k₂, _, h2'⟩ := Finset.mem_biUnion.mp h2
-        obtain ⟨⟨q, hq⟩, hall1⟩ := htag e₁ k₁ g h1'
-        have hall2 := (htag e₂ k₂ g h2').2 q hq
-        exact hne ((hall1 q hq).1.symm.trans hall2.1)
-      rw [Finset.card_biUnion hdisj_e, ← Finset.sum_attach G.edgeFinset (fun e => u e + f e)]
-      refine Finset.sum_congr rfl fun e _ => ?_
-      have hdisj_k : ((Finset.univ : Finset (Fin (u e.1))) : Set (Fin (u e.1))).PairwiseDisjoint (Mcell e) := by
-        intro k₁ _ k₂ _ hne; change Disjoint _ _; rw [Finset.disjoint_left]; intro g h1 h2
-        obtain ⟨⟨q, hq⟩, hall1⟩ := htag e k₁ g h1
-        have hall2 := (htag e k₂ g h2).2 q hq
-        exact hne (Fin.ext ((hall1 q hq).2.symm.trans hall2.2))
-      rw [Finset.card_biUnion hdisj_k]
-      calc ∑ k : Fin (u e.1), (Mcell e k).card
-          = ∑ k : Fin (u e.1), (1 + if k.1 < f e.1 then 1 else 0) :=
-            Finset.sum_congr rfl fun k _ => by
-              dsimp only [Mcell]
-              split_ifs with hk
-              · rw [Finset.card_pair (by
-                  intro heq
-                  rcases Sym2.eq_iff.mp heq with ⟨_, hr⟩ | ⟨hr, _⟩
-                  · exact absurd (Prod.mk.inj (eq_of_heq (Sigma.mk.inj (Sum.inr.inj hr)).2)).1 (by decide)
-                  · cases hr)]
-              · simp
-        _ = u e.1 + f e.1 := by
-            rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-              smul_eq_mul, mul_one, ← Finset.card_filter]
-            have hle := hf.2.1 e.1 e.2
-            have hc : (Finset.univ.filter fun k : Fin (u e.1) => k.1 < f e.1).card = f e.1 := by
-              calc _ = (Finset.range (f e.1)).card := Finset.card_bij (fun k _ => k.1)
-                    (fun k hk => Finset.mem_range.mpr (Finset.mem_filter.mp hk).2)
-                    (fun k₁ _ k₂ _ h => Fin.ext h)
-                    (fun m hm => ⟨⟨m, lt_of_lt_of_le (Finset.mem_range.mp hm) hle⟩,
-                      Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hm⟩, rfl⟩)
-                _ = f e.1 := Finset.card_range _
-            omega
-    have hle := IsMatching.card_le_matchingNumber (⟨hM_sub, hM_deg⟩ : IsMatching H M)
-    rw [hM_card, Finset.sum_add_distrib] at hle
-    omega
-  -- Choose a Tutte–Berge barrier `U₀` maximizing `oddComponents (H - U) - |U|` and minimizing `|U|`.
-  obtain ⟨Uinit, hTB⟩ := tutte_berge_formula H
-  have hdef_max : ∀ U : Finset (TutteVert G b u),
-      (oddComponents (deleteVerts H U) : ℤ) - (U.card : ℤ) ≤
-      (Fintype.card (TutteVert G b u) : ℤ) - 2 * (matchingNumber H : ℤ) := by
-    intro U
-    obtain ⟨M₀, hM₀, hM₀c⟩ := exists_isMaxMatching H
-    have hw := tutte_berge_weak H M₀ U hM₀
-    rw [hM₀c] at hw; omega
-  let OPT : Finset (Finset (TutteVert G b u)) := Finset.univ.filter fun U =>
-    (oddComponents (deleteVerts H U) : ℤ) - (U.card : ℤ) =
-    (Fintype.card (TutteVert G b u) : ℤ) - 2 * (matchingNumber H : ℤ)
-  have hOPT_ne : OPT.Nonempty := ⟨Uinit, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega⟩⟩
-  obtain ⟨U, hU_opt, hU_min⟩ := Finset.exists_min_image OPT Finset.card hOPT_ne
-  have hU_eq : (oddComponents (deleteVerts H U) : ℤ) - (U.card : ℤ) =
-      (Fintype.card (TutteVert G b u) : ℤ) - 2 * (matchingNumber H : ℤ) :=
-    (Finset.mem_filter.mp hU_opt).2
-  -- General 1-vertex removal lemma: if `x ∈ U` has neighbors in `deleteVerts H U` belonging to
-  -- at most 2 connected components, then `x ∉ U` (contradicts minimality of `U.card`!).
-  have herase_contra : ∀ x ∈ U,
-      (∃ Cset : Finset (deleteVerts H U).ConnectedComponent, Cset.card ≤ 2 ∧
-        ∀ y : {z : TutteVert G b u // z ∉ U}, H.Adj x y.1 →
-          (deleteVerts H U).connectedComponentMk y ∈ Cset) → False := by
-    intro x hx ⟨Cset, hCcard, hCnb⟩
-    let H₀ := deleteVerts H U
-    let H₁ := deleteVerts H (U.erase x)
-    let x₁ : {z : TutteVert G b u // z ∉ U.erase x} := ⟨x, Finset.notMem_erase x U⟩
-    let ι : H₀ →g H₁ := ⟨fun y => ⟨y.1, fun hm => y.2 (Finset.mem_of_mem_erase hm)⟩, fun h => h⟩
-    let fC : H₀.ConnectedComponent → H₁.ConnectedComponent := SimpleGraph.ConnectedComponent.map ι
-    have hwalk_in : ∀ {a c : {z : TutteVert G b u // z ∉ U.erase x}}, H₁.Walk a c →
-        (∀ w, H₁.Reachable a w → w ≠ x₁) →
-        (ha : a.1 ∉ U) → (hc : c.1 ∉ U) → H₀.Reachable ⟨a.1, ha⟩ ⟨c.1, hc⟩ := by
-      intro a c p; induction p with
-      | nil => intro _ _ _; exact SimpleGraph.Reachable.refl _
-      | @cons a m c ham p' ihp =>
-        intro hno ha hc
-        have hmne : m ≠ x₁ := hno m (SimpleGraph.Adj.reachable ham)
-        have hmU : m.1 ∉ U := fun hm' => m.2 (Finset.mem_erase.mpr ⟨fun heq => hmne (Subtype.ext heq), hm'⟩)
-        exact SimpleGraph.Reachable.trans
-          (SimpleGraph.Adj.reachable (G := H₀) (u := ⟨a.1, ha⟩) (v := ⟨m.1, hmU⟩) ham)
-          (ihp (fun w hw => hno w ((SimpleGraph.Adj.reachable ham).trans hw)) hmU hc)
-    -- Components outside `Cset` map bijectively to components of `H₁` not equal to `comp(x₁)`.
-    have hno_x : ∀ y : {z // z ∉ U}, H₀.connectedComponentMk y ∉ Cset → ¬ H₁.Reachable x₁ (ι y) := by
-      intro y hy ⟨w⟩
-      have hrev : ∀ {a c : {z // z ∉ U.erase x}}, H₁.Walk a c →
-          c = x₁ → (ha_ne : a ≠ x₁) →
-          ∃ z : {z // z ∉ U}, H.Adj x z.1 ∧ H₀.Reachable z
-            ⟨a.1, fun hm => a.2 (Finset.mem_erase.mpr ⟨fun heq => ha_ne (Subtype.ext heq), hm⟩)⟩ := by
-        intro a c p; induction p with
-        | nil => intro hc ha; exact absurd hc ha
-        | @cons a m c ham p' ihp =>
-          intro hc ha
-          by_cases hm : m = x₁
-          · subst hm
-            exact ⟨⟨a.1, fun hm' => a.2 (Finset.mem_erase.mpr ⟨fun heq => ha (Subtype.ext heq), hm'⟩)⟩,
-              ham.symm, SimpleGraph.Reachable.refl _⟩
-          · obtain ⟨z, hxz, hz⟩ := ihp hc hm
-            exact ⟨z, hxz, hz.trans (SimpleGraph.Adj.reachable ham.symm)⟩
-      have hyne : ι y ≠ x₁ := fun heq => y.2 ((congrArg Subtype.val heq) ▸ hx)
-      obtain ⟨z, hxz, hz⟩ := hrev w.reverse rfl hyne
-      exact hy ((SimpleGraph.ConnectedComponent.sound hz) ▸ hCnb z hxz)
-    have hpres_size : ∀ K : H₀.ConnectedComponent, (∀ y : {z // z ∉ U}, H₀.connectedComponentMk y = K → ¬ H₁.Reachable x₁ (ι y)) →
-        (compVerts H₁ (fC K)).card = (compVerts H₀ K).card := fun K hnoK => by
-      exact (Finset.card_bij (s := compVerts H₀ K) (t := compVerts H₁ (fC K)) (fun y _ => ι y)
-        (fun y hy => mem_compVerts.mpr (by
-          change fC (H₀.connectedComponentMk y) = fC K
-          rw [mem_compVerts.mp hy]))
-        (fun y₁ _ y₂ _ heq => Subtype.ext (show y₁.1 = y₂.1 from congrArg (fun z : {v : TutteVert G b u // v ∉ U.erase x} => z.1) heq))
-        (fun z hz => by
-          obtain ⟨y₀, rfl⟩ := K.exists_rep
-          have hreach : H₁.Reachable (ι y₀) z :=
-            SimpleGraph.ConnectedComponent.exact (mem_compVerts.mp hz).symm
-          have hzne : z ≠ x₁ := fun heq => hnoK y₀ rfl (by rw [← heq]; exact hreach.symm)
-          have hzU : z.1 ∉ U := fun hm => z.2 (Finset.mem_erase.mpr ⟨fun heq => hzne (Subtype.ext heq), hm⟩)
-          have hreach0 : H₀.Reachable y₀ ⟨z.1, hzU⟩ :=
-            hwalk_in hreach.some (fun w hw heq => hnoK y₀ rfl (by rw [← heq]; exact hw.symm)) y₀.2 hzU
-          exact ⟨⟨z.1, hzU⟩, mem_compVerts.mpr (SimpleGraph.ConnectedComponent.sound hreach0).symm, rfl⟩)).symm
-    -- Let `Kx := H₁.connectedComponentMk x₁`. Every vertex of `Kx` is `x₁` or lies in some `K ∈ Cset`.
-    let Kx : H₁.ConnectedComponent := H₁.connectedComponentMk x₁
-    have hKx_card : (compVerts H₁ Kx).card =
-        1 + ∑ K ∈ Cset.filter (fun K => fC K = Kx), (compVerts H₀ K).card := by
-      have hpart : compVerts H₁ Kx = {x₁} ∪
-          (Cset.filter (fun K => fC K = Kx)).biUnion fun K => (compVerts H₀ K).image ι := by
-        ext z; simp only [Finset.mem_union, Finset.mem_singleton, Finset.mem_biUnion,
-          Finset.mem_filter, Finset.mem_image, mem_compVerts]
-        constructor
-        · intro hz
-          by_cases hzx : z = x₁
-          · exact Or.inl hzx
-          · right
-            have hzU : z.1 ∉ U := fun hm => z.2 (Finset.mem_erase.mpr ⟨fun heq => hzx (Subtype.ext heq), hm⟩)
-            let K := H₀.connectedComponentMk ⟨z.1, hzU⟩
-            have hKeq : fC K = Kx := hz
-            have hKC : K ∈ Cset := by
-              by_contra hnot
-              exact hno_x ⟨z.1, hzU⟩ hnot (SimpleGraph.ConnectedComponent.exact hKeq.symm)
-            exact ⟨K, ⟨hKC, hKeq⟩, ⟨z.1, hzU⟩, rfl, rfl⟩
-        · rintro (rfl | ⟨K, ⟨_, hKeq⟩, y, hy, rfl⟩)
-          · rfl
-          · change fC (H₀.connectedComponentMk y) = Kx; rw [hy, hKeq]
-      have hdisj1 : Disjoint ({x₁} : Finset _)
-          ((Cset.filter (fun K => fC K = Kx)).biUnion fun K => (compVerts H₀ K).image ι) := by
-        rw [Finset.disjoint_left]; intro z hz1 hz2
-        rw [Finset.mem_singleton] at hz1; subst hz1
-        obtain ⟨K, _, hK2⟩ := Finset.mem_biUnion.mp hz2
-        obtain ⟨y, _, heq⟩ := Finset.mem_image.mp hK2
-        exact y.2 ((congrArg Subtype.val heq) ▸ hx)
-      have hdisj2 : ((Cset.filter (fun K => fC K = Kx)) : Set H₀.ConnectedComponent).PairwiseDisjoint
-          (fun K => (compVerts H₀ K).image ι) := fun K₁ _ K₂ _ hne => by
-        change Disjoint _ _
-        rw [Finset.disjoint_left]; intro z h1 h2
-        obtain ⟨y₁, hy₁, rfl⟩ := Finset.mem_image.mp h1
-        obtain ⟨y₂, hy₂, heq⟩ := Finset.mem_image.mp h2
-        have hyeq : y₁ = y₂ := Subtype.ext (show y₁.1 = y₂.1 from congrArg (fun z : {v : TutteVert G b u // v ∉ U.erase x} => z.1) heq.symm)
-        subst hyeq
-        exact hne ((mem_compVerts.mp hy₁).symm.trans (mem_compVerts.mp hy₂))
-      rw [hpart, Finset.card_union_of_disjoint hdisj1, Finset.card_singleton, Finset.card_biUnion hdisj2]
-      congr 1; refine Finset.sum_congr rfl fun K _ =>
-        Finset.card_image_of_injective _ (fun y₁ y₂ h => Subtype.ext (show y₁.1 = y₂.1 from congrArg (fun z : {v : TutteVert G b u // v ∉ U.erase x} => z.1) h))
-    -- Every component in `Cset` has `fC K = Kx` (since `x` is adjacent to a vertex of `K` if non-empty; WLOG prune `Cset`).
-    let Cact : Finset H₀.ConnectedComponent := Cset.filter fun K => fC K = Kx
-    let Codd := Finset.univ.filter fun K : H₀.ConnectedComponent => Odd (compVerts H₀ K).card
-    have hodd_ge : oddComponents H₀ ≤ oddComponents H₁ + 1 := by
-      -- Map `Codd \ Cact` injectively into `oddComponents H₁` (avoiding `Kx`).
-      let Cout := Codd \ Cact
-      have hmap_in : ∀ K ∈ Cout, fC K ∈ Finset.univ.filter (fun K' : H₁.ConnectedComponent =>
-          Odd (compVerts H₁ K').card) ∧ fC K ≠ Kx := by
-        intro K hK
-        obtain ⟨hKo, hKna⟩ := Finset.mem_sdiff.mp hK
-        have hneKx : fC K ≠ Kx := by
-          by_cases hKC : K ∈ Cset
-          · intro heq; exact hKna (Finset.mem_filter.mpr ⟨hKC, heq⟩)
-          · intro heq; obtain ⟨y₀, rfl⟩ := K.exists_rep
-            exact hno_x y₀ hKC (SimpleGraph.ConnectedComponent.exact heq.symm)
-        have hnoK : ∀ y : {z // z ∉ U}, H₀.connectedComponentMk y = K → ¬ H₁.Reachable x₁ (ι y) :=
-          fun y hy hr => hneKx (by
-            rw [← hy]
-            exact (SimpleGraph.ConnectedComponent.sound hr).symm)
-        exact ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-          (hpres_size K hnoK) ▸ (Finset.mem_filter.mp hKo).2⟩, hneKx⟩
-      have hmap_inj : Set.InjOn fC (Cout : Set H₀.ConnectedComponent) := by
-        intro K₁ h1 K₂ h2 heq
-        have hne1 : fC K₁ ≠ Kx := (hmap_in K₁ h1).2
-        obtain ⟨y₁, rfl⟩ := K₁.exists_rep
-        obtain ⟨y₂, rfl⟩ := K₂.exists_rep
-        have hreach : H₁.Reachable (ι y₁) (ι y₂) := SimpleGraph.ConnectedComponent.exact heq
-        have hreach0 : H₀.Reachable y₁ y₂ := hwalk_in hreach.some
-          (fun w hw heq' => hne1 (SimpleGraph.ConnectedComponent.sound (heq' ▸ hw))) y₁.2 y₂.2
-        exact SimpleGraph.ConnectedComponent.sound hreach0
-      let O1 := Finset.univ.filter fun K' : H₁.ConnectedComponent => Odd (compVerts H₁ K').card
-      have hCout_le : Cout.card ≤ (O1.erase Kx).card :=
-        Finset.card_le_card_of_injOn fC
-          (fun K hK => Finset.mem_erase.mpr ⟨(hmap_in K hK).2, (hmap_in K hK).1⟩) hmap_inj
-      have hCact_card : (Codd ∩ Cact).card ≤ 2 :=
-        (Finset.card_le_card Finset.inter_subset_right).trans
-          ((Finset.card_le_card (Finset.filter_subset _ _)).trans hCcard)
-      have hsplit : Cout.card + (Codd ∩ Cact).card = oddComponents H₀ := by
-        dsimp only [Cout, Codd]
-        rw [← Finset.card_union_of_disjoint (Finset.disjoint_sdiff_inter _ _), Finset.sdiff_union_inter]
-        unfold oddComponents; convert rfl
-      have hKx_odd : (Codd ∩ Cact).card = 0 ∨ (Codd ∩ Cact).card = 2 →
-          Odd (compVerts H₁ Kx).card := by
-        intro hpar
-        rw [hKx_card]
-        have hcap_eq : (Codd ∩ Cact).card = (Cact.filter fun K => Odd (compVerts H₀ K).card).card := by
-          congr 1; ext K
-          simp only [Finset.mem_inter, Codd, Finset.mem_filter, Finset.mem_univ, true_and]
-          exact and_comm
-        have hsum_mod : (∑ K ∈ Cact, (compVerts H₀ K).card) % 2 =
-            (Cact.filter fun K => Odd (compVerts H₀ K).card).card % 2 := by
-          have : ∑ K ∈ Cact, (compVerts H₀ K).card % 2 =
-              ∑ K ∈ Cact, if Odd (compVerts H₀ K).card then 1 else 0 :=
-            Finset.sum_congr rfl fun K _ => by
-              by_cases ho : Odd (compVerts H₀ K).card
-              · rw [ite_eq_left ho, Nat.odd_iff.mp ho]
-              · rw [ite_eq_right ho, Nat.even_iff.mp (Nat.not_odd_iff_even.mp ho)]
-          rw [Finset.sum_nat_mod, this, ← Finset.card_filter]
-        rw [Nat.odd_iff, Nat.add_mod, hsum_mod, ← hcap_eq]
-        rcases hpar with h0 | h2
-        · rw [h0]
-        · rw [h2]
-      have hO1_card : O1.card = oddComponents H₁ := by unfold oddComponents; convert rfl
-      have hodd_le' : oddComponents H₀ ≤ oddComponents H₁ + 1 := by
-        by_cases h2 : (Codd ∩ Cact).card = 2
-        · have hKxO : Kx ∈ O1 := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hKx_odd (Or.inr h2)⟩
-          have hO1_eq : (O1.erase Kx).card + 1 = oddComponents H₁ := by
-            rw [Finset.card_erase_of_mem hKxO, hO1_card]; have := Finset.card_pos.mpr ⟨Kx, hKxO⟩; omega
-          omega
-        · by_cases h0 : (Codd ∩ Cact).card = 0
-          · have hKxO : Kx ∈ O1 := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hKx_odd (Or.inl h0)⟩
-            have hO1_eq : (O1.erase Kx).card + 1 = oddComponents H₁ := by
-              rw [Finset.card_erase_of_mem hKxO, hO1_card]; have := Finset.card_pos.mpr ⟨Kx, hKxO⟩; omega
-            omega
-          · have h1 : (Codd ∩ Cact).card = 1 := by omega
-            have hle : (O1.erase Kx).card ≤ oddComponents H₁ :=
-              hO1_card ▸ Finset.card_le_card (Finset.erase_subset _ _)
-            omega
-      exact hodd_le'
-    have hcard_er : (U.erase x).card + 1 = U.card := by
-      rw [Finset.card_erase_of_mem hx]; have := Finset.card_pos.mpr ⟨x, hx⟩; omega
-    have hdef_er := hdef_max (U.erase x)
-    have hodd_ge' : oddComponents (deleteVerts H U) ≤ oddComponents (deleteVerts H (U.erase x)) + 1 := hodd_ge
-    have hopt_er : U.erase x ∈ OPT := Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega⟩
-    have hmin_le := hU_min (U.erase x) hopt_er
-    omega
-  -- Property 1: For every `v : W`, either ALL copies of `v` lie in `U`, or NONE lie in `U`.
-  have hS_all_or_none : ∀ v : W, (∀ i : Fin (b v), Sum.inl ⟨v, i⟩ ∈ U) ∨ (∀ i : Fin (b v), Sum.inl ⟨v, i⟩ ∉ U) := by
-    intro v
-    by_contra hmix
-    push Not at hmix
-    obtain ⟨⟨i₂, hi₂⟩, ⟨i₁, hi₁⟩⟩ := hmix
-    -- `v_i1 ∈ U` and `v_i2 ∉ U` have identical neighborhoods!
-    let K := (deleteVerts H U).connectedComponentMk ⟨Sum.inl ⟨v, i₂⟩, hi₂⟩
-    refine herase_contra (Sum.inl ⟨v, i₁⟩) hi₁ ⟨{K}, by simp, fun ⟨yv, hy⟩ hadj => ?_⟩
-    have hadj2 : (deleteVerts H U).Adj ⟨Sum.inl ⟨v, i₂⟩, hi₂⟩ ⟨yv, hy⟩ := by
-      cases yv with
-      | inl _ => exact False.elim hadj
-      | inr _ => exact hadj
-    simp only [Finset.mem_singleton]
-    exact (SimpleGraph.ConnectedComponent.sound (SimpleGraph.Adj.reachable hadj2)).symm
-  let S : Finset W := Finset.univ.filter fun v => ∀ i : Fin (b v), Sum.inl ⟨v, i⟩ ∈ U
-  let Tpred (v : W) : Prop := v ∉ S ∧
-    ∀ (e : {e : Sym2 W // e ∈ G.edgeFinset}) (s : Bool) (k : Fin (u e.1)),
-      edgeEnd e s = v → Sum.inr ⟨e, s, k⟩ ∈ U
-  let T : Finset W := Finset.univ.filter Tpred
-  have hmemT : ∀ v : W, v ∈ T ↔ Tpred v := fun v => by
-    simp only [T, Finset.mem_filter, Finset.mem_univ, true_and]
-  have hST_disj : Disjoint S T := Finset.disjoint_left.mpr fun v hvS hvT => ((hmemT v).mp hvT).1 hvS
-  have hinl_iff : ∀ (v : W) (i : Fin (b v)), Sum.inl ⟨v, i⟩ ∈ U ↔ v ∈ S := fun v i => by
-    constructor
-    · intro h; refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-      exact (hS_all_or_none v).resolve_right (fun hall => hall i h)
-    · intro h; exact (Finset.mem_filter.mp h).2 i
-  -- Property 2: `Sum.inr ⟨e, s, k⟩ ∈ U ↔ edgeEnd e s ∈ T`!
-  have hinr_iff : ∀ (e : {e : Sym2 W // e ∈ G.edgeFinset}) (s : Bool) (k : Fin (u e.1)),
-      Sum.inr ⟨e, s, k⟩ ∈ U ↔ edgeEnd e s ∈ T := by
-    intro e s k
-    constructor
-    · intro h
-      let v := edgeEnd e s
-      have hvnS : v ∉ S := by
-        intro hvS
-        -- `g = inr ⟨e, s, k⟩` has at most 1 neighbor outside `U` (`inr ⟨e, !s, k⟩`).
-        let g' : TutteVert G b u := Sum.inr ⟨e, !s, k⟩
-        by_cases hg' : g' ∈ U
-        · refine herase_contra _ h ⟨∅, by simp, fun ⟨yv, hy⟩ hadj => ?_⟩
-          cases yv with
-          | inl p =>
-            have hpv : v = p.1 := hadj
-            exact False.elim (hy ((hinl_iff p.1 p.2).mpr (hpv ▸ hvS)))
-          | inr q =>
-            rcases q with ⟨e', s', k'⟩; obtain ⟨he, hk, hs⟩ := hadj
-            subst he
-            have hk' : k' = k := Fin.ext hk.symm
-            have hs' : s' = !s := by cases s <;> cases s' <;> first | rfl | exact absurd rfl hs
-            subst hk' hs'; exact False.elim (hy hg')
-        · refine herase_contra _ h ⟨{(deleteVerts H U).connectedComponentMk ⟨g', hg'⟩}, by simp, fun ⟨yv, hy⟩ hadj => ?_⟩
-          simp only [Finset.mem_singleton]
-          cases yv with
-          | inl p =>
-            have hpv : v = p.1 := hadj
-            exact False.elim (hy ((hinl_iff p.1 p.2).mpr (hpv ▸ hvS)))
-          | inr q =>
-            rcases q with ⟨e', s', k'⟩; obtain ⟨he, hk, hs⟩ := hadj
-            subst he
-            have hk' : k' = k := Fin.ext hk.symm
-            have hs' : s' = !s := by cases s <;> cases s' <;> first | rfl | exact absurd rfl hs
-            subst hk' hs'; rfl
-      refine (hmemT v).mpr ⟨hvnS, ?_⟩
-      -- If `v` had ANY surviving gadget neighbor `h0 ∉ U`, all copies of `v` would share a single
-      -- component `K₁`, so `inr ⟨e, s, k⟩` would touch at most 2 components (`K₁` and `comp(g')`), contradiction!
-      by_contra hnot_all
-      push Not at hnot_all
-      obtain ⟨e₀, s₀, k₀, h0end, h0surv⟩ := hnot_all
-      let h0 : {z : TutteVert G b u // z ∉ U} := ⟨Sum.inr ⟨e₀, s₀, k₀⟩, h0surv⟩
-      let K₁ := (deleteVerts H U).connectedComponentMk h0
-      have hall_v_K1 : ∀ (i : Fin (b v)) (hi : Sum.inl ⟨v, i⟩ ∉ U),
-          (deleteVerts H U).connectedComponentMk ⟨Sum.inl ⟨v, i⟩, hi⟩ = K₁ := fun i hi =>
-        SimpleGraph.ConnectedComponent.sound (SimpleGraph.Adj.reachable (G := deleteVerts H U)
-          (show H.Adj (Sum.inl ⟨v, i⟩) (Sum.inr ⟨e₀, s₀, k₀⟩) from h0end))
-      let g' : TutteVert G b u := Sum.inr ⟨e, !s, k⟩
-      by_cases hg' : g' ∈ U
-      · refine herase_contra _ h ⟨{K₁}, by simp, fun ⟨yv, hy⟩ hadj => ?_⟩
-        simp only [Finset.mem_singleton]
-        cases yv with
-        | inl p =>
-          have hpv : p.1 = v := (show edgeEnd e s = p.1 from hadj).symm
-          rcases p with ⟨pv, pi⟩; dsimp only at hpv; subst hpv
-          exact hall_v_K1 pi hy
-        | inr q =>
-          rcases q with ⟨e', s', k'⟩; obtain ⟨he, hk, hs⟩ := hadj
-          subst he; have hk' : k' = k := Fin.ext hk.symm
-          have hs' : s' = !s := by cases s <;> cases s' <;> first | rfl | exact absurd rfl hs
-          subst hk' hs'; exact False.elim (hy hg')
-      · let K₂ := (deleteVerts H U).connectedComponentMk ⟨g', hg'⟩
-        refine herase_contra _ h ⟨{K₁, K₂}, Finset.card_le_two, fun ⟨yv, hy⟩ hadj => ?_⟩
-        simp only [Finset.mem_insert, Finset.mem_singleton]
-        cases yv with
-        | inl p =>
-          left; have hpv : p.1 = v := (show edgeEnd e s = p.1 from hadj).symm
-          rcases p with ⟨pv, pi⟩; dsimp only at hpv; subst hpv
-          exact hall_v_K1 pi hy
-        | inr q =>
-          right; rcases q with ⟨e', s', k'⟩; obtain ⟨he, hk, hs⟩ := hadj
-          subst he; have hk' : k' = k := Fin.ext hk.symm
-          have hs' : s' = !s := by cases s <;> cases s' <;> first | rfl | exact absurd rfl hs
-          subst hk' hs'; rfl
-    · intro hT; exact ((hmemT (edgeEnd e s)).mp hT).2 e s k rfl
-  -- Exact count of `U.card`.
-  have hU_card : U.card = (∑ v ∈ S, b v) + (∑ v ∈ T, ∑ e ∈ incidentEdges G v, u e) := by
-    let US : Finset (TutteVert G b u) := U.filter fun z => match z with | Sum.inl _ => True | Sum.inr _ => False
-    let UT : Finset (TutteVert G b u) := U.filter fun z => match z with | Sum.inl _ => False | Sum.inr _ => True
-    have hUS_disj : Disjoint US UT := Finset.disjoint_left.mpr fun z h1 h2 => by
-      cases z <;> simp [US, UT] at h1 h2
-    have hU_eq_u : US ∪ UT = U := by
-      ext z; cases z <;> simp [US, UT]
-    have hUS_card : US.card = ∑ v ∈ S, b v := by
-      have hsig : (S.sigma fun v => (Finset.univ : Finset (Fin (b v)))).card = ∑ v ∈ S, b v := by simp [Finset.card_sigma]
-      rw [← hsig]
-      refine Finset.card_bij
-        (fun z hz => match z with
-          | Sum.inl p => p
-          | Sum.inr _ => ⟨Classical.choice (by
-              have := (Finset.mem_filter.mp hz).2; simp at this),
-              ⟨0, hb_pos _⟩⟩)
-        (fun z hz => by
-          cases z with
-          | inl p => exact Finset.mem_sigma.mpr ⟨(hinl_iff p.1 p.2).mp (Finset.mem_filter.mp hz).1, Finset.mem_univ _⟩
-          | inr _ => simp [US] at hz)
-        (fun z₁ hz₁ z₂ hz₂ heq => by
-          cases z₁ <;> cases z₂ <;> simp only [US, Finset.mem_filter, and_false] at hz₁ hz₂
-          exact congrArg Sum.inl heq)
-        (fun p hp => ⟨Sum.inl p,
-          Finset.mem_filter.mpr ⟨(hinl_iff p.1 p.2).mpr (Finset.mem_sigma.mp hp).1, trivial⟩, rfl⟩)
-    have hUT_card : UT.card = ∑ v ∈ T, ∑ e ∈ incidentEdges G v, u e := by
-      let Tot := T.sigma fun v => (incidentEdges G v).sigma fun e => (Finset.univ : Finset (Fin (u e)))
-      have hTot_card : Tot.card = ∑ v ∈ T, ∑ e ∈ incidentEdges G v, u e := by
-        simp [Tot, Finset.card_sigma]
-      rw [← hTot_card]
-      symm
-      refine Finset.card_bij
-        (fun p hp =>
-          let hpI := (Finset.mem_sigma.mp (Finset.mem_sigma.mp hp).2).1
-          let e' : {e : Sym2 W // e ∈ G.edgeFinset} := ⟨p.2.1, (mem_incidentEdges.mp hpI).1⟩
-          let s : Bool := (mem_edge_iff_exists_side e' p.1).mp (mem_incidentEdges.mp hpI).2 |>.choose
-          (Sum.inr ⟨e', s, p.2.2⟩ : TutteVert G b u))
-        (fun p hp => by
-          obtain ⟨hpT, hp2⟩ := Finset.mem_sigma.mp hp
-          obtain ⟨hpI, _⟩ := Finset.mem_sigma.mp hp2
-          let e' : {e : Sym2 W // e ∈ G.edgeFinset} := ⟨p.2.1, (mem_incidentEdges.mp hpI).1⟩
-          have hs_spec : edgeEnd e' _ = p.1 :=
-            ((mem_edge_iff_exists_side e' p.1).mp (mem_incidentEdges.mp hpI).2).choose_spec
-          exact Finset.mem_filter.mpr ⟨(hinr_iff _ _ _).mpr (hs_spec.symm ▸ hpT), trivial⟩)
-        (fun p₁ hp₁ p₂ hp₂ heq => by
-          obtain ⟨_, h12⟩ := Finset.mem_sigma.mp hp₁; obtain ⟨h1I, _⟩ := Finset.mem_sigma.mp h12
-          obtain ⟨_, h22⟩ := Finset.mem_sigma.mp hp₂; obtain ⟨h2I, _⟩ := Finset.mem_sigma.mp h22
-          have hq := Sum.inr.inj heq
-          have he : p₁.2.1 = p₂.2.1 := congrArg (fun x => x.1.1) hq
-          have hs1 := ((mem_edge_iff_exists_side ⟨p₁.2.1, (mem_incidentEdges.mp h1I).1⟩ p₁.1).mp (mem_incidentEdges.mp h1I).2).choose_spec
-          have hs2 := ((mem_edge_iff_exists_side ⟨p₂.2.1, (mem_incidentEdges.mp h2I).1⟩ p₂.1).mp (mem_incidentEdges.mp h2I).2).choose_spec
-          rcases p₁ with ⟨v₁, e₁, k₁⟩; rcases p₂ with ⟨v₂, e₂, k₂⟩
-          dsimp only at he hq hs1 hs2; subst he
-          have hpair := Prod.mk.inj (eq_of_heq (Sigma.mk.inj hq).2)
-          have hv : v₁ = v₂ := by rw [← hs1, ← hs2, hpair.1]
-          subst hv
-          have hk : k₁ = k₂ := hpair.2
-          subst hk; rfl)
-        (fun z hz => by
-          cases z with
-          | inl _ => simp only [UT, Finset.mem_filter, and_false] at hz
-          | inr q =>
-            rcases q with ⟨e', s, k⟩
-            have hvT : edgeEnd e' s ∈ T := (hinr_iff e' s k).mp (Finset.mem_filter.mp hz).1
-            have hinc : e'.1 ∈ incidentEdges G (edgeEnd e' s) :=
-              mem_incidentEdges.mpr ⟨e'.2, (mem_edge_iff_exists_side e' _).mpr ⟨s, rfl⟩⟩
-            refine ⟨⟨edgeEnd e' s, e'.1, k⟩,
-              Finset.mem_sigma.mpr ⟨hvT, Finset.mem_sigma.mpr ⟨hinc, Finset.mem_univ _⟩⟩, ?_⟩
-            have hs_eq : ((mem_edge_iff_exists_side e' (edgeEnd e' s)).mp
-                ((mem_edge_iff_exists_side e' _).mpr ⟨s, rfl⟩)).choose = s :=
-              edgeEnd_unique_side e' (((mem_edge_iff_exists_side e' (edgeEnd e' s)).mp
-                ((mem_edge_iff_exists_side e' _).mpr ⟨s, rfl⟩)).choose_spec)
-            exact congrArg Sum.inr (Sigma.ext rfl (heq_of_eq (Prod.ext hs_eq rfl))))
-    rw [← hU_eq_u, Finset.card_union_of_disjoint hUS_disj, hUS_card, hUT_card]
-  -- Exact count of `oddComponents (deleteVerts H U)`.
-  let H₀ := deleteVerts H U
-  let G₀ := deleteVerts G (S ∪ T)
-  have hodd_count : oddComponents H₀ =
-      (∑ v ∈ T, b v) + (∑ e ∈ betweenEdges G S T, u e) +
-      (Finset.univ.filter fun K : G₀.ConnectedComponent =>
-        let UK := (compVerts G₀ K).image Subtype.val
-        Odd (∑ v ∈ UK, b v + ∑ e ∈ betweenEdges G UK T, u e)).card := by
-    let O_T := Finset.univ.filter fun K : H₀.ConnectedComponent =>
-      ∃ (v : W) (_ : v ∈ T) (i : Fin (b v)) (hi : Sum.inl ⟨v, i⟩ ∉ U), K = H₀.connectedComponentMk ⟨Sum.inl ⟨v, i⟩, hi⟩
-    let O_ST := Finset.univ.filter fun K : H₀.ConnectedComponent =>
-      ∃ (e : {e : Sym2 W // e ∈ G.edgeFinset}) (s : Bool) (k : Fin (u e.1))
-        (_ : edgeEnd e s ∈ S) (_ : edgeEnd e (!s) ∈ T) (hi : Sum.inr ⟨e, s, k⟩ ∉ U),
-        K = H₀.connectedComponentMk ⟨Sum.inr ⟨e, s, k⟩, hi⟩
-    let O_G := Finset.univ.filter fun K : H₀.ConnectedComponent =>
-      ∃ (v : W) (hv : v ∉ S ∪ T) (i : Fin (b v)) (hi : Sum.inl ⟨v, i⟩ ∉ U),
-        K = H₀.connectedComponentMk ⟨Sum.inl ⟨v, i⟩, hi⟩ ∧ Odd (compVerts H₀ K).card
-    have hOT_iso : ∀ (v : W) (hvT : v ∈ T) (i : Fin (b v)) (hi : Sum.inl ⟨v, i⟩ ∉ U) (w : {x // x ∉ U}),
-        H₀.Reachable ⟨Sum.inl ⟨v, i⟩, hi⟩ w → w = ⟨Sum.inl ⟨v, i⟩, hi⟩ := by
-      intro v hvT i hi w hr
-      obtain ⟨pw⟩ := hr
-      cases pw with
-      | nil => rfl
-      | @cons _ m _ ham _ =>
-        cases hm : m.1 with
-        | inl _ => change H.Adj (Sum.inl ⟨v, i⟩) m.1 at ham; rw [hm] at ham; exact False.elim ham
-        | inr q =>
-          rcases q with ⟨e, s, k⟩
-          have hadj_eq : edgeEnd e s = v := by change H.Adj (Sum.inl ⟨v, i⟩) m.1 at ham; rw [hm] at ham; exact ham
-          exact False.elim (m.2 (hm ▸ (hinr_iff e s k).mpr (hadj_eq ▸ hvT)))
-    have hOST_iso : ∀ (e : {e : Sym2 W // e ∈ G.edgeFinset}) (s : Bool) (k : Fin (u e.1))
-        (hS : edgeEnd e s ∈ S) (hT : edgeEnd e (!s) ∈ T) (hi : Sum.inr ⟨e, s, k⟩ ∉ U) (w : {x // x ∉ U}),
-        H₀.Reachable ⟨Sum.inr ⟨e, s, k⟩, hi⟩ w → w = ⟨Sum.inr ⟨e, s, k⟩, hi⟩ := by
-      intro e s k hS hT hi w hr
-      obtain ⟨pw⟩ := hr
-      cases pw with
-      | nil => rfl
-      | @cons _ m _ ham _ =>
-        cases hm : m.1 with
-        | inl p =>
-          have hadj_eq : edgeEnd e s = p.1 := by change H.Adj (Sum.inr ⟨e, s, k⟩) m.1 at ham; rw [hm] at ham; exact ham
-          exact False.elim (m.2 (hm ▸ (hinl_iff p.1 p.2).mpr (hadj_eq ▸ hS)))
-        | inr q =>
-          rcases q with ⟨e', s', k'⟩
-          have hrel : e = e' ∧ k.1 = k'.1 ∧ s ≠ s' := by
-            change H.Adj (Sum.inr ⟨e, s, k⟩) m.1 at ham; rw [hm] at ham; exact ham
-          obtain ⟨he, hk, hs⟩ := hrel; subst he
-          have hk' : k' = k := Fin.ext hk.symm
-          have hs' : s' = !s := by cases s <;> cases s' <;> first | rfl | exact absurd rfl hs
-          rw [hk', hs'] at hm
-          exact False.elim (m.2 (hm ▸ (hinr_iff e (!s) k).mpr hT))
-    -- Singleton size of `O_T` and `O_ST` components, and exact parity of `O_G` components.
-    have hOT_odd : ∀ K ∈ O_T, Odd (compVerts H₀ K).card := by
-      intro K hK
-      obtain ⟨v, hvT, i, hi, rfl⟩ := (Finset.mem_filter.mp hK).2
-      have hset : compVerts H₀ (H₀.connectedComponentMk ⟨Sum.inl ⟨v, i⟩, hi⟩) = {⟨Sum.inl ⟨v, i⟩, hi⟩} := by
-        ext z; rw [mem_compVerts, Finset.mem_singleton]
-        exact ⟨fun hz => hOT_iso v hvT i hi z (SimpleGraph.ConnectedComponent.exact hz).symm, fun h => h ▸ rfl⟩
-      rw [hset, Finset.card_singleton]; exact odd_one
-    have hOST_odd : ∀ K ∈ O_ST, Odd (compVerts H₀ K).card := by
-      intro K hK
-      obtain ⟨e, s, k, hS, hT, hi, rfl⟩ := (Finset.mem_filter.mp hK).2
-      have hset : compVerts H₀ (H₀.connectedComponentMk ⟨Sum.inr ⟨e, s, k⟩, hi⟩) = {⟨Sum.inr ⟨e, s, k⟩, hi⟩} := by
-        ext z; rw [mem_compVerts, Finset.mem_singleton]
-        exact ⟨fun hz => hOST_iso e s k hS hT hi z (SimpleGraph.ConnectedComponent.exact hz).symm, fun h => h ▸ rfl⟩
-      rw [hset, Finset.card_singleton]; exact odd_one
-    -- Every odd component of `H₀` lies in `O_T`, `O_ST`, or `O_G` (mutually disjoint).
-    have hcover : (Finset.univ.filter fun K : H₀.ConnectedComponent => Odd (compVerts H₀ K).card) =
-        O_T ∪ O_ST ∪ O_G := by
-      ext K; simp only [O_T, O_ST, O_G, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-      constructor
-      · intro hoddK
-        obtain ⟨z, rfl⟩ := K.exists_rep
-        cases hz : z.1 with
-        | inl p =>
-          have hpnS : p.1 ∉ S := fun h => z.2 (hz ▸ (hinl_iff p.1 p.2).mpr h)
-          by_cases hpT : p.1 ∈ T
-          · left; left; exact ⟨p.1, hpT, p.2, hz ▸ z.2, by congr 1; exact Subtype.ext hz⟩
-          · right; exact ⟨p.1, by simp [hpnS, hpT], p.2, hz ▸ z.2, by congr 1; exact Subtype.ext hz, hoddK⟩
-        | inr q =>
-          rcases q with ⟨e, s, k⟩
-          have h1nT : edgeEnd e s ∉ T := fun h => z.2 (hz ▸ (hinr_iff e s k).mpr h)
-          by_cases h1S : edgeEnd e s ∈ S
-          · by_cases h2S : edgeEnd e (!s) ∈ S
-            · exfalso
-              have hnotU2 : Sum.inr ⟨e, !s, k⟩ ∉ U := fun hm =>
-                ((hmemT _).mp ((hinr_iff e (!s) k).mp hm)).1 h2S
-              have hset : compVerts H₀ (H₀.connectedComponentMk z) =
-                  {z, ⟨Sum.inr ⟨e, !s, k⟩, hnotU2⟩} := by
-                ext w; rw [mem_compVerts]; simp only [Finset.mem_insert, Finset.mem_singleton]
-                constructor
-                · intro hw
-                  have hinv : ∀ {a c : {x // x ∉ U}}, H₀.Walk a c →
-                      (a.1 = Sum.inr ⟨e, s, k⟩ ∨ a.1 = Sum.inr ⟨e, !s, k⟩) →
-                      (c.1 = Sum.inr ⟨e, s, k⟩ ∨ c.1 = Sum.inr ⟨e, !s, k⟩) := by
-                    intro a c r; induction r with
-                    | nil => exact id
-                    | @cons a m c ham _ ihr =>
-                      intro ha; apply ihr
-                      change H.Adj a.1 m.1 at ham
-                      rcases ha with ha | ha <;> cases hm : m.1 with
-                      | inl p =>
-                        rw [ha, hm] at ham
-                        exact False.elim (m.2 (hm ▸ (hinl_iff p.1 p.2).mpr (ham ▸ (by first | exact h1S | exact h2S))))
-                      | inr q' =>
-                        rw [ha, hm] at ham; rcases q' with ⟨e', s', k'⟩; obtain ⟨he, hk, hs⟩ := ham; subst he
-                        have hk' : k' = k := Fin.ext hk.symm; subst hk'
-                        cases s <;> cases s' <;> first | (exact Or.inl rfl) | (exact Or.inr rfl)
-                  rcases hinv (SimpleGraph.ConnectedComponent.exact hw).symm.some (Or.inl hz) with h | h
-                  · left; exact Subtype.ext (h.trans hz.symm)
-                  · right; exact Subtype.ext h
-                · rintro (rfl | rfl)
-                  · rfl
-                  · apply SimpleGraph.ConnectedComponent.sound; refine SimpleGraph.Adj.reachable ?_
-                    change H.Adj _ z.1; rw [hz]; exact ⟨rfl, rfl, by cases s <;> decide⟩
-              have hne2 : z ≠ ⟨Sum.inr ⟨e, !s, k⟩, hnotU2⟩ := by
-                intro heq; have hval : z.1 = Sum.inr ⟨e, !s, k⟩ := congrArg Subtype.val heq
-                rw [hz] at hval
-                have hs_eq := (Prod.mk.inj (eq_of_heq (Sigma.mk.inj (Sum.inr.inj hval)).2)).1
-                cases s <;> cases hs_eq
-              change Odd (compVerts H₀ (H₀.connectedComponentMk z)).card at hoddK
-              rw [hset, Finset.card_pair hne2] at hoddK
-              obtain ⟨m, hm⟩ := hoddK; omega
-            · by_cases h2T : edgeEnd e (!s) ∈ T
-              · left; right; exact ⟨e, s, k, h1S, h2T, hz ▸ z.2, by congr 1; exact Subtype.ext hz⟩
-              · right
-                have h2in : Sum.inl ⟨edgeEnd e (!s), ⟨0, hb_pos _⟩⟩ ∉ U := fun hm => h2S ((hinl_iff _ _).mp hm)
-                have h2'in : Sum.inr ⟨e, !s, k⟩ ∉ U := fun hm => h2T ((hinr_iff e (!s) k).mp hm)
-                refine ⟨edgeEnd e (!s), by simp [h2S, h2T], ⟨0, hb_pos _⟩, h2in, ?_, hoddK⟩
-                apply SimpleGraph.ConnectedComponent.sound
-                have h12 : H₀.Adj z ⟨Sum.inr ⟨e, !s, k⟩, h2'in⟩ := by
-                  change H.Adj z.1 _; rw [hz]; exact ⟨rfl, rfl, by cases s <;> decide⟩
-                have h23 : H₀.Adj ⟨Sum.inr ⟨e, !s, k⟩, h2'in⟩ ⟨Sum.inl ⟨edgeEnd e (!s), ⟨0, hb_pos _⟩⟩, h2in⟩ := rfl
-                exact (SimpleGraph.Adj.reachable h12).trans (SimpleGraph.Adj.reachable h23)
-          · right
-            have h1in : Sum.inl ⟨edgeEnd e s, ⟨0, hb_pos _⟩⟩ ∉ U := fun hm => h1S ((hinl_iff _ _).mp hm)
-            refine ⟨edgeEnd e s, by simp [h1S, h1nT], ⟨0, hb_pos _⟩, h1in, ?_, hoddK⟩
-            apply SimpleGraph.ConnectedComponent.sound
-            exact SimpleGraph.Adj.reachable (by change H.Adj z.1 _; rw [hz]; rfl)
-      · rintro ((h | h) | h)
-        · exact hOT_odd K (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
-        · exact hOST_odd K (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
-        · obtain ⟨_, _, _, _, _, hoddK⟩ := h; exact hoddK
-    -- Disjointness & cardinality identities for `O_T`, `O_ST`, `O_G`.
-    have hdisj_TST : Disjoint O_T O_ST := Finset.disjoint_left.mpr fun K h1 h2 => by
-      obtain ⟨v, hvT, i, hi, rfl⟩ := (Finset.mem_filter.mp h1).2
-      obtain ⟨e, s, k, _, _, hi', heq⟩ := (Finset.mem_filter.mp h2).2
-      have := hOT_iso v hvT i hi ⟨Sum.inr ⟨e, s, k⟩, hi'⟩ (SimpleGraph.ConnectedComponent.exact heq)
-      cases congrArg Subtype.val this
-    have hdisj_TG : Disjoint O_T O_G := Finset.disjoint_left.mpr fun K h1 h2 => by
-      obtain ⟨v, hvT, i, hi, rfl⟩ := (Finset.mem_filter.mp h1).2
-      obtain ⟨v', hv', i', hi', heq, _⟩ := (Finset.mem_filter.mp h2).2
-      have := hOT_iso v hvT i hi ⟨Sum.inl ⟨v', i'⟩, hi'⟩ (SimpleGraph.ConnectedComponent.exact heq)
-      have hv_eq : v' = v := congrArg (fun x => match x.1 with | Sum.inl p => p.1 | Sum.inr _ => v) this
-      exact hv' (hv_eq ▸ Finset.mem_union_right S hvT)
-    have hdisj_STG : Disjoint O_ST O_G := Finset.disjoint_left.mpr fun K h1 h2 => by
-      obtain ⟨e, s, k, hS, hT, hi, rfl⟩ := (Finset.mem_filter.mp h1).2
-      obtain ⟨v', _, i', hi', heq, _⟩ := (Finset.mem_filter.mp h2).2
-      have := hOST_iso e s k hS hT hi ⟨Sum.inl ⟨v', i'⟩, hi'⟩ (SimpleGraph.ConnectedComponent.exact heq)
-      cases congrArg Subtype.val this
-    have hOT_card : O_T.card = ∑ v ∈ T, b v := by
-      have : (T.sigma fun v => (Finset.univ : Finset (Fin (b v)))).card = ∑ v ∈ T, b v := by simp [Finset.card_sigma]
-      rw [← this]
-      refine (Finset.card_bij
-        (fun p hp => H₀.connectedComponentMk ⟨Sum.inl p, fun hm =>
-          ((hmemT p.1).mp (Finset.mem_sigma.mp hp).1).1 ((hinl_iff p.1 p.2).mp hm)⟩)
-        (fun p hp => Finset.mem_filter.mpr ⟨Finset.mem_univ _, p.1, (Finset.mem_sigma.mp hp).1, p.2, _, rfl⟩)
-        (fun p₁ hp₁ p₂ hp₂ heq => by
-          have := hOT_iso p₁.1 (Finset.mem_sigma.mp hp₁).1 p₁.2 _ _ (SimpleGraph.ConnectedComponent.exact heq)
-          exact (Sum.inl.inj (congrArg Subtype.val this)).symm)
-        (fun K hK => by
-          obtain ⟨v, hvT, i, hi, rfl⟩ := (Finset.mem_filter.mp hK).2
-          exact ⟨⟨v, i⟩, Finset.mem_sigma.mpr ⟨hvT, Finset.mem_univ _⟩, rfl⟩)).symm
-    have hOST_card : O_ST.card = ∑ e ∈ betweenEdges G S T, u e := by
-      let B := (betweenEdges G S T).sigma fun e => (Finset.univ : Finset (Fin (u e)))
-      have hBcard : B.card = ∑ e ∈ betweenEdges G S T, u e := by simp [B, Finset.card_sigma]
-      rw [← hBcard]
-      have hside_spec : ∀ (e' : {e : Sym2 W // e ∈ G.edgeFinset}), e'.1 ∈ betweenEdges G S T →
-          let s := if edgeEnd e' false ∈ S then false else true
-          edgeEnd e' s ∈ S ∧ edgeEnd e' (!s) ∈ T := by
-        intro e' heB
-        obtain ⟨_, a, haS, c, hcT, heq⟩ := mem_betweenEdges.mp heB
-        have hspec : s(a, c) = s(edgeLo e', edgeHi e') := heq ▸ (edgeLo_hi_spec e').1
-        rcases Sym2.eq_iff.mp hspec with ⟨hlo, hhi⟩ | ⟨hhi, hlo⟩
-        · have hloS : edgeEnd e' false ∈ S := by dsimp only [edgeEnd]; rwa [← hlo]
-          have hhiT : edgeEnd e' true ∈ T := by dsimp only [edgeEnd]; rwa [← hhi]
-          exact ⟨by rwa [ite_eq_left hloS], by rwa [ite_eq_left hloS]⟩
-        · have hloT : edgeEnd e' false ∈ T := by dsimp only [edgeEnd]; rwa [← hlo]
-          have hhiS : edgeEnd e' true ∈ S := by dsimp only [edgeEnd]; rwa [← hhi]
-          have hloNS : edgeEnd e' false ∉ S := fun h => Finset.disjoint_left.mp hST_disj h hloT
-          exact ⟨by rwa [ite_eq_right hloNS], by rwa [ite_eq_right hloNS]⟩
-      refine (Finset.card_bij
-        (fun p hp =>
-          let e' : {e : Sym2 W // e ∈ G.edgeFinset} := ⟨p.1, (mem_betweenEdges.mp (Finset.mem_sigma.mp hp).1).1⟩
-          let s : Bool := if edgeEnd e' false ∈ S then false else true
-          H₀.connectedComponentMk ⟨Sum.inr ⟨e', s, p.2⟩, fun hm =>
-            Finset.disjoint_left.mp hST_disj (hside_spec e' (Finset.mem_sigma.mp hp).1).1 ((hinr_iff e' s p.2).mp hm)⟩)
-        (fun p hp => by
-          obtain ⟨hpB, _⟩ := Finset.mem_sigma.mp hp
-          let e' : {e : Sym2 W // e ∈ G.edgeFinset} := ⟨p.1, (mem_betweenEdges.mp hpB).1⟩
-          have hs := hside_spec e' hpB
-          exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, e', _, p.2, hs.1, hs.2, _, rfl⟩)
-        (fun p₁ hp₁ p₂ hp₂ heq => by
-          let e1' : {e : Sym2 W // e ∈ G.edgeFinset} := ⟨p₁.1, (mem_betweenEdges.mp (Finset.mem_sigma.mp hp₁).1).1⟩
-          have hs1 := hside_spec e1' (Finset.mem_sigma.mp hp₁).1
-          have hval := congrArg Subtype.val (hOST_iso e1' _ p₁.2 hs1.1 hs1.2 _ _ (SimpleGraph.ConnectedComponent.exact heq))
-          have hq := Sum.inr.inj hval
-          have he : p₂.1 = p₁.1 := congrArg (fun x => x.1.1) hq
-          rcases p₁ with ⟨e₁, k₁⟩; rcases p₂ with ⟨e₂, k₂⟩
-          dsimp only at he hq; subst he
-          exact Sigma.ext rfl (heq_of_eq (Prod.mk.inj (eq_of_heq (Sigma.mk.inj hq).2)).2.symm))
-        (fun K hK => by
-          obtain ⟨e', s, k, hS, hT, hi, rfl⟩ := (Finset.mem_filter.mp hK).2
-          have heB : e'.1 ∈ betweenEdges G S T := mem_betweenEdges.mpr
-            ⟨e'.2, edgeEnd e' s, hS, edgeEnd e' (!s), hT, by
-              rw [(edgeLo_hi_spec e').1]; cases s <;> simp [edgeEnd, Sym2.eq_swap]⟩
-          have hs_eq : (if edgeEnd e' false ∈ S then false else true) = s := by
-            cases s
-            · exact ite_eq_left hS
-            · exact ite_eq_right (fun h => Finset.disjoint_left.mp hST_disj h hT)
-          refine ⟨⟨e'.1, k⟩, Finset.mem_sigma.mpr ⟨heB, Finset.mem_univ _⟩, ?_⟩
-          exact congrArg H₀.connectedComponentMk (Subtype.ext
-            (congrArg Sum.inr (Sigma.ext rfl (heq_of_eq (Prod.ext hs_eq rfl))))))).symm
-    -- Exact bijection between `O_G` and odd components of `G₀` (`b(UK) + u(betweenEdges UK T)` odd).
-    have hOG_card : O_G.card =
-        (Finset.univ.filter fun K : G₀.ConnectedComponent =>
-          Odd (∑ v ∈ (compVerts G₀ K).image Subtype.val, b v +
-               ∑ e ∈ betweenEdges G ((compVerts G₀ K).image Subtype.val) T, u e)).card := by
-      -- Map each component `KG` of `G₀` to the component `KH` of `H₀` containing its vertex copies.
-      let liftG (KG : G₀.ConnectedComponent) : H₀.ConnectedComponent :=
-        let v := KG.exists_rep.choose
-        H₀.connectedComponentMk ⟨Sum.inl ⟨v.1, ⟨0, hb_pos _⟩⟩, fun hm => v.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩
-      have hsame_copies : ∀ (x : W) (hx : x ∉ S ∪ T) (i j : Fin (b x)),
-          H₀.Reachable
-            ⟨Sum.inl ⟨x, i⟩, fun hm => hx (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩
-            ⟨Sum.inl ⟨x, j⟩, fun hm => hx (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩ := by
-        intro x hx i j
-        have hxT : x ∉ T := fun h => hx (Finset.mem_union_right S h)
-        have hxnS : x ∉ S := fun h => hx (Finset.mem_union_left T h)
-        have hex : ∃ (e : {e : Sym2 W // e ∈ G.edgeFinset}) (s : Bool) (k : Fin (u e.1)),
-            edgeEnd e s = x ∧ Sum.inr ⟨e, s, k⟩ ∉ U := by
-          by_contra hno; push Not at hno
-          exact hxT (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxnS, hno⟩)
-        obtain ⟨e, s, k, hend, hsurv⟩ := hex
-        have h1 : H₀.Adj
-            ⟨Sum.inl ⟨x, i⟩, fun hm => hx (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩
-            ⟨Sum.inr ⟨e, s, k⟩, hsurv⟩ := hend
-        have h2 : H₀.Adj
-            ⟨Sum.inr ⟨e, s, k⟩, hsurv⟩
-            ⟨Sum.inl ⟨x, j⟩, fun hm => hx (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩ := hend
-        exact (SimpleGraph.Adj.reachable h1).trans (SimpleGraph.Adj.reachable h2)
-      have hreach_G_to_H : ∀ {x y : {v : W // v ∉ S ∪ T}} (i : Fin (b x.1)) (j : Fin (b y.1)),
-          G₀.Reachable x y →
-          H₀.Reachable
-            ⟨Sum.inl ⟨x.1, i⟩, fun hm => x.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩
-            ⟨Sum.inl ⟨y.1, j⟩, fun hm => y.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩ := by
-        intro x y i j ⟨w⟩
-        induction w with
-        | nil => exact hsame_copies _ _ i j
-        | @cons a m c ham _ ih =>
-          let e' : {e : Sym2 W // e ∈ G.edgeFinset} := ⟨s(a.1, m.1), mem_edgeFinset_adj.mpr ham⟩
-          have ha_mem : a.1 ∈ e'.1 := Sym2.mem_mk_left _ _
-          have hm_mem : m.1 ∈ e'.1 := Sym2.mem_mk_right _ _
-          obtain ⟨sa, hsa⟩ := (mem_edge_iff_exists_side e' a.1).mp ha_mem
-          obtain ⟨sm, hsm⟩ := (mem_edge_iff_exists_side e' m.1).mp hm_mem
-          have hne_s : sa ≠ sm := fun heq => G.ne_of_adj ham (hsa.symm.trans (heq ▸ hsm))
-          let k0 : Fin (u e'.1) := ⟨0, hu_pos e'.1 e'.2⟩
-          have hga : Sum.inr ⟨e', sa, k0⟩ ∉ U := fun hm =>
-            a.2 (Finset.mem_union_right S (hsa ▸ (hinr_iff e' sa k0).mp hm))
-          have hgm : Sum.inr ⟨e', sm, k0⟩ ∉ U := fun hm =>
-            m.2 (Finset.mem_union_right S (hsm ▸ (hinr_iff e' sm k0).mp hm))
-          have h1 : H₀.Adj ⟨Sum.inl ⟨a.1, i⟩, fun hm => a.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩
-              ⟨Sum.inr ⟨e', sa, k0⟩, hga⟩ := hsa
-          have h2 : H₀.Adj ⟨Sum.inr ⟨e', sa, k0⟩, hga⟩ ⟨Sum.inr ⟨e', sm, k0⟩, hgm⟩ := ⟨rfl, rfl, hne_s⟩
-          have h3 : H₀.Adj ⟨Sum.inr ⟨e', sm, k0⟩, hgm⟩
-              ⟨Sum.inl ⟨m.1, ⟨0, hb_pos _⟩⟩, fun hm => m.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩ := hsm
-          exact ((SimpleGraph.Adj.reachable h1).trans
-            ((SimpleGraph.Adj.reachable h2).trans (SimpleGraph.Adj.reachable h3))).trans
-            (ih ⟨0, hb_pos _⟩ j)
-      have hreach_H_to_G : ∀ {x y : {v : W // v ∉ S ∪ T}} (i : Fin (b x.1)) (j : Fin (b y.1)),
-          H₀.Reachable
-            ⟨Sum.inl ⟨x.1, i⟩, fun hm => x.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩
-            ⟨Sum.inl ⟨y.1, j⟩, fun hm => y.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩ →
-          G₀.Reachable x y := by
-        intro x y i j ⟨w⟩
-        let KG := G₀.connectedComponentMk x
-        -- Clean invariant: any vertex reachable from `x` in `H₀` satisfies `P z`.
-        let P (z : TutteVert G b u) : Prop := match z with
-          | Sum.inl p => ∃ hp : p.1 ∉ S ∪ T, G₀.connectedComponentMk ⟨p.1, hp⟩ = KG
-          | Sum.inr ⟨e, s, _⟩ =>
-              (∃ hp : edgeEnd e s ∉ S ∪ T, G₀.connectedComponentMk ⟨edgeEnd e s, hp⟩ = KG) ∨
-              (edgeEnd e s ∈ S ∧ ∃ hp : edgeEnd e (!s) ∉ S ∪ T, G₀.connectedComponentMk ⟨edgeEnd e (!s), hp⟩ = KG)
-        have hinv' : ∀ {a c : {z : TutteVert G b u // z ∉ U}}, H₀.Walk a c → P a.1 → P c.1 := by
-          intro a c p; induction p with
-          | nil => exact id
-          | @cons a m c ham _ ih =>
-            intro ha; apply ih
-            change H.Adj a.1 m.1 at ham
-            cases h1 : a.1 with
-            | inl p1 =>
-              rw [h1] at ha
-              cases h2 : m.1 with
-              | inl p2 => rw [h1, h2] at ham; exact False.elim ham
-              | inr q2 =>
-                rw [h1, h2] at ham; rcases q2 with ⟨e2, s2, k2⟩
-                change edgeEnd e2 s2 = p1.1 at ham
-                left; rw [ham]; exact ha
-            | inr q1 =>
-              rw [h1] at ha; rcases q1 with ⟨e1, s1, k1⟩
-              cases h2 : m.1 with
-              | inl p2 =>
-                rw [h1, h2] at ham
-                change edgeEnd e1 s1 = p2.1 at ham
-                rcases ha with ha | ⟨hS, _⟩
-                · rw [ham] at ha; exact ha
-                · exact False.elim (m.2 (h2 ▸ (hinl_iff p2.1 p2.2).mpr (ham ▸ hS)))
-              | inr q2 =>
-                rw [h1, h2] at ham; rcases q2 with ⟨e2, s2, k2⟩
-                obtain ⟨he, _, hs⟩ := ham; subst he
-                have hs2 : s2 = !s1 := by cases s1 <;> cases s2 <;> first | rfl | exact absurd rfl hs
-                subst hs2
-                rcases ha with ⟨hp1, hc1⟩ | ⟨hS1, hp2, hc2⟩
-                · by_cases hS2 : edgeEnd e1 (!s1) ∈ S
-                  · right; exact ⟨hS2, by rw [Bool.not_not]; exact ⟨hp1, hc1⟩⟩
-                  · have hT2 : edgeEnd e1 (!s1) ∉ T := fun hm => m.2 (h2 ▸ (hinr_iff e1 (!s1) k2).mpr hm)
-                    have hp2 : edgeEnd e1 (!s1) ∉ S ∪ T := by simp [hS2, hT2]
-                    have hadj : G₀.Adj ⟨edgeEnd e1 s1, hp1⟩ ⟨edgeEnd e1 (!s1), hp2⟩ := by
-                      change G.Adj (edgeEnd e1 s1) (edgeEnd e1 (!s1))
-                      have h := (edgeLo_hi_spec e1).2.1
-                      cases s1 <;> [exact h; exact h.symm]
-                    left; refine ⟨hp2, ?_⟩
-                    exact (SimpleGraph.ConnectedComponent.sound (SimpleGraph.Adj.reachable hadj)).symm.trans hc1
-                · left; exact ⟨hp2, hc2⟩
-        have hyP := hinv' w ⟨x.2, rfl⟩
-        obtain ⟨hy', hceq⟩ := hyP
-        exact SimpleGraph.ConnectedComponent.exact hceq.symm
-      -- Exact parity of `compVerts H₀ (liftG KG)`.
-      have hlift_parity : ∀ KG : G₀.ConnectedComponent,
-          let UK := (compVerts G₀ KG).image Subtype.val
-          (compVerts H₀ (liftG KG)).card % 2 =
-            (∑ v ∈ UK, b v + ∑ e ∈ betweenEdges G UK T, u e) % 2 := by
-        intro KG
-        let UK := (compVerts G₀ KG).image Subtype.val
-        let x₀ := KG.exists_rep.choose
-        have hx₀ : G₀.connectedComponentMk x₀ = KG := KG.exists_rep.choose_spec
-        let P (z : TutteVert G b u) : Prop := match z with
-          | Sum.inl p => p.1 ∈ UK
-          | Sum.inr ⟨e, s, _⟩ =>
-              edgeEnd e s ∈ UK ∨ (edgeEnd e s ∈ S ∧ edgeEnd e (!s) ∈ UK)
-        have hmem_iff : ∀ z : {w // w ∉ U}, H₀.connectedComponentMk z = liftG KG ↔ P z.1 := by
-          intro z
-          constructor
-          · intro hz
-            have hreach : H₀.Reachable
-                ⟨Sum.inl ⟨x₀.1, ⟨0, hb_pos _⟩⟩, fun hm => x₀.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩ z :=
-              SimpleGraph.ConnectedComponent.exact hz.symm
-            have hinv : ∀ {a c : {w // w ∉ U}}, H₀.Walk a c → P a.1 → P c.1 := by
-              intro a c p; induction p with
-              | nil => exact id
-              | @cons a m c ham _ ih =>
-                intro ha; apply ih
-                change H.Adj a.1 m.1 at ham
-                cases h1 : a.1 with
-                | inl p1 =>
-                  rw [h1] at ha
-                  cases h2 : m.1 with
-                  | inl p2 => rw [h1, h2] at ham; exact False.elim ham
-                  | inr q2 =>
-                    rw [h1, h2] at ham; rcases q2 with ⟨e2, s2, k2⟩
-                    change edgeEnd e2 s2 = p1.1 at ham; left; rw [ham]; exact ha
-                | inr q1 =>
-                  rw [h1] at ha; rcases q1 with ⟨e1, s1, k1⟩
-                  cases h2 : m.1 with
-                  | inl p2 =>
-                    rw [h1, h2] at ham; change edgeEnd e1 s1 = p2.1 at ham
-                    rcases ha with ha | ⟨hS, _⟩
-                    · rw [ham] at ha; exact ha
-                    · exact False.elim (m.2 (h2 ▸ (hinl_iff p2.1 p2.2).mpr (ham ▸ hS)))
-                  | inr q2 =>
-                    rw [h1, h2] at ham; rcases q2 with ⟨e2, s2, k2⟩
-                    obtain ⟨he, _, hs⟩ := ham; subst he
-                    have hs2 : s2 = !s1 := by cases s1 <;> cases s2 <;> first | rfl | exact absurd rfl hs
-                    subst hs2
-                    rcases ha with hUK1 | ⟨hS1, hUK2⟩
-                    · by_cases hS2 : edgeEnd e1 (!s1) ∈ S
-                      · right; exact ⟨hS2, by simpa [Bool.not_not] using hUK1⟩
-                      · have hT2 : edgeEnd e1 (!s1) ∉ T := fun hm => m.2 (h2 ▸ (hinr_iff e1 (!s1) k2).mpr hm)
-                        have hp2 : edgeEnd e1 (!s1) ∉ S ∪ T := by simp [hS2, hT2]
-                        obtain ⟨v1, hv1, hv1eq⟩ := Finset.mem_image.mp hUK1
-                        have hadj : G₀.Adj v1 ⟨edgeEnd e1 (!s1), hp2⟩ := by
-                          have h := (edgeLo_hi_spec e1).2.1
-                          change G.Adj v1.1 (edgeEnd e1 (!s1))
-                          rw [hv1eq]; cases s1 <;> [exact h; exact h.symm]
-                        left
-                        refine Finset.mem_image.mpr ⟨⟨edgeEnd e1 (!s1), hp2⟩, mem_compVerts.mpr ?_, rfl⟩
-                        exact (SimpleGraph.ConnectedComponent.sound (SimpleGraph.Adj.reachable hadj)).symm.trans
-                          (mem_compVerts.mp hv1)
-                    · left; exact hUK2
-            exact hinv hreach.some (Finset.mem_image.mpr ⟨x₀, mem_compVerts.mpr hx₀, rfl⟩)
-          · intro hP
-            cases hz : z.1 with
-            | inl p =>
-              rw [hz] at hP
-              obtain ⟨y, hy, hyeq⟩ := Finset.mem_image.mp hP
-              have hxy : G₀.Reachable x₀ y :=
-                SimpleGraph.ConnectedComponent.exact (hx₀.trans (mem_compVerts.mp hy).symm)
-              have hr := hreach_G_to_H ⟨0, hb_pos _⟩ (hyeq.symm ▸ p.2) hxy
-              have hzeq : z = ⟨Sum.inl ⟨y.1, hyeq.symm ▸ p.2⟩, fun hm => y.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩ := by
-                rcases p with ⟨pv, pi⟩; dsimp only at hyeq; subst hyeq
-                exact Subtype.ext hz
-              rw [hzeq]; exact (SimpleGraph.ConnectedComponent.sound hr).symm
-            | inr q =>
-              rcases q with ⟨e, s, k⟩
-              rw [hz] at hP
-              rcases hP with hUK | ⟨hS, hUK'⟩
-              · obtain ⟨y, hy, hyeq⟩ := Finset.mem_image.mp hUK
-                have hxy : G₀.Reachable x₀ y :=
-                  SimpleGraph.ConnectedComponent.exact (hx₀.trans (mem_compVerts.mp hy).symm)
-                have hy_in : Sum.inl ⟨y.1, ⟨0, hb_pos _⟩⟩ ∉ U := fun hm =>
-                  y.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))
-                have hr1 := hreach_G_to_H ⟨0, hb_pos _⟩ ⟨0, hb_pos _⟩ hxy
-                have hstep : H₀.Adj ⟨Sum.inl ⟨y.1, ⟨0, hb_pos _⟩⟩, hy_in⟩ z := by
-                  change H.Adj _ z.1; rw [hz]; exact hyeq.symm
-                exact (SimpleGraph.ConnectedComponent.sound (hr1.trans (SimpleGraph.Adj.reachable hstep))).symm
-              · obtain ⟨y, hy, hyeq⟩ := Finset.mem_image.mp hUK'
-                have hxy : G₀.Reachable x₀ y :=
-                  SimpleGraph.ConnectedComponent.exact (hx₀.trans (mem_compVerts.mp hy).symm)
-                have hy_in : Sum.inl ⟨y.1, ⟨0, hb_pos _⟩⟩ ∉ U := fun hm =>
-                  y.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))
-                have hg_in : Sum.inr ⟨e, !s, k⟩ ∉ U := fun hm =>
-                  y.2 (Finset.mem_union_right S (hyeq ▸ (hinr_iff e (!s) k).mp hm))
-                have hr1 := hreach_G_to_H ⟨0, hb_pos _⟩ ⟨0, hb_pos _⟩ hxy
-                have hstep1 : H₀.Adj ⟨Sum.inl ⟨y.1, ⟨0, hb_pos _⟩⟩, hy_in⟩ ⟨Sum.inr ⟨e, !s, k⟩, hg_in⟩ := hyeq.symm
-                have hstep2 : H₀.Adj ⟨Sum.inr ⟨e, !s, k⟩, hg_in⟩ z := by
-                  change H.Adj _ z.1; rw [hz]; exact ⟨rfl, rfl, by cases s <;> decide⟩
-                exact (SimpleGraph.ConnectedComponent.sound
-                  (hr1.trans ((SimpleGraph.Adj.reachable hstep1).trans (SimpleGraph.Adj.reachable hstep2)))).symm
-        -- Partition `compVerts H₀ (liftG KG)` into 3 disjoint parts: `PV`, `Pcut`, `Ppair`.
-        let PV := (compVerts H₀ (liftG KG)).filter fun z => match z.1 with | Sum.inl _ => True | Sum.inr _ => False
-        let Pcut := (compVerts H₀ (liftG KG)).filter fun z => match z.1 with
-          | Sum.inl _ => False | Sum.inr ⟨e, s, _⟩ => edgeEnd e s ∈ UK ∧ edgeEnd e (!s) ∈ T
-        let Ppair := (compVerts H₀ (liftG KG)).filter fun z => match z.1 with
-          | Sum.inl _ => False | Sum.inr ⟨e, s, _⟩ => ¬ (edgeEnd e s ∈ UK ∧ edgeEnd e (!s) ∈ T)
-        have hPV_card : PV.card = ∑ v ∈ UK, b v := by
-          have hsig : (UK.sigma fun v => (Finset.univ : Finset (Fin (b v)))).card = ∑ v ∈ UK, b v := by simp [Finset.card_sigma]
-          rw [← hsig]
-          refine Finset.card_bij
-            (fun z hz => match z.1 with
-              | Sum.inl p => p
-              | Sum.inr _ => ⟨x₀.1, ⟨0, hb_pos _⟩⟩)
-            (fun z hz => by
-              obtain ⟨hzK, hzL⟩ := Finset.mem_filter.mp hz
-              have hP := (hmem_iff z).mp (mem_compVerts.mp hzK)
-              cases hz1 : z.1 with
-              | inl p =>
-                rw [hz1] at hP
-                exact Finset.mem_sigma.mpr ⟨hP, Finset.mem_univ _⟩
-              | inr _ => simp [hz1] at hzL)
-            (fun z₁ h1 z₂ h2 heq => by
-              have hl1 := (Finset.mem_filter.mp h1).2; have hl2 := (Finset.mem_filter.mp h2).2
-              cases hz1 : z₁.1 <;> cases hz2 : z₂.1 <;> simp [hz1] at hl1 <;> simp [hz2] at hl2
-              apply Subtype.ext; rw [hz1, hz2]
-              rw [hz1, hz2] at heq; exact congrArg Sum.inl heq)
-            (fun p hp => by
-              obtain ⟨hpUK, _⟩ := Finset.mem_sigma.mp hp
-              obtain ⟨y, _, hyeq⟩ := Finset.mem_image.mp hpUK
-              have hin : Sum.inl p ∉ U := fun hm =>
-                y.2 (Finset.mem_union_left T (hyeq ▸ (hinl_iff p.1 p.2).mp hm))
-              exact ⟨⟨Sum.inl p, hin⟩, Finset.mem_filter.mpr
-                ⟨mem_compVerts.mpr ((hmem_iff _).mpr hpUK), trivial⟩, rfl⟩)
-        have hPcut_card : Pcut.card = ∑ e ∈ betweenEdges G UK T, u e := by
-          let B := (betweenEdges G UK T).sigma fun e => (Finset.univ : Finset (Fin (u e)))
-          have hBcard : B.card = ∑ e ∈ betweenEdges G UK T, u e := by simp [B, Finset.card_sigma]
-          rw [← hBcard]
-          have hsideUK : ∀ (e' : {e : Sym2 W // e ∈ G.edgeFinset}), e'.1 ∈ betweenEdges G UK T →
-              let s := if edgeEnd e' false ∈ UK then false else true
-              edgeEnd e' s ∈ UK ∧ edgeEnd e' (!s) ∈ T := by
-            intro e' heB
-            obtain ⟨_, a, haUK, c, hcT, heq⟩ := mem_betweenEdges.mp heB
-            rcases Sym2.eq_iff.mp (heq ▸ (edgeLo_hi_spec e').1) with ⟨hlo, hhi⟩ | ⟨hhi, hlo⟩
-            · have hloU : edgeEnd e' false ∈ UK := by dsimp only [edgeEnd]; rwa [← hlo]
-              have hhiT : edgeEnd e' true ∈ T := by dsimp only [edgeEnd]; rwa [← hhi]
-              exact ⟨by rwa [ite_eq_left hloU], by rwa [ite_eq_left hloU]⟩
-            · have hloT : edgeEnd e' false ∈ T := by dsimp only [edgeEnd]; rwa [← hlo]
-              have hhiU : edgeEnd e' true ∈ UK := by dsimp only [edgeEnd]; rwa [← hhi]
-              have hloN : edgeEnd e' false ∉ UK := fun h => by
-                obtain ⟨y', _, hy'⟩ := Finset.mem_image.mp h
-                exact y'.2 (Finset.mem_union_right S (hy'.symm ▸ hloT))
-              exact ⟨by rwa [ite_eq_right hloN], by rwa [ite_eq_right hloN]⟩
-          refine (Finset.card_bij
-            (fun p hp =>
-              let e' : {e : Sym2 W // e ∈ G.edgeFinset} := ⟨p.1, (mem_betweenEdges.mp (Finset.mem_sigma.mp hp).1).1⟩
-              let s : Bool := if edgeEnd e' false ∈ UK then false else true
-              (⟨Sum.inr ⟨e', s, p.2⟩, fun hm => by
-                have hT := (hinr_iff e' s p.2).mp hm
-                obtain ⟨ya, _, hya⟩ := Finset.mem_image.mp (hsideUK e' (Finset.mem_sigma.mp hp).1).1
-                exact ya.2 (Finset.mem_union_right S (hya ▸ hT))⟩ : {w // w ∉ U}))
-            (fun p hp => by
-              obtain ⟨hpB, _⟩ := Finset.mem_sigma.mp hp
-              let e' : {e : Sym2 W // e ∈ G.edgeFinset} := ⟨p.1, (mem_betweenEdges.mp hpB).1⟩
-              have hside := hsideUK e' hpB
-              exact Finset.mem_filter.mpr ⟨mem_compVerts.mpr ((hmem_iff _).mpr (Or.inl hside.1)), hside⟩)
-            (fun p₁ _ p₂ _ heq => by
-              have hq := Sum.inr.inj (congrArg Subtype.val heq)
-              have he : p₁.1 = p₂.1 := congrArg (fun x => x.1.1) hq
-              rcases p₁ with ⟨e₁, k₁⟩; rcases p₂ with ⟨e₂, k₂⟩
-              dsimp only at he hq; subst he
-              exact Sigma.ext rfl (heq_of_eq (Prod.mk.inj (eq_of_heq (Sigma.mk.inj hq).2)).2))
-            (fun z hz => by
-              obtain ⟨hzK, hzC⟩ := Finset.mem_filter.mp hz
-              cases hz1 : z.1 with
-              | inl _ => simp [hz1] at hzC
-              | inr q =>
-                rcases q with ⟨e', s, k⟩; rw [hz1] at hzC
-                have heB : e'.1 ∈ betweenEdges G UK T := mem_betweenEdges.mpr
-                  ⟨e'.2, edgeEnd e' s, hzC.1, edgeEnd e' (!s), hzC.2, by
-                    rw [(edgeLo_hi_spec e').1]; cases s <;> simp [edgeEnd, Sym2.eq_swap]⟩
-                have hs_eq : (if edgeEnd e' false ∈ UK then false else true) = s := by
-                  cases s
-                  · simp [hzC.1]
-                  · have hloN : edgeEnd e' false ∉ UK := fun h => by
-                      obtain ⟨y', _, hy'⟩ := Finset.mem_image.mp h
-                      exact y'.2 (Finset.mem_union_right S (hy'.symm ▸ hzC.2))
-                    simp [hloN]
-                refine ⟨⟨e'.1, k⟩, Finset.mem_sigma.mpr ⟨heB, Finset.mem_univ _⟩, ?_⟩
-                apply Subtype.ext; rw [hz1]
-                exact congrArg Sum.inr (Sigma.ext rfl (heq_of_eq (Prod.ext hs_eq rfl))))).symm
-        -- `Ppair` is closed under the fixed-point-free involution `inr ⟨e, s, k⟩ ↦ inr ⟨e, !s, k⟩`, so `Even Ppair.card`!
-        have hPpair_even : Even Ppair.card := by
-          have hflip_in : ∀ z ∈ Ppair, ∃ z' ∈ Ppair, z' ≠ z ∧
-              (match z.1, z'.1 with
-                | Sum.inr ⟨e₁, s₁, k₁⟩, Sum.inr ⟨e₂, s₂, k₂⟩ => e₁ = e₂ ∧ s₂ = !s₁ ∧ k₁.1 = k₂.1
-                | _, _ => False) := by
-            intro z hz
-            obtain ⟨hzK, hzP⟩ := Finset.mem_filter.mp hz
-            have hP := (hmem_iff z).mp (mem_compVerts.mp hzK)
-            cases hz1 : z.1 with
-            | inl _ => simp [hz1] at hzP
-            | inr q =>
-              rcases q with ⟨e, s, k⟩; rw [hz1] at hP hzP
-              have hnot_T : edgeEnd e (!s) ∉ T := by
-                intro hT
-                rcases hP with hUK | ⟨_, hUK'⟩
-                · exact hzP ⟨hUK, hT⟩
-                · obtain ⟨y, _, hy⟩ := Finset.mem_image.mp hUK'
-                  exact y.2 (Finset.mem_union_right S (hy ▸ hT))
-              have hin' : Sum.inr ⟨e, !s, k⟩ ∉ U := fun hm => hnot_T ((hinr_iff e (!s) k).mp hm)
-              let z' : {w // w ∉ U} := ⟨Sum.inr ⟨e, !s, k⟩, hin'⟩
-              have hz'K : z' ∈ compVerts H₀ (liftG KG) := by
-                rw [mem_compVerts]
-                have hadj : H₀.Adj z z' := by change H.Adj z.1 _; rw [hz1]; exact ⟨rfl, rfl, by cases s <;> decide⟩
-                exact (SimpleGraph.ConnectedComponent.sound (SimpleGraph.Adj.reachable hadj)).symm.trans (mem_compVerts.mp hzK)
-              have hz'P : ¬ (edgeEnd e (!s) ∈ UK ∧ edgeEnd e (!(!s)) ∈ T) := by
-                intro ⟨h1, h2⟩
-                obtain ⟨y, _, hy⟩ := Finset.mem_image.mp h1
-                rw [Bool.not_not] at h2
-                rcases hP with hUK | ⟨hS, _⟩
-                · obtain ⟨y', _, hy'⟩ := Finset.mem_image.mp hUK
-                  exact y'.2 (Finset.mem_union_right S (hy' ▸ h2))
-                · exact (Finset.mem_filter.mp h2).2.1 hS
-              have hne : z' ≠ z := fun heq => by
-                have := congrArg Subtype.val heq; rw [hz1] at this
-                have := (Prod.mk.inj (eq_of_heq (Sigma.mk.inj (Sum.inr.inj this)).2)).1
-                cases s <;> cases this
-              exact ⟨z', Finset.mem_filter.mpr ⟨hz'K, hz'P⟩, hne, rfl, rfl, rfl⟩
-          let Pf := Ppair.filter fun z => match z.1 with | Sum.inr ⟨_, false, _⟩ => True | _ => False
-          let Pt := Ppair.filter fun z => match z.1 with | Sum.inr ⟨_, true, _⟩ => True | _ => False
-          have hdisj : Disjoint Pf Pt := Finset.disjoint_left.mpr fun z h1 h2 => by
-            cases hz : z.1 with
-            | inl _ => simp [Pf, hz] at h1
-            | inr q => rcases q with ⟨_, s, _⟩; cases s <;> simp [Pf, Pt, hz] at h1 h2
-          have hu : Pf ∪ Pt = Ppair := by
-            ext z; simp only [Finset.mem_union, Pf, Pt, Finset.mem_filter]
-            constructor
-            · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
-            · intro h; cases hz : z.1 with
-              | inl _ => have := (Finset.mem_filter.mp h).2; simp [hz] at this
-              | inr q => rcases q with ⟨_, s, _⟩; cases s <;> simp [h]
-          have hbij : Pf.card = Pt.card := by
-            refine Finset.card_bij
-              (fun z hz => (hflip_in z (Finset.mem_filter.mp hz).1).choose)
-              (fun z hz => by
-                obtain ⟨hzP, hzF⟩ := Finset.mem_filter.mp hz
-                obtain ⟨hz'P, _, hrel⟩ := (hflip_in z hzP).choose_spec
-                refine Finset.mem_filter.mpr ⟨hz'P, ?_⟩
-                generalize hw_eq : (hflip_in z hzP).choose = w at hrel ⊢
-                cases hz1 : z.1 with
-                | inl _ => simp [hz1] at hzF
-                | inr q =>
-                  rcases q with ⟨e, s, k⟩; rw [hz1] at hzF hrel
-                  cases s
-                  · cases hz'1 : w.1 with
-                    | inl _ => simp [hz'1] at hrel
-                    | inr q' =>
-                      rcases q' with ⟨e', s', k'⟩; rw [hz'1] at hrel
-                      obtain ⟨_, hs', _⟩ := hrel; subst hs'; trivial
-                  · simp at hzF)
-              (fun z₁ h1 z₂ h2 heq => by
-                have hz1P := (Finset.mem_filter.mp h1).1; have hz1F := (Finset.mem_filter.mp h1).2
-                have hz2P := (Finset.mem_filter.mp h2).1; have hz2F := (Finset.mem_filter.mp h2).2
-                obtain ⟨_, _, hr1⟩ := (hflip_in z₁ hz1P).choose_spec
-                obtain ⟨_, _, hr2⟩ := (hflip_in z₂ hz2P).choose_spec
-                rw [heq] at hr1
-                generalize hw_eq : (hflip_in z₂ hz2P).choose = w at hr1 hr2
-                cases h1v : z₁.1 with
-                | inl _ => simp [h1v] at hz1F
-                | inr q1 =>
-                  cases h2v : z₂.1 with
-                  | inl _ => simp [h2v] at hz2F
-                  | inr q2 =>
-                    cases hwv : w.1 with
-                    | inl _ => rw [h1v, hwv] at hr1; exact False.elim hr1
-                    | inr qw =>
-                      rcases q1 with ⟨e₁, s₁, k₁⟩; rcases q2 with ⟨e₂, s₂, k₂⟩; rcases qw with ⟨ew, sw, kw⟩
-                      rw [h1v] at hz1F; rw [h2v] at hz2F; rw [h1v, hwv] at hr1; rw [h2v, hwv] at hr2
-                      cases s₁ <;> simp at hz1F; cases s₂ <;> simp at hz2F
-                      obtain ⟨he1, _, hk1⟩ := hr1; obtain ⟨he2, _, hk2⟩ := hr2
-                      subst he1 he2
-                      have hke : k₁ = k₂ := Fin.ext (hk1.trans hk2.symm)
-                      subst hke; exact Subtype.ext (h1v.trans h2v.symm))
-              (fun z' hz' => by
-                obtain ⟨hz'P, hz'T⟩ := Finset.mem_filter.mp hz'
-                obtain ⟨z, hzP, _, hrel⟩ := hflip_in z' hz'P
-                cases hz'1 : z'.1 with
-                | inl _ => simp [hz'1] at hz'T
-                | inr q' =>
-                  rcases q' with ⟨e', s', k'⟩; rw [hz'1] at hz'T hrel
-                  cases s'
-                  · simp at hz'T
-                  · cases hz1 : z.1 with
-                    | inl _ => rw [hz1] at hrel; exact False.elim hrel
-                    | inr q =>
-                      rcases q with ⟨e, s, k⟩; rw [hz1] at hrel
-                      obtain ⟨he, hs, hk⟩ := hrel; subst he
-                      have hs0 : s = false := by simpa using hs
-                      subst hs0
-                      refine ⟨z, Finset.mem_filter.mpr ⟨hzP, by simp [hz1]⟩, ?_⟩
-                      obtain ⟨_, _, hrel2⟩ := (hflip_in z hzP).choose_spec
-                      generalize hw_eq : (hflip_in z hzP).choose = w at hrel2 ⊢
-                      cases hwv : w.1 with
-                      | inl _ => rw [hz1, hwv] at hrel2; exact False.elim hrel2
-                      | inr qw =>
-                        rcases qw with ⟨ew, sw, kw⟩; rw [hz1, hwv] at hrel2
-                        obtain ⟨hew, hsw, hkw⟩ := hrel2; subst hew
-                        have hsw' : sw = true := by simpa using hsw
-                        have hkw' : kw = k' := Fin.ext (hkw.symm.trans hk.symm)
-                        subst hsw' hkw'; exact Subtype.ext (hwv.trans hz'1.symm))
-          rw [← hu, Finset.card_union_of_disjoint hdisj, hbij]; exact ⟨Pt.card, by ring⟩
-        have hpart : PV ∪ Pcut ∪ Ppair = compVerts H₀ (liftG KG) := by
-          ext z; simp only [Finset.mem_union, PV, Pcut, Ppair, Finset.mem_filter]
-          constructor
-          · rintro ((⟨h, _⟩ | ⟨h, _⟩) | ⟨h, _⟩) <;> exact h
-          · intro h; cases hz : z.1 with
-            | inl _ => left; left; exact ⟨h, trivial⟩
-            | inr q =>
-              rcases q with ⟨e, s, k⟩
-              by_cases hc : edgeEnd e s ∈ UK ∧ edgeEnd e (!s) ∈ T
-              · left; right; exact ⟨h, hc⟩
-              · right; exact ⟨h, hc⟩
-        have hd1 : Disjoint PV Pcut := Finset.disjoint_left.mpr fun z h1 h2 => by
-          cases hz : z.1 <;> simp [PV, Pcut, hz] at h1 h2
-        have hd2 : Disjoint (PV ∪ Pcut) Ppair := Finset.disjoint_left.mpr fun z h1 h2 => by
-          simp only [Finset.mem_union, PV, Pcut, Ppair, Finset.mem_filter] at h1 h2
-          cases hz : z.1 with
-          | inl _ => simp [hz] at h2
-          | inr q =>
-            rcases q with ⟨e, s, k⟩
-            rcases h1 with h1 | h1
-            · simp [hz] at h1
-            · rw [hz] at h1 h2
-              exact h2.2 h1.2
-        rw [← hpart, Finset.card_union_of_disjoint hd2, Finset.card_union_of_disjoint hd1, hPV_card, hPcut_card]
-        obtain ⟨m, hm⟩ := hPpair_even
-        change (∑ v ∈ UK, b v + ∑ e ∈ betweenEdges G UK T, u e + Ppair.card) % 2 =
-          (∑ v ∈ UK, b v + ∑ e ∈ betweenEdges G UK T, u e) % 2
-        rw [hm]; omega
-      refine (Finset.card_bij (fun KG _ => liftG KG)
-        (fun KG hKG => by
-          let x₀ := KG.exists_rep.choose
-          have hodd := (Finset.mem_filter.mp hKG).2
-          have hoddH : Odd (compVerts H₀ (liftG KG)).card := by
-            rw [Nat.odd_iff, hlift_parity KG, ← Nat.odd_iff]; exact hodd
-          exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, x₀.1, x₀.2, ⟨0, hb_pos _⟩,
-            fun hm => x₀.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm)), rfl, hoddH⟩)
-        (fun K₁ _ K₂ _ heq => by
-          have hr := SimpleGraph.ConnectedComponent.exact heq
-          have hgr := hreach_H_to_G ⟨0, hb_pos _⟩ ⟨0, hb_pos _⟩ hr
-          rw [← K₁.exists_rep.choose_spec, ← K₂.exists_rep.choose_spec]
-          exact SimpleGraph.ConnectedComponent.sound hgr)
-        (fun KH hKH => by
-          obtain ⟨v, hv, i, hi, rfl, hoddH⟩ := (Finset.mem_filter.mp hKH).2
-          let KG := G₀.connectedComponentMk ⟨v, hv⟩
-          have heq_KH : liftG KG = H₀.connectedComponentMk ⟨Sum.inl ⟨v, i⟩, hi⟩ := by
-            let x₀ := KG.exists_rep.choose
-            have hgr : G₀.Reachable x₀ ⟨v, hv⟩ :=
-              SimpleGraph.ConnectedComponent.exact KG.exists_rep.choose_spec
-            exact SimpleGraph.ConnectedComponent.sound (hreach_G_to_H ⟨0, hb_pos _⟩ i hgr)
-          refine ⟨KG, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, heq_KH⟩
-          rw [Nat.odd_iff, ← hlift_parity KG, heq_KH, ← Nat.odd_iff]; exact hoddH)).symm
-    rw [show oddComponents H₀ = (Finset.univ.filter fun K : H₀.ConnectedComponent => Odd (compVerts H₀ K).card).card from by
-          unfold oddComponents; convert rfl,
-      hcover, Finset.card_union_of_disjoint (Finset.disjoint_union_left.mpr ⟨hdisj_TG, hdisj_STG⟩),
-      Finset.card_union_of_disjoint hdisj_TST, hOT_card, hOST_card, hOG_card]
-  -- Assemble the exact Tutte–Berge identity for `(S, T)`.
-  have hcard_H : Fintype.card (TutteVert G b u) = (∑ v : W, b v) + 2 * (∑ e ∈ G.edgeFinset, u e) := by
-    rw [Fintype.card_sum, Fintype.card_sigma, Fintype.card_sigma]
-    simp only [Fintype.card_fin, Fintype.card_prod, Fintype.card_bool]
-    congr 1
-    rw [← Finset.sum_attach G.edgeFinset u, Finset.mul_sum]
-    exact Finset.sum_bij (fun e _ => e) (fun _ _ => Finset.mem_attach _ _) (fun _ _ _ _ h => h)
-      (fun e _ => ⟨e, Finset.mem_univ _, rfl⟩) (fun _ _ => rfl)
-  -- Partition `V(G) = S ⊔ T ⊔ ⨆_K UK`.
-  let UK (K : G₀.ConnectedComponent) := (compVerts G₀ K).image Subtype.val
-  have hUK_disj : Set.PairwiseDisjoint (Finset.univ : Finset G₀.ConnectedComponent) UK :=
-    fun K₁ _ K₂ _ hne => by
-      dsimp only [Function.onFun]; rw [Finset.disjoint_left]; intro v h1 h2
-      obtain ⟨x₁, hx₁, rfl⟩ := Finset.mem_image.mp h1
-      obtain ⟨x₂, hx₂, heq⟩ := Finset.mem_image.mp h2
-      have : x₁ = x₂ := Subtype.ext heq.symm; subst this
-      exact hne ((mem_compVerts.mp hx₁).symm.trans (mem_compVerts.mp hx₂))
-  have hV_part : (Finset.univ : Finset G₀.ConnectedComponent).biUnion UK = Finset.univ \ (S ∪ T) := by
-    ext v; simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, UK, Finset.mem_image,
-      Finset.mem_sdiff]
-    constructor
-    · rintro ⟨K, x, _, rfl⟩; exact x.2
-    · intro hv; exact ⟨G₀.connectedComponentMk ⟨v, hv⟩, ⟨v, hv⟩, mem_compVerts.mpr rfl, rfl⟩
-  have hb_part : ∑ v : W, b v = (∑ v ∈ S, b v) + (∑ v ∈ T, b v) + ∑ K : G₀.ConnectedComponent, ∑ v ∈ UK K, b v := by
-    have h1 : ∑ v ∈ S ∪ T, b v + ∑ v ∈ Finset.univ \ (S ∪ T), b v = ∑ v : W, b v := by
-      rw [← Finset.sum_union Finset.disjoint_sdiff, Finset.union_sdiff_of_subset (Finset.subset_univ _)]
-    rw [← h1, Finset.sum_union hST_disj, ← hV_part, Finset.sum_biUnion hUK_disj]
-  have hcut_T : cutEdges G T = betweenEdges G S T ∪ (Finset.univ : Finset G₀.ConnectedComponent).biUnion
-      (fun K => betweenEdges G (UK K) T) := by
-    ext e; simp only [mem_cutEdges, Finset.mem_union, Finset.mem_biUnion, Finset.mem_univ, true_and, mem_betweenEdges]
-    constructor
-    · rintro ⟨he, a, haT, c, hcT, rfl⟩
-      by_cases hcS : c ∈ S
-      · exact Or.inl ⟨he, c, hcS, a, haT, Sym2.eq_swap⟩
-      · right
-        have hcn : c ∉ S ∪ T := by simp [hcS, hcT]
-        exact ⟨G₀.connectedComponentMk ⟨c, hcn⟩, he, c,
-          Finset.mem_image.mpr ⟨⟨c, hcn⟩, mem_compVerts.mpr rfl, rfl⟩, a, haT, Sym2.eq_swap⟩
-    · rintro (⟨he, a, haS, c, hcT, rfl⟩ | ⟨K, he, a, haUK, c, hcT, rfl⟩)
-      · exact ⟨he, c, hcT, a, fun hm => Finset.disjoint_left.mp hST_disj haS hm, Sym2.eq_swap⟩
-      · obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp haUK
-        exact ⟨he, c, hcT, y.1, fun hm => y.2 (Finset.mem_union_right S hm), Sym2.eq_swap⟩
-  have hcut_disj1 : Disjoint (betweenEdges G S T)
-      ((Finset.univ : Finset G₀.ConnectedComponent).biUnion fun K => betweenEdges G (UK K) T) := by
-    rw [Finset.disjoint_left]; intro e h1 h2
-    obtain ⟨_, a1, ha1, c1, hc1, rfl⟩ := mem_betweenEdges.mp h1
-    obtain ⟨K, _, h2'⟩ := Finset.mem_biUnion.mp h2
-    obtain ⟨_, a2, ha2, c2, hc2, heq⟩ := mem_betweenEdges.mp h2'
-    obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp ha2
-    rcases Sym2.eq_iff.mp heq with ⟨h, _⟩ | ⟨h, _⟩
-    · exact y.2 (Finset.mem_union_left T (h ▸ ha1))
-    · exact Finset.disjoint_left.mp hST_disj ha1 (h ▸ hc2)
-  have hcut_disj2 : Set.PairwiseDisjoint (Finset.univ : Finset G₀.ConnectedComponent)
-      (fun K => betweenEdges G (UK K) T) := fun K₁ _ K₂ _ hne => by
-    dsimp only [Function.onFun]; rw [Finset.disjoint_left]; intro e h1 h2
-    obtain ⟨_, a1, ha1, c1, hc1, rfl⟩ := mem_betweenEdges.mp h1
-    obtain ⟨_, a2, ha2, c2, hc2, heq⟩ := mem_betweenEdges.mp h2
-    obtain ⟨y1, hy1, rfl⟩ := Finset.mem_image.mp ha1
-    obtain ⟨y2, hy2, rfl⟩ := Finset.mem_image.mp ha2
-    rcases Sym2.eq_iff.mp heq with ⟨h, _⟩ | ⟨h, _⟩
-    · have : y1 = y2 := Subtype.ext h; subst this
-      exact hne ((mem_compVerts.mp hy1).symm.trans (mem_compVerts.mp hy2))
-    · exact y1.2 (Finset.mem_union_right S (h ▸ hc2))
-  have hU_expand : U.card = (∑ v ∈ S, b v) + 2 * (∑ e ∈ innerEdges G T, u e) +
-      (∑ e ∈ betweenEdges G S T, u e) + ∑ K : G₀.ConnectedComponent, ∑ e ∈ betweenEdges G (UK K) T, u e := by
-    rw [hU_card, sum_incident_eq_two_inner_add_cut G T u, smul_eq_mul,
-      hcut_T, Finset.sum_union hcut_disj1, Finset.sum_biUnion hcut_disj2]
-    ring
-  have hsum_K : ∑ K : G₀.ConnectedComponent,
-        (if Odd (∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e)
-         then (∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e) - 1
-         else ∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e) +
-      (Finset.univ.filter fun K : G₀.ConnectedComponent =>
-        Odd (∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e)).card =
-      (∑ K : G₀.ConnectedComponent, ∑ v ∈ UK K, b v) +
-      (∑ K : G₀.ConnectedComponent, ∑ e ∈ betweenEdges G (UK K) T, u e) := by
-    rw [← Finset.sum_add_distrib, Finset.card_filter, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun K _ => ?_
-    split_ifs with ho
-    · have hpos : 1 ≤ ∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e := by
-        obtain ⟨m, hm⟩ := ho; omega
-      omega
-    · omega
-  refine ⟨S, T, fmax, hST_disj, rfl, hbmatch_le, ?_⟩
-  have hfm : 2 * fmax + oddComponents H₀ = Fintype.card (TutteVert G b u) + U.card - 2 * ∑ e ∈ G.edgeFinset, u e := by
-    have hTB' : 2 * matchingNumber H + oddComponents (deleteVerts H U) = Fintype.card (TutteVert G b u) + U.card := by
-      have h1 : (oddComponents (deleteVerts H U) : ℤ) - (U.card : ℤ) =
-          (Fintype.card (TutteVert G b u) : ℤ) - 2 * (matchingNumber H : ℤ) := hU_eq
-      omega
-    have hsu := hsum_u_le
-    dsimp only [fmax, H₀]; omega
-  have hsum_KZ : (∑ K : G₀.ConnectedComponent,
-        (if Odd (∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e)
-         then (∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e) - 1
-         else ∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e)) +
-      (Finset.univ.filter fun K : G₀.ConnectedComponent =>
-        Odd (∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e)).card =
-      (∑ K : G₀.ConnectedComponent, ∑ v ∈ UK K, b v) +
-      (∑ K : G₀.ConnectedComponent, ∑ e ∈ betweenEdges G (UK K) T, u e) := hsum_K
-  have hodd_eq_card : (Finset.univ.filter fun K : G₀.ConnectedComponent =>
-        let UK := (compVerts G₀ K).image Subtype.val
-        Odd (∑ v ∈ UK, b v + ∑ e ∈ betweenEdges G UK T, u e)).card =
-      (Finset.univ.filter fun K : G₀.ConnectedComponent =>
-        Odd (∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e)).card := by
-    congr 1
-  rw [hcard_H, hU_expand, hodd_count, hb_part, hodd_eq_card] at hfm
-  have hgoal_eq : (∑ K : G₀.ConnectedComponent,
-      let UK := (compVerts (deleteVerts G (S ∪ T)) K).image Subtype.val
-      let valK := (∑ v ∈ UK, b v) + (∑ e ∈ betweenEdges G UK T, u e)
-      if Odd valK then valK - 1 else valK) =
-      ∑ K : G₀.ConnectedComponent,
-        (if Odd (∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e)
-         then (∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e) - 1
-         else ∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e) := rfl
-  rw [hgoal_eq]
-  omega
-
-private lemma tutte_exists_bMatching_ge {W : Type*} [Fintype W] [DecidableEq W]
-    (J : SimpleGraph W) (b : W → ℕ) (lam : Sym2 W → ℕ)
-    (hb_pos : ∀ v : W, 0 < b v) :
-    ∃ f : Sym2 W → ℕ, IsBMatching J b lam f ∧
-      matchingNumber (tutteGraph J b lam) - ∑ e ∈ J.edgeFinset, lam e ≤ ∑ e ∈ J.edgeFinset, f e := by
-  let H := tutteGraph J b lam
-  obtain ⟨M, hM, hMcard⟩ := exists_isMaxMatching H
-  let isUsed (e : {e : Sym2 W // e ∈ J.edgeFinset}) (k : Fin (lam e.1)) : Prop :=
-    IsCovered M (Sum.inr ⟨e, false, k⟩) ∧ IsCovered M (Sum.inr ⟨e, true, k⟩) ∧
-    s(Sum.inr ⟨e, false, k⟩, Sum.inr ⟨e, true, k⟩) ∉ M
-  let usedSet (e : Sym2 W) : Finset (Fin (lam e)) :=
-    if he : e ∈ J.edgeFinset then (Finset.univ : Finset (Fin (lam e))).filter (isUsed ⟨e, he⟩) else ∅
-  let f : Sym2 W → ℕ := fun e => (usedSet e).card
-  have hf_bm : IsBMatching J b lam f := by
-    refine ⟨fun e he => by dsimp only [f, usedSet]; rw [dite_eq_right he]; rfl,
-      fun e he => by
-        dsimp only [f, usedSet]; rw [dite_eq_left he]
-        exact (Finset.card_le_univ _).trans (by rw [Fintype.card_fin]),
-      fun v => ?_⟩
-    let S_v := (incidentEdges J v).sigma usedSet
-    have hSv_card : S_v.card = ∑ e ∈ incidentEdges J v, f e := Finset.card_sigma _ _
-    rw [← hSv_card, ← Finset.card_fin (b v)]
-    have hpartner : ∀ p ∈ S_v, ∃ i : Fin (b v),
-        ∃ (he : p.1 ∈ J.edgeFinset) (s : Bool),
-          s(Sum.inl ⟨v, i⟩, Sum.inr ⟨⟨p.1, he⟩, s, p.2⟩) ∈ M := by
-      intro p hp
-      obtain ⟨hpI, hp2⟩ := Finset.mem_sigma.mp hp
-      let e' : {e : Sym2 W // e ∈ J.edgeFinset} := ⟨p.1, (mem_incidentEdges.mp hpI).1⟩
-      have hs_spec : edgeEnd e' _ = v :=
-        ((mem_edge_iff_exists_side e' v).mp (mem_incidentEdges.mp hpI).2).choose_spec
-      let s : Bool := ((mem_edge_iff_exists_side e' v).mp (mem_incidentEdges.mp hpI).2).choose
-      dsimp only [usedSet] at hp2
-      rw [dite_eq_left e'.2] at hp2
-      obtain ⟨hcovF, hcovT, hno_mid⟩ := (Finset.mem_filter.mp hp2).2
-      have hcov : IsCovered M (Sum.inr ⟨e', s, p.2⟩) := by cases s <;> [exact hcovF; exact hcovT]
-      obtain ⟨w, hwM, _⟩ := hM.exists_partner hcov
-      have hadj := mem_edgeFinset_adj.mp (hM.1 hwM)
-      cases w with
-      | inr q =>
-        rcases q with ⟨e'', s'', k''⟩
-        generalize hs_val : s = sb at hadj hwM hno_mid ⊢
-        obtain ⟨he, hk, hs⟩ := hadj; subst he
-        have hk' : k'' = p.2 := Fin.ext hk.symm
-        have hs' : s'' = !sb := by cases sb <;> cases s'' <;> first | rfl | exact absurd rfl hs
-        rw [hk', hs'] at hwM
-        have hnm : s(Sum.inr ⟨e', false, p.2⟩, Sum.inr ⟨e', true, p.2⟩) ∉ M := hno_mid
-        cases sb
-        · rw [Bool.not_false] at hwM; exact absurd hwM hnm
-        · rw [Bool.not_true, Sym2.eq_swap] at hwM; exact absurd hwM hnm
-      | inl q =>
-        rcases q with ⟨qv, qi⟩
-        have heq_v : edgeEnd e' s = qv := hadj
-        have hqv : qv = v := heq_v.symm.trans hs_spec
-        subst hqv
-        exact ⟨qi, e'.2, s, by rwa [Sym2.eq_swap]⟩
-    refine Finset.card_le_card_of_injOn
-      (fun p => if hp : p ∈ S_v then (hpartner p hp).choose else ⟨0, hb_pos v⟩)
-      (fun _ _ => Finset.mem_univ _)
-      (fun p₁ hp₁ p₂ hp₂ heq => by
-        dsimp only at heq
-        rw [dite_eq_left (Finset.mem_coe.mp hp₁), dite_eq_left (Finset.mem_coe.mp hp₂)] at heq
-        obtain ⟨he1, s1, hm1⟩ := (hpartner p₁ hp₁).choose_spec
-        obtain ⟨he2, s2, hm2⟩ := (hpartner p₂ hp₂).choose_spec
-        rw [heq] at hm1
-        have hedge := hM.edge_unique hm1 hm2 (Sym2.mem_mk_left _ _) (Sym2.mem_mk_left _ _)
-        rcases Sym2.eq_iff.mp hedge with ⟨_, hr⟩ | ⟨hl, _⟩
-        · have hq := Sum.inr.inj hr
-          have he : p₁.1 = p₂.1 := congrArg (fun x => x.1.1) hq
-          rcases p₁ with ⟨e₁, k₁⟩; rcases p₂ with ⟨e₂, k₂⟩
-          dsimp only at he hq; subst he
-          exact Sigma.ext rfl (heq_of_eq (Prod.mk.inj (eq_of_heq (Sigma.mk.inj hq).2)).2)
-        · cases hl)
-  have hM_le : M.card ≤ ∑ e ∈ J.edgeFinset, (lam e + f e) := by
-    let part (e : {e : Sym2 W // e ∈ J.edgeFinset}) (k : Fin (lam e.1)) : Finset (Sym2 (TutteVert J b lam)) :=
-      M.filter fun g => Sum.inr ⟨e, false, k⟩ ∈ g ∨ Sum.inr ⟨e, true, k⟩ ∈ g
-    have hcov_M : M = J.edgeFinset.attach.biUnion fun e =>
-        (Finset.univ : Finset (Fin (lam e.1))).biUnion (part e) := by
-      ext g; simp only [Finset.mem_biUnion, Finset.mem_attach, true_and, Finset.mem_univ, part, Finset.mem_filter]
-      constructor
-      · intro hg
-        induction g using Sym2.ind with | h a c =>
-        have hadj := mem_edgeFinset_adj.mp (hM.1 hg)
-        cases a with
-        | inl _ => cases c with
-          | inl _ => exact False.elim hadj
-          | inr q => rcases q with ⟨e, s, k⟩; exact ⟨e, k, hg, by cases s <;> simp⟩
-        | inr q => rcases q with ⟨e, s, k⟩; exact ⟨e, k, hg, by cases s <;> simp⟩
-      · rintro ⟨_, _, hg, _⟩; exact hg
-    have hpart_le : ∀ (e : {e : Sym2 W // e ∈ J.edgeFinset}) (k : Fin (lam e.1)),
-        (part e k).card ≤ if isUsed e k then 2 else 1 := by
-      intro e k
-      by_cases hu : isUsed e k
-      · rw [ite_eq_left hu]
-        have hsub : part e k ⊆ M.filter (fun g => Sum.inr ⟨e, false, k⟩ ∈ g) ∪
-            M.filter (fun g => Sum.inr ⟨e, true, k⟩ ∈ g) := fun g hg => by
-          simp only [part, Finset.mem_filter] at hg
-          rcases hg with ⟨hgM, h | h⟩
-          · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hgM, h⟩)
-          · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hgM, h⟩)
-        calc (part e k).card ≤ (M.filter (fun g => Sum.inr ⟨e, false, k⟩ ∈ g)).card +
-              (M.filter (fun g => Sum.inr ⟨e, true, k⟩ ∈ g)).card :=
-              (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
-          _ ≤ 1 + 1 := Nat.add_le_add (hM.2 _) (hM.2 _)
-      · rw [ite_eq_right hu]
-        dsimp only [isUsed] at hu
-        by_cases hmid : s(Sum.inr ⟨e, false, k⟩, Sum.inr ⟨e, true, k⟩) ∈ M
-        · have heq : part e k = {s(Sum.inr ⟨e, false, k⟩, Sum.inr ⟨e, true, k⟩)} := by
-            ext g; simp only [part, Finset.mem_filter, Finset.mem_singleton]
-            constructor
-            · rintro ⟨hgM, hF | hT⟩
-              · exact hM.edge_unique hgM hmid hF (Sym2.mem_mk_left _ _)
-              · exact hM.edge_unique hgM hmid hT (Sym2.mem_mk_right _ _)
-            · rintro rfl; exact ⟨hmid, Or.inl (Sym2.mem_mk_left _ _)⟩
-          rw [heq, Finset.card_singleton]
-        · by_cases hF : IsCovered M (Sum.inr ⟨e, false, k⟩)
-          · have hT : ¬ IsCovered M (Sum.inr ⟨e, true, k⟩) := fun hT => hu ⟨hF, hT, hmid⟩
-            have hsub : part e k ⊆ M.filter (fun g => Sum.inr ⟨e, false, k⟩ ∈ g) := fun g hg => by
-              simp only [part, Finset.mem_filter] at hg
-              rcases hg with ⟨hgM, h1 | h2⟩
-              · exact Finset.mem_filter.mpr ⟨hgM, h1⟩
-              · exact absurd ⟨g, hgM, h2⟩ hT
-            exact (Finset.card_le_card hsub).trans (hM.2 _)
-          · have hsub : part e k ⊆ M.filter (fun g => Sum.inr ⟨e, true, k⟩ ∈ g) := fun g hg => by
-              simp only [part, Finset.mem_filter] at hg
-              rcases hg with ⟨hgM, h1 | h2⟩
-              · exact absurd ⟨g, hgM, h1⟩ hF
-              · exact Finset.mem_filter.mpr ⟨hgM, h2⟩
-            exact (Finset.card_le_card hsub).trans (hM.2 _)
-    calc M.card = (J.edgeFinset.attach.biUnion fun e =>
-          (Finset.univ : Finset (Fin (lam e.1))).biUnion (part e)).card := by rw [← hcov_M]
-      _ ≤ ∑ e ∈ J.edgeFinset.attach, ((Finset.univ : Finset (Fin (lam e.1))).biUnion (part e)).card :=
-          Finset.card_biUnion_le
-      _ ≤ ∑ e ∈ J.edgeFinset.attach, ∑ k : Fin (lam e.1), (part e k).card :=
-          Finset.sum_le_sum fun e _ => Finset.card_biUnion_le
-      _ ≤ ∑ e ∈ J.edgeFinset.attach, ∑ k : Fin (lam e.1), (if isUsed e k then 2 else 1) :=
-          Finset.sum_le_sum fun e _ => Finset.sum_le_sum fun k _ => hpart_le e k
-      _ = ∑ e ∈ J.edgeFinset.attach, (lam e.1 + f e.1) :=
-          Finset.sum_congr rfl fun e _ => by
-            have : ∑ k : Fin (lam e.1), (if isUsed e k then 2 else 1) =
-                ∑ k : Fin (lam e.1), (1 + if isUsed e k then 1 else 0) :=
-              Finset.sum_congr rfl fun k _ => by split_ifs <;> omega
-            rw [this, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-              smul_eq_mul, mul_one]
-            congr 1
-            dsimp only [f, usedSet]; rw [dite_eq_left e.2]
-            convert (Finset.card_filter (isUsed e) (Finset.univ : Finset (Fin (lam e.1)))).symm
-      _ = ∑ e ∈ J.edgeFinset, (lam e + f e) := Finset.sum_attach J.edgeFinset (fun e => lam e + f e)
-  rw [Finset.sum_add_distrib] at hM_le
-  exact ⟨f, hf_bm, by have h : M.card = matchingNumber (tutteGraph J b lam) := hMcard; omega⟩
-
 /-- Helper: given `S, T` and an independent set `IK K` inside each component `K` of `J - (S ∪ T)`,
 every edge `s(u1, u2)` of `J` is either incident to `S`, internal to `T`, hits `UK K \ IK K`, or is
 a cut edge between `IK K` and `T`. -/
@@ -2915,12 +1298,12 @@ private lemma privArc_pick_IK {D : Digraph V} (c : Arc D → ℕ)
     change 4 * ((∑ v ∈ U \ I', b v) + ∑ e ∈ F.filter (fun e => ∃ u ∈ I', u ∈ e), lam e) ≤ 3 * (BK + LK)
     omega
 
-/-- **Paper 1 Theorem §6.1 (`Astra #115`) — Weighted Private-Arc Oriented `C₃`-Tuza:**
-For every finite oriented graph `D` in which every directed triangle contains a private arc, and
-every nonnegative integer arc-capacity function `c : Arc D → ℕ`:
+/-- **Paper 1 Theorem §6.1 (General Digons-Allowed Weighted Private-Arc `C₃`-Tuza):**
+For every finite loopless digraph `D` (digons allowed!) in which every directed triangle contains
+a private arc, and every nonnegative integer arc-capacity function `c : Arc D → ℕ`:
 `2 * tauC3W D c ≤ 3 * nuC3W D c`. -/
-theorem oriented_tuza_three_halves_privateArc_weighted (D : Digraph V)
-    (hOr : D.IsOriented) (hpriv : HasPrivateArc D) (c : Arc D → ℕ) :
+theorem tuza_three_halves_privateArc_weighted (D : Digraph V)
+    (hpriv : HasPrivateArc D) (c : Arc D → ℕ) :
     2 * tauC3W D c ≤ 3 * nuC3W D c := by
   let priv : DirTri D → Arc D := fun t => (hpriv t).choose
   have hpriv_mem : ∀ t, triHasArc D t (priv t) := fun t => (hpriv t).choose_spec.1
@@ -2938,7 +1321,7 @@ theorem oriented_tuza_three_halves_privateArc_weighted (D : Digraph V)
     obtain ⟨hne, t, htpos, htu, htv⟩ := mem_edgeFinset_adj.mp he
     refine ⟨t, ⟨htpos, fun w hw => by
       rcases Sym2.mem_iff.mp hw with rfl | rfl <;> assumption⟩, fun t' ⟨_, ht'⟩ => ?_⟩
-    exact dirTri_unique_of_two_arcs hOr (fun h => hne (Subtype.ext h))
+    exact dirTri_unique_of_two_arcs_general (fun h => hne (Subtype.ext h))
       (ht' u (Sym2.mem_mk_left _ _)) (ht' v (Sym2.mem_mk_right _ _)) htu htv
   let triOf (e : Sym2 Ret) : Option (DirTri D) :=
     if he : e ∈ J.edgeFinset then some (htri_of_edge e he).choose else none
@@ -3167,11 +1550,23 @@ theorem oriented_tuza_three_halves_privateArc_weighted (D : Digraph V)
   have htau_le : tauC3W D c ≤ ∑ a : Arc D, c a * x a := Nat.sInf_le ⟨x, hx_cov, rfl⟩
   omega
 
+/-- **Paper 1 Theorem §6.1 (`Astra #115`) — Weighted Private-Arc Oriented `C₃`-Tuza:**
+Backward-compatible specialization of `tuza_three_halves_privateArc_weighted` to oriented graphs. -/
+theorem oriented_tuza_three_halves_privateArc_weighted (D : Digraph V)
+    (_hOr : D.IsOriented) (hpriv : HasPrivateArc D) (c : Arc D → ℕ) :
+    2 * tauC3W D c ≤ 3 * nuC3W D c :=
+  tuza_three_halves_privateArc_weighted D hpriv c
+
+/-- Unweighted private-arc `C₃`-Tuza (`2 * τ ≤ 3 * ν`, digons allowed). -/
+theorem tuza_three_halves_privateArc (D : Digraph V) (hpriv : HasPrivateArc D) :
+    2 * tauC3 D ≤ 3 * nuC3 D :=
+  tuza_three_halves_privateArc_weighted D hpriv (fun _ => 1)
+
 /-- **Paper 1 §6.1 Corollary — Unweighted Private-Arc Oriented `C₃`-Tuza (`2 * τ ≤ 3 * ν`):** -/
 theorem oriented_tuza_three_halves_privateArc (D : Digraph V)
-    (hOr : D.IsOriented) (hpriv : HasPrivateArc D) :
+    (_hOr : D.IsOriented) (hpriv : HasPrivateArc D) :
     2 * tauC3 D ≤ 3 * nuC3 D :=
-  oriented_tuza_three_halves_privateArc_weighted D hOr hpriv (fun _ => 1)
+  tuza_three_halves_privateArc D hpriv
 
 end PrivateArcThreeHalves
 
@@ -3217,10 +1612,10 @@ theorem triangleAdjGraph_maxDeg_le_three (D : Digraph V) (hmult : MultLeTwo D) :
         have := hmult e; omega
     _ = 3 := by simp [triArcs_card]
 
-/-- Under `IsOriented` and `MultLeTwo D`, `triangleAdjGraph D` is triangle-free! -/
-theorem triangleAdjGraph_triangleFree (D : Digraph V) (hOr : D.IsOriented) (hmult : MultLeTwo D) :
+/-- Under `MultLeTwo D`, `triangleAdjGraph D` is triangle-free (no digon-freeness / orientation
+hypothesis required — only looplessness and `MultLeTwo D`). -/
+theorem triangleAdjGraph_triangleFree_of_multLeTwo (D : Digraph V) (hmult : MultLeTwo D) :
     (triangleAdjGraph D).CliqueFree 3 := by
-  have _ := hOr
   intro s hs
   obtain ⟨t₁, t₂, t₃, ⟨h12, e12, h1_12, h2_12⟩, ⟨h13, e13, h1_13, h3_13⟩, ⟨h23, e23, h2_23, h3_23⟩, _⟩ :=
     SimpleGraph.is3Clique_iff.mp hs
@@ -3286,6 +1681,12 @@ theorem triangleAdjGraph_triangleFree (D : Digraph V) (hOr : D.IsOriented) (hmul
     exact D.loopless _ (by have h := e23.2; rw [h2eq, ← h1eq, h3eq] at h; exact h)
   · -- h1eq : e13.2 = e12.1, h2eq : e23.2 = e12.1, h3eq : e23.2 = e13.1  => e13.2 = e12.1 = e23.2 = e13.1
     exact D.loopless _ (by have h := e13.2; rw [h1eq, ← h2eq, h3eq] at h; exact h)
+
+/-- Under `IsOriented` and `MultLeTwo D`, `triangleAdjGraph D` is triangle-free
+(backward-compatible alias of `triangleAdjGraph_triangleFree_of_multLeTwo`). -/
+theorem triangleAdjGraph_triangleFree (D : Digraph V) (_hOr : D.IsOriented) (hmult : MultLeTwo D) :
+    (triangleAdjGraph D).CliqueFree 3 :=
+  triangleAdjGraph_triangleFree_of_multLeTwo D hmult
 
 /-- Exact packing duality: `ν_{C₃}(D) = α(H(D))`. -/
 theorem nuC3_eq_indepNum_dual (D : Digraph V) :
@@ -3635,109 +2036,293 @@ theorem tauC3_eq_card_sub_matchingNum_dual (D : Digraph V) (hmult : MultLeTwo D)
       change Fintype.card (DirTri D) - matchingNumber H ≤ tauC3 D
       omega
 
-/-- **Helium B6 Theorem 1.1 (Integer Oriented `C₃`-Tuza `3 / 2`):**
-For every finite oriented graph `D` in which every arc lies in at most `2` directed triangles
-(zero private-arc hypothesis!), **`2 * tauC3 D ≤ 3 * nuC3 D`**.
-Directly powered by `DATG.Core.BlossomMatching.tutte_berge_formula` and Staton's `5 / 14` theorem! -/
-theorem oriented_tuza_three_halves_multLeTwo (D : Digraph V)
-    (hOr : D.IsOriented) (hmult : MultLeTwo D) :
+/-- **General Multiplicity-`≤ 2` `C₃`-Tuza (`2 * τ ≤ 3 * ν`, digons allowed):**
+For every finite loopless digraph `D` in which every arc lies in at most `2` directed triangles,
+`2 * tauC3 D ≤ 3 * nuC3 D` (delegated cleanly to
+`DATG.Core.IndependentSets.triangleFree_subcubic_two_card_sub_matching_le_three_indep`). -/
+theorem tuza_three_halves_multLeTwo (D : Digraph V) (hmult : MultLeTwo D) :
     2 * tauC3 D ≤ 3 * nuC3 D := by
-  let H := triangleAdjGraph D
-  have hdeg : ∀ t : DirTri D, H.degree t ≤ 3 := triangleAdjGraph_maxDeg_le_three D hmult
-  have htf : H.CliqueFree 3 := triangleAdjGraph_triangleFree D hOr hmult
   rw [tauC3_eq_card_sub_matchingNum_dual D hmult, nuC3_eq_indepNum_dual D]
-  obtain ⟨U, hTB⟩ := tutte_berge_formula H
-  let HU := deleteVerts H U
-  have h2tau : 2 * (Fintype.card (DirTri D) - matchingNumber H) =
-      ∑ C : HU.ConnectedComponent,
-        (if Odd (compVerts HU C).card then (compVerts HU C).card + 1 else (compVerts HU C).card) := by
-    have hcard_U : Fintype.card {t : DirTri D // t ∉ U} + U.card = Fintype.card (DirTri D) := by
-      have hle : U.card ≤ Fintype.card (DirTri D) := Finset.card_le_univ U
-      have h := Finset.card_compl U; simp only [Fintype.card_subtype_compl]; rw [Fintype.card_coe]; omega
-    have hsum_v : ∑ C : HU.ConnectedComponent, (compVerts HU C).card = Fintype.card {t : DirTri D // t ∉ U} :=
-      sum_compVerts_card HU
-    have hsum_odd : oddComponents HU = ∑ C : HU.ConnectedComponent, (if Odd (compVerts HU C).card then 1 else 0) := by
-      dsimp only [oddComponents]; rw [Finset.card_filter]
-    have hsplit : ∑ C : HU.ConnectedComponent,
-        (if Odd (compVerts HU C).card then (compVerts HU C).card + 1 else (compVerts HU C).card) =
-        (∑ C : HU.ConnectedComponent, (compVerts HU C).card) +
-        (∑ C : HU.ConnectedComponent, (if Odd (compVerts HU C).card then 1 else 0)) := by
-      rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun C _ => by split_ifs <;> omega
-    rw [hsplit, hsum_v, ← hsum_odd]
-    change 2 * (Fintype.card (DirTri D) - matchingNumber H) = Fintype.card {t : DirTri D // t ∉ U} + oddComponents HU
-    have h2m : 2 * matchingNumber H + oddComponents HU = Fintype.card (DirTri D) + U.card := hTB
-    omega
-  have harith : ∀ m a : ℕ, 5 * m ≤ 14 * a → (if Odd m then m + 1 else m) ≤ 3 * a := fun m a h => by
-    by_cases ho : Odd m
-    · rw [ite_eq_left ho]
-      by_cases hlt : m < 14
-      · interval_cases m
-        all_goals
-          first
-          | omega
-          | (obtain ⟨k, hk⟩ := ho; omega)
-      · omega
-    · rw [ite_eq_right ho]; omega
-  have hcomp_bound : ∀ C : HU.ConnectedComponent,
-      ∃ I : Finset (DirTri D),
-        (∀ t ∈ I, ∃ hn : t ∉ U, HU.connectedComponentMk ⟨t, hn⟩ = C) ∧
-        (∀ t₁ ∈ I, ∀ t₂ ∈ I, ¬ H.Adj t₁ t₂) ∧
-        (if Odd (compVerts HU C).card then (compVerts HU C).card + 1 else (compVerts HU C).card) ≤ 3 * I.card := fun C => by
-    let K := compVerts HU C
-    let HK : SimpleGraph {x : {t : DirTri D // t ∉ U} // x ∈ K} := {
-      Adj := fun a b => H.Adj a.1.1 b.1.1
-      symm := ⟨fun _ _ h => h.symm⟩
-      loopless := ⟨fun a h => H.loopless.irrefl _ h⟩
-    }
-    have htfK : HK.CliqueFree 3 := fun s hs => by
-      obtain ⟨a, b, c, hab, hac, hbc, _⟩ := SimpleGraph.is3Clique_iff.mp hs
-      exact htf {a.1.1, b.1.1, c.1.1} (SimpleGraph.is3Clique_iff.mpr ⟨a.1.1, b.1.1, c.1.1, hab, hac, hbc, rfl⟩)
-    have hdegK : ∀ a, HK.degree a ≤ 3 := fun a => by
-      rw [← SimpleGraph.card_neighborFinset_eq_degree (G := HK)]
-      calc (HK.neighborFinset a).card
-          ≤ (H.neighborFinset a.1.1).card := Finset.card_le_card_of_injOn (fun b => b.1.1)
-              (fun b hb => (SimpleGraph.mem_neighborFinset H _ _).mpr ((SimpleGraph.mem_neighborFinset HK _ _).mp hb))
-              (fun _ _ _ _ h => Subtype.ext (Subtype.ext h))
-        _ = H.degree a.1.1 := by convert SimpleGraph.card_neighborFinset_eq_degree (G := H) a.1.1
-        _ ≤ 3 := hdeg a.1.1
-    have hstat := staton_subcubic_triangleFree_indep HK htfK hdegK
-    rw [Fintype.card_coe] at hstat
-    obtain ⟨J, hJind, hJcard⟩ := exists_maxIndep HK
-    let I : Finset (DirTri D) := J.image fun a => a.1.1
-    have hIcard : I.card = indepNum HK :=
-      (Finset.card_image_of_injective _ fun _ _ h => Subtype.ext (Subtype.ext h)).trans hJcard
-    refine ⟨I, fun t ht => ?_, fun t₁ ht1 t₂ ht2 hadj => ?_, hIcard ▸ harith K.card (indepNum HK) hstat⟩
-    · obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp ht
-      exact ⟨a.1.2, mem_compVerts.mp a.2⟩
-    · obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp ht1
-      obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp ht2
-      exact hJind a ha b hb hadj
-  let IC (C : HU.ConnectedComponent) := (hcomp_bound C).choose
-  have hIC_disj : Set.PairwiseDisjoint ((Finset.univ : Finset HU.ConnectedComponent) : Set HU.ConnectedComponent) IC := fun C₁ _ C₂ _ hne =>
-    Finset.disjoint_left.mpr fun t h1 h2 => by
-      have ⟨_, hc1⟩ := (hcomp_bound C₁).choose_spec.1 t h1
-      have ⟨_, hc2⟩ := (hcomp_bound C₂).choose_spec.1 t h2
-      exact hne (hc1.symm.trans hc2)
-  let Iall : Finset (DirTri D) := Finset.univ.biUnion IC
-  have hIall_ind : ∀ t₁ ∈ Iall, ∀ t₂ ∈ Iall, ¬ H.Adj t₁ t₂ := fun t₁ h1 t₂ h2 hadj => by
-    obtain ⟨C₁, _, ht1⟩ := Finset.mem_biUnion.mp h1
-    obtain ⟨C₂, _, ht2⟩ := Finset.mem_biUnion.mp h2
-    have ⟨hn1, hc1⟩ := (hcomp_bound C₁).choose_spec.1 t₁ ht1
-    have ⟨hn2, hc2⟩ := (hcomp_bound C₂).choose_spec.1 t₂ ht2
-    by_cases hC : C₁ = C₂
-    · subst hC; exact (hcomp_bound C₁).choose_spec.2.1 t₁ ht1 t₂ ht2 hadj
-    · have hsame : HU.connectedComponentMk ⟨t₁, hn1⟩ = HU.connectedComponentMk ⟨t₂, hn2⟩ :=
-        adj_same_comp (show HU.Adj ⟨t₁, hn1⟩ ⟨t₂, hn2⟩ from hadj)
-      exact hC (hc1.symm.trans (hsame.trans hc2))
-  calc 2 * (Fintype.card (DirTri D) - matchingNumber H)
-      = ∑ C : HU.ConnectedComponent,
-          (if Odd (compVerts HU C).card then (compVerts HU C).card + 1 else (compVerts HU C).card) := h2tau
-    _ ≤ ∑ C : HU.ConnectedComponent, 3 * (IC C).card :=
-        Finset.sum_le_sum fun C _ => (hcomp_bound C).choose_spec.2.2
-    _ = 3 * ∑ C : HU.ConnectedComponent, (IC C).card := by rw [← Finset.mul_sum]
-    _ = 3 * Iall.card := by rw [Finset.card_biUnion hIC_disj]
-    _ ≤ 3 * indepNum H := Nat.mul_le_mul_left 3 (card_le_indepNum hIall_ind)
+  exact triangleFree_subcubic_two_card_sub_matching_le_three_indep (triangleAdjGraph D)
+    (triangleAdjGraph_triangleFree_of_multLeTwo D hmult)
+    (triangleAdjGraph_maxDeg_le_three D hmult)
+
+/-- **Helium B6 Theorem 1.1 (Integer Oriented `C₃`-Tuza `3 / 2`):**
+Backward-compatible specialization of `tuza_three_halves_multLeTwo` to oriented graphs. -/
+theorem oriented_tuza_three_halves_multLeTwo (D : Digraph V)
+    (_hOr : D.IsOriented) (hmult : MultLeTwo D) :
+    2 * tauC3 D ≤ 3 * nuC3 D :=
+  tuza_three_halves_multLeTwo D hmult
+
+/-! ### Triangle-Boundary Parity, No Size-1 Boundary & Deficit-`≥ 3` Theorem -/
+
+/-- Boundary arc set `B(S)` of a family `S` of directed triangles: arcs belonging to exactly `1`
+triangle of `S`. -/
+noncomputable def triBoundary (D : Digraph V) (S : Finset (DirTri D)) : Finset (Arc D) :=
+  Finset.univ.filter fun e : Arc D => (S.filter fun t => triHasArc D t e).card = 1
+
+/-- Internal shared arc set `I(S)` of a family `S` of directed triangles: arcs belonging to
+exactly `2` triangles of `S`. -/
+noncomputable def triInternal (D : Digraph V) (S : Finset (DirTri D)) : Finset (Arc D) :=
+  Finset.univ.filter fun e : Arc D => (S.filter fun t => triHasArc D t e).card = 2
+
+/-- Under `MultLeTwo D`, internal shared arcs of `S` are in exact bijection with edges of the
+induced triangle-conflict graph `H[S]`. -/
+theorem triInternal_card_eq_innerEdges (D : Digraph V) (hmult : MultLeTwo D)
+    (S : Finset (DirTri D)) :
+    (triInternal D S).card = (innerEdges (triangleAdjGraph D) S).card := by
+  let H := triangleAdjGraph D
+  have hpair_of_int : ∀ e ∈ triInternal D S,
+      ∃ t₁ t₂ : DirTri D, t₁ ≠ t₂ ∧ S.filter (fun t => triHasArc D t e) = {t₁, t₂} := by
+    intro e he
+    exact Finset.card_eq_two.mp (Finset.mem_filter.mp he).2
+  let toEdge : ∀ e, e ∈ triInternal D S → Sym2 (DirTri D) := fun e he =>
+    s((hpair_of_int e he).choose, (hpair_of_int e he).choose_spec.choose)
+  refine Finset.card_bij toEdge ?_ ?_ ?_
+  · intro e he
+    set t₁ := (hpair_of_int e he).choose
+    set t₂ := (hpair_of_int e he).choose_spec.choose
+    have hne : t₁ ≠ t₂ := (hpair_of_int e he).choose_spec.choose_spec.1
+    have hset : S.filter (fun t => triHasArc D t e) = {t₁, t₂} :=
+      (hpair_of_int e he).choose_spec.choose_spec.2
+    have ht1 : t₁ ∈ S.filter (fun t => triHasArc D t e) := by rw [hset]; simp
+    have ht2 : t₂ ∈ S.filter (fun t => triHasArc D t e) := by rw [hset]; simp
+    obtain ⟨ht1S, ht1e⟩ := Finset.mem_filter.mp ht1
+    obtain ⟨ht2S, ht2e⟩ := Finset.mem_filter.mp ht2
+    refine mem_innerEdges.mpr ⟨mem_edgeFinset_adj.mpr ⟨hne, e, ht1e, ht2e⟩, fun z hz => ?_⟩
+    rcases Sym2.mem_iff.mp hz with rfl | rfl <;> assumption
+  · intro e₁ h1 e₂ h2 heq
+    set a₁ := (hpair_of_int e₁ h1).choose
+    set b₁ := (hpair_of_int e₁ h1).choose_spec.choose
+    set a₂ := (hpair_of_int e₂ h2).choose
+    set b₂ := (hpair_of_int e₂ h2).choose_spec.choose
+    have hne1 : a₁ ≠ b₁ := (hpair_of_int e₁ h1).choose_spec.choose_spec.1
+    have hset1 : S.filter (fun t => triHasArc D t e₁) = {a₁, b₁} :=
+      (hpair_of_int e₁ h1).choose_spec.choose_spec.2
+    have hset2 : S.filter (fun t => triHasArc D t e₂) = {a₂, b₂} :=
+      (hpair_of_int e₂ h2).choose_spec.choose_spec.2
+    have ha1e : triHasArc D a₁ e₁ := (Finset.mem_filter.mp (by rw [hset1]; simp : a₁ ∈ S.filter (fun t => triHasArc D t e₁))).2
+    have hb1e : triHasArc D b₁ e₁ := (Finset.mem_filter.mp (by rw [hset1]; simp : b₁ ∈ S.filter (fun t => triHasArc D t e₁))).2
+    have ha2e : triHasArc D a₂ e₂ := (Finset.mem_filter.mp (by rw [hset2]; simp : a₂ ∈ S.filter (fun t => triHasArc D t e₂))).2
+    have hb2e : triHasArc D b₂ e₂ := (Finset.mem_filter.mp (by rw [hset2]; simp : b₂ ∈ S.filter (fun t => triHasArc D t e₂))).2
+    by_contra hne_e
+    rcases Sym2.eq_iff.mp heq with ⟨ha, hb⟩ | ⟨ha, hb⟩
+    · have ha' : a₁ = a₂ := ha
+      have hb' : b₁ = b₂ := hb
+      exact hne1 (dirTri_unique_of_two_arcs_general hne_e ha1e (ha' ▸ ha2e) hb1e (hb' ▸ hb2e))
+    · have ha' : a₁ = b₂ := ha
+      have hb' : b₁ = a₂ := hb
+      exact hne1 (dirTri_unique_of_two_arcs_general hne_e ha1e (ha' ▸ hb2e) hb1e (hb' ▸ ha2e))
+  · intro f hf
+    obtain ⟨hfH, hfS⟩ := mem_innerEdges.mp hf
+    induction f using Sym2.ind with | h u v =>
+    obtain ⟨huv, e, hue, hve⟩ := mem_edgeFinset_adj.mp hfH
+    have huS : u ∈ S := hfS u (Sym2.mem_mk_left _ _)
+    have hvS : v ∈ S := hfS v (Sym2.mem_mk_right _ _)
+    have hsub2 : ({u, v} : Finset (DirTri D)) ⊆ S.filter (fun t => triHasArc D t e) := fun t ht => by
+      simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+      rcases ht with rfl | rfl
+      · exact Finset.mem_filter.mpr ⟨huS, hue⟩
+      · exact Finset.mem_filter.mpr ⟨hvS, hve⟩
+    have hcard_le : (S.filter fun t => triHasArc D t e).card ≤ 2 :=
+      (Finset.card_le_card fun t ht => mem_trisContaining.mpr (Finset.mem_filter.mp ht).2).trans (hmult e)
+    have hcard_ge : 2 ≤ (S.filter fun t => triHasArc D t e).card := by
+      rw [← Finset.card_pair huv]; exact Finset.card_le_card hsub2
+    have hcard_eq : (S.filter fun t => triHasArc D t e).card = 2 := le_antisymm hcard_le hcard_ge
+    have heI : e ∈ triInternal D S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcard_eq⟩
+    refine ⟨e, heI, ?_⟩
+    have hset := (hpair_of_int e heI).choose_spec.choose_spec.2
+    have hpair_eq : ({u, v} : Finset (DirTri D)) =
+        {(hpair_of_int e heI).choose, (hpair_of_int e heI).choose_spec.choose} := by
+      rw [← hset]
+      exact Finset.eq_of_subset_of_card_le hsub2 (by rw [hcard_eq, Finset.card_pair huv])
+    have hu_in : u ∈ ({(hpair_of_int e heI).choose, (hpair_of_int e heI).choose_spec.choose} : Finset _) :=
+      hpair_eq ▸ by simp
+    have hv_in : v ∈ ({(hpair_of_int e heI).choose, (hpair_of_int e heI).choose_spec.choose} : Finset _) :=
+      hpair_eq ▸ by simp
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hu_in hv_in
+    rcases hu_in with h1 | h1 <;> rcases hv_in with h2 | h2
+    · exact absurd (h1.trans h2.symm) huv
+    · rw [h1, h2]
+    · rw [h1, h2, Sym2.eq_swap]
+    · exact absurd (h1.trans h2.symm) huv
+
+/-- **General Triangle-Boundary Identity:**
+Under `MultLeTwo D`, for every subset `S` of directed triangles,
+`|B(S)| + 2 * |E(H[S])| = 3 * |S|`. -/
+theorem triBoundary_card_add_two_innerEdges (D : Digraph V) (hmult : MultLeTwo D)
+    (S : Finset (DirTri D)) :
+    (triBoundary D S).card + 2 * (innerEdges (triangleAdjGraph D) S).card = 3 * S.card := by
+  have hdouble : ∑ e : Arc D, (S.filter fun t => triHasArc D t e).card = 3 * S.card := by
+    calc ∑ e : Arc D, (S.filter fun t => triHasArc D t e).card
+        = ∑ e : Arc D, ∑ t ∈ S, if triHasArc D t e then 1 else 0 :=
+            Finset.sum_congr rfl fun e _ => by rw [Finset.card_filter]
+      _ = ∑ t ∈ S, ∑ e : Arc D, if triHasArc D t e then 1 else 0 := Finset.sum_comm
+      _ = ∑ t ∈ S, (triArcs D t).card :=
+            Finset.sum_congr rfl fun t _ => by rw [← Finset.card_filter]; rfl
+      _ = ∑ _t ∈ S, 3 := Finset.sum_congr rfl fun t _ => triArcs_card t
+      _ = 3 * S.card := by simp [mul_comm]
+  have hsplit : ∑ e : Arc D, (S.filter fun t => triHasArc D t e).card =
+      (triBoundary D S).card + 2 * (triInternal D S).card := by
+    have hpt : ∀ e : Arc D, (S.filter fun t => triHasArc D t e).card =
+        (if e ∈ triBoundary D S then 1 else 0) + (if e ∈ triInternal D S then 2 else 0) := by
+      intro e
+      have hle2 : (S.filter fun t => triHasArc D t e).card ≤ 2 :=
+        (Finset.card_le_card fun t ht => mem_trisContaining.mpr (Finset.mem_filter.mp ht).2).trans (hmult e)
+      simp only [triBoundary, triInternal, Finset.mem_filter, Finset.mem_univ, true_and]
+      split_ifs <;> omega
+    calc ∑ e : Arc D, (S.filter fun t => triHasArc D t e).card
+        = ∑ e : Arc D, ((if e ∈ triBoundary D S then 1 else 0) +
+            (if e ∈ triInternal D S then 2 else 0)) := Finset.sum_congr rfl fun e _ => hpt e
+      _ = (∑ e : Arc D, if e ∈ triBoundary D S then 1 else 0) +
+            (∑ e : Arc D, if e ∈ triInternal D S then 2 else 0) := Finset.sum_add_distrib
+      _ = (triBoundary D S).card + 2 * (triInternal D S).card := by
+            rw [← Finset.card_filter, ← Finset.sum_filter]
+            simp [mul_comm]
+  rw [← triInternal_card_eq_innerEdges D hmult S, ← hsplit, hdouble]
+
+/-- **General Triangle-Boundary Cardinality Formula:** `|B(S)| = 3|S| - 2|E(H[S])|`. -/
+theorem triBoundary_card_eq (D : Digraph V) (hmult : MultLeTwo D) (S : Finset (DirTri D)) :
+    (triBoundary D S).card = 3 * S.card - 2 * (innerEdges (triangleAdjGraph D) S).card := by
+  have h := triBoundary_card_add_two_innerEdges D hmult S
+  omega
+
+/-- **Eulerian Boundary Parity Lemma:**
+For any subset `S` of directed triangles under `MultLeTwo D` and every primal vertex `v : V`,
+the out-degree and in-degree of `triBoundary D S` at `v` have the same parity (since every
+directed triangle is Eulerian and every internal shared arc cancels modulo `2`). -/
+theorem triBoundary_eulerian_parity (D : Digraph V) (hmult : MultLeTwo D)
+    (S : Finset (DirTri D)) (v : V) :
+    ((triBoundary D S).filter fun e => e.1.1 = v).card % 2 =
+    ((triBoundary D S).filter fun e => e.1.2 = v).card % 2 := by
+  have htri_bal : ∀ t : DirTri D,
+      ((triArcs D t).filter fun e => e.1.1 = v).card =
+      ((triArcs D t).filter fun e => e.1.2 = v).card := by
+    intro t
+    let e1 : Arc D := ⟨(t.1.1, t.1.2.1), t.2.1⟩
+    let e2 : Arc D := ⟨(t.1.2.1, t.1.2.2), t.2.2.1⟩
+    let e3 : Arc D := ⟨(t.1.2.2, t.1.1), t.2.2.2.1⟩
+    have ⟨h12, h23, h31⟩ := dirTri_verts_ne t
+    have hne12 : e1 ≠ e2 := fun h => h12 (congrArg (fun a : Arc D => a.1.1) h)
+    have hne13 : e1 ≠ e3 := fun h => h31.symm (congrArg (fun a : Arc D => a.1.1) h)
+    have hne23 : e2 ≠ e3 := fun h => h23 (congrArg (fun a : Arc D => a.1.1) h)
+    have hset : triArcs D t = {e1, e2, e3} := by
+      ext e; simp only [triArcs, Finset.mem_filter, Finset.mem_univ, true_and, triHasArc,
+        Finset.mem_insert, Finset.mem_singleton, Subtype.ext_iff, e1, e2, e3]
+    rw [hset]
+    simp only [Finset.filter_insert, Finset.filter_singleton]
+    by_cases hv1 : t.1.1 = v
+    · subst hv1
+      simp only [e1, e2, e3, ↓reduceIte, h12.symm, h31]
+      simp
+    · by_cases hv2 : t.1.2.1 = v
+      · subst hv2
+        simp only [e1, e2, e3, ↓reduceIte, h12, h23.symm]
+        simp
+      · by_cases hv3 : t.1.2.2 = v
+        · subst hv3
+          simp only [e1, e2, e3, ↓reduceIte, h23, h31.symm]
+          simp
+        · simp [e1, e2, e3, hv1, hv2, hv3]
+  have hsum_dir : ∀ (P : Arc D → Prop),
+      ∑ t ∈ S, ((triArcs D t).filter P).card =
+        ((triBoundary D S).filter P).card + 2 * ((triInternal D S).filter P).card := by
+    intro P
+    calc ∑ t ∈ S, ((triArcs D t).filter P).card
+        = ∑ t ∈ S, ∑ e : Arc D, if triHasArc D t e ∧ P e then 1 else 0 :=
+            Finset.sum_congr rfl fun t _ => by
+              rw [Finset.card_filter, ← Finset.sum_filter]
+              calc ∑ i ∈ (triArcs D t).filter P, 1
+                  = ∑ e ∈ Finset.univ.filter (fun e => triHasArc D t e ∧ P e), 1 := by
+                      congr 1; ext e; simp [mem_triArcs]
+                _ = ∑ e : Arc D, if triHasArc D t e ∧ P e then 1 else 0 := Finset.sum_filter _ _
+      _ = ∑ e : Arc D, ∑ t ∈ S, if triHasArc D t e ∧ P e then 1 else 0 := Finset.sum_comm
+      _ = ∑ e : Arc D, if P e then (S.filter fun t => triHasArc D t e).card else 0 :=
+            Finset.sum_congr rfl fun e _ => by
+              by_cases hP : P e
+              · simp only [hP, and_true, ↓reduceIte, Finset.card_filter]
+              · simp only [hP, and_false, ↓reduceIte, Finset.sum_const_zero]
+      _ = ∑ e : Arc D,
+            ((if e ∈ triBoundary D S ∧ P e then 1 else 0) +
+             (if e ∈ triInternal D S ∧ P e then 2 else 0)) :=
+            Finset.sum_congr rfl fun e _ => by
+              have hle2 : (S.filter fun t => triHasArc D t e).card ≤ 2 :=
+                (Finset.card_le_card fun t ht => mem_trisContaining.mpr (Finset.mem_filter.mp ht).2).trans (hmult e)
+              simp only [triBoundary, triInternal, Finset.mem_filter, Finset.mem_univ, true_and]
+              by_cases hP : P e
+              · simp only [hP, and_true, ↓reduceIte]; split_ifs <;> omega
+              · simp only [hP, and_false, ↓reduceIte]
+      _ = (∑ e : Arc D, if e ∈ triBoundary D S ∧ P e then 1 else 0) +
+            (∑ e : Arc D, if e ∈ triInternal D S ∧ P e then 2 else 0) := Finset.sum_add_distrib
+      _ = ((triBoundary D S).filter P).card + 2 * ((triInternal D S).filter P).card := by
+            congr 1
+            · rw [← Finset.sum_filter, show Finset.univ.filter (fun e => e ∈ triBoundary D S ∧ P e) =
+                  (triBoundary D S).filter P by ext e; simp]
+              simp
+            · rw [← Finset.sum_filter, show Finset.univ.filter (fun e => e ∈ triInternal D S ∧ P e) =
+                  (triInternal D S).filter P by ext e; simp]
+              simp [mul_comm]
+  have heq : ∑ t ∈ S, ((triArcs D t).filter fun e => e.1.1 = v).card =
+      ∑ t ∈ S, ((triArcs D t).filter fun e => e.1.2 = v).card :=
+    Finset.sum_congr rfl fun t _ => htri_bal t
+  have h1 := hsum_dir (fun e => e.1.1 = v)
+  have h2 := hsum_dir (fun e => e.1.2 = v)
+  have h1' : ∑ t ∈ S, ((triArcs D t).filter fun e => e.1.1 = v).card =
+      ((triBoundary D S).filter fun e => e.1.1 = v).card +
+      2 * ((triInternal D S).filter fun e => e.1.1 = v).card := by convert h1
+  have h2' : ∑ t ∈ S, ((triArcs D t).filter fun e => e.1.2 = v).card =
+      ((triBoundary D S).filter fun e => e.1.2 = v).card +
+      2 * ((triInternal D S).filter fun e => e.1.2 = v).card := by convert h2
+  omega
+
+/-- **No Size-1 Triangle Boundary:**
+In any finite loopless digraph `D` satisfying `MultLeTwo D` (even with digons!), NO subset `S`
+of directed triangles has a boundary of size `1`. -/
+theorem triBoundary_card_ne_one (D : Digraph V) (hmult : MultLeTwo D)
+    (S : Finset (DirTri D)) :
+    (triBoundary D S).card ≠ 1 := by
+  intro h1
+  obtain ⟨e, heq⟩ := Finset.card_eq_one.mp h1
+  have hne : e.1.1 ≠ e.1.2 := fun h => D.loopless _ (h ▸ e.2)
+  have hpar := triBoundary_eulerian_parity D hmult S e.1.1
+  rw [heq] at hpar
+  simp [Finset.filter_singleton, hne.symm] at hpar
+
+/-- **No Size-2 Triangle Boundary for Oriented Graphs:**
+In any finite oriented graph `D` satisfying `MultLeTwo D`, NO subset `S` of directed triangles
+has a boundary of size `2` (a 2-arc Eulerian boundary must form a digon). -/
+theorem triBoundary_card_ne_two_of_isOriented (D : Digraph V) (hOr : D.IsOriented)
+    (hmult : MultLeTwo D) (S : Finset (DirTri D)) :
+    (triBoundary D S).card ≠ 2 := by
+  intro h2
+  obtain ⟨e₁, e₂, hne, heq⟩ := Finset.card_eq_two.mp h2
+  have hloop1 : e₁.1.1 ≠ e₁.1.2 := fun h => D.loopless _ (h ▸ e₁.2)
+  have hpar1 := triBoundary_eulerian_parity D hmult S e₁.1.1
+  have hpar2 := triBoundary_eulerian_parity D hmult S e₁.1.2
+  rw [heq] at hpar1 hpar2
+  -- At `e₁.1.1`, `e₁` contributes `1` to out-degree and `0` to in-degree, so `e₂` must enter or leave `e₁.1.1`.
+  have hsrc_hit : e₂.1.1 = e₁.1.1 ∨ e₂.1.2 = e₁.1.1 := by
+    by_contra hno; push Not at hno
+    simp [Finset.filter_insert, Finset.filter_singleton, hloop1.symm, hno.1, hno.2] at hpar1
+  have htgt_hit : e₂.1.1 = e₁.1.2 ∨ e₂.1.2 = e₁.1.2 := by
+    by_contra hno; push Not at hno
+    simp [Finset.filter_insert, Finset.filter_singleton, hloop1, hno.1, hno.2] at hpar2
+  rcases hsrc_hit with hs | hs <;> rcases htgt_hit with ht | ht
+  · exact hloop1 (hs.symm.trans ht)
+  · exact hne (Subtype.ext (Prod.ext hs.symm ht.symm))
+  · exact hOr e₁.1.1 e₁.1.2 e₁.2 (by have h := e₂.2; rwa [ht, hs] at h)
+  · exact hloop1 (hs.symm.trans ht)
+
+/-- **Odd-Subset Deficit-`≥ 3` Property:**
+Under `MultLeTwo D` (even with digons!), every odd-sized family `S` of directed triangles has
+boundary size at least `3`, hence `3 + 2 * |E(H[S])| ≤ 3 * |S|`. -/
+theorem triangleAdjGraph_odd_deficit_ge_three (D : Digraph V) (hmult : MultLeTwo D)
+    (S : Finset (DirTri D)) (hodd : Odd S.card) :
+    3 + 2 * (innerEdges (triangleAdjGraph D) S).card ≤ 3 * S.card := by
+  have hid := triBoundary_card_add_two_innerEdges D hmult S
+  have hne1 := triBoundary_card_ne_one D hmult S
+  obtain ⟨k, hk⟩ := hodd
+  omega
 
 /-- Exact-`2`-regularity hypothesis (`Helium B6 Thm 1.1(2)`): every arc of `D` belongs to either
 `0` or `2` directed triangles. -/
@@ -3748,9 +2333,9 @@ omit [DecidableEq V] in
 lemma multLeTwo_of_exactTwoReg {D : Digraph V} (hreg : ExactTwoReg D) : MultLeTwo D := fun e => by
   rcases hreg e with h0 | h2 <;> omega
 
-/-- Under `IsOriented` and `ExactTwoReg D`, `triangleAdjGraph D` is 3-regular. -/
-theorem triangleAdjGraph_degree_eq_three_of_exactTwoReg (D : Digraph V)
-    (hOr : D.IsOriented) (hreg : ExactTwoReg D) :
+/-- Under `ExactTwoReg D` (digons allowed!), `triangleAdjGraph D` is 3-regular. -/
+theorem triangleAdjGraph_degree_eq_three_of_exactTwoReg_general (D : Digraph V)
+    (hreg : ExactTwoReg D) :
     ∀ t : DirTri D, (triangleAdjGraph D).degree t = 3 := by
   intro t
   have hle3 : (triangleAdjGraph D).degree t ≤ 3 :=
@@ -3787,56 +2372,128 @@ theorem triangleAdjGraph_degree_eq_three_of_exactTwoReg (D : Digraph V)
             obtain ⟨hne1, hhas1⟩ := (hother e₁ he₁').choose_spec
             obtain ⟨_, hhas2⟩ := (hother e₂ he₂').choose_spec
             rw [← heq] at hhas2
-            exact hne1 (dirTri_unique_of_two_arcs hOr hne_e hhas1 hhas2
+            exact hne1 (dirTri_unique_of_two_arcs_general hne_e hhas1 hhas2
               (mem_triArcs.mp he₁') (mem_triArcs.mp he₂'))
   omega
 
+/-- Under `IsOriented` and `ExactTwoReg D`, `triangleAdjGraph D` is 3-regular
+(backward-compatible alias of `triangleAdjGraph_degree_eq_three_of_exactTwoReg_general`). -/
+theorem triangleAdjGraph_degree_eq_three_of_exactTwoReg (D : Digraph V)
+    (_hOr : D.IsOriented) (hreg : ExactTwoReg D) :
+    ∀ t : DirTri D, (triangleAdjGraph D).degree t = 3 :=
+  triangleAdjGraph_degree_eq_three_of_exactTwoReg_general D hreg
+
+/-- Under `ExactTwoReg D`, the cut-edge set of `S` in `triangleAdjGraph D` is in exact bijection
+with `triBoundary D S`! -/
+theorem cutEdges_card_eq_triBoundary_of_exactTwoReg (D : Digraph V) (hreg : ExactTwoReg D)
+    (S : Finset (DirTri D)) :
+    (cutEdges (triangleAdjGraph D) S).card = (triBoundary D S).card := by
+  have hmult := multLeTwo_of_exactTwoReg hreg
+  have hhand := sum_incident_eq_two_inner_add_cut (triangleAdjGraph D) S (fun _ => (1 : ℕ))
+  simp only [Finset.sum_const, smul_eq_mul, mul_one] at hhand
+  have h3reg := triangleAdjGraph_degree_eq_three_of_exactTwoReg_general D hreg
+  have hlhs : ∑ t ∈ S, (incidentEdges (triangleAdjGraph D) t).card = 3 * S.card := by
+    calc ∑ t ∈ S, (incidentEdges (triangleAdjGraph D) t).card
+        = ∑ _t ∈ S, 3 := Finset.sum_congr rfl fun t _ => by
+            rw [incidentEdges, card_filter_eq_degree_of_edgeSet rfl t, h3reg t]
+      _ = 3 * S.card := by simp [mul_comm]
+  have hid := triBoundary_card_add_two_innerEdges D hmult S
+  omega
+
+/-- **Automatic Bridgelessness of `ExactTwoReg` Conflict Graphs:**
+For EVERY finite loopless digraph `D` satisfying `ExactTwoReg D` (digons allowed!),
+`triangleAdjGraph D` is AUTOMATICALLY bridgeless (no external `hnob` hypothesis needed!). -/
+theorem triangleAdjGraph_isBridgeless_of_exactTwoReg (D : Digraph V) (hreg : ExactTwoReg D) :
+    ∀ e ∈ (triangleAdjGraph D).edgeSet, ¬(triangleAdjGraph D).IsBridge e := by
+  rw [isBridgeless_iff_cutEdges_card_ne_one]
+  intro S
+  rw [cutEdges_card_eq_triBoundary_of_exactTwoReg D hreg S]
+  exact triBoundary_card_ne_one D (multLeTwo_of_exactTwoReg hreg) S
+
+/-- **Unconditional Exact-2-Regular `C₃`-Tuza `5 * τ ≤ 7 * ν` (ZERO bridgelessness, digons allowed!):**
+For every finite loopless digraph `D` in which every arc lies in `0` or `2` directed triangles,
+triangle-boundary parity automatically rules out bridges in `triangleAdjGraph D`, so Petersen's
+Theorem + Staton's `5 / 14` Theorem unconditionally force **`5 * tauC3 D ≤ 7 * nuC3 D`**! -/
+theorem tuza_seven_fifths_exactTwoReg (D : Digraph V) (hreg : ExactTwoReg D) :
+    5 * tauC3 D ≤ 7 * nuC3 D := by
+  have hmult := multLeTwo_of_exactTwoReg hreg
+  rw [tauC3_eq_card_sub_matchingNum_dual D hmult, nuC3_eq_indepNum_dual D]
+  exact triangleFree_bridgeless_cubic_five_sub_le_seven_indep (triangleAdjGraph D)
+    (triangleAdjGraph_triangleFree_of_multLeTwo D hmult)
+    (triangleAdjGraph_degree_eq_three_of_exactTwoReg_general D hreg)
+    (triangleAdjGraph_isBridgeless_of_exactTwoReg D hreg)
+
+/-- **Unconditional Exact-2-Regular Oriented `C₃`-Tuza `5 * τ ≤ 7 * ν` (NO bridgelessness `hnob`!):**
+Specialization of `tuza_seven_fifths_exactTwoReg` to oriented graphs. -/
+theorem oriented_tuza_seven_fifths_exactTwoReg (D : Digraph V)
+    (_hOr : D.IsOriented) (hreg : ExactTwoReg D) :
+    5 * tauC3 D ≤ 7 * nuC3 D :=
+  tuza_seven_fifths_exactTwoReg D hreg
+
 /-- **Helium B6 Theorem 1.1(2) (Bridgeless Cubic Dual Form):**
 Whenever `MultLeTwo D` holds and the triangle-adjacency graph `triangleAdjGraph D` is 3-regular
-and bridgeless, combining **Petersen's Theorem (1891)** (`bridgeless_cubic_hasPerfectMatching`)
-with **Staton's `5 / 14` Theorem** (`staton_subcubic_triangleFree_indep`) breaks the `3 / 2`
-barrier to **`5 * tauC3 D ≤ 7 * nuC3 D`** (`τ_{C₃} ≤ (7/5) ν_{C₃} < (3/2) ν_{C₃}`)! -/
+and bridgeless, combining **Petersen's Theorem (1891)** with **Staton's `5 / 14` Theorem** yields
+**`5 * tauC3 D ≤ 7 * nuC3 D`**! -/
 theorem oriented_tuza_seven_fifths_bridgeless_cubic_dual (D : Digraph V)
-    (hOr : D.IsOriented) (hmult : MultLeTwo D)
+    (_hOr : D.IsOriented) (hmult : MultLeTwo D)
     (hreg : ∀ t : DirTri D, (triangleAdjGraph D).degree t = 3)
     (hnob : ∀ e ∈ (triangleAdjGraph D).edgeSet, ¬(triangleAdjGraph D).IsBridge e) :
     5 * tauC3 D ≤ 7 * nuC3 D := by
-  let H := triangleAdjGraph D
-  have htf : H.CliqueFree 3 := triangleAdjGraph_triangleFree D hOr hmult
-  have hpm : HasPerfectMatching H := bridgeless_cubic_hasPerfectMatching H hreg hnob
-  obtain ⟨M, hM⟩ := hpm
-  have h2M : 2 * M.card = Fintype.card (DirTri D) :=
-    (isPerfectMatching_iff_two_mul_card_eq.mp hM).2
-  have hM_le : M.card ≤ matchingNumber H := hM.1.card_le_matchingNumber
-  have hstat : 5 * Fintype.card (DirTri D) ≤ 14 * indepNum H :=
-    staton_subcubic_triangleFree_indep H htf (fun t => le_of_eq (hreg t))
   rw [tauC3_eq_card_sub_matchingNum_dual D hmult, nuC3_eq_indepNum_dual D]
-  change 5 * (Fintype.card (DirTri D) - matchingNumber H) ≤ 7 * indepNum H
-  omega
+  exact triangleFree_bridgeless_cubic_five_sub_le_seven_indep (triangleAdjGraph D)
+    (triangleAdjGraph_triangleFree_of_multLeTwo D hmult) hreg hnob
 
-/-- **Helium B6 Theorem 1.1(2) (Bridgeless Exact-2-Regular Oriented `C₃`-Tuza):**
-For every finite oriented graph `D` in which every arc lies in `0` or `2` directed triangles
-(`ExactTwoReg D`) and whose triangle-adjacency graph `triangleAdjGraph D` is bridgeless,
-**`5 * tauC3 D ≤ 7 * nuC3 D`** (`τ_{C₃}(D) ≤ (7/5) ν_{C₃}(D)`)! -/
+/-- **Helium B6 Theorem 1.1(2) (Backward-Compatible Bridgeless Exact-2-Regular Wrapper):**
+Now a 1-line corollary of the unconditional `tuza_seven_fifths_exactTwoReg` (`hnob` unused). -/
 theorem oriented_tuza_seven_fifths_bridgeless_exactTwoReg (D : Digraph V)
-    (hOr : D.IsOriented) (hreg : ExactTwoReg D)
-    (hnob : ∀ e ∈ (triangleAdjGraph D).edgeSet, ¬(triangleAdjGraph D).IsBridge e) :
+    (_hOr : D.IsOriented) (hreg : ExactTwoReg D)
+    (_hnob : ∀ e ∈ (triangleAdjGraph D).edgeSet, ¬(triangleAdjGraph D).IsBridge e) :
     5 * tauC3 D ≤ 7 * nuC3 D :=
-  oriented_tuza_seven_fifths_bridgeless_cubic_dual D hOr (multLeTwo_of_exactTwoReg hreg)
-    (triangleAdjGraph_degree_eq_three_of_exactTwoReg D hOr hreg) hnob
+  tuza_seven_fifths_exactTwoReg D hreg
 
-/-- **Helium B6 Theorem 1.1 (Fractional Oriented `C₃`-Tuza `7 / 5`):**
-For every finite oriented graph `D` in which every arc lies in at most `2` directed triangles,
-**`5 * tauStarC3 D ≤ 7 * nuC3 D`**.
-Directly powered by `TotalUnimodularity.lp_packing_covering_duality`,
-`BlossomMatching.bipartite_konig_duality` on the bipartite double cover of `H(D)`,
-and Staton's `5 / 14` theorem! -/
-theorem oriented_tuza_frac_seven_fifths_multLeTwo (D : Digraph V)
-    (hOr : D.IsOriented) (hmult : MultLeTwo D) :
+/-! ### Pentagon Theorem (`7 * τ ≤ 10 * ν + t`) & `C₅`-Free `7 / 10` Specialization -/
+
+/-- **Pentagon Theorem (`7 * τ_{C₃} ≤ 10 * ν_{C₃} + t`):**
+For EVERY finite loopless digraph `D` satisfying `MultLeTwo D` (arbitrary private arcs, digons
+allowed!), there exists a family `Cs` of pairwise vertex-disjoint and pairwise nonadjacent induced
+5-cycles (`C₅`) in the triangle-conflict graph `triangleAdjGraph D` such that
+**`7 * tauC3 D ≤ 10 * nuC3 D + Cs.card`**!
+Combining Heckman–Thomas's deficit bound (`13n ≤ 28α + 2e`) with triangle-boundary parity
+(`|B(S)| ≥ 3` for odd `|S|`) isolates `C₅` as the UNIQUE odd obstruction below `10 / 7`. -/
+theorem tuza_seven_tenths_add_pentagons (D : Digraph V) (hmult : MultLeTwo D) :
+    ∃ Cs : Finset (Finset (DirTri D)),
+      (∀ S ∈ Cs, Nonempty ((triangleAdjGraph D).induce (S : Set (DirTri D)) ≃g cycleGraph5)) ∧
+      (∀ S₁ ∈ Cs, ∀ S₂ ∈ Cs, S₁ ≠ S₂ →
+        Disjoint S₁ S₂ ∧ ∀ u ∈ S₁, ∀ v ∈ S₂, ¬ (triangleAdjGraph D).Adj u v) ∧
+      7 * tauC3 D ≤ 10 * nuC3 D + Cs.card := by
+  rw [tauC3_eq_card_sub_matchingNum_dual D hmult, nuC3_eq_indepNum_dual D]
+  exact triangleFree_subcubic_noDeficitOne_seven_sub_le_ten_indep_add_c5 (triangleAdjGraph D)
+    (triangleAdjGraph_triangleFree_of_multLeTwo D hmult)
+    (triangleAdjGraph_maxDeg_le_three D hmult)
+    (fun S hodd _ => triangleAdjGraph_odd_deficit_ge_three D hmult S hodd)
+
+/-- **`C₅`-Free Multiplicity-`≤ 2` `C₃`-Tuza (`7 * τ_{C₃} ≤ 10 * ν_{C₃}`):**
+Whenever `MultLeTwo D` holds and the triangle-conflict graph `triangleAdjGraph D` contains no
+induced `5`-cycle (arbitrary private arcs, digons allowed!), **`7 * tauC3 D ≤ 10 * nuC3 D`**. -/
+theorem tuza_seven_tenths_of_c5Free (D : Digraph V) (hmult : MultLeTwo D)
+    (hnoC5 : ∀ S : Finset (DirTri D),
+      IsEmpty ((triangleAdjGraph D).induce (S : Set (DirTri D)) ≃g cycleGraph5)) :
+    7 * tauC3 D ≤ 10 * nuC3 D := by
+  rw [tauC3_eq_card_sub_matchingNum_dual D hmult, nuC3_eq_indepNum_dual D]
+  exact triangleFree_subcubic_noDeficitOne_noC5_seven_sub_le_ten_indep (triangleAdjGraph D)
+    (triangleAdjGraph_triangleFree_of_multLeTwo D hmult)
+    (triangleAdjGraph_maxDeg_le_three D hmult)
+    (fun S hodd _ => triangleAdjGraph_odd_deficit_ge_three D hmult S hodd)
+    hnoC5
+
+/-- **General Fractional `C₃`-Tuza `7 / 5` (digons allowed):**
+For every finite loopless digraph `D` in which every arc lies in at most `2` directed triangles,
+**`5 * tauStarC3 D ≤ 7 * nuC3 D`**. -/
+theorem tuza_frac_seven_fifths_multLeTwo (D : Digraph V) (hmult : MultLeTwo D) :
     5 * tauStarC3 D ≤ 7 * (nuC3 D : ℝ) := by
   let H := triangleAdjGraph D
   have hdeg : ∀ t : DirTri D, H.degree t ≤ 3 := triangleAdjGraph_maxDeg_le_three D hmult
-  have htf : H.CliqueFree 3 := triangleAdjGraph_triangleFree D hOr hmult
+  have htf : H.CliqueFree 3 := triangleAdjGraph_triangleFree_of_multLeTwo D hmult
   have hduality : tauStarC3 D = nuStar (c3Matrix D) (fun _ => 1) (fun _ => 1) :=
     lp_packing_covering_duality (fun t e => by dsimp only [c3Matrix]; split_ifs <;> omega)
       (fun _ => 1) (fun _ => 1) (fun t _ => by
@@ -4012,15 +2669,22 @@ theorem oriented_tuza_frac_seven_fifths_multLeTwo (D : Digraph V)
     dsimp only [nuStar]
   linarith
 
-/-- Capacity-`≤ 1` (`c : Arc D → ℕ` with `∀ e, c e ≤ 1`) corollary of `oriented_tuza_three_halves_multLeTwo`. -/
-theorem oriented_tuza_three_halves_multLeTwo_subcap (D : Digraph V)
-    (hOr : D.IsOriented) (hmult : MultLeTwo D) (c : Arc D → ℕ) (hc : ∀ e, c e ≤ 1) :
+/-- **Helium B6 Theorem 1.1 (Fractional Oriented `C₃`-Tuza `7 / 5`):**
+Backward-compatible specialization of `tuza_frac_seven_fifths_multLeTwo` to oriented graphs. -/
+theorem oriented_tuza_frac_seven_fifths_multLeTwo (D : Digraph V)
+    (_hOr : D.IsOriented) (hmult : MultLeTwo D) :
+    5 * tauStarC3 D ≤ 7 * (nuC3 D : ℝ) :=
+  tuza_frac_seven_fifths_multLeTwo D hmult
+
+/-- Capacity-`≤ 1` (`c : Arc D → ℕ` with `∀ e, c e ≤ 1`) corollary of `tuza_three_halves_multLeTwo`
+(digons allowed). -/
+theorem tuza_three_halves_multLeTwo_subcap (D : Digraph V)
+    (hmult : MultLeTwo D) (c : Arc D → ℕ) (hc : ∀ e, c e ≤ 1) :
     2 * tauC3W D c ≤ 3 * nuC3W D c := by
   let D' : Digraph V := {
     adj := fun u v => ∃ h : D.adj u v, c ⟨(u, v), h⟩ = 1
     loopless := fun u ⟨h, _⟩ => D.loopless u h
   }
-  have hOr' : D'.IsOriented := fun u v ⟨h1, _⟩ ⟨h2, _⟩ => hOr u v h1 h2
   let embT : DirTri D' → DirTri D := fun t => ⟨t.1, t.2.1.1, t.2.2.1.1, t.2.2.2.1.1, t.2.2.2.2.1, t.2.2.2.2.2⟩
   have hembT_inj : Function.Injective embT := fun _ _ h => Subtype.ext (congrArg (Subtype.val : DirTri D → V × V × V) h)
   have htri_iff : ∀ (t : DirTri D') (e : Arc D'), triHasArc D' t e ↔ triHasArc D (embT t) ⟨e.1, e.2.1⟩ :=
@@ -4031,7 +2695,7 @@ theorem oriented_tuza_three_halves_multLeTwo_subcap (D : Digraph V)
       exact mem_trisContaining.mpr ((htri_iff t' e).mp (mem_trisContaining.mp ht'))
     rw [← Finset.card_image_of_injective _ hembT_inj]
     exact (Finset.card_le_card hsub).trans (hmult ⟨e.1, e.2.1⟩)
-  have hmain := oriented_tuza_three_halves_multLeTwo D' hOr' hmult'
+  have hmain := tuza_three_halves_multLeTwo D' hmult'
   have htau_le : tauC3W D c ≤ tauC3 D' := by
     have hne : {v : ℕ | ∃ x : Arc D' → ℕ, IsIntCover (c3Matrix D') (fun _ => 1) x ∧ ∑ e, 1 * x e = v}.Nonempty :=
       ⟨Fintype.card (Arc D'), fun _ => 1, fun t => by
@@ -4162,6 +2826,13 @@ theorem oriented_tuza_three_halves_multLeTwo_subcap (D : Digraph V)
     convert hsum_eq using 1
     exact Finset.sum_congr (by ext; simp) (fun _ _ => rfl)
   omega
+
+/-- Capacity-`≤ 1` (`c : Arc D → ℕ` with `∀ e, c e ≤ 1`) corollary of `oriented_tuza_three_halves_multLeTwo`
+(backward-compatible alias of `tuza_three_halves_multLeTwo_subcap`). -/
+theorem oriented_tuza_three_halves_multLeTwo_subcap (D : Digraph V)
+    (_hOr : D.IsOriented) (hmult : MultLeTwo D) (c : Arc D → ℕ) (hc : ∀ e, c e ≤ 1) :
+    2 * tauC3W D c ≤ 3 * nuC3W D c :=
+  tuza_three_halves_multLeTwo_subcap D hmult c hc
 
 /-- **Hybrid Shared-Arc Gluing (`α = 3 / 2`, arbitrary capacities `c : A → ℕ`):**
 Direct specialization of `DATG.Targets.Tuza.sharedArc_tuza_gluing` to `α = 3 / 2`,
