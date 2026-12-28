@@ -2,6 +2,7 @@ import DATG.Targets.CH
 import DATG.Targets.CH.V2Strike
 import DATG.Targets.CH.BallGrowthAndSpectral
 import DATG.Targets.CH.SignedInverseAndStability
+import DATG.Targets.CH.ConnectivityAndStationary
 import DATG.Targets.ES
 import DATG.Targets.ES.RenormalizationClosures
 import DATG.Targets.ES.TotalBipartite

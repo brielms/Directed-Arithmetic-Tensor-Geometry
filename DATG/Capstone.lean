@@ -993,14 +993,51 @@ theorem datg_core_master_showcase :
     (∀ {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V),
         DATG.Core.RegularityStability.IsTriangleFree G →
         (∀ v : V, 2 * Fintype.card V < 5 * DATG.Core.RegularityStability.sDeg G v) →
-        DATG.Core.RegularityStability.IsBipartite G) := by
+        DATG.Core.RegularityStability.IsBipartite G) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {D : DATG.Core.Coverage.Digraph V},
+        2 ≤ Fintype.card V → D.IsStronglyConnected →
+        ∀ {x : V → ℝ}, (∀ v : V, 0 < x v) →
+        let P := DATG.Targets.CH.ConnectivityAndStationary.weightBiasedMarkov D x
+        let s : V → ℝ := fun i =>
+          DATG.Core.MeasuredStability.mass x (DATG.Core.MeasuredStability.outNbhd D i)
+        let t : V → ℝ := fun i =>
+          DATG.Core.MeasuredStability.mass x (DATG.Core.MeasuredStability.inNbhd D i)
+        let z : (V → ℝ) → V → ℝ := fun π i => π i / (x i * s i)
+        ∃ π : V → ℝ, (∀ i : V, 0 < π i) ∧ (∑ i : V, π i = 1) ∧ Pᵀ *ᵥ π = π ∧
+          (1 ≤ ∑ i : V, π i * (t i / s i)) ∧
+          ((∑ i : V, π i * (t i / s i) = 1) ↔ ∀ i j : V, D.adj i j → z π j = z π i) ∧
+          (∀ k : ℕ, 1 ≤ ∑ i : V, ∑ j : V, π i * (P ^ k) i j * (s j / s i))) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {D : DATG.Core.Coverage.Digraph V} {q : ℕ},
+        2 ≤ q → DATG.Core.GaloisResidual.QFree D q →
+        DATG.Targets.CH.ConnectivityAndStationary.NoShortAlternateWalk D q →
+        DATG.Targets.CH.SignedInverseAndStability.HereditaryWeightedCH D q ∧
+        (Nonempty V → DATG.Targets.CH.SignedInverseAndStability.WeightedCH D q)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V] {D : DATG.Core.Coverage.Digraph V},
+        DATG.Core.GaloisResidual.QFree D 3 →
+        DATG.Core.SignedSupport.IsMinimalPosSupport
+          (DATG.Targets.CH.SignedInverseAndStability.chSignedMat D 3) →
+        4 ≤ Fintype.card V ∧
+        (∀ S : Finset V, S.card ≤ 2 →
+          (DATG.Targets.CH.ConnectivityAndStationary.undirGraph (D.induce Sᶜ)).Connected)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {D : DATG.Core.Coverage.Digraph V} {q : ℕ},
+        2 ≤ q → DATG.Core.GaloisResidual.QFree D q →
+        DATG.Targets.CH.ConnectivityAndStationary.K4MinorFree
+          (DATG.Targets.CH.ConnectivityAndStationary.undirGraph D) →
+        DATG.Targets.CH.SignedInverseAndStability.HereditaryWeightedCH D q ∧
+        (Nonempty V → DATG.Targets.CH.SignedInverseAndStability.WeightedCH D q)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        (D : DATG.Core.Coverage.Digraph V) {r q : ℕ},
+        1 ≤ r → (∀ v : V, r ≤ (DATG.Core.MeasuredStability.outNbhd D v).card) →
+        2 * r - 2 ≤ q → DATG.Core.GaloisResidual.QFree D q →
+        q * r + 1 ≤ Fintype.card V) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_⟩
   · intro R A _ _ _ _ M
     exact DATG.Core.DPCG.vonNeumann_minimax M
   · intro V _ _ D hsf hdeg
@@ -1270,6 +1307,16 @@ theorem datg_core_master_showcase :
     exact DATG.Core.RegularityStability.directed_qfree_removal_lemma hq hδ
   · intro V _ _ G htf hminDeg
     exact DATG.Core.RegularityStability.andrasfai_erdos_sos G htf hminDeg
+  · intro V _ _ D hcard hSC x hx
+    exact DATG.Targets.CH.ConnectivityAndStationary.stationary_inOut_ratio_ge_one hcard hSC hx
+  · intro V _ _ D q hq hQ hNo
+    exact DATG.Targets.CH.ConnectivityAndStationary.shortcutFree_hereditary_weighted_ch hq hQ hNo
+  · intro V _ _ _ D hQ hmin
+    exact DATG.Targets.CH.ConnectivityAndStationary.ch3_minimal_failure_threeVertexConnected hQ hmin
+  · intro V _ _ D q hq hQ hK4
+    exact DATG.Targets.CH.ConnectivityAndStationary.k4MinorFree_hereditary_weighted_ch hq hQ hK4
+  · intro V _ _ _ D r q hr hdeg hq hQ
+    exact DATG.Targets.CH.ConnectivityAndStationary.ch_allQ_shen_high_girth_exact D hr hdeg hq hQ
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
 theorem datg_pillars_loaded :

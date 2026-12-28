@@ -1,8 +1,8 @@
 # DATG Formal Library Catalog
 
-Complete verified manifest of all **50 Lean 4.35.0 modules** under `DATG/` (`3,708` build jobs, `0` warnings under `-DwarningAsError=true`, `0` `sorry`, `0` `admit`, `0` `native_decide`, `0` custom axioms; full-kernel `Lean.collectAxioms` strictly inside `[propext, Classical.choice, Quot.sound]`, `bad = 0`).
+Complete verified manifest of all **51 Lean 4.35.0 modules** under `DATG/` (`3,709` build jobs, `0` warnings under `-DwarningAsError=true`, `0` `sorry`, `0` `admit`, `0` `native_decide`, `0` custom axioms; full-kernel `Lean.collectAxioms` strictly inside `[propext, Classical.choice, Quot.sound]`, `bad = 0`).
 
-## Kernel-Verified Totals (`163,296` Total LoC · `163,047` Proof LoC · `3,119` Kernel Theorems)
+## Kernel-Verified Totals (`171,053` Total LoC · `170,803` Proof LoC · `3,169` Kernel Theorems)
 
 ---
 
@@ -56,7 +56,7 @@ Every `DATG.Core` engine is purified to its **widest natural mathematical genera
 
 ---
 
-### Layer 3: Applications of Our General Theorems (`DATG.Targets.*` — `55,844` Proof LoC · `461` Theorems)
+### Layer 3: Applications of Our General Theorems (`DATG.Targets.*` — `63,553` Proof LoC · `511` Theorems)
 
 | Target Module | LoC | Kernel Thms | Headline Theorems Specialized from `DATG.Core` |
 | :--- | ---: | ---: | :--- |
@@ -64,6 +64,7 @@ Every `DATG.Core` engine is purified to its **widest natural mathematical genera
 | [`DATG.Targets.CH.V2Strike`](Targets/CH/V2Strike.lean) | `651` | `16` | `20×` sharpened non-uniform Ai–Yi ($\kappa = \frac{1}{100}$) + Karp tropical prices, **`480×` self-bootstrapped $\kappa(q) \to 0.24$ & universal $25qr \le 38|V|$**, golden-ratio $q=3$, weighted Hamidoune $\kappa_{1,w}$, spectral symmetrization, & normal full-disk SOS ($q=2,3,4$) |
 | [`DATG.Targets.CH.BallGrowthAndSpectral`](Targets/CH/BallGrowthAndSpectral.lean) | `3,698` | `25` | Elementary ball-growth **`10000 q r ≤ 13863 |V|`** (all $q \ge 2$) & **`3 q r ≤ 4 |V|`** ($2 \le q \le 17$), self-contained complex Schur triangularization + **non-normal SVD exact `CH(q)` closure ($\sigma_2 \le \frac12 d \Rightarrow qd+1 \le |V|$, all $q \ge 3$)** + non-normal `q=2,3,4` bounds, **pure-kernel `FlagSOSCert ℚ 4` + lexicographic blow-up certifying zero-error `2500 r ≤ 897 |V|` (`0.3588`) & zero-gap `3(3k)r ≤ 4|V|`** ($\forall k \ge 1$), & weighted `SNC(q)` / $1$-fragment spanning upgrades |
 | [`DATG.Targets.CH.SignedInverseAndStability`](Targets/CH/SignedInverseAndStability.lean) | `3,591` | `60` | **4-way amplification equivalence** ($\forall q \ge 2$), **inverse-positivity equivalence** ($N = I+qA-J$, $N^{-1} \ge 0$), trace-deficit & 3-line `CH(2)`, $q=3$ SNC separation ($\|v-u\|_1 \ge 2, T > 2$), **mod-$q$ & Gordan exact-load rigidity** ($n \equiv 1 \pmod q$, killing $G_9$), weight-universal shores, **non-VT 1-sum & block-cactus exact weighted `CH(q)`**, degree-1 rigidity, bilateral cut-flow conservation, cyclic-interval core & sharp $\varepsilon \ge 0$ antipodal elimination, & all-$q$/$C_{13}$ fixed-point residual refutation |
+| [`DATG.Targets.CH.ConnectivityAndStationary`](Targets/CH/ConnectivityAndStationary.lean) | `7,709` | `50` | **Weight-biased stationary Markov ratio $\mathbb E_\pi[t_i/s_i] \ge 1$**, **all-$q$ shortcut-free ($A \circ A^\ell = 0$, undirected girth $> q$, transitive-$\triangle$-free $q=3$) exact hereditary weighted `CH(q)` + $\vec C_{q+1}$ rigidity**, Eq. (15) stationary deficit & arbitrary sub-blow-up closure; two-cut serial dichotomy, arbitrary 2-sum `CH(3)` & **`3`-vertex-connected minimal `CH(3)`**, **all-$q$ $K_4$-minor-free / partial `2`-trees / series–parallel / outerplanar exact weighted `CH(q)`**, `FVS ≤ 1`; exact bordered Schur elimination (even at singular pivots!) & sharp rank-1 splitting range; Shen exact high-girth exports, unconditional all-$d$ sink-core mixed elimination, & quantitative cut-norm excess descent with Shen stopping |
 | [`DATG.Targets.ES`](Targets/ES.lean) | `1,220` | `25` | Unconditional all-$t \ge 3$ `ES-QK` ($q_t \le n/2$), exact $\Delta^- \le 4 \implies q_2 \le n/2$, $\Delta^- \le 3 \implies v_{\mathrm{QK}} \le \frac12$, unified `NL ⇒ ES-QK` bridges, & exact `ES-QK` vs. SNC sign-inversion equivalence |
 | [`DATG.Targets.ES.RenormalizationClosures`](Targets/ES/RenormalizationClosures.lean) | `1,617` | `10` | Purified `ES-QK` graph-family closures: semicomplete $r$-partite coverage, $4$-colorable & $3$-colorable KP closures, & universal round-digraph back-jump $\pi$-cycle $\gamma_{\mathrm{cov}}^{(1/2)} \ge \frac12$ |
 | [`DATG.Targets.ES.TotalBipartite`](Targets/ES/TotalBipartite.lean) | `2,248` | `53` | `TB_{2k+1}` exact alternating recurrence, tight weighted $v_{\mathrm{QK}} \le \max(\frac12, 1-\frac{4}{3d})$, universal non-asymptotic $(d+7)\,q_2 \le (d+3)\,n$ ($\forall d \ge 5$, digons allowed), & all finite semicomplete multipartite digraphs $\gamma_{\mathrm{cov}}^{(1/2)} \ge \frac12$ |
@@ -77,5 +78,5 @@ Every `DATG.Core` engine is purified to its **widest natural mathematical genera
 | [`DATG.Targets.Tuza`](Targets/Tuza.lean) | `1,688` | `42` | **Planar Oriented $\vec{C}_3$-TU** + $I(5,2)$ $\det=2$ sharpness, **Kempe 5-Coloring**, $K_5$ 2-orientation triple partition, exact $3$-colorable planar Tuza, **Zero-4CT Weighted Undirected Planar Tuza**, & unified sharp piecewise-linear $\phi$-rounding ($\lfloor\frac32\tau^*\rfloor$) |
 | [`DATG.Targets.Tuza.OrientedTuzaThreeHalves`](Targets/Tuza/OrientedTuzaThreeHalves.lean) | `10,260` | `22` | **Weighted & unweighted private-arc oriented $\vec C_3$-Tuza $\tau \le \frac32\nu$** (powered by `BlossomMatching`), self-contained **Staton's $\frac5{14}$ theorem (1979)** via Heckman–Thomas (2001), **zero-private-arc multiplicity-$\le 2$ oriented $\vec C_3$-Tuza** ($\tau \le \frac32\nu$ & $\tau^* \le \frac75\nu$), & 3-piece hybrid shared-arc gluing |
 | [`DATG.Targets.SNC`](Targets/SNC.lean) | `141` | `5` | Self-contained, zero-blowup **Integer-Weighted, Real-Weighted, & Unweighted Seymour's Second Neighborhood Theorem** + `DPCG.SimpleDigraph` bridges in 141 lines directly specializing `DATG.Core.GaloisResidual` at $q=2$ |
-| [`DATG.Capstone`](Capstone.lean) | `1,284` | `2` | Master Multi-Target Capstone (`datg_core_master_showcase` — **125 live kernel-verified conjuncts** across all 26 Core engines & 6 Target pillars — + `datg_pillars_loaded`) |
-| **Grand Total** | **`163,296`** | **`3,119`** | **`50` Lean files (`163,047` proof LoC + `249` aggregators) · `0` warnings · `bad = 0`** |
+| [`DATG.Capstone`](Capstone.lean) | `1,331` | `2` | Master Multi-Target Capstone (`datg_core_master_showcase` — **130 live kernel-verified conjuncts** across all 26 Core engines & 6 Target pillars — + `datg_pillars_loaded`) |
+| **Grand Total** | **`171,053`** | **`3,169`** | **`51` Lean files (`170,803` proof LoC + `250` aggregators) · `0` warnings · `bad = 0`** |
