@@ -920,11 +920,11 @@ For every integer $q \ge 2$ and finite nonempty $D = (V, A) \in \QFree(q)$:
 
 \section{The kernel-verified Lean~4.35 formal architecture and standalone manuscripts}\label{sec:p9-formal-core}
 
-\subsection{Fourteen additional maximum-generality core engines (\textup{DATG} v3.4)}\label{subsec:p9-v3-core-engines}
+\subsection{Fourteen additional maximum-generality core engines (\textup{DATG} v3.5)}\label{subsec:p9-v3-core-engines}
 
 Building on the fourteen foundational \texttt{DATG.Core} engines of
 Part~VIII (Sections~\ref{sec:p8-dpcg-operad}--\ref{sec:p8-v2-core-engines}),
-the v3.4 formal kernel adds fourteen sovereign, conjecture-independent
+the v3.5 formal kernel adds fourteen sovereign, conjecture-independent
 engines covering discrete convex analysis, structural treewidth,
 non-bipartite matching polytopes, triangle-free independent sets,
 finite flag-algebra sum-of-squares, spectral expansion, topological map
@@ -934,11 +934,14 @@ connectivity and splitting-off, multi-channel regularity--stability,
 and all-$q$ stationary quadratic Markov-chain forms.
 
 \begin{enumerate}
-  \item \emph{\texttt{DATG.Core.DiscreteConvexity} ($2{,}660$ LoC, $81$ theorems).}
+  \item \emph{\texttt{DATG.Core.DiscreteConvexity} ($3{,}047$ LoC, $97$ theorems).}
     Implements submodular set functions, base polyhedra, and the
     permutation-independent Lov\'asz extension with Edmonds's greedy
     support-function identity, Lov\'asz's convexity-iff-submodularity
-    theorem \cite{Lovasz1983}, and exact submodular minimization duality
+    theorem \cite{Lovasz1983}, explicit closed-form Lov\'asz extension
+    $\widehat{F}_k(z) = \sum_y w_y(\max_{x \in \mathrm{ReachLe}_k^{\mathrm{in}}(y)} z_x - z_y)$
+    of weighted $k$-step neighborhood boundaries with base-polyhedron
+    attainment, and exact submodular minimization duality
     via \texttt{DPCG}. Develops $L^\natural$-convexity (midpoint
     equivalence to translation submodularity, local-to-global
     optimality, and tropical energy bridges to \texttt{CyclePacking}),
@@ -946,34 +949,37 @@ and all-$q$ stationary quadratic Markov-chain forms.
     polymatroid bridges), Frank's discrete separation theorem
     \cite{Frank1982}, and Murota's exact integer discrete Fenchel
     duality \cite{Murota1998,Murota2003}.
-  \item \emph{\texttt{DATG.Core.DirectedTreewidth} ($4{,}332$ LoC, $33$ theorems).}
+  \item \emph{\texttt{DATG.Core.DirectedTreewidth} ($5{,}033$ LoC, $43$ theorems).}
     Constructs inductive $k$-trees, partial $k$-trees, width-$\le k$
     tree decompositions, graph minors (\texttt{HasMinor},
-    \texttt{K4MinorFree}, and Dirac's theorem), $k$-degeneracy,
-    chordality (acyclic iff directed-triangle-free), and oriented
-    $k$-tree embeddings. Provides consistent clique-tree / Markov-tree
-    random forest gluing on $2$-trees, a general finite clique-extension
-    automaton lifting any valid extension-closed $k$-clique state
-    invariant to $(p, b)$-dicolorings on every orientation of every
-    finite partial $k$-tree, and cut-vertex / block-tree random-DAG
-    coupling.
-  \item \emph{\texttt{DATG.Core.BlossomMatching} ($11{,}296$ LoC, $140$ theorems).}
+    \texttt{K4MinorFree}, Dirac's theorem, and the full equivalence
+    \texttt{K4MinorFree} $\leftrightarrow$ \texttt{IsPartialKTree G 2}),
+    $k$-degeneracy, chordality (acyclic iff directed-triangle-free), and
+    oriented $k$-tree embeddings. Provides consistent clique-tree /
+    Markov-tree random forest gluing on $2$-trees, a general finite
+    clique-extension automaton lifting any valid extension-closed
+    $k$-clique state invariant to $(p, b)$-dicolorings on every
+    orientation of every finite partial $k$-tree, and cut-vertex /
+    block-tree random-DAG coupling.
+  \item \emph{\texttt{DATG.Core.BlossomMatching} ($13{,}205$ LoC, $152$ theorems).}
     Establishes Berge's augmenting-path theorem \cite{Berge1957},
     Tutte's $1$-factor theorem \cite{Tutte1947}, Petersen's theorem
-    for bridgeless cubic graphs, the Tutte--Berge min-max formula, the
+    for bridgeless cubic graphs, regular odd-cut perfect-matching weight
+    bounds ($\ge (\sum w)/d$), the Tutte--Berge min-max formula, the
     Gallai--Edmonds structure theorem, Balinski half-integrality
     ($\nu^* \le \frac{3}{2}\nu$ with sharp gap), and bipartite collapse
     to \texttt{TotalUnimodularity} and \texttt{DPCG}. Completes
-    Edmonds's matching polytope theorem and weighted blossom strong
+    Edmonds's matching polytope theorem and signed-weight blossom strong
     duality \cite{Edmonds1965Matching,Edmonds1965Polytope}, together
-    with the capacitated $b$-matching odd-cut blossom polytope and
+    with cardinality capacitated $b$-matching Tutte--Berge duality and
     Tutte's capacitated $b$-factor theorem \cite{Tutte1952}.
-  \item \emph{\texttt{DATG.Core.IndependentSets} ($5{,}925$ LoC, $3$ theorems).}
+  \item \emph{\texttt{DATG.Core.IndependentSets} ($6{,}554$ LoC, $11$ theorems).}
     Sovereign Engine~\#28: provides a completely self-contained
-    Lean~4.35 proof of Staton's classical theorem
-    ($\alpha(G) \ge \frac{5}{14}|V(G)|$ for every finite triangle-free
-    graph $G$ with $\Delta(G) \le 3$) via local charging and structural
-    neighborhood reductions, decoupled from any downstream target.
+    Lean~4.35 proof of Staton's classical theorem and its edge-deficit
+    refinement $13|V| \le 28\alpha(G) + 2|E(G)|$, matching-vs-independence
+    duality $2(|V| - \nu) \le 3\alpha$, and the no-deficit-$1$ pentagon
+    refinement $7(|V| - \nu) \le 10\alpha + |C_5|$ for triangle-free
+    subcubic graphs, decoupled from any downstream target.
   \item \emph{\texttt{DATG.Core.FlagSOS} ($5{,}283$ LoC, $158$ theorems).}
     Formalizes exact finite induced-subdigraph and rooted flag densities
     over \texttt{Coverage.Digraph} with partition of unity, lifting
@@ -997,20 +1003,22 @@ and all-$q$ stationary quadratic Markov-chain forms.
     algebraic-connectivity positivity, full two-sided undirected Cheeger
     inequalities, and Chung's two-sided directed Cheeger inequality
     \cite{Chung2005} bridged to \texttt{SpectralPerron}.
-  \item \emph{\texttt{DATG.Core.PlanarDuality} ($6{,}424$ LoC, $133$ theorems).}
+  \item \emph{\texttt{DATG.Core.PlanarDuality} ($7{,}737$ LoC, $164$ theorems).}
     Develops finite combinatorial maps / rotation systems and
     \texttt{OrientedCombMap} bridges, vertex and face handshaking,
     transposition and edge-deletion surgery, the Euler--Poincar\'e genus
-    formula $V - E + F = 2C - 2g$, girth-$g$ planar edge bounds
-    ($E \le 3V - 6$, $E \le 2V - 4$), $5$-degeneracy, triangle-free
-    planar $3$-degeneracy, planar $K_{3,3}$-freeness, universal Euler
-    discharging ledgers, planar $6$-colorability, \emph{algebraic
-    zero-topology Heawood planar $5$-coloring directly on
-    \texttt{CombMap}}, the exact involutive $90^\circ$-CW dual map,
-    genus-$0$ primal-FAS $\leftrightarrow$ dual-dijoin and packing
-    bijections, and \emph{Planar Younger's Theorem} \cite{Younger1973}
-    bridged directly to \texttt{LucchesiYounger}
-    \cite{LucchesiYounger1978}.
+    formula $V - E + F = 2C - 2g$, universal signed face-degree
+    inequality $(g-2)E \le g(V - 2C + 2\text{genus})$, $5$-degeneracy,
+    triangle-free planar $3$-degeneracy, planar $K_{3,3}$-freeness,
+    universal Euler discharging ledgers, planar $6$-colorability,
+    \emph{algebraic zero-topology Heawood planar $5$-coloring directly on
+    \texttt{CombMap}}, odd global mincut laminarity and total
+    unimodularity (yielding unconditional simple-planar $\vec{C}_3$-TU
+    on arbitrary connected or disconnected maps), the exact involutive
+    $90^\circ$-CW dual map, capacitated genus-$0$ primal-FAS
+    $\leftrightarrow$ dual-dijoin bijections, and \emph{Planar Younger's
+    Theorem} \cite{Younger1973} bridged directly to
+    \texttt{LucchesiYounger} \cite{LucchesiYounger1978}.
   \item \emph{\texttt{DATG.Core.SignedSupport} ($1{,}993$ LoC, $59$ theorems).}
     Establishes principal-support minimality, inverse monotonicity and
     invertibility with entrywise nonnegative inverse $L^{-1} \ge 0$,
@@ -1038,11 +1046,13 @@ and all-$q$ stationary quadratic Markov-chain forms.
     rank-one splitting iff and Varga/Wo\'znicki comparisons,
     Gershgorin, Brauer, and Ostrowski spectral localization, and
     Schur-compressed non-$Z$ trace-deficit witness laws.
-  \item \emph{\texttt{DATG.Core.LayeredGirth} ($4{,}666$ LoC, $142$ theorems).}
+  \item \emph{\texttt{DATG.Core.LayeredGirth} ($4{,}790$ LoC, $157$ theorems).}
     Formalizes weighted and unweighted directed distance layers,
-    root-averaged out-ball/in-ball duality, exact $r = 1, 2$ and
-    Hamidoune vertex-transitive global girth, Shen's exact high-girth
-    threshold ($g \le \max\{\lceil n/r \rceil, 2r - 2\}$ and
+    root-averaged out-ball/in-ball duality, hypothesis-free power-girth
+    laws ($st \le q \Rightarrow \QFree(G^t, s)$) and layered-power
+    degree inheritance, exact $r = 1, 2$ and Hamidoune vertex-transitive
+    global girth, Shen's exact high-girth threshold
+    ($g \le \max\{\lceil n/r \rceil, 2r - 2\}$ and
     $n \ge 2r^2 - 3r + 1$), weighted slope-$1$ global girth
     ($g \le W/r + 6\sqrt{W/r} + 37$ and $(1 + \delta)W/r + O(1/\delta)$),
     universal weighted blow-up lifting, and real-weighted $k$-step ball
@@ -1057,45 +1067,50 @@ and all-$q$ stationary quadratic Markov-chain forms.
     non-minimality of nonnegative $1$-cut block matrices, exact $2$-cut
     crossing girth, and $2$-variable dual LP collapse bridged to
     \texttt{SignedSupport}.
-  \item \emph{\texttt{DATG.Core.RegularityStability} ($4{,}968$ LoC, $85$ theorems).}
+  \item \emph{\texttt{DATG.Core.RegularityStability} ($5{,}480$ LoC, $92$ theorems).}
     Proves the multi-channel bounded $[0, 1]$-kernel and directed
     Szemer\'edi regularity lemmas, directed cut-norm (\texttt{dirCutNorm})
+    and Two-Law spectral stability ($\sqrt{d}\,\sigma_1(H-A)\|\nu\|_2^2$)
     theory, all-$q$ directed cycle counting and $\QFree(q)$ removal
     lemmas bridged directly to \texttt{FlagSOS}, classical
     Andr\'asfai--Erd\H{o}s--S\'os ($\delta > 2n/5$) and sharp
     F\"uredi--Mantel / Erd\H{o}s--Simonovits stability, and the
     regularity--stability--exactness pipeline snapping uniform block
     densities directly into \texttt{MeasuredStability}.
-  \item \emph{\texttt{DATG.Core.StationaryQuadratic} ($7{,}161$ LoC, $96$ theorems).}
+  \item \emph{\texttt{DATG.Core.StationaryQuadratic} ($8{,}165$ LoC, $114$ theorems).}
     Develops general weight-biased Markov chains ($\forall q > 0$, zero
-    girth assumption), universal all-$q$ Markov ceiling
-    $p_v \le \frac{1}{q+1}$, the universal ratio $J_t \ge 0$,
+    girth assumption), arbitrary integer-matrix
+    $\det(I + qA) \equiv 1 \pmod q$ ($|q| \ge 2$ invertibility),
+    irregular weighted $\QFree(3)$ floor, universal all-$q$ Markov
+    ceiling $p_v \le \frac{1}{q+1}$, the universal ratio $J_t \ge 0$,
     upper-level-cut imbalance, and monotone-$\varphi$ tilted couplings;
     constructs the second stochastic stationary chain
-    $L = (I + qA)\diag(x)$ with general-$q$ quadratic law and
-    $1 \le \sigma C$; proves the exact exponent-$2$ non-edge SOS
-    identity, symmetric counter-monotone finite rearrangement, and the
-    full $[0, 2]$ power-window and monotone-tilt criterion from
-    $C \le 1$; establishes universal all-$q$ ($q \ge 3$) $(q+1)$-step
-    stationary concentration with exact $\vec{C}_{q+1}$ rigidity, full
-    Motzkin--Straus ($\le 1 - 1/\omega$) and Tur\'an's theorem, and
-    arbitrary regular-fiber compositions over shortcut-free bases; and
-    closes non-group biregular two-block $\QFree(3)$ digraphs completely
-    via the weighted second-neighborhood product law and a
-    three-triangle Bernstein cubic certificate.
+    $L = (I + qA)\diag(x)$ with primitive convergence $L^r \to m$, exact
+    Schur trace $T_S$ on $1$- and $2$-separators, minimal-failure
+    $C - 1 \ge 1/T$, and $1 \le \sigma C$; proves the exact exponent-$2$
+    non-edge SOS identity, symmetric counter-monotone finite
+    rearrangement, and the full $[0, 2]$ power-window and monotone-tilt
+    criterion from $C \le 1$; establishes universal all-$q$ ($q \ge 3$)
+    $(q+1)$-step stationary concentration iff characterization with
+    exact $\vec{C}_{q+1}$ rigidity, full Motzkin--Straus
+    ($\le 1 - 1/\omega$) and Tur\'an's theorem, and arbitrary
+    regular-fiber compositions over shortcut-free bases; and closes
+    non-group biregular two-block $\QFree(3)$ digraphs completely via
+    the weighted second-neighborhood product law and a three-triangle
+    Bernstein cubic certificate.
 \end{enumerate}
 
 \subsection{Complete formal catalog and standalone manuscripts}\label{subsec:p9-formal-catalog}
 
 Directed Arithmetic Tensor Geometry is backed by a sovereign,
-maximum-generality Lean~4.35.0 formalization (\texttt{DATG}, $58$ Lean
-files comprising $55$ proof modules plus three root aggregators,
-$210{,}188$ proof-module LoC, $210{,}463$ total LoC, $3{,}594$
-kernel-verified theorems, \texttt{0} warnings under
-\texttt{-DwarningAsError=true}, \texttt{0} \texttt{sorry}, \texttt{0}
-\texttt{admit}, \texttt{0} \texttt{native\_decide}, \texttt{0}
-\texttt{unsafe}, \texttt{0} custom axioms, and
-\texttt{Lean.collectAxioms} strictly inside
+maximum-generality Lean~4.35.0 formalization (\texttt{DATG} v3.5, $58$
+Lean files comprising $55$ proof modules plus three root aggregators,
+$235{,}001$ proof-module LoC, $235{,}276$ total LoC, $4{,}155$
+public theorem declarations and $20{,}255$ origin-attributed theorems,
+\texttt{0} warnings under \texttt{-DwarningAsError=true}, \texttt{0}
+\texttt{sorry}, \texttt{0} \texttt{admit}, \texttt{0}
+\texttt{native\_decide}, \texttt{0} \texttt{unsafe}, \texttt{0} custom
+axioms, and \texttt{Lean.collectAxioms} strictly inside
 $\{\texttt{propext},\ \texttt{Classical.choice},\ \texttt{Quot.sound}\}$),
 alongside the separate historical $69$-module legacy all-$q$
 Caccetta--H\"aggkvist archive (\texttt{LeanCH.DATG}, $238{,}768$ LoC,
@@ -1103,12 +1118,12 @@ outside this snapshot build, plus $1{,}662$-LoC \texttt{Capstone.lean},
 $3$ master unconditional showcases, $18$ explicitly isolated open goals):
 \begin{enumerate}
   \item \textbf{Purified \texttt{DATG.Core} ($28$ maximum-generality engines + \texttt{TracialSOSSextic} + \texttt{Bridges}):}
-    $132{,}689$ proof-module LoC and $2{,}901$ module theorems (plus the
-    root sentinel \texttt{DATG.Core}, totaling $2{,}902$), keeping every
+    $147{,}079$ proof-module LoC and $3{,}255$ module theorems (plus the
+    root sentinel \texttt{DATG.Core}, totaling $3{,}256$), keeping every
     foundation at its widest natural level of abstraction with zero
     conjecture-specific specialization or target-conjecture naming.
   \item \textbf{Populated \texttt{DATG.Targets.*} ($6$ target pillars + \texttt{DATG.Capstone}):}
-    $77{,}499$ LoC and $692$ theorems across \texttt{CH} (including
+    $87{,}922$ LoC and $899$ theorems across \texttt{CH} (including
     \texttt{V2Strike}, \texttt{BallGrowth\allowbreak AndSpectral},
     \texttt{FlagSOSCertData}, \texttt{FlagSOSCerts},
     \texttt{Signed\allowbreak Inverse\allowbreak And\allowbreak Stability}, and
@@ -1123,14 +1138,17 @@ $3$ master unconditional showcases, $18$ explicitly isolated open goals):
     \texttt{Three\allowbreak Color\allowbreak Planar}, and
     \texttt{Paper1Complete}), \texttt{Tuza} (including
     \texttt{Oriented\allowbreak Tuza\allowbreak Three\allowbreak Halves}), and
-    \texttt{SNC}, bundled with \texttt{DATG.Core} in the $1{,}630$-LoC
-    \texttt{DATG.Capstone} ($2$ theorems: the $158$-conjunct
-    \texttt{datg\_core\_\allowbreak master\_\allowbreak showcase} and
-    $7$-part \texttt{datg\_pillars\_\allowbreak loaded}).
+    \texttt{SNC}, bundled with \texttt{DATG.Core} in the modular
+    $3{,}009$-LoC \texttt{DATG.Capstone} ($12$ public theorems: the
+    $158$-conjunct \texttt{datg\_core\_\allowbreak master\_\allowbreak showcase},
+    $9$ named v3.5 domain bundles totaling $90$ flagship theorems inside
+    \texttt{datg\_v35\_\allowbreak modular\_\allowbreak showcase} for
+    $248$ live capstone conjuncts, plus $7$-part
+    \texttt{datg\_pillars\_\allowbreak loaded}).
 \end{enumerate}
 
 Table~\ref{tab:p9-formal-architecture} indexes the complete sovereign
-\texttt{DATG} v3.4 formal library (with legacy \texttt{LeanCH.DATG}
+\texttt{DATG} v3.5 formal library (with legacy \texttt{LeanCH.DATG}
 Modules~1--69 indexed in Appendix~\ref{app:lean}).
 
 {\scriptsize
@@ -1138,7 +1156,7 @@ Modules~1--69 indexed in Appendix~\ref{app:lean}).
 \setlength{\LTpre}{6pt}
 \setlength{\LTpost}{6pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.31\textwidth}>{\raggedleft\arraybackslash}p{0.075\textwidth}>{\raggedleft\arraybackslash}p{0.06\textwidth}>{\raggedright\arraybackslash}p{0.505\textwidth}@{}}
-\caption{Complete Lean~4.35 formal architecture of sovereign \textup{DATG} v3.4 ($58$ Lean files, $55$ proof modules, $210{,}188$ proof-module LoC, $3{,}594$ kernel theorems, $0$ warnings, strictly $[\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}]$).}\label{tab:p9-formal-architecture}\\
+\caption{Complete Lean~4.35 formal architecture of sovereign \textup{DATG} v3.5 ($58$ Lean files, $55$ proof modules, $235{,}001$ proof-module LoC, $4{,}155$ public theorems / $20{,}255$ origin theorems, $0$ warnings, strictly $[\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}]$).}\label{tab:p9-formal-architecture}\\
 \toprule
 Module & LoC & Thms & Core / target mathematical scope \\
 \midrule
@@ -1149,67 +1167,67 @@ Module & LoC & Thms & Core / target mathematical scope \\
 \endhead
 \bottomrule
 \endfoot
-\multicolumn{4}{@{}l}{\emph{Purified \texttt{DATG.Core} --- 28 engines + \texttt{TracialSOSSextic} + \texttt{Bridges} ($132{,}689$ LoC, $2{,}901$ thms + $1$ sentinel)}} \\
+\multicolumn{4}{@{}l}{\emph{Purified \texttt{DATG.Core} --- 28 engines + \texttt{TracialSOSSextic} + \texttt{Bridges} ($147{,}079$ LoC, $3{,}255$ thms + $1$ sentinel)}} \\
 \midrule
-\texttt{Core.DPCG} & $4{,}077$ & $204$ & Von Neumann minimax, Fulkerson reciprocity, Axiom~(OB), primality, Lorentzian--Burg minimax \& $\mathrm{LBW}$ \\
-\texttt{Core.GaloisResidual} & $2{,}666$ & $85$ & Closure-boundary submodularity, all-$q$ Left-Galois $\mathrm{Ext}_q$, $\R_{\ge 0}$ shell contraction, partial cloning \\
+\texttt{Core.DPCG} & $4{,}678$ & $228$ & Minimax, equivariant transitive minimax, projective Singer $\le (q+1)\sqrt{q}-q$, Axiom~(OB), Lorentzian--Burg \\
+\texttt{Core.GaloisResidual} & $2{,}803$ & $94$ & Ordered-monoid submodularity, strong connectivity, all-$q$ Left-Galois $\mathrm{Ext}_q$, $\R_{\ge 0}$ shell contraction \\
 \texttt{Core.HoleRotation} & $6{,}172$ & $127$ & Richardson kernels, loop/all-$k$ hole-rotation, Brooks, Lov\'asz $\frac{4}{5}$-Brooks, bipartite/cut KP, \texttt{HasFracAcyclicCover} \\
-\texttt{Core.Coverage} & $4{,}907$ & $112$ & Chv\'atal--Lov\'asz, weighted Landau King, bilinear polarization, $(2n+6)$ all-$c$ prime extension, Quadruple Equiv. \\
-\texttt{Core.CutFlow} & $5{,}964$ & $175$ & Birkhoff modularity, Robbins (1939), Edmonds (1973), bridges/comps, circular $r$-flow $\lceil\tau/r\rceil$, Ehrhart dilation \\
+\texttt{Core.Coverage} & $8{,}217$ & $219$ & Affine ($\lambda\in[0,1]$) \& half-credit coupled-polytope substitution, exact $\vchi_f(C_k[H_i])$, Landau King, $(2n+6)$ prime ext. \\
+\texttt{Core.CutFlow} & $6{,}826$ & $189$ & Robbins (1939), Edmonds (1973), bridges, circular $r$-flow, exact denom.\ gcd spectrum, dyadic/base-$b$ iff, $< \max(1,|E|)$ rounding \\
 \texttt{Core.TotalUnimodularity} & $2{,}185$ & $41$ & Ghouila-Houri (1962) iff, TU box optimality, strong LP duality, Edmonds $2$-laminar TU, Tutte network-matrix TU \\
-\texttt{Core.LucchesiYounger} & $2{,}470$ & $52$ & Cross-free uncrossing, signed-cut TU, Edmonds--Giles, Frank rounding, capacitated Lucchesi--Younger, frac.\ dijoin \\
+\texttt{Core.LucchesiYounger} & $2{,}451$ & $59$ & Cross-free uncrossing, signed-cut TU, Edmonds--Giles, Frank rounding, capacitated Lucchesi--Younger, frac.\ dijoin \\
 \texttt{Core.Combinatorial\allowbreak Nullstellensatz} & $1{,}384$ & $35$ & Alon CN~I--II (arbitrary integral domains), permanent lemma, Cauchy--Davenport, Alon--Tarsi (1992) list coloring \\
 \texttt{Core.CyclePacking} & $7{,}082$ & $38$ & Directed Menger, sharp Ai--Yi cycle packing \& Lemma~4.1, Karp tropical duality, Gallai--Milgram/R\'edei/Dilworth \\
 \texttt{Core.AdditiveStructure} & $2{,}929$ & $103$ & Hamidoune atoms, non-Abelian Cayley atom subgroups, absorbing-tube loss, Petridis--Pl\"unnecke--Ruzsa, Kneser (1953) \\
 \texttt{Core.SpectralPerron} & $3{,}222$ & $100$ & Perron--Frobenius \& Dobrushin convergence, Collatz--Wielandt, Birkhoff--von Neumann, Sinkhorn--Knopp scaling \\
-\texttt{Core.MatroidIntersection} & $6{,}076$ & $117$ & Finite matroids/polymatroids, Edmonds Intersection/Union, restrict/contract, rank-$2$ gluing, Frank rebalancing \\
-\texttt{Core.EntropicLLL} & $2{,}640$ & $101$ & Asymmetric lopsided LLL, Shearer iff criterion (1985), Shannon entropy, Shearer lemma (1986), Loomis--Whitney \\
-\texttt{Core.TracialSOS} & $6{,}120$ & $113$ & Spectral Jensen, Rank-2 Grassmann Loewner, cubic $x^3$ \& indefinite quartic $x^4$ SOS, block-diag.\ \textup{FENCHEL-EXACT} \\
-\texttt{Core.TracialSOSSextic} & $2{,}286$ & $35$ & Zero-diagonal indefinite sextic $x^6$ complex Frobenius-SOS + Loewner/Schur off-diagonal \textup{FENCHEL-EXACT} \\
-\texttt{Core.DiscreteConvexity} & $2{,}660$ & $81$ & Lov\'asz (1983) extension/iff, $L^\natural$- \& $M^\natural$-convexity, Frank (1982) separation, Murota (1998) discrete Fenchel \\
-\texttt{Core.DirectedTreewidth} & $4{,}332$ & $33$ & Inductive $k$-trees, \texttt{HasMinor}/\texttt{K4MinorFree}/Dirac, chordality, $2$-tree forest gluing, $(p,b)$-dicoloring automaton \\
-\texttt{Core.BlossomMatching} & $11{,}296$ & $140$ & Berge, Tutte--Berge, Petersen, Gallai--Edmonds, Balinski $\frac{3}{2}$, Edmonds (1965) blossom polytope, Tutte $b$-factors \\
-\texttt{Core.IndependentSets} & $5{,}925$ & $3$ & Sovereign Engine~\#28: self-contained Staton's $\frac{5}{14}$ independence theorem for triangle-free subcubic graphs \\
+\texttt{Core.MatroidIntersection} & $7{,}267$ & $133$ & Edmonds Intersection/Union, weighted polymatroid intersection + split duality, all-$j$ crossing-base int.\ decomp., rank-$2$ gluing \\
+\texttt{Core.EntropicLLL} & $3{,}404$ & $130$ & Asymmetric lopsided LLL, Shearer iff (1985), Shannon entropy, Shearer/LLL acyclic $k$-coloring $\Rightarrow \vchi_f$/coverage, Loomis--Whitney \\
+\texttt{Core.TracialSOS} & $6{,}120$ & $113$ & Spectral Jensen, Rank-2 Grassmann Loewner, cubic $x^3$ \& indefinite quartic $x^4$ SOS, exact block Fenchel splitting \\
+\texttt{Core.TracialSOSSextic} & $2{,}822$ & $52$ & Zero-diagonal indefinite sextic $x^6$ SOS + unequal-block cone of $x^4+x^6$ zero-block-diagonal trace inequalities \\
+\texttt{Core.DiscreteConvexity} & $3{,}047$ & $97$ & Lov\'asz (1983) extension/iff, explicit $k$-step boundary Lov\'asz formula, $L^\natural$/$M^\natural$-convexity, Frank, Murota Fenchel \\
+\texttt{Core.DirectedTreewidth} & $5{,}033$ & $43$ & Inductive $k$-trees, \texttt{K4MinorFree} $\leftrightarrow$ partial $2$-trees, chordality, $2$-tree forest gluing, $(p,b)$-dicoloring automaton \\
+\texttt{Core.BlossomMatching} & $13{,}205$ & $152$ & Berge, Tutte--Berge, Petersen, odd-cut matching weights, signed Edmonds blossom duality, cardinality $b$-matching duality \\
+\texttt{Core.IndependentSets} & $6{,}554$ & $11$ & Staton $\frac{5}{14}$ \& edge-deficit $13|V| \le 28\alpha + 2|E|$, $2(|V|-\nu) \le 3\alpha$, no-deficit-$1$ pentagon $7(|V|-\nu) \le 10\alpha + |C_5|$ \\
 \texttt{Core.FlagSOS} & $5{,}283$ & $158$ & Exact finite flag products (Razborov 2007), \texttt{lexBlowup} error elimination, $LDL^{\mathsf T}$ Gram/Schur PSD, \texttt{FlagSOSCert} \\
 \texttt{Core.SpectralGap} & $3{,}722$ & $141$ & Complex Schur, Rayleigh/Weyl, Hoffman (1970), SVD expander mixing, $\sigma_2$ floor, undirected \& Chung (2005) Cheeger \\
-\texttt{Core.PlanarDuality} & $6{,}424$ & $133$ & Comb.\ maps, Euler--Poincar\'e, $K_{3,3}$-free, $\triangle$-free $3$-deg., algebraic planar $5$-color, $90^\circ$-CW dual, Planar Younger \\
+\texttt{Core.PlanarDuality} & $7{,}737$ & $164$ & Comb.\ maps, Euler--Poincar\'e, signed face bound, algebraic $5$-color, odd global mincut TU, capacitated $90^\circ$-CW dual, Planar Younger \\
 \texttt{Core.SignedSupport} & $1{,}993$ & $59$ & Minimal-support inverse positivity, modular adjugate, $\rho(BD)<1$ loss law, non-TU shore LP, $\ell_1$ separation \\
 \texttt{Core.MeasuredStability} & $2{,}824$ & $74$ & Cyclic sumset rigidity, link composition, all-$q$ two-weight cleanup, edit-distance core extractor, $G_9$ guard \\
 \texttt{Core.SchurMonotonicity} & $4{,}251$ & $105$ & Non-$Z$ Banachiewicz \& bordered Schur, rank-$1$ splitting iff, Fiedler--Pt\'ak, Berman--Plemmons, Gershgorin/Brauer \\
-\texttt{Core.LayeredGirth} & $4{,}666$ & $142$ & Weighted layers, Shen high-girth ($g \le \max(\lceil n/r\rceil, 2r-2)$), exact $r=1,2$ \& VT, slope-$1$ wtd.\ girth, $k$-step ball doubling \\
+\texttt{Core.LayeredGirth} & $4{,}790$ & $157$ & Weighted layers, hypothesis-free power-girth ($st\le q$) \& degree inheritance, Shen high-girth, slope-$1$ girth, $k$-step doubling \\
 \texttt{Core.DirectedConnectivity} & $5{,}311$ & $150$ & SCC DAG, ear decomp., directed arc/vertex Menger, Mader splitting-off, $1$-cut block exclusion, $2$-cut dual LP collapse \\
-\texttt{Core.RegularityStability} & $4{,}968$ & $85$ & Multi-kernel \& directed regularity, \texttt{dirCutNorm}, all-$q$ \texttt{FlagSOS} removal, Andr\'asfai--Erd\H{o}s--S\'os, stability--exactness \\
-\texttt{Core.StationaryQuadratic} & $7{,}161$ & $96$ & All-$q$ weight-biased Markov chains \& ceiling, $(q+1)$-step concentration/rigidity, Motzkin--Straus/Tur\'an, $2$-block Bernstein \\
-\texttt{Core.Bridges} & $1{,}693$ & $63$ & Canonical digraph/graph/VT/girth bridges, minimax--coverage bijections, Alon--Tarsi planar bipartite $3$-list coloring \\
-\textbf{Subtotal \texttt{DATG.Core}} & $\mathbf{132{,}689}$ & $\mathbf{2{,}901}$ & \textbf{Zero conjecture-specific assumptions or codenames} ($+1$ root sentinel \texttt{DATG.Core} $= 2{,}902$). \\
+\texttt{Core.RegularityStability} & $5{,}480$ & $92$ & Multi-kernel \& directed regularity, \texttt{dirCutNorm}, Two-Law spectral stability, all-$q$ \texttt{FlagSOS} removal, Andr\'asfai--Erd\H{o}s--S\'os \\
+\texttt{Core.StationaryQuadratic} & $8{,}165$ & $114$ & All-$q$ Markov chains, arbitrary $\det(I+qA)\equiv 1$, convergent $L^r \to m$ \& Schur trace $T_S$, $(q+1)$-step iff, Motzkin--Straus, $2$-block \\
+\texttt{Core.Bridges} & $2{,}122$ & $77$ & Canonical engine bridges, strict single-direction Alon--Tarsi planar bipartite orientation + Hakimi--Rado--Hall variable-list coloring \\
+\textbf{Subtotal \texttt{DATG.Core}} & $\mathbf{147{,}079}$ & $\mathbf{3{,}255}$ & \textbf{Zero conjecture-specific assumptions or codenames} ($+1$ root sentinel \texttt{DATG.Core} $= 3{,}256$). \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{Populated \texttt{DATG.Targets.*} --- 6 target pillars + \texttt{DATG.Capstone} ($77{,}499$ LoC, $692$ thms)}} \\
+\multicolumn{4}{@{}l}{\emph{Populated \texttt{DATG.Targets.*} --- 6 target pillars + \texttt{DATG.Capstone} ($87{,}922$ LoC, $899$ thms)}} \\
 \midrule
-\texttt{Targets.CH} & $462$ & $28$ & Absorbing-tube \& target-shell cloning, Galois-residual, Hamidoune VT/Cayley/$\kappa_1$, and Ai--Yi Lemma~4.1 $\CH(q)$ exports \\
-\texttt{Targets.CH.\allowbreak V2Strike} & $651$ & $16$ & $\kappa = \frac{1}{100}$ Ai--Yi, $25qr \le 38|V|$, golden-ratio $q=3$, $\kappa_{1,w}$, Shearer \textup{SNC}$(q)$, normal disk SOS \\
+\texttt{Targets.CH} & $700$ & $32$ & Absorbing-tube/shell cloning, Hamidoune VT/Cayley, \texttt{IsOneSum}$\leftrightarrow$\texttt{IsOneCut}, direct non-hereditary $1$-sum/subst.\ $\CH$, Ai--Yi \\
+\texttt{Targets.CH.\allowbreak V2Strike} & $651$ & $15$ & $\kappa = \frac{1}{100}$ Ai--Yi, $25qr \le 38|V|$, golden-ratio $q=3$, $\kappa_{1,w}$, Shearer \textup{SNC}$(q)$, normal disk SOS \\
 \texttt{Targets.CH.\allowbreak BallGrowthAndSpectral} & $3{,}042$ & $21$ & $10000 qr \le 13863|V|$, $3qr \le 4|V|$ ($q \le 17$), Schur/SVD $\sigma_2 \le \frac{1}{2}d$, \texttt{FlagSOSCert} $\Q$ $4$, \textup{SNC}$(q)$ spanning \\
-\texttt{Targets.CH.\allowbreak FlagSOSCertData}+\texttt{Certs} & $4{,}790$ & $59$ & Pure-kernel $200r \le 69|V|$, universal zero-gap $3qr \le 4|V|$ ($\forall q \ge 2$), $25qr \le 32|V|$ ($q \ge 5800$), Shearer vacuity \\
-\texttt{Targets.CH.\allowbreak SignedInverseAndStability} & $3{,}591$ & $60$ & Amplification, inverse-positivity, trace-deficit $\CH(2)$, mod-$q$/Gordan rigidity, $1$-sum/block-cactus, antipodal $\varepsilon\ge 0$, $C_{13}$ refut. \\
-\texttt{Targets.CH.\allowbreak ConnectivityAndStationary} & $8{,}172$ & $58$ & Stationary ratio, all-$q$ shortcut-free \& $K_4$-minor-free, $3$-connected $\CH(3)$, biregular $2$-block \& $2$-orbit Abelian, bordered Schur \\
-\texttt{Targets.ES} & $1{,}220$ & $25$ & All-$t \ge 3$ closure, $\Delta^- \le 4 \Rightarrow q_2 \le n/2$, $\Delta^- \le 3 \Rightarrow v_{\mathrm{QK}} \le \frac{1}{2}$, \textup{NL}$\Rightarrow$\textup{ES-QK}, sign-inversion equiv. \\
-\texttt{Targets.ES.\allowbreak RenormalizationClosures} & $1{,}617$ & $10$ & Semicomplete $r$-partite, $4$-/$3$-colorable KP closures, universal round back-jump $\pi$-cycle $\gamma_{\mathrm{cov}}^{(1/2)} \ge \frac{1}{2}$ \\
+\texttt{Targets.CH.\allowbreak FlagSOSCertData}+\texttt{Certs} & $5{,}847$ & $89$ & Pure-kernel $200r \le 69|V|$, $3qr \le 4|V|$, $25qr \le 32|V|$, layered-power Flag-SOS, real Shearer minimax, $G_{25}$ $\delta^+=4$ $\mathrm{SNC}(3)$ witness \\
+\texttt{Targets.CH.\allowbreak SignedInverseAndStability} & $4{,}797$ & $71$ & Amplification, inverse-positivity, arbitrary-matrix mod-$q$, direct $1$-sum/subst., $C_{13}$, $3$-block, $9$v $C_4[H,1,1,1]$, infinite $9/17$ family \\
+\texttt{Targets.CH.\allowbreak ConnectivityAndStationary} & $8{,}488$ & $71$ & Convergent $L^r\to m$ \& Schur trace $T_S$, all-$q$ shortcut-free \& $K_4$-minor-free, $3$-conn.\ $\CH(3)$, $2$-block/Abelian, Two-Law spectral cleanup \\
+\texttt{Targets.ES} & $1{,}234$ & $26$ & All-$t \ge 3$ closure, $\Delta^- \le 4 \Rightarrow q_2 \le n/2$, $\Delta^- \le 3 \Rightarrow v_{\mathrm{QK}} \le \frac{1}{2}$, Quadruple Equiv., \textup{NL}$\Rightarrow$\textup{ES-QK}, sign-inversion \\
+\texttt{Targets.ES.\allowbreak RenormalizationClosures} & $1{,}931$ & $20$ & Affine/half coupled-polytope substitution, $\vchi_f(C_k[H_i])$ ES-QK, semicomplete $r$-partite, $4$-/$3$-col.\ KP, universal round closure \\
 \texttt{Targets.ES.\allowbreak TotalBipartite} & $2{,}146$ & $53$ & $\mathrm{TB}_{2k+1}$, $v_{\mathrm{QK}} \le \max(\frac{1}{2}, 1 - \frac{4}{3d})$, $\frac{58}{105}n$, $(d+7)q_2 \le (d+3)n$, semicomplete multipartite $\gamma_{\mathrm{cov}}^{(1/2)} \ge \frac{1}{2}$ \\
 \texttt{Targets.ES.\allowbreak IndegreeFive} & $7{,}102$ & $24$ & $\Delta^- \le 5 \Rightarrow q_2 \le \lfloor n/2\rfloor$, $\Delta^- \le 4 \Rightarrow v_{\mathrm{QK}} \le \frac{19}{30}$, all-$c$ strong-prime, $n - q_2 \ge 2^{-601} n / (d^{1/3}\ln(2d))$ \\
 \texttt{Targets.ES.\allowbreak AsymmetricIndegreeEight} & $3{,}556$ & $27$ & $\Delta^- \le d \le 8, \Delta^-_{\mathrm{asym}} \le 5$ (no short all-$5$ asym.\ cycle) $\Rightarrow q_2 \le \lfloor n/2\rfloor$, $\Delta^- \le 2$ $\gamma_{\mathrm{cov}} \ge \frac{1}{2}$, private sources \\
-\texttt{Targets.ES.\allowbreak ClosuresAndPaper2Complete} & $5{,}106$ & $54$ & Line/Kautz $K(d,k)$, full prime-power Singer $\mathrm{Sin}(q)$, spectral regular ES-QK, $5$ \textup{NL}$\Rightarrow$\textup{ES-QK} lifts, Paper~2 $100\%$ \\
+\texttt{Targets.ES.\allowbreak ClosuresAndPaper2Complete} & $6{,}614$ & $85$ & 100\% Paper~2 master: affine/half subst., $T_5^*$ HAQT sep., Kautz/Singer (+$\sqrt{q}$), $2-2^{-j}$ blowups, equivariant, LLL, $5$ \textup{NL}$\Rightarrow$\textup{ES-QK} \\
 \texttt{Targets.Woodall} & $319$ & $14$ & $k=2$, $st$-series--parallel, $\min(\rho,\rho^\rev)\le 1$, biregular/star-dom., single-source/sink, cross-free non-tight Woodall \\
 \texttt{Targets.Woodall.\allowbreak ExactK3} & $3{,}065$ & $23$ & $3$-deg./$\triangle$-free planar dual Woodall $k=3$, partial $3$-trees, $\tau_{\mathrm{fv}} \le 2$, $\le 2$-comp.\ $(1,2)$-peel, $\mathrm{bc}=0$ \\
-\texttt{Targets.Woodall.\allowbreak Rank4And5} & $9{,}932$ & $56$ & Rank-$\le 4$ removable bases, $\min(\rho,\rho^\rev)\le 4$ \& $N_{\ne 0}\le 9$ Woodall $k=3$, Rank-$5$ split reduction, $36$v $G_{012}$ refutation \\
+\texttt{Targets.Woodall.\allowbreak Rank4And5} & $10{,}644$ & $69$ & Rank-$\le 4$ removable bases, global \& block-local $\min(\rho,\rho^\rev)\le 4$ Woodall $k=3$, Rank-$5$ split, $G_{012}\text{Map}\simeq G_{012}$ \& refut. \\
 \texttt{Targets.NL} & $1{,}476$ & $13$ & Minimal $3$-dicritical oriented graphs, $\mathcal{M}(D)$, $(2,2)$-directed-cactus, $1$-apex $\Delta \le 4 \Rightarrow \vchi \le 2$ \\
 \texttt{Targets.NL.\allowbreak PartialFourTrees}+\texttt{Cert} & $5{,}824$ & $32$ & Partial $4$-trees $\vchi_f \le \frac{7}{3}$ ($211$-state cert.), $3$-apex $\frac{39}{16}$/$\frac{7}{3}$/$\frac{349}{146}$, $\mathrm{MAD}\le 5$ $\frac{42}{17}$, $4$-col.\ $\frac{12}{5}$ \\
-\texttt{Targets.NL.\allowbreak ThreeColorPlanar} & $1{,}311$ & $7$ & All $3$-colorable simple planar orientations $\vchi_f \le \frac{12}{5}$ (zero 4CT; $\le 2$ without bichrom.\ $\vec{C}_4$), $4$-col.\ barrier \\
-\texttt{Targets.NL.\allowbreak Paper1Complete} & $5{,}861$ & $36$ & Outerplanar $\QFree(q)$ $\frac{q+1}{q}$, $\Ldim \le 1 \Rightarrow \vchi \le 2$, planar $\nu_{\vec{C}_3}\le 3 \Rightarrow \frac{119}{48}$, $\mathrm{RingC}_4(2m)$ refutation \\
-\texttt{Targets.Tuza} & $1{,}995$ & $42$ & Planar oriented $\vec{C}_3$-TU, $I(5,2)$ $\det=2$, zero-4CT wtd.\ planar Tuza on \texttt{CombMap}, $\phi$-rounding, shared-arc gluing \\
-\texttt{Targets.Tuza.\allowbreak OrientedTuzaThreeHalves} & $4{,}487$ & $26$ & Weighted private-arc $\frac{3}{2}$, zero-private mult-$\le 2$ ($\frac{3}{2}$, $\frac{7}{5}$), bridgeless exact-$2$-reg.\ $\frac{7}{5}$ (Petersen), hybrid gluing \\
-\texttt{Targets.SNC} & $144$ & $6$ & Zero-blowup integer-weighted, real-weighted, and unweighted \textup{SNC}, \texttt{DPCG} bridges, \& \texttt{snc\_pillar\_ready} \\
-\texttt{DATG.Capstone} & $1{,}630$ & $2$ & \texttt{datg\_core\_master\_showcase} ($158$ master conjuncts) + $7$-part \texttt{datg\_pillars\_loaded} \\
+\texttt{Targets.NL.\allowbreak ThreeColorPlanar} & $2{,}213$ & $18$ & $3$-col.\ planar $\frac{12}{5}$/$2$, general $m$-color palette bound, planar Hoffman $\mu_{\min}\le -\frac{1}{4}$, triangle-free subcubic $\lambda_{\min}\le -\frac{5}{9}d$ \\
+\texttt{Targets.NL.\allowbreak Paper1Complete} & $7{,}813$ & $60$ & Ear-attachable $\QFree(q)$, $\Ldim \le 1$ iff, sharp $n \le 5$ $\frac{7}{4}$ ($T_5^*$) \& pure-kernel order-$6$ $QR_7-0$ rigidity, $\nu_{\vec{C}_3}\le 3$, $\mathrm{RingC}_4(2m)$ \\
+\texttt{Targets.Tuza} & $2{,}762$ & $52$ & Unconditional planar oriented $\vec{C}_3$-TU \& zero-4CT wtd.\ planar Tuza directly on \texttt{CombMap} (zero pullback/4CT), $\phi$-rounding \\
+\texttt{Targets.Tuza.\allowbreak OrientedTuzaThreeHalves} & $3{,}158$ & $47$ & Weighted private-arc $\frac{3}{2}$, mult-$\le 2$ ($\frac{3}{2}$, $\frac{7}{5}$), unconditional exact-$2$-reg.\ $5\tau\le 7\nu$ (no \texttt{hnob}/\texttt{hOr}), pentagon $7\tau \le 10\nu + t$ \\
+\texttt{Targets.SNC} & $1{,}531$ & $25$ & Zero-blowup weighted SNC, small-order survival ($n \le 4$), pure-kernel $4$--$5$--$6$ threshold witnesses \& $\vec{C}_7 + (0,5)$ correction \\
+\texttt{DATG.Capstone} & $3{,}009$ & $12$ & \texttt{datg\_core\_master\_showcase} ($158$ conjuncts) + $9$ named v3.5 domain bundles ($90$ theorems) + \texttt{datg\_pillars\_loaded} \\
 \midrule
-\textbf{Grand Total (\texttt{DATG})} & $\mathbf{210{,}188}$ & $\mathbf{3{,}594}$ & \textbf{$55$ proof modules ($58$ files w/\ aggregators, $+$ legacy $69$-mod.\ \texttt{LeanCH.DATG}); $0$ warnings, std.\ axioms.} \\
+\textbf{Grand Total (\texttt{DATG})} & $\mathbf{235{,}001}$ & $\mathbf{4{,}155}$ & \textbf{$55$ proof modules ($58$ files w/\ aggregators; $20{,}255$ origin thms); $0$ warnings, std.\ axioms.} \\
 \end{longtable}
 }
 
@@ -1223,43 +1241,54 @@ monograph under \texttt{papers/}:
     Oriented $\vec{C}_3$-Tuza $\frac{3}{2}$}
     (\texttt{papers/\allowbreak tuza/\allowbreak planar\_\allowbreak c3\_\allowbreak tu\_\allowbreak tuza\_\allowbreak and\_\allowbreak neumann\_\allowbreak lara.pdf},
     $22$~pp., Lean~4.35 certified across \texttt{Planar\allowbreak Duality}
-    (algebraic planar $5$-coloring), \texttt{Independent\allowbreak Sets},
-    \texttt{Directed\allowbreak Treewidth},
+    (algebraic planar $5$-coloring \& odd global mincut TU),
+    \texttt{Independent\allowbreak Sets},
+    \texttt{Directed\allowbreak Treewidth} (\texttt{K4MinorFree} $\leftrightarrow$ partial $2$-trees),
     \texttt{Partial\allowbreak Four\allowbreak Trees}+\texttt{Cert},
-    \texttt{Three\allowbreak Color\allowbreak Planar},
-    \texttt{Paper1\allowbreak Complete}, \texttt{Tuza},
-    \texttt{Blossom\allowbreak Matching} (Petersen), and
-    \texttt{Oriented\allowbreak Tuza\allowbreak Three\allowbreak Halves}).
+    \texttt{Three\allowbreak Color\allowbreak Planar} ($m$-color palette \& Hoffman),
+    \texttt{Paper1\allowbreak Complete} ($n \le 5$ $\frac{7}{4}$ \& order-$6$ $QR_7 - 0$ rigidity),
+    \texttt{Tuza} (unconditional zero-4CT weighted planar Tuza on \texttt{CombMap}),
+    \texttt{Blossom\allowbreak Matching}, and
+    \texttt{Oriented\allowbreak Tuza\allowbreak Three\allowbreak Halves}
+    (unconditional exact-$2$-reg.\ $5\tau \le 7\nu$ \& pentagon $7\tau \le 10\nu + t$)).
   \item \emph{Strong-Prime Renormalization, Low-Indegree Half-Bounds,
     and Total-Bipartite Slot-Burning for the Erd\H{o}s--Sz\'ekely
     Small Quasi-Kernel Conjecture}
     (\texttt{papers/\allowbreak erdos\_\allowbreak szekely/\allowbreak strong\_\allowbreak prime\_\allowbreak renormalization\_\allowbreak erdos\_\allowbreak szekely.pdf},
-    $20$~pp., principal theorems Lean~4.35 certified across $10$ modules,
-    $37{,}596$ LoC, $699$ public theorems).
+    $20$~pp., \textbf{100\%} of principal theorems Lean~4.35 certified across
+    $10$ modules, $43{,}772$ LoC, $886$ public theorems, including exact
+    affine/half-credit coupled-polytope substitution, $T_5^*$ HAQT
+    separation, equivariant minimax, Singer $\le (q+1)\sqrt{q}-q$, and
+    Shearer/LLL \textup{ES-QK}).
   \item \emph{All-$q$ Left-Galois Residuals, Weighted Submodular-Hall
     Saturation, and a Zero-Blowup Formal Proof of Real-Weighted
     Seymour's Second Neighborhood Theorem}
     (\texttt{papers/\allowbreak snc/\allowbreak galois\_\allowbreak residuals\_\allowbreak and\_\allowbreak weighted\_\allowbreak snc.pdf},
-    $18$~pp., positive engine \& sign-inversion Lean~4.35 certified;
-    $4$--$5$--$6$ finite obstructions exact-integer verified).
+    $19$~pp., positive engine, explicit $k$-step Lov\'asz extension,
+    sign-inversion, universal small-order survival, and pure-kernel
+    $4$--$5$--$6$ \& $\vec{C}_7 + (0,5)$ witnesses Lean~4.35 certified).
   \item \emph{All-$q$ Caccetta--H\"aggkvist Bounds via Exact-Rational
     Flag-SOS, Non-Normal Singular Values, Signed-Inverse Minimax, and
     Two-Weight Interval Stability}
     (\texttt{papers/\allowbreak allq\_\allowbreak ch/\allowbreak allq\_\allowbreak caccetta\_\allowbreak haggkvist\_\allowbreak flag\_\allowbreak svd\_\allowbreak signed\_\allowbreak inverse.pdf},
     $25$~pp., pure-kernel Lean~4.35 certified across $12$ modules
     including \texttt{FlagSOSCertData}+\texttt{FlagSOSCerts} ($200r \le 69|V|$,
-    all-$q$ zero-gap $3qr \le 4|V|$, $25qr \le 32|V|$),
+    all-$q$ zero-gap $3qr \le 4|V|$, $25qr \le 32|V|$, layered-power
+    inherited Flag-SOS, real Shearer minimax, $G_{25}$ witness),
     \texttt{SpectralGap}, \texttt{SignedSupport},
     \texttt{MeasuredStability}, \texttt{BallGrowthAndSpectral}, and
-    \texttt{SignedInverseAndStability}).
+    \texttt{SignedInverseAndStability} (direct $1$-sum/substitution \&
+    algebraic obstructions)).
   \item \emph{Exact Woodall $k = 3$ via Planar Duality, Bridge-Component
     Peeling, and Rank-$5$ Matroid Packing}
     (\texttt{papers/\allowbreak woodall/\allowbreak exact\_\allowbreak woodall\_\allowbreak k3\_\allowbreak matroids\_\allowbreak and\_\allowbreak planar\_\allowbreak duality.pdf},
     $20$~pp., Lean~4.35 certified across \texttt{PlanarDuality},
-    \texttt{LucchesiYounger}, \texttt{CutFlow}, \texttt{MatroidIntersection},
+    \texttt{LucchesiYounger}, \texttt{CutFlow} (exact denom.\ gcd spectrum
+    \& $< \max(1,|E|)$ rounding), \texttt{MatroidIntersection} (weighted
+    polymatroid intersection \& all-$j$ crossing-base decomp.),
     \texttt{Woodall}, \texttt{Woodall.ExactK3}, and
-    \texttt{Woodall.Rank4And5} ($\min(\rho, \rho^\rev) \le 4$,
-    Rank-$5$ tight-split reduction, $36$v $G_{012}$ refutation),
-    complemented by exact-integer Rank-$5$ graphic ($525/525$) and
-    cographic ($6{,}359/6{,}359$ eligible) certificates).
+    \texttt{Woodall.Rank4And5} (global \& block-local $\min(\rho, \rho^\rev) \le 4$,
+    Rank-$5$ tight-split reduction, $G_{012}\text{Map} \simeq G_{012}$ \&
+    $36$v refutation), complemented by exact-integer Rank-$5$ graphic
+    ($525/525$) and cographic ($6{,}359/6{,}359$ eligible) certificates).
 \end{enumerate}

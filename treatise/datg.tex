@@ -190,43 +190,53 @@ $5$-coloring, Alon--Tarsi $3$-list coloring, discrete convexity,
 bordered Schur, layered girth, Menger/Mader splitting-off, regularity,
 and all-$q$ stationary quadratic Markov forms).
 
-Across the six target pillars we prove: zero-blowup real-weighted SNC;
-for Erd\H{o}s--Sz\'ekely (principal theorems Lean-certified across $10$ modules),
-the Quadruple Strong-Prime Equivalence, all-$c \in (0, \frac{1}{2}]$
-reduction, $t \ge 3$, exact $\Delta^- \le 5$ and
-$\Delta^- \le d \in \{5,6,7,8\}, \Delta^-_{\mathrm{asym}} \le 5$ without
-short all-$5$ asymmetric cycles ($q_2 \le \lfloor n/2 \rfloor$),
-$\Delta^- \le 2 \implies \gamma_{\mathrm{cov}} \ge \frac{1}{2}$,
-$\Delta^- \le 4 \implies v_{\mathrm{QK},2} \le \frac{19}{30}$,
-$(d+7)\,q_2 \le (d+3)\,n$, $n - q_2 \ge 2^{-601} n / (d^{1/3}\ln(2d))$,
-Kautz $K(d,k)$, all prime-power Singer $\mathrm{Sin}(q)$, spectral
-regular $q_2 \le \frac{\sigma_2}{d+\sigma_2}n$, and five
+Across the six target pillars we prove: zero-blowup real-weighted SNC
+with pure-kernel $4$--$5$--$6$ threshold witnesses and explicit $k$-step
+Lov\'asz extensions; for Erd\H{o}s--Sz\'ekely (\textbf{100\%} of
+principal theorems Lean-certified across $10$ modules, $43{,}772$ LoC,
+$886$ thms), exact affine ($\lambda \in [0,1]$) and half-credit
+coupled-polytope substitution, the $T_5^*$ HAQT separation, exact
+$\vchi_f(C_k[H_i])$, Quadruple Strong-Prime Equivalence, all-$c$
+reduction, $t \ge 3$, exact $\Delta^- \le 5$ and short-cycle-free
+$\Delta^- \le d \le 8$ ($\Delta^-_{\mathrm{asym}} \le 5$),
+$\Delta^- \le 4 \Rightarrow v_{\mathrm{QK},2} \le \frac{19}{30}$,
+$(d+7)\,q_2 \le (d+3)\,n$, $2^{-601} n / (d^{1/3}\ln(2d))$ savings,
+Kautz $K(d,k)$, prime-power Singer $\mathrm{Sin}(q)$
+($|S| \le (q+1)\sqrt{q}-q$), equivariant minimax, Shearer/LLL
+\textup{ES-QK}, spectral regular bounds, and five
 \textup{NL}$\Rightarrow$\textup{ES-QK} lifts; for Tuza and Neumann-Lara,
-planar oriented $\vec{C}_3$-TU, algebraic zero-4CT weighted planar Tuza
-on \texttt{CombMap}, weighted private-arc, mult-$\le 2$, and bridgeless
-exact-$2$-reg.\ ($\frac{7}{5}$) oriented $\vec{C}_3$-Tuza, sharp
-$\phi$-rounding, planar $3$-tree $\sup \vchi_f = 2$, partial $4$-trees
-$\vchi_f \le \frac{7}{3}$, $3$-colorable planar $\vchi_f \le \frac{12}{5}$,
-outerplanar $\QFree(q)$ $\frac{q+1}{q}$, $\Ldim \le 1 \Rightarrow \vchi \le 2$,
-$\nu_{\vec{C}_3} \le 3 \Rightarrow \frac{119}{48}$, $\mathrm{RingC}_4(2m)$
-refutation, and the Singer $2$-stable refutation; for Woodall,
-$\min(\rho, \rho^\rev) \le 4$ exact $k = 3$ via Rank-$\le 4$ removable
-bases, Rank-$5$ tight-split reduction, $36$v $G_{012}$ refutation,
-triangle-free planar dual Woodall $k = 3$, $\le 2$ bridge-component
-peels, and $\lceil \tau/r \rceil$ circular flows; and for
-Caccetta--H\"aggkvist, pure-kernel Flag-SOS ($200r \le 69|V|$, universal
-zero-gap $3qr \le 4|V|$ for all $q \ge 2$, $25qr \le 32|V|$ for $q \ge 5800$),
-non-normal SVD ($\sigma_2 \le \frac{1}{2}d$), signed-inverse equivalences,
-non-VT block-cactus, $K_4$-minor-free, all-$q$ shortcut-free, all
-biregular $2$-block, and all $2$-orbit Abelian Kneser--stationary
-weighted $\CH$, $3$-connected minimal $\CH(3)$, bordered Schur, Shen
-excess descent, and all-$k$ Level-1 root gaps. The Lean~4.35 library
-totals $58$ files ($55$ proof modules), $210{,}188$ proof-module LoC
-($210{,}463$ total), and $3{,}594$ public theorem declarations ($158$
-master conjuncts, $0$ warnings, standard axioms), beside the separate
-historical $69$-module legacy archive ($238{,}768$ LoC, outside this
-build) and five standalone papers. All five unrestricted conjectures
-remain open.
+odd global mincut TU, unconditional algebraic zero-4CT weighted planar
+Tuza directly on \texttt{CombMap} (zero pullback/4CT), private-arc,
+mult-$\le 2$, unconditional exact-$2$-reg.\ ($\frac{7}{5}$, no
+bridgelessness/orientation hyp.), and pentagon ($7\tau \le 10\nu + t$)
+Tuza, planar $m$-color palette/Hoffman bounds ($\mu_{\min} \le -\frac{1}{4}$,
+subcubic $\lambda_{\min} \le -\frac{5}{9}d$),
+\texttt{K4MinorFree} $\leftrightarrow$ partial $2$-trees, partial
+$4$-trees $\frac{7}{3}$, $3$-col.\ planar $\frac{12}{5}$, sharp
+$n \le 5$ $\frac{7}{4}$ and order-$6$ $QR_7 - 0$ rigidity,
+ear-attachable $\QFree(q)$, and $\Ldim \le 1$; for Woodall, weighted
+polymatroid intersection with weight-splitting duality, all-$j$
+crossing-base integer decomposition, global and block-local
+$\min(\rho, \rho^\rev) \le 4$ exact $k = 3$, Rank-$5$ tight-split
+reduction, $G_{012}\text{Map} \simeq G_{012}$, triangle-free planar dual
+$k = 3$, $\le 2$ bridge-component peels, and exact \texttt{CutFlow}
+denominator gcd spectrum, dyadic/base-$b$ iff, and $< \max(1,|E|)$
+rounding; and for Caccetta--H\"aggkvist, pure-kernel Flag-SOS
+($200r \le 69|V|$, $3qr \le 4|V|$, $25qr \le 32|V|$) plus layered-power
+inherited Flag-SOS bounds, real-slack Shearer minimax, $G_{25}$ and
+$3$-block / $9$v / infinite-$9/17$ obstructions, non-normal SVD
+($\sigma_2 \le \frac{1}{2}d$), Two-Law spectral stability, direct
+non-hereditary $1$-sum/substitution, block-cactus, $K_4$-minor-free,
+shortcut-free, biregular $2$-block, and $2$-orbit Abelian $\CH$,
+convergent $L^r \to m$ and Schur trace $T_S$ on separators,
+$3$-connected minimal $\CH(3)$, bordered Schur, Shen excess descent, and
+unequal-block $x^4+x^6$ tracial cones. The Lean~4.35 library totals $58$
+files ($55$ proof modules), $235{,}001$ proof-module LoC ($235{,}276$
+total), and $4{,}155$ public / $20{,}255$ origin theorems ($248$ live
+capstone conjuncts across $9$ named v3.5 bundles, $0$ warnings, standard
+axioms), beside the historical $69$-module legacy archive ($238{,}768$
+LoC, outside this build) and five standalone papers. All five
+unrestricted conjectures remain open.
 \end{abstract}
 
 \maketitle

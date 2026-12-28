@@ -16,19 +16,21 @@ Tensor Geometry consists of two zero-warning libraries built on Mathlib:
     three auxiliary theorems collect the unconditional conclusions;
     Section~6B isolates $18$ open goals (each marked by \texttt{done},
     unused in \S6A).
-  \item \textbf{The sovereign twenty-eight-engine multi-target library (\texttt{DATG} v3.4):}
+  \item \textbf{The sovereign twenty-eight-engine multi-target library (\texttt{DATG} v3.5):}
     twenty-eight purified, maximum-generality \texttt{DATG.Core} engines plus
-    \texttt{TracialSOSSextic} and \texttt{Bridges} ($132{,}689$ LoC, $2{,}901$
+    \texttt{TracialSOSSextic} and \texttt{Bridges} ($147{,}079$ LoC, $3{,}255$
     module theorems plus the root sentinel), six populated
     \texttt{DATG.Targets.*} pillars (\texttt{CH}, \texttt{ES}, \texttt{Woodall},
-    \texttt{NL}, \texttt{Tuza}, \texttt{SNC}; $75{,}869$ LoC, $690$ theorems),
-    and \texttt{DATG.Capstone} ($1{,}630$ LoC, $158$ master conjuncts in
-    \texttt{datg\_core\_master\_showcase} plus $7$-part
-    \texttt{datg\_pillars\_loaded})---totaling $210{,}188$ proof-module
-    LoC ($210{,}463$ total LoC) and $3{,}594$ kernel-verified theorems across
-    $58$ Lean files ($3{,}716/3{,}716$ build jobs, $0$ warnings under
-    \texttt{-DwarningAsError=true}, $\mathrm{bad} = 0$; see
-    Table~\ref{tab:p9-formal-architecture} in
+    \texttt{NL}, \texttt{Tuza}, \texttt{SNC}; $84{,}913$ LoC, $887$ theorems),
+    and \texttt{DATG.Capstone} ($3{,}009$ LoC, $12$ public theorems: $158$
+    master conjuncts in \texttt{datg\_core\_master\_showcase} plus $9$ named
+    v3.5 domain bundles totaling $90$ flagship theorems in
+    \texttt{datg\_v35\_modular\_showcase} and $7$-part
+    \texttt{datg\_pillars\_loaded})---totaling $235{,}001$ proof-module
+    LoC ($235{,}276$ total LoC), $4{,}155$ public theorems, and $20{,}255$
+    origin-attributed theorems across $58$ Lean files ($3{,}716/3{,}716$
+    build jobs, $0$ warnings under \texttt{-DwarningAsError=true},
+    $\mathrm{bad} = 0$; see Table~\ref{tab:p9-formal-architecture} in
     Section~\ref{sec:p9-formal-core}).
 \end{enumerate}
 Every verified theorem across both libraries compiles with zero
@@ -52,7 +54,7 @@ The premise does not occur among the $18$ open goals.
 
 {\sloppy\raggedright\renewcommand{\_}{\textunderscore\allowbreak}
 We group the $69$ Caccetta--H\"aggkvist modules across the parts of the
-monograph (all $58$ sovereign \texttt{DATG} v3.4 files are indexed
+monograph (all $58$ sovereign \texttt{DATG} v3.5 files are indexed
 in Table~\ref{tab:p9-formal-architecture}).
 \begin{itemize}
   \item \textbf{Foundations, cones, and minimal supports} (7 modules): \texttt{Core.lean}, \texttt{HodgeAndFredholm.lean}, \texttt{OAIAndMinimalCE.lean} (importing the vendored proof of Seymour's second-neighborhood conjecture), \texttt{GapComplex.lean}, \texttt{AllQTower.lean}, \texttt{AllQOAIAndL02.lean}, and \texttt{CayleyPBAndL03.lean}.
@@ -518,7 +520,7 @@ strong, prime, irregular, antichain and equalizer conditions
     \texttt{modeLockQuotient\_homomorphism\_qfree\_and\_deletion}
   & Lean~4.35 \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{Parts~VIII--IX. Sovereign \texttt{DATG} v3.4 ($28$ engines, $210{,}188$ LoC, $3{,}594$ thms; Table~\ref{tab:p9-formal-architecture})}} \\
+\multicolumn{4}{@{}l}{\emph{Parts~VIII--IX. Sovereign \texttt{DATG} v3.5 ($28$ engines, $235{,}001$ LoC, $4{,}155$ thms; Table~\ref{tab:p9-formal-architecture})}} \\
 \midrule
 DPCG minimax, bypass operad, primality, Lorentzian--Burg minimax (Thms.~\ref{thm:p8-operad-master}, \ref{thm:p8-lor-burg}, \ref{thm:p8-lbw-rml})
   & \texttt{DATG.Core.DPCG}
