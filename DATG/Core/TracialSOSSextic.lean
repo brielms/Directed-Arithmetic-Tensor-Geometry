@@ -9,16 +9,16 @@ import DATG.Core.TracialSOS
 
 Pure, maximum-generality Hermitian/PSD operator inequality engine extending `DATG.Core.TracialSOS`
 (arbitrary `q ≥ 2`, arbitrary block dimension `a`, arbitrary finite core `Y`, arbitrary complex
-Hermitian `B = Bᴴ` — zero digraph or `CH(q)` assumptions):
+Hermitian `B = Bᴴ` — pure finite-dimensional complex matrix analysis):
 
-1. **All-`q` Zero-Diagonal Indefinite Sextic (`x⁶`) Complex Frobenius-SOS (`Neon #19 Thm 3.3`):**
+1. **All-`q` Zero-Diagonal Indefinite Sextic (`x⁶`) Complex Frobenius-SOS:**
    - `IsZeroBlockDiag B`: `B_{ii} = 0` for all `i : Fin (q + 1)` and `B_{YY} = 0` (arbitrary dense
      complex off-diagonal `B_{ik}`, `B_{iY}`, arbitrary indefinite signature, zero PSD hypothesis).
    - `Esym_sextic_zeroDiag_sos_identity`: exact 5-term pure noncommutative complex Frobenius-SOS
      identity for `-Esym_pow q a 6 B`.
    - `Esym_sextic_zeroDiag_nonpos`: unconditional `Esym_pow q a 6 B ≤ 0` for all `q ≥ 2`.
    - `Esym_sextic_zeroDiag_eq_zero_iff`: exact equality rigidity `Esym_pow q a 6 B = 0 ↔ B = 0`.
-2. **Exact Complex Off-Diagonal `FENCHEL-EXACT` Splitting Identities (`Neon #19 Thm 3.2`):**
+2. **Exact Complex Off-Diagonal `FENCHEL-EXACT` Splitting Identities:**
    - `fenchel_exact_loewner_extractable`: exact master Frobenius defect identity for dense
      off-diagonal `Z_U = ⨁_i U_i + R ⪰ 0`, yielding unconditional closure on the Loewner-dominant
      (`Z_U ⪰ ⨁_i A_i`), bounded-core-ratio, and rank-1 sectors (`fenchel_exact_loewner_dominant`,
@@ -147,7 +147,7 @@ lemma eq_zero_of_hermitian_cube_eq_zero [DecidableEq n] {H : Matrix n n ℂ}
   unfold frobSq
   rw [hH.eq, h2, Matrix.trace_zero, Complex.zero_re]
 
-/-- Exact `2 × 2` zero-bottom-right Hermitian block-cubing identity (`Neon #19 Thm 3.3`):
+/-- Exact `2 × 2` zero-bottom-right Hermitian block-cubing identity:
     for `M = fromBlocks A X Xᴴ 0` with `A = Aᴴ`,
     `‖M³‖_F² = ‖A³‖_F² + 6‖A²X‖_F² + ‖XᴴAX‖_F² + ‖AXXᴴ + XXᴴA‖_F² + 4‖AXXᴴ‖_F² + 2 Re tr((XᴴX)³)`. -/
 theorem frobSq_fromBlocks_zeroBR_cube [DecidableEq m] [DecidableEq n]
@@ -262,7 +262,7 @@ theorem frobSq_fromBlocks_zeroBR_cube [DecidableEq m] [DecidableEq n]
 
 end Helpers
 
-/-! ## Section 2: All-`q` Zero-Diagonal Indefinite Sextic (`x⁶`) Frobenius-SOS (`Neon #19 Thm 3.3`) -/
+/-! ## Section 2: All-`q` Zero-Diagonal Indefinite Sextic (`x⁶`) Frobenius-SOS -/
 
 section ZeroDiagSextic
 
@@ -292,7 +292,7 @@ def gramSum {q a : ℕ} (B : Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ)
     (I : Finset (Fin (q + 1))) : Matrix Y Y ℂ :=
   ∑ i ∈ I, gramBlock B i
 
-/-- Manifestly nonnegative degree-2+4 functional `Φ(I)` from `Neon #19 (3.9)`. -/
+/-- Manifestly nonnegative degree-2+4 Frobenius functional `Φ(I)` for block subset `I`. -/
 noncomputable def sexticPhi [Fintype Y] {q a : ℕ} (B : Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ)
     (I : Finset (Fin (q + 1))) : ℝ :=
   let A := subU B I
@@ -535,7 +535,7 @@ lemma sum_frobSq_blkUY_mul_gramSum [Fintype Y] [DecidableEq Y] {q a : ℕ}
   simp only [pow_succ, pow_zero, Matrix.one_mul, Matrix.mul_assoc]
 
 /-- **5-Term Pure Noncommutative Complex Frobenius-SOS Master Identity for Zero-Diagonal
-    Indefinite Sextic `x⁶` (`Neon #19 Thm 3.3(1)` eq. (3.10)):**
+    Indefinite Sextic `x⁶`:**
     For ALL `q ≥ 2`, arbitrary `a : ℕ`, finite `Y`, and EVERY zero-block-diagonal complex
     Hermitian matrix `B = Bᴴ` (arbitrary signature, zero PSD assumption!), `-Esym^(x⁶)(B)`
     equals an exact 5-term manifestly nonnegative Frobenius-SOS. -/
@@ -623,7 +623,7 @@ theorem Esym_sextic_zeroDiag_sos_identity [Fintype Y] [DecidableEq Y] {q a : ℕ
   dsimp only [g, MU]
   ring
 
-/-- **Unconditional Zero-Diagonal Indefinite Sextic (`x⁶`) Nonpositivity (`Neon #19 Thm 3.3(1)`):**
+/-- **Unconditional Zero-Diagonal Indefinite Sextic (`x⁶`) Nonpositivity:**
     For ALL `q ≥ 2`, arbitrary `a`, finite `Y`, and EVERY zero-block-diagonal complex Hermitian
     matrix `B = Bᴴ` (arbitrary indefinite signature, zero PSD assumption!), `Esym^(x⁶)(B) ≤ 0`. -/
 theorem Esym_sextic_zeroDiag_nonpos [Fintype Y] [DecidableEq Y] {q a : ℕ} (hq : 2 ≤ q)
@@ -656,7 +656,7 @@ theorem Esym_sextic_zeroDiag_nonpos [Fintype Y] [DecidableEq Y] {q a : ℕ} (hq 
   dsimp only at hid
   linarith only [hid, ht1, ht2, ht3, ht4, ht5]
 
-/-- **Exact Zero-Diagonal Sextic Equality Rigidity (`Neon #19 Thm 3.3(1)`):**
+/-- **Exact Zero-Diagonal Sextic Equality Rigidity:**
     For ALL `q ≥ 2`, arbitrary `a`, finite `Y`, and EVERY zero-block-diagonal complex Hermitian
     matrix `B = Bᴴ`, `Esym^(x⁶)(B) = 0 ↔ B = 0`. -/
 theorem Esym_sextic_zeroDiag_eq_zero_iff [Fintype Y] [DecidableEq Y] {q a : ℕ} (hq : 2 ≤ q)
@@ -774,7 +774,7 @@ theorem Esym_sextic_zeroDiag_eq_zero_iff [Fintype Y] [DecidableEq Y] {q a : ℕ}
 
 end ZeroDiagSextic
 
-/-! ## Section 3: Exact Complex Off-Diagonal `FENCHEL-EXACT` Splitting Identities (`Neon #19 Thm 3.2`) -/
+/-! ## Section 3: Exact Complex Off-Diagonal `FENCHEL-EXACT` Splitting Identities -/
 
 section OffDiagonalFenchelExact
 
@@ -930,7 +930,7 @@ lemma frobInner_block_decomp {q a : ℕ}
   rw [h1, h2, h3, h4]
   ring
 
-/-! ### Part 3A: Loewner-Extractable Off-Diagonal `FENCHEL-EXACT` (`Neon #19 Thm 3.2(1)`) -/
+/-! ### Part 3A: Loewner-Extractable Off-Diagonal `FENCHEL-EXACT` -/
 
 /-- Global PSD witness `W = fenchelW Z U + R` for Loewner-extractable `Z_U = ⨁_i U_i + R`. -/
 noncomputable def fenchelWLoewner {q a : ℕ}
@@ -940,7 +940,7 @@ noncomputable def fenchelWLoewner {q a : ℕ}
   fenchelW Z U + R
 
 omit [DecidableEq Y] in
-/-- **Loewner-Extractable Off-Diagonal `FENCHEL-EXACT` Master Identity (`Neon #19 Thm 3.2(1)` eqs. (3.5)–(3.6)):**
+/-- **Loewner-Extractable Off-Diagonal `FENCHEL-EXACT` Master Identity:**
     For EVERY `q ≥ 2`, arbitrary `a`, finite `Y`, PSD `Z_i` supported on `{i} ∪ Y`,
     block-diagonal lower bound `D = ⨁_i U_i ⪰ 0`, and ARBITRARY dense complex off-diagonal PSD
     residual `R ⪰ 0` supported on `U` (`Z_U = D + R`):
@@ -1104,7 +1104,7 @@ def diagBlockU {q a : ℕ}
     Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ :=
   extZero (setBlock q a Y i) (submat (Z i) (setBlock q a Y i))
 
-/-- **Corollary 3.2(1a) — Loewner-Dominant Off-Diagonal `FENCHEL-EXACT` (`Neon #19 Thm 3.2(1a)`):**
+/-- **Loewner-Dominant Off-Diagonal `FENCHEL-EXACT` Corollary:**
     For EVERY arbitrary dense complex off-diagonal `Z_U ⪰ ⨁_i A_i` (supported on `U`),
     setting `U_i = A_i` kills the cross-term identically and certifies `FENCHEL-EXACT` unconditionally! -/
 theorem fenchel_exact_loewner_dominant {q a : ℕ} (hq : 2 ≤ q)
@@ -1167,7 +1167,7 @@ theorem fenchel_exact_loewner_dominant {q a : ℕ} (hq : 2 ≤ q)
     by linarith only [hdef, hdef_nn]⟩
 
 omit [DecidableEq Y] in
-/-- **Corollary 3.2(1b) — Bounded Core Ratio (Including Arbitrary Rank-1 / Dense `Z_U ⪰ 0`, `Neon #19 Thm 3.2(1b)`):**
+/-- **Bounded Core Ratio Off-Diagonal `FENCHEL-EXACT` Corollary (Including Arbitrary Rank-1 / Dense `Z_U ⪰ 0`):**
     For EVERY arbitrary dense complex off-diagonal `Z_U ⪰ 0` supported on `U` satisfying
     `‖(Z_U)_{ii}‖_F ≤ ((q² + q + 1) / (2 q (q + 1))) ‖A_i‖_F` for all `i`, choosing `D = 0, R = Z_U`
     certifies `FENCHEL-EXACT` unconditionally! -/
@@ -1319,15 +1319,15 @@ theorem fenchel_exact_rankOne_bounded_ratio {q a : ℕ} (hq : 2 ≤ q)
     exact hratio i
   exact fenchel_exact_bounded_ratio hq Z ZU hZ_psd hZ_supp hZU_psd hZU_supp hratio'
 
-/-! ### Part 3B: Schur-Decoupled Off-Diagonal `FENCHEL-EXACT` (`Neon #19 Thm 3.2(2)`) -/
+/-! ### Part 3B: Schur-Decoupled Off-Diagonal `FENCHEL-EXACT` -/
 
-/-- Schur-decoupled local witness `W_j = ∑_{i ≠ j} (Z_i^schur + (1/q) S_i^full)` (`Neon #19 (3.7)`). -/
+/-- Schur-decoupled local witness `W_j = ∑_{i ≠ j} (Z_i^schur + (1/q) S_i^full)`. -/
 noncomputable def fenchelSchurWj {q a : ℕ}
     (Zsch Sres : Fin (q + 1) → Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ)
     (j : Fin (q + 1)) : Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ :=
   ∑ i ∈ Finset.univ.erase j, (Zsch i + Complex.ofReal (1 / (q : ℝ)) • Sres i)
 
-/-- Schur-decoupled global witness `W = Z_U + (1/(q+1)) ∑_i S_i^full` (`Neon #19 (3.7)`). -/
+/-- Schur-decoupled global witness `W = Z_U + (1/(q+1)) ∑_i S_i^full`. -/
 noncomputable def fenchelSchurW {q a : ℕ}
     (Sres : Fin (q + 1) → Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ)
     (ZU : Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ) :
@@ -1335,7 +1335,7 @@ noncomputable def fenchelSchurW {q a : ℕ}
   ZU + Complex.ofReal (1 / ((q : ℝ) + 1)) • ∑ i : Fin (q + 1), Sres i
 
 omit [DecidableEq Y] in
-/-- **Schur-Decoupled Off-Diagonal `FENCHEL-EXACT` Master Identity (`Neon #19 Thm 3.2(2)` eqs. (3.7)–(3.8)):**
+/-- **Schur-Decoupled Off-Diagonal `FENCHEL-EXACT` Master Identity:**
     For EVERY `q ≥ 2`, arbitrary `a`, finite `Y`, ANY PSD decomposition `Z_i = Zsch_i + Sres_i`
     (with `Zsch_i ⪰ 0` supported on `{i} ∪ Y` and `Sres_i ⪰ 0` supported on `Y`), and EVERY
     **arbitrary unbounded dense complex off-diagonal PSD matrix `Z_U ⪰ 0`** supported on `U`:
@@ -1685,7 +1685,7 @@ theorem fenchel_exact_schur_decoupled {q a : ℕ} (hq : 2 ≤ q)
     ring
   exact ⟨hWj_psd, hW_psd, hWj_supp, hlin, hdef⟩
 
-/-- **Corollary 3.2(2a) — Zero-Coupling Unbounded Off-Diagonal `FENCHEL-EXACT` (`Neon #19 Thm 3.2(2)`):**
+/-- **Zero-Coupling Unbounded Off-Diagonal `FENCHEL-EXACT` Corollary:**
     Whenever `B_i = blkUY (Z i) i = 0` for all `i`, `FENCHEL-EXACT` holds unconditionally for EVERY
     arbitrary unbounded dense complex off-diagonal `Z_U ⪰ 0` supported on `U`, with exact defect
     `((q³ - 1) / (q² (q + 1))) ∑_{i < k} ‖C_i - C_k‖_F² ≥ 0`. -/
@@ -1789,7 +1789,7 @@ theorem fenchel_exact_zero_coupling {q a : ℕ} (hq : 2 ≤ q)
     by linarith only [hdef, h1_nn]⟩
 
 omit [DecidableEq Y] in
-/-- **Corollary 3.2(2b) — Empty-Core Exact Equality (`|Y| = 0`, `Neon #19 Thm 3.2(2)`):**
+/-- **Empty-Core Exact Equality Corollary (`|Y| = 0`):**
     When `IsEmpty Y`, `FENCHEL-EXACT` achieves exact Frobenius equality `LHS = RHS` for EVERY
     arbitrary unbounded dense complex off-diagonal `Z_U ⪰ 0`! -/
 theorem fenchel_exact_empty_core {q a : ℕ} (hq : 2 ≤ q) [IsEmpty Y]
@@ -1833,7 +1833,7 @@ theorem fenchel_exact_empty_core {q a : ℕ} (hq : 2 ≤ q) [IsEmpty Y]
   exact ⟨hWj_psd, hW_psd, hWj_supp, hlin, by linarith only [hdef]⟩
 
 omit [DecidableEq Y] in
-/-- **Corollary 3.2(2c) — Pairwise-`Y`-Orthogonal Schur-Decoupled Sector (`Neon #19 Thm 3.2(2)`):**
+/-- **Pairwise-`Y`-Orthogonal Schur-Decoupled Sector Corollary:**
     Whenever the Schur projections `P_i = blkYY (Zsch i)` are pairwise Frobenius-orthogonal
     (`∀ i < k, frobInner (P_i) (P_k) = 0`, in particular whenever `P_i * P_k = 0`) AND the Schur
     residuals satisfy `∀ i < k, 0 ≤ frobInner (P_i - P_k) (S_i - S_k)` (in particular whenever
@@ -2192,7 +2192,7 @@ theorem schur_decomp_of_factor {q a : ℕ}
   exact ⟨Zsch, Sres, hZsch_psd, hZsch_supp, hSres_psd, hSres_supp, hsum_eq, hblkP, hblkS⟩
 
 omit [DecidableEq Y] in
-/-- **Explicit Orthogonal-Coupling Schur Corollary (`Neon #19 Thm 3.2(2)`):**
+/-- **Explicit Orthogonal-Coupling Schur Corollary:**
     If every `A_i = blkUU (Z i) i i` is invertible (e.g., positive definite), the couplings satisfy
     pairwise `Y`-orthogonality `B_i B_kᴴ = 0` (`∀ i ≠ k`), and the Schur residuals
     `S_i = C_i - B_iᴴ A_i⁻¹ B_i` satisfy `∀ i < k, 0 ≤ ⟨P_i - P_k, S_i - S_k⟩` (e.g. balanced

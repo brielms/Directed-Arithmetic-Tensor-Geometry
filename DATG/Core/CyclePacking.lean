@@ -38,7 +38,7 @@ Tensor Geometry (DATG) — zero conjecture-specific specialization:
      `gallai_milgram_path_partition`), Rédei's Hamiltonian directed path theorem for semicomplete
      digraphs & tournaments (`redei_hamiltonian_path`), and Dilworth's finite-poset chain-partition
      theorem (`dilworth_chain_partition`).
-6. **Ai–Yi (Dec 2026) Lemma 4.1 Quantitative Price-Variance Inequality, Weighted-SNC Peeling (`1/100`), & Self-Bootstrapped Girth–Out-Degree Kernel:**
+6. **Ai–Yi (Dec 2026) Lemma 4.1 Quantitative Price-Variance Inequality, Weighted Second-Neighborhood Peeling (`1/100`), & Self-Bootstrapped Girth–Out-Degree Kernel:**
    - `ai_yi_quantitative_price_inequality`: `(1 / 2000) * Λ_z ≤ |z| - r` for `[0, 1]`-valued
      feasible cycle prices `z`, via elementary finite-partition integration of directed balls.
    - `weighted_c3Free_nonEdge_peeling_bound`: general weighted `C⃗₃`-free oriented non-edge peeling
@@ -3984,8 +3984,7 @@ private lemma ai_yi_step1_ball_integral (D : Digraph V) (r : ℕ)
       rw [show z i = 1 from ha1, hx1, sub_self, min_eq_right (hz.1 j)]
       ring
     rw [hzero_lhs, show z i = 1 from ha1]
-    ring_nf
-    exact le_rfl
+    simp
   · have ha_lt : a < 1 := lt_of_le_of_ne (hz_le i) ha1
     let g : V → ℝ → ℝ := fun j ξ =>
       z j * (if a ≤ ξ ∧ ξ < x i j then (1 : ℝ) else 0) -
@@ -4829,7 +4828,7 @@ theorem weighted_c3Free_nonEdge_peeling_bound
           loopless := fun x => hirr x.1 (hTS x.2) }
       have hG_ori : DATG.Core.GaloisResidual.IsOriented G := fun x y hxy =>
         hasym x.1 (hTS x.2) y.1 (hTS y.2) hxy
-      obtain ⟨v, hv_snc⟩ := DATG.Core.GaloisResidual.exists_real_weighted_secondOutN_ge_outN
+      obtain ⟨v, hv_sec⟩ := DATG.Core.GaloisResidual.exists_real_weighted_secondOutN_ge_outN
         hG_ori (w := fun x : ↥T => w x.1) (fun x => hw_nn x.1 (hTS x.2))
       let OutT : Finset V := T.filter fun u => θ v.1 u
       let InT : Finset V := T.filter fun u => θ u v.1
@@ -4863,7 +4862,7 @@ theorem weighted_c3Free_nonEdge_peeling_bound
           hnotri v.1 (hTS v.2) z.1 (hTS z.2) y.1 (hTS y.2) hvz hzy
         exact Finset.mem_filter.mpr ⟨y.2, hne, hnot_yv, hnot_vy⟩
       have hout_le_non : ∑ u ∈ OutT, w u ≤ ∑ u ∈ NonT, w u := by
-        linarith only [hv_snc, hout_eq, hsec_le]
+        linarith only [hv_sec, hout_eq, hsec_le]
       -- Partition `T' = T.erase v.1` into disjoint `InT ∪ OutT ∪ NonT`.
       let T' : Finset V := T.erase v.1
       have hdisj_IO : Disjoint InT OutT := Finset.disjoint_left.mpr fun u h1 h2 =>
@@ -6855,10 +6854,10 @@ theorem girth_outDeg_selfBootstrap_kappa_bound [Nonempty V] (D : Digraph V) (r q
   have hu3 : (0 : ℝ) < u + 3 := by linarith
   have hu4 : (0 : ℝ) < u + 4 := by linarith
   have hu5 : (0 : ℝ) < u + 5 := by linarith
-  have hα_u : α = 2 / (u + 5) := by dsimp only [α]; rw [hq_eq]; ring_nf
+  have hα_u : α = 2 / (u + 5) := by dsimp only [α]; rw [hq_eq]; congr 1; ring
   have h1mα_u : 1 - α = (u + 3) / (u + 5) := by rw [hα_u]; field_simp [ne_of_gt hu5]; ring
-  have hκ_u : κ = (6 * u + 5) / (25 * (u + 4)) := by dsimp only [κ]; rw [hq_eq]; ring_nf
-  have hβ_u : β = (u + 5) / (u + 1) := by dsimp only [β]; rw [hq_eq]; ring_nf
+  have hκ_u : κ = (6 * u + 5) / (25 * (u + 4)) := by dsimp only [κ]; rw [hq_eq]; congr 1; ring
+  have hβ_u : β = (u + 5) / (u + 1) := by dsimp only [β]; rw [hq_eq]; congr 1 <;> ring
   have hαenv_u : α_env = 2 * (u + 3) / (u + 1) := by
     dsimp only [α_env]; rw [hβ_u]; field_simp [ne_of_gt hu1]; ring
   have h1ka_u : 1 + κ * α = (25 * u ^ 2 + 237 * u + 510) / (25 * (u + 4) * (u + 5)) := by
@@ -7009,11 +7008,11 @@ theorem girth_outDeg_38_25_bound [Nonempty V] (D : Digraph V) (r q : ℕ)
   have hu4 : (0 : ℝ) < u + 4 := by linarith
   have hu5 : (0 : ℝ) < u + 5 := by linarith
   have hD : (0 : ℝ) < 25 * u + 62 := by linarith
-  have hα_u : α = 2 / (u + 5) := by dsimp only [α]; rw [hq_eq]; ring_nf
+  have hα_u : α = 2 / (u + 5) := by dsimp only [α]; rw [hq_eq]; congr 1; ring
   have h1mα_u : 1 - α = (u + 3) / (u + 5) := by rw [hα_u]; field_simp [ne_of_gt hu5]; ring
   have hκ_u : κ = (u + 5) * (6 * u + 5) / (25 * (u + 4) * (u + 3)) := by
-    dsimp only [κ]; rw [hq_eq]; ring_nf
-  have hβ_u : β = (u + 5) / (u + 1) := by dsimp only [β]; rw [hq_eq]; ring_nf
+    dsimp only [κ]; rw [hq_eq]; congr 1 <;> ring
+  have hβ_u : β = (u + 5) / (u + 1) := by dsimp only [β]; rw [hq_eq]; congr 1 <;> ring
   have hαenv_u : α_env = 2 * (u + 3) / (u + 1) := by
     dsimp only [α_env]; rw [hβ_u]; field_simp [ne_of_gt hu1]; ring
   have h1ka_u : 1 + κ * α = (u + 5) * (25 * u + 62) / (25 * (u + 3) * (u + 4)) := by

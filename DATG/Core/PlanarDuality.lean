@@ -3,7 +3,9 @@ Copyright (c) 2026 Directed Arithmetic Tensor Geometry (DATG) Project.
 Released under Apache 2.0 license.
 -/
 import Mathlib.GroupTheory.Perm.Cycle.Basic
+import Mathlib.Combinatorics.SimpleGraph.Basic
 import DATG.Core.CutFlow
+import DATG.Core.HoleRotation
 import DATG.Core.LucchesiYounger
 
 /-!
@@ -51,6 +53,20 @@ conjecture-specific specialization:
    - `planar_min_fas_eq_max_disjoint_dicycles`, weighted version
      `planar_min_fas_eq_max_disjoint_dicycles_weighted`, and quadruple fractional–integral minimax
      `planar_younger_integrality`.
+6. **General Planar Map Primitives & Bridges (`Section 6`):**
+   - `CombMap.toSimpleGraph`, `CombMap.compSub_vertOf_eq_iff`, `CombMap.isSimpleMap_compSub`,
+     `CombMap.simple_planar_numEdges_le_three_mul`, `CombMap.deleteEdgeSet_planar_submap`,
+     `CombMap.planar_k33_free`, `CombMap.triangleFree_planar_three_degenerate`.
+   - `OrientedCombMap.orientedToMultiDigraph`, `OrientedCombMap.triangleFree_planar_three_degenerate`,
+     `OrientedCombMap.toDigraph`, `OrientedCombMap.toDigraph_isOriented`,
+     `OrientedCombMap.compSubOriented`.
+7. **Kempe Chains & Algebraic Zero-Topology Heawood Planar 5-Color Theorem (`Section 7`):**
+   - `KempeAdj`, `KempeReach`, `kempeSwap`, `kempeSwap_proper`, `PlanarKempeGraph`,
+     `kempe_five_color`.
+   - Purely algebraic zero-topology discharging of `PlanarKempeGraph` directly on every simple
+     planar combinatorial map via `exists_dual_dicut_of_simple_dicycle` and `faceOf_α_σ`
+     (`CombMap.planarKempeGraph`), upgrading 6-colorability to unconditional Planar 5-Colorability
+     (`CombMap.planar_five_colorable`).
 -/
 
 namespace DATG.Core.PlanarDuality
@@ -4790,5 +4806,1619 @@ theorem planar_min_fas_eq_max_disjoint_dicycles {M : OrientedCombMap D}
   omega
 
 end OrientedCombMap
+
+/-! ## Section 6: General Planar Map Primitives & Digraph Bridges -/
+
+namespace CombMap
+
+variable {D : Type*} [Fintype D] [DecidableEq D]
+
+/-- The underlying simple graph on the vertices of a combinatorial map `M`. -/
+def toSimpleGraph (M : CombMap D) : SimpleGraph M.Vertex where
+  Adj u v := u ≠ v ∧ ∃ d : D, M.vertOf d = u ∧ M.vertOf (M.α d) = v
+  symm := ⟨fun _ _ ⟨hne, d, h1, h2⟩ => ⟨hne.symm, M.α d, h2, by rwa [M.α_invol]⟩⟩
+  loopless := ⟨fun _ ⟨hne, _⟩ => hne rfl⟩
+
+lemma toSimpleGraph_adj_iff_of_simple (M : CombMap D) (hS : M.IsSimpleMap) {u v : M.Vertex} :
+    M.toSimpleGraph.Adj u v ↔ ∃ d : D, M.vertOf d = u ∧ M.vertOf (M.α d) = v := by
+  constructor
+  · exact fun h => h.2
+  · rintro ⟨d, h1, h2⟩
+    refine ⟨fun heq => hS.1 d (h1.trans (heq.trans h2.symm)), d, h1, h2⟩
+
+/-- Component restriction preserves `vertOf` equality. -/
+lemma compSub_vertOf_eq_iff (M : CombMap D) (c : M.Comp)
+    (x y : {d : D // M.compOf d = c}) :
+    (M.compSub c).vertOf x = (M.compSub c).vertOf y ↔ M.vertOf x.1 = M.vertOf y.1 := by
+  simp only [CombMap.vertOf, orbitOf_eq_iff]
+  exact CombMap.restrictSub_sameCycle_iff M.σ (M.compSub c).σ (fun _ => rfl) x y
+
+/-- Component restriction preserves simplicity. -/
+lemma isSimpleMap_compSub (M : CombMap D) (hS : M.IsSimpleMap) (c : M.Comp) :
+    (M.compSub c).IsSimpleMap := by
+  refine ⟨fun x h => hS.1 x.1 ((M.compSub_vertOf_eq_iff c x ((M.compSub c).α x)).mp h),
+    fun x y h1 h2 => Subtype.ext (hS.2 x.1 y.1
+      ((M.compSub_vertOf_eq_iff c x y).mp h1)
+      ((M.compSub_vertOf_eq_iff c ((M.compSub c).α x) ((M.compSub c).α y)).mp h2))⟩
+
+private lemma σ_fix_of_vertexDeg_le_one {M : CombMap D} {v : M.Vertex}
+    (hv : M.vertexDeg v ≤ 1) {d : D} (hd : M.vertOf d = v) : M.σ d = d := by
+  have hmem1 : d ∈ Finset.univ.filter fun x => orbitOf M.σ x = v :=
+    Finset.mem_filter.mpr ⟨Finset.mem_univ d, hd⟩
+  have hmem2 : M.σ d ∈ Finset.univ.filter fun x => orbitOf M.σ x = v :=
+    Finset.mem_filter.mpr ⟨Finset.mem_univ _, (orbitOf_apply M.σ d).trans hd⟩
+  exact Finset.card_le_one.mp hv _ hmem2 _ hmem1
+
+/-- **Global Simple Planar Edge Bound (`E ≤ 3 * V`):**
+Every finite simple planar combinatorial map (connected or disconnected, allowing degree-`1`
+vertices) satisfies `M.numEdges ≤ 3 * M.numVertices`. -/
+theorem simple_planar_numEdges_le_three_mul.{u} :
+    ∀ {D : Type u} [Fintype D] [DecidableEq D] (M : CombMap D),
+      M.IsPlanarMap → M.IsSimpleMap → M.numEdges ≤ 3 * M.numVertices := by
+  suffices h : ∀ (n : ℕ) {D : Type u} [Fintype D] [DecidableEq D] (M : CombMap D),
+      Fintype.card D = n → M.IsPlanarMap → M.IsSimpleMap → M.numEdges ≤ 3 * M.numVertices from
+    fun {D} _ _ M => h (Fintype.card D) M rfl
+  intro n
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    intro D _ _ M hn hP hS
+    by_cases hE : IsEmpty D
+    · have h0 : M.numEdges = 0 := by
+        have := M.two_mul_numEdges_eq_card
+        have hc : Fintype.card D = 0 := Fintype.card_eq_zero
+        omega
+      omega
+    · rw [not_isEmpty_iff] at hE
+      by_cases hconn : M.numComps = 1
+      · by_cases hmin : ∀ v : M.Vertex, 2 ≤ M.vertexDeg v
+        · have hb := M.simple_planar_edge_bound hconn hP (M.simple_faceDeg_ge_three hS hmin)
+          omega
+        · push Not at hmin
+          obtain ⟨v, hv⟩ := hmin
+          obtain ⟨d₀, hd₀⟩ := orbitOf_surjective M.σ v
+          have hσ0 : M.σ d₀ = d₀ := σ_fix_of_vertexDeg_le_one (by omega : M.vertexDeg v ≤ 1) hd₀
+          have hne_d0 : d₀ ≠ M.α d₀ := (M.α_ne d₀).symm
+          let M' := M.deleteEdge d₀
+          have hcard_lt : Fintype.card {d : D // d ≠ d₀ ∧ d ≠ M.α d₀} < n := by
+            have := M.deleteEdge_card d₀; omega
+          have hih := ih _ hcard_lt M' rfl (M.isPlanarMap_deleteEdge hP d₀)
+            (M.isSimpleMap_deleteEdge hS d₀)
+          have hE' : M'.numEdges + 1 = M.numEdges := M.deleteEdge_numEdges d₀
+          have hdrop := numOrbits_spliceOutPair M.σ hne_d0
+          have hVdrop : M'.numVertices + 1 ≤ M.numVertices := by
+            have hdrop' : (M.numVertices : ℤ) - (M'.numVertices : ℤ) =
+                if M.σ d₀ = d₀ ∧ M.σ (M.α d₀) = M.α d₀ then 2
+                else if (M.σ d₀ = d₀ ∧ M.σ (M.α d₀) ≠ M.α d₀) ∨
+                        (M.σ d₀ ≠ d₀ ∧ M.σ (M.α d₀) = M.α d₀) ∨
+                        (M.σ d₀ = M.α d₀ ∧ M.σ (M.α d₀) = d₀) then 1
+                else 0 := hdrop
+            by_cases hfix1 : M.σ (M.α d₀) = M.α d₀
+            · rw [ite_eq_left ⟨hσ0, hfix1⟩] at hdrop'; omega
+            · rw [ite_eq_right (fun h => hfix1 h.2), ite_eq_left (Or.inl ⟨hσ0, hfix1⟩)] at hdrop'; omega
+          omega
+      · have hpos_c : 1 ≤ M.numComps := by
+          obtain ⟨d₀⟩ := hE
+          exact Fintype.card_pos_iff.mpr ⟨M.compOf d₀⟩
+        have hVsum : ∑ c : M.Comp, (M.compSub c).numVertices = M.numVertices :=
+          M.sum_compSub_numOrbits M.σ (fun c => (M.compSub c).σ) (fun _ _ => rfl) M.compOf_σ
+        have hEsum : ∑ c : M.Comp, (M.compSub c).numEdges = M.numEdges :=
+          M.sum_compSub_numOrbits M.α (fun c => (M.compSub c).α) (fun _ _ => rfl) M.compOf_α
+        rw [← hEsum, ← hVsum, Finset.mul_sum]
+        refine Finset.sum_le_sum fun c _ => ?_
+        have hother : ∃ c' : M.Comp, c' ≠ c := by
+          by_contra hall; push Not at hall
+          have hsub : Subsingleton M.Comp := ⟨fun a b => (hall a).trans (hall b).symm⟩
+          have : M.numComps ≤ 1 := Fintype.card_le_one_iff_subsingleton.mpr hsub
+          omega
+        obtain ⟨c', hc'ne⟩ := hother
+        obtain ⟨d', hd'⟩ := M.compOf_surjective c'
+        have hlt : Fintype.card {d : D // M.compOf d = c} < n := by
+          rw [← hn]
+          exact Fintype.card_lt_of_injective_of_notMem (f := Subtype.val) Subtype.val_injective (b := d')
+            fun ⟨x, hx⟩ => hc'ne (hd'.symm.trans ((congrArg M.compOf hx).symm.trans x.2))
+        exact ih _ hlt (M.compSub c) rfl (M.isPlanarMap_compSub hP c) (M.isSimpleMap_compSub hS c)
+
+/-- Delete any `α`-invariant dart subset from a planar combinatorial map (not necessarily simple),
+preserving planarity, vertex-orbit equivalence on surviving darts, and `α`. -/
+lemma deleteEdgeSet_planar_submap :
+    ∀ (k : ℕ) {D₀ : Type*} [Fintype D₀] [DecidableEq D₀] (M : CombMap D₀)
+      (S : Finset D₀), S.card = k → (∀ d ∈ S, M.α d ∈ S) →
+      M.IsPlanarMap →
+      ∃ M' : CombMap {d : D₀ // d ∉ S},
+        M'.IsPlanarMap ∧
+        (∀ x y : {d : D₀ // d ∉ S}, M'.vertOf x = M'.vertOf y ↔ M.vertOf x.1 = M.vertOf y.1) ∧
+        (∀ x : {d : D₀ // d ∉ S}, (M'.α x).1 = M.α x.1) := by
+  intro k
+  induction k using Nat.strong_induction_on with
+  | h k ih =>
+    intro D₀ _ _ M S hcard hSα hP
+    by_cases hemp : S = ∅
+    · subst hemp
+      let e : D₀ ≃ {d : D₀ // d ∉ (∅ : Finset D₀)} :=
+        { toFun := fun d => ⟨d, Finset.notMem_empty d⟩
+          invFun := fun x => x.1
+          left_inv := fun _ => rfl
+          right_inv := fun _ => rfl }
+      let M' : CombMap {d : D₀ // d ∉ (∅ : Finset D₀)} :=
+        { α := e.symm.trans (M.α.trans e)
+          σ := e.symm.trans (M.σ.trans e)
+          α_invol := fun z => Subtype.ext (M.α_invol z.1)
+          α_ne := fun z h => M.α_ne z.1 (congrArg Subtype.val h) }
+      have hVeq : ∀ x y : {d : D₀ // d ∉ (∅ : Finset D₀)},
+          M'.vertOf x = M'.vertOf y ↔ M.vertOf x.1 = M.vertOf y.1 := fun x y => by
+        simp only [CombMap.vertOf, orbitOf_eq_iff]
+        exact CombMap.restrictSub_sameCycle_iff M.σ M'.σ (fun _ => rfl) x y
+      have hφeq : M'.φ = e.symm.trans (M.φ.trans e) := by
+        ext z
+        have hinv : M'.σ⁻¹ = e.symm.trans (M.σ⁻¹.trans e) :=
+          (eq_inv_of_mul_eq_one_right (by ext w; simp [M'])).symm
+        change (M'.σ⁻¹ (M'.α z)).1 = M.σ⁻¹ (M.α z.1)
+        rw [hinv]; simp [M', e]
+      have hV : M'.numVertices = M.numVertices := numOrbits_conj_equiv e M.σ
+      have hE : M'.numEdges = M.numEdges := numOrbits_conj_equiv e M.α
+      have hF : M'.numFaces = M.numFaces := by
+        unfold CombMap.numFaces; rw [hφeq]; exact numOrbits_conj_equiv e M.φ
+      have hC : M'.numComps = M.numComps := Fintype.card_congr
+        { toFun := Quotient.lift (fun x => M.compOf x.1) fun x y h =>
+            M.compOf_eq_iff.mpr (by
+              induction h with
+              | rel u v huv => rcases huv with rfl | rfl; exact M.compRel_σ u.1; exact M.compRel_α u.1
+              | refl _ => exact Relation.EqvGen.refl _
+              | symm _ _ _ ih1 => exact Relation.EqvGen.symm _ _ ih1
+              | trans _ _ _ _ _ ih1 ih2 => exact Relation.EqvGen.trans _ _ _ ih1 ih2)
+          invFun := Quotient.lift (fun d => M'.compOf (e d)) fun x y h =>
+            M'.compOf_eq_iff.mpr (by
+              induction h with
+              | rel u v huv => rcases huv with rfl | rfl; exact M'.compRel_σ (e u); exact M'.compRel_α (e u)
+              | refl _ => exact Relation.EqvGen.refl _
+              | symm _ _ _ ih1 => exact Relation.EqvGen.symm _ _ ih1
+              | trans _ _ _ _ _ ih1 ih2 => exact Relation.EqvGen.trans _ _ _ ih1 ih2)
+          left_inv := fun c => by obtain ⟨x, rfl⟩ := M'.compOf_surjective c; rfl
+          right_inv := fun c => by obtain ⟨d, rfl⟩ := M.compOf_surjective c; rfl }
+      refine ⟨M', ?_, hVeq, fun _ => rfl⟩
+      rw [CombMap.IsPlanarMap, CombMap.eulerChar, hV, hE, hF, hC]; exact hP
+    · obtain ⟨d₀, hd₀⟩ := Finset.nonempty_iff_ne_empty.mpr hemp
+      have hd₁ : M.α d₀ ∈ S := hSα d₀ hd₀
+      let M1 := M.deleteEdge d₀
+      have hP1 : M1.IsPlanarMap := CombMap.isPlanarMap_deleteEdge hP d₀
+      let S1 : Finset {d : D₀ // d ≠ d₀ ∧ d ≠ M.α d₀} := Finset.univ.filter fun x => x.1 ∈ S
+      have hS1_lt : S1.card < k := by
+        have hsub : S1.image Subtype.val ⊆ S.erase d₀ := fun d hd => by
+          rcases Finset.mem_image.mp hd with ⟨x, hx, rfl⟩
+          exact Finset.mem_erase.mpr ⟨x.2.1, (Finset.mem_filter.mp hx).2⟩
+        calc S1.card = (S1.image Subtype.val).card := (Finset.card_image_of_injective S1 Subtype.val_injective).symm
+          _ ≤ (S.erase d₀).card := Finset.card_le_card hsub
+          _ < S.card := Finset.card_erase_lt_of_mem hd₀
+          _ = k := hcard
+      have hS1α : ∀ x ∈ S1, M1.α x ∈ S1 := fun x hx =>
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, hSα x.1 (Finset.mem_filter.mp hx).2⟩
+      obtain ⟨M2, hP2, hV2, hα2⟩ := ih S1.card hS1_lt M1 S1 rfl hS1α hP1
+      let e : {x : {d : D₀ // d ≠ d₀ ∧ d ≠ M.α d₀} // x ∉ S1} ≃ {d : D₀ // d ∉ S} :=
+        { toFun := fun z => ⟨z.1.1, fun h => z.2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)⟩
+          invFun := fun z => ⟨⟨z.1, fun h => z.2 (h ▸ hd₀), fun h => z.2 (h ▸ hd₁)⟩,
+            fun h => z.2 (Finset.mem_filter.mp h).2⟩
+          left_inv := fun _ => rfl
+          right_inv := fun _ => rfl }
+      let M' : CombMap {d : D₀ // d ∉ S} :=
+        { α := e.symm.trans (M2.α.trans e)
+          σ := e.symm.trans (M2.σ.trans e)
+          α_invol := fun z => by
+            change e (M2.α (e.symm (e (M2.α (e.symm z))))) = z; simp [M2.α_invol]
+          α_ne := fun z h => by
+            have := congrArg e.symm h
+            simp only [Equiv.trans_apply, Equiv.symm_apply_apply] at this
+            exact M2.α_ne (e.symm z) this }
+      have hVeq : ∀ x y : {d : D₀ // d ∉ S},
+          M'.vertOf x = M'.vertOf y ↔ M2.vertOf (e.symm x) = M2.vertOf (e.symm y) := fun x y => by
+        have hpow : ∀ (m : ℕ) (z : {d : D₀ // d ∉ S}),
+            (M'.σ ^ m) z = e ((M2.σ ^ m) (e.symm z)) := fun m z => by
+          induction m with
+          | zero => simp
+          | succ m ihm => rw [pow_succ', pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, ihm]; simp [M']
+        simp only [CombMap.vertOf, orbitOf_eq_iff, sameCycle_iff_exists_nat_pow]
+        constructor <;> rintro ⟨m, hm⟩
+        · exact ⟨m, e.injective (by rw [← hpow m x, hm, Equiv.apply_symm_apply])⟩
+        · exact ⟨m, by rw [hpow m x, hm, Equiv.apply_symm_apply]⟩
+      have hφeq : M'.φ = e.symm.trans (M2.φ.trans e) := by
+        ext z
+        have hinv : M'.σ⁻¹ = e.symm.trans (M2.σ⁻¹.trans e) :=
+          (eq_inv_of_mul_eq_one_right (by ext w; simp [M'])).symm
+        change (M'.σ⁻¹ (M'.α z)).1 = (e (M2.σ⁻¹ (M2.α (e.symm z)))).1
+        rw [hinv]; simp [M']
+      have hV : M'.numVertices = M2.numVertices := numOrbits_conj_equiv e M2.σ
+      have hE : M'.numEdges = M2.numEdges := numOrbits_conj_equiv e M2.α
+      have hF : M'.numFaces = M2.numFaces := by
+        unfold CombMap.numFaces; rw [hφeq]; exact numOrbits_conj_equiv e M2.φ
+      have hC : M'.numComps = M2.numComps := Fintype.card_congr
+        { toFun := Quotient.lift (fun x => M2.compOf (e.symm x)) fun x y h =>
+            M2.compOf_eq_iff.mpr (by
+              induction h with
+              | rel u v huv =>
+                rcases huv with rfl | rfl
+                · rw [show e.symm (M'.σ u) = M2.σ (e.symm u) from by simp [M']]; exact M2.compRel_σ _
+                · rw [show e.symm (M'.α u) = M2.α (e.symm u) from by simp [M']]; exact M2.compRel_α _
+              | refl _ => exact Relation.EqvGen.refl _
+              | symm _ _ _ ih1 => exact Relation.EqvGen.symm _ _ ih1
+              | trans _ _ _ _ _ ih1 ih2 => exact Relation.EqvGen.trans _ _ _ ih1 ih2)
+          invFun := Quotient.lift (fun x => M'.compOf (e x)) fun x y h =>
+            M'.compOf_eq_iff.mpr (by
+              induction h with
+              | rel u v huv =>
+                rcases huv with rfl | rfl
+                · rw [show e (M2.σ u) = M'.σ (e u) from by simp [M']]; exact M'.compRel_σ _
+                · rw [show e (M2.α u) = M'.α (e u) from by simp [M']]; exact M'.compRel_α _
+              | refl _ => exact Relation.EqvGen.refl _
+              | symm _ _ _ ih1 => exact Relation.EqvGen.symm _ _ ih1
+              | trans _ _ _ _ _ ih1 ih2 => exact Relation.EqvGen.trans _ _ _ ih1 ih2)
+          left_inv := fun c => by obtain ⟨x, rfl⟩ := M'.compOf_surjective c; change M'.compOf (e (e.symm x)) = M'.compOf x; simp
+          right_inv := fun c => by obtain ⟨x, rfl⟩ := M2.compOf_surjective c; change M2.compOf (e.symm (e x)) = M2.compOf x; simp }
+      refine ⟨M', ?_, fun x y => ?_, fun x => congrArg Subtype.val (hα2 (e.symm x))⟩
+      · rw [CombMap.IsPlanarMap, CombMap.eulerChar, hV, hE, hF, hC]; exact hP2
+      · rw [hVeq x y, hV2 (e.symm x) (e.symm y), M.deleteEdge_vertOf_eq_iff d₀]; rfl
+
+/-- Every face in a simple, triangle-free combinatorial map with minimum vertex degree `≥ 2` has
+degree `≥ 4`. -/
+lemma triangleFree_faceDeg_ge_four {D₀ : Type*} [Fintype D₀] [DecidableEq D₀]
+    (M : CombMap D₀) (hS : M.IsSimpleMap)
+    (htf : ∀ d₁ d₂ d₃ : D₀,
+      M.vertOf (M.α d₁) = M.vertOf d₂ →
+      M.vertOf (M.α d₂) = M.vertOf d₃ →
+      M.vertOf (M.α d₃) ≠ M.vertOf d₁)
+    (hmin : ∀ v : M.Vertex, 2 ≤ M.vertexDeg v) (f : M.Face) : 4 ≤ M.faceDeg f := by
+  have hge3 := M.simple_faceDeg_ge_three hS hmin f
+  by_contra hlt4
+  have h3 : M.faceDeg f = 3 := by omega
+  obtain ⟨d, rfl⟩ := orbitOf_surjective M.φ f
+  let d1 := M.φ d
+  let d2 := M.φ d1
+  have hv12 : M.vertOf (M.α d) = M.vertOf d1 := by
+    have hα : M.α d = M.σ d1 := by simp [d1, CombMap.φ_apply]
+    rw [hα, M.vertOf_σ]
+  have hv23 : M.vertOf (M.α d1) = M.vertOf d2 := by
+    have hα : M.α d1 = M.σ d2 := by simp [d2, CombMap.φ_apply]
+    rw [hα, M.vertOf_σ]
+  have hne01 : d ≠ d1 := by
+    intro h; have hα : M.α d = M.σ d := by have := congrArg M.σ h; simpa [d1, CombMap.φ_apply] using this.symm
+    exact hS.1 d (by rw [hα, M.vertOf_σ])
+  have hne02 : d ≠ d2 := by
+    intro h
+    have hα' : M.α d1 = M.σ d := by have := congrArg M.σ h; simpa [d2, CombMap.φ_apply] using this.symm
+    have hhead : M.vertOf (M.α d1) = M.vertOf d := by rw [hα', M.vertOf_σ]
+    have heq : d1 = M.α d := hS.2 d1 (M.α d) hv12.symm (by simpa [M.α_invol] using hhead)
+    have hfix : M.σ (M.α d) = M.α d := by
+      have := congrArg M.σ heq; have hφ' : M.σ d1 = M.α d := by simp [d1, CombMap.φ_apply]
+      rw [hφ'] at this; exact this.symm
+    have hset : (Finset.univ.filter fun x => orbitOf M.σ x = M.vertOf (M.α d)) = {M.α d} := by
+      ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
+        CombMap.vertOf, orbitOf_eq_iff, sameCycle_iff_exists_nat_pow]
+      constructor
+      · rintro ⟨m, hm⟩
+        have hpow : ∀ k : ℕ, (M.σ ^ k) (M.α d) = M.α d := fun k => by
+          induction k with | zero => simp | succ k ihk => rw [pow_succ', Equiv.Perm.mul_apply, ihk, hfix]
+        obtain ⟨r, hr⟩ := (sameCycle_iff_exists_nat_pow M.σ (M.α d) x).mp
+          (((sameCycle_iff_exists_nat_pow M.σ x (M.α d)).mpr ⟨m, hm⟩).symm)
+        exact hr.symm.trans (hpow r)
+      · rintro rfl; exact ⟨0, by simp⟩
+    have hd1 : M.vertexDeg (M.vertOf (M.α d)) = 1 := by
+      unfold CombMap.vertexDeg orbitSize; rw [hset]; simp
+    have := hmin (M.vertOf (M.α d)); omega
+  have hne12 : d1 ≠ d2 := fun h => hne01 (M.φ.injective h)
+  have htri : ({d, d1, d2} : Finset D₀) ⊆
+      Finset.univ.filter fun x => orbitOf M.φ x = M.faceOf d := by
+    intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    rcases hx with rfl | rfl | rfl
+    · rfl
+    · exact orbitOf_apply M.φ d
+    · exact (orbitOf_apply M.φ d1).trans (orbitOf_apply M.φ d)
+  have hcard3 : ({d, d1, d2} : Finset D₀).card = 3 := by
+    rw [Finset.card_insert_of_notMem (by
+      simp only [Finset.mem_insert, Finset.mem_singleton, not_or]; exact ⟨hne01, hne02⟩),
+      Finset.card_pair hne12]
+  have hEq : ({d, d1, d2} : Finset D₀) = Finset.univ.filter fun x => orbitOf M.φ x = M.faceOf d :=
+    Finset.eq_of_subset_of_card_le htri (by
+      have hfd : M.faceDeg (M.faceOf d) = 3 := h3
+      show M.faceDeg (M.faceOf d) ≤ ({d, d1, d2} : Finset D₀).card
+      rw [hcard3, hfd])
+  have hφd2_mem : M.φ d2 ∈ ({d, d1, d2} : Finset D₀) := by
+    rw [hEq]; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+      (orbitOf_apply M.φ d2).trans ((orbitOf_apply M.φ d1).trans (orbitOf_apply M.φ d))⟩
+  have hφd2_eq : M.φ d2 = d := by
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hφd2_mem
+    rcases hφd2_mem with h | h | h
+    · exact h
+    · exact absurd (M.φ.injective h) hne02.symm
+    · exact absurd (M.φ.injective h) hne12.symm
+  have hv31 : M.vertOf (M.α d2) = M.vertOf d := by
+    have hα2 : M.α d2 = M.σ d := by have := congrArg M.σ hφd2_eq; simpa [CombMap.φ_apply] using this
+    rw [hα2, M.vertOf_σ]
+  exact htf d d1 d2 hv12 hv23 hv31
+
+/-- **Nonplanarity of `K_{3,3}`:**
+No planar combinatorial map contains 3 vertices on side `A` and 3 distinct vertices on side `B`
+with an edge joining every `a ∈ A` to every `b ∈ B`. -/
+theorem planar_k33_free {M : CombMap D} (hP : M.IsPlanarMap)
+    (a b : Fin 3 → M.Vertex)
+    (ha_inj : Function.Injective a) (hb_inj : Function.Injective b)
+    (hdisj : ∀ i j : Fin 3, a i ≠ b j)
+    (hedge : ∀ i j : Fin 3, ∃ d : D, M.vertOf d = a i ∧ M.vertOf (M.α d) = b j) : False := by
+  let rep : Fin 3 × Fin 3 → D := fun p => (hedge p.1 p.2).choose
+  have hrep_s : ∀ p, M.vertOf (rep p) = a p.1 := fun p => (hedge p.1 p.2).choose_spec.1
+  have hrep_t : ∀ p, M.vertOf (M.α (rep p)) = b p.2 := fun p => (hedge p.1 p.2).choose_spec.2
+  let kept : Finset D := (Finset.univ.image rep) ∪ (Finset.univ.image fun p => M.α (rep p))
+  have hkept_α : ∀ d ∈ kept, M.α d ∈ kept := by
+    intro d hd; rcases Finset.mem_union.mp hd with h1 | h2
+    · rcases Finset.mem_image.mp h1 with ⟨p, _, rfl⟩
+      exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨p, Finset.mem_univ p, rfl⟩)
+    · rcases Finset.mem_image.mp h2 with ⟨p, _, rfl⟩
+      rw [M.α_invol]
+      exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨p, Finset.mem_univ p, rfl⟩)
+  let delSet : Finset D := Finset.univ \ kept
+  have hdel_α : ∀ d ∈ delSet, M.α d ∈ delSet := fun d hd => by
+    refine Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, fun hk => ?_⟩
+    exact (Finset.mem_sdiff.mp hd).2 (by simpa [M.α_invol] using hkept_α (M.α d) hk)
+  obtain ⟨M', hP', hV', hα'⟩ := deleteEdgeSet_planar_submap delSet.card M delSet rfl hdel_α hP
+  have hmem_kept : ∀ d : D, d ∉ delSet ↔ d ∈ kept := fun d => by simp [delSet]
+  have hdisj_img : Disjoint (Finset.univ.image rep) (Finset.univ.image fun p => M.α (rep p)) := by
+    rw [Finset.disjoint_left]; intro d h1 h2
+    rcases Finset.mem_image.mp h1 with ⟨p, _, rfl⟩
+    rcases Finset.mem_image.mp h2 with ⟨q, _, heq⟩
+    have hv1 : M.vertOf (rep p) = a p.1 := hrep_s p
+    have hv2 : M.vertOf (M.α (rep q)) = b q.2 := hrep_t q
+    rw [heq] at hv2; exact hdisj p.1 q.2 (hv1.symm.trans hv2)
+  have hrep_inj : Function.Injective rep := fun p q h => by
+    have h1 : a p.1 = a q.1 := by rw [← hrep_s p, h, hrep_s q]
+    have h2 : b p.2 = b q.2 := by rw [← hrep_t p, h, hrep_t q]
+    exact Prod.ext (ha_inj h1) (hb_inj h2)
+  have hkept_card : kept.card = 18 := by
+    have hinj2 : Function.Injective (fun p : Fin 3 × Fin 3 => M.α (rep p)) :=
+      fun p q h => hrep_inj (M.α.injective h)
+    rw [Finset.card_union_of_disjoint hdisj_img,
+      Finset.card_image_of_injective _ hrep_inj,
+      Finset.card_image_of_injective _ hinj2]
+    simp
+  have hD'_card : Fintype.card {d : D // d ∉ delSet} = 18 := by
+    have hfilt : (Finset.univ.filter fun d : D => d ∉ delSet) = kept := by ext d; simp [hmem_kept]
+    calc Fintype.card {d : D // d ∉ delSet}
+        = (Finset.univ.filter fun d : D => d ∉ delSet).card := Fintype.card_subtype _
+      _ = kept.card := congrArg Finset.card hfilt
+      _ = 18 := hkept_card
+  have hE' : M'.numEdges = 9 := by
+    have hh := M'.sum_vertex_deg_eq_two_edges
+    have hsum : ∑ v : M'.Vertex, M'.vertexDeg v = Fintype.card {d : D // d ∉ delSet} :=
+      sum_orbitSize_eq_card M'.σ
+    omega
+  let dA : Fin 3 → {d : D // d ∉ delSet} := fun i =>
+    ⟨rep (i, 0), (hmem_kept _).mpr (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨(i, 0), Finset.mem_univ _, rfl⟩))⟩
+  let dB : Fin 3 → {d : D // d ∉ delSet} := fun j =>
+    ⟨M.α (rep (0, j)), (hmem_kept _).mpr (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨(0, j), Finset.mem_univ _, rfl⟩))⟩
+  let vmap : Fin 3 ⊕ Fin 3 → M'.Vertex
+    | Sum.inl i => M'.vertOf (dA i)
+    | Sum.inr j => M'.vertOf (dB j)
+  have hvmap_bij : Function.Bijective vmap := by
+    refine ⟨fun x y hxy => ?_, fun v => ?_⟩
+    · rcases x with i | i <;> rcases y with j | j
+      · have := (hV' (dA i) (dA j)).mp hxy; simp only [dA, hrep_s] at this; exact congrArg Sum.inl (ha_inj this)
+      · have := (hV' (dA i) (dB j)).mp hxy; simp only [dA, dB, hrep_s, hrep_t] at this; exact absurd this (hdisj i j)
+      · have := (hV' (dB i) (dA j)).mp hxy; simp only [dA, dB, hrep_s, hrep_t] at this; exact absurd this.symm (hdisj j i)
+      · have := (hV' (dB i) (dB j)).mp hxy; simp only [dB, hrep_t] at this; exact congrArg Sum.inr (hb_inj this)
+    · obtain ⟨x, rfl⟩ := orbitOf_surjective M'.σ v
+      rcases Finset.mem_union.mp ((hmem_kept x.1).mp x.2) with h1 | h2
+      · rcases Finset.mem_image.mp h1 with ⟨p, _, hp⟩
+        refine ⟨Sum.inl p.1, (hV' (dA p.1) x).mpr ?_⟩
+        simp only [dA, ← hp, hrep_s]
+      · rcases Finset.mem_image.mp h2 with ⟨p, _, hp⟩
+        refine ⟨Sum.inr p.2, (hV' (dB p.2) x).mpr ?_⟩
+        simp only [dB, ← hp, hrep_t]
+  have hV'_card : M'.numVertices = 6 := by
+    have := Fintype.card_congr (Equiv.ofBijective vmap hvmap_bij)
+    simpa [CombMap.numVertices, numOrbits] using this.symm
+  have hM'_simple : M'.IsSimpleMap := by
+    have hloop' : ∀ x : {d : D // d ∉ delSet}, M.vertOf x.1 ≠ M.vertOf (M.α x.1) := fun x => by
+      rcases Finset.mem_union.mp ((hmem_kept x.1).mp x.2) with h1 | h2
+      · rcases Finset.mem_image.mp h1 with ⟨p, _, hp⟩
+        rw [← hp, hrep_s, hrep_t]; exact hdisj p.1 p.2
+      · rcases Finset.mem_image.mp h2 with ⟨p, _, hp⟩
+        rw [← hp, M.α_invol, hrep_t, hrep_s]; exact (hdisj p.1 p.2).symm
+    refine ⟨fun x h => hloop' x (by rw [← hα' x]; exact (hV' x (M'.α x)).mp h),
+      fun x y h1 h2 => Subtype.ext ?_⟩
+    have hv1 : M.vertOf x.1 = M.vertOf y.1 := (hV' x y).mp h1
+    have hv2 : M.vertOf (M.α x.1) = M.vertOf (M.α y.1) := by
+      have := (hV' (M'.α x) (M'.α y)).mp h2; rwa [hα' x, hα' y] at this
+    rcases Finset.mem_union.mp ((hmem_kept x.1).mp x.2) with hx1 | hx2 <;>
+    rcases Finset.mem_union.mp ((hmem_kept y.1).mp y.2) with hy1 | hy2
+    · rcases Finset.mem_image.mp hx1 with ⟨p, _, hp⟩
+      rcases Finset.mem_image.mp hy1 with ⟨q, _, hq⟩
+      rw [← hp, ← hq, hrep_s, hrep_s] at hv1
+      rw [← hp, ← hq, hrep_t, hrep_t] at hv2
+      rw [← hp, ← hq, Prod.ext (ha_inj hv1) (hb_inj hv2)]
+    · rcases Finset.mem_image.mp hx1 with ⟨p, _, hp⟩
+      rcases Finset.mem_image.mp hy2 with ⟨q, _, hq⟩
+      rw [← hp, ← hq, hrep_s, hrep_t] at hv1; exact absurd hv1 (hdisj p.1 q.2)
+    · rcases Finset.mem_image.mp hx2 with ⟨p, _, hp⟩
+      rcases Finset.mem_image.mp hy1 with ⟨q, _, hq⟩
+      rw [← hp, ← hq, hrep_t, hrep_s] at hv1; exact absurd hv1.symm (hdisj q.1 p.2)
+    · rcases Finset.mem_image.mp hx2 with ⟨p, _, hp⟩
+      rcases Finset.mem_image.mp hy2 with ⟨q, _, hq⟩
+      rw [← hp, ← hq, hrep_t, hrep_t] at hv1
+      rw [← hp, ← hq, M.α_invol, M.α_invol, hrep_s, hrep_s] at hv2
+      rw [← hp, ← hq, Prod.ext (ha_inj hv2) (hb_inj hv1)]
+  let isA : {d : D // d ∉ delSet} → Prop := fun x => x.1 ∈ Finset.univ.image rep
+  have hbip : ∀ x : {d : D // d ∉ delSet}, isA (M'.α x) ↔ ¬ isA x := fun x => by
+    constructor
+    · intro h1 h2
+      have hα_in : M.α x.1 ∈ Finset.univ.image rep := by simpa [isA, hα' x] using h1
+      exact Finset.disjoint_left.mp hdisj_img hα_in
+        (by rcases Finset.mem_image.mp h2 with ⟨p, _, hp⟩
+            exact Finset.mem_image.mpr ⟨p, Finset.mem_univ p, by rw [hp]⟩)
+    · intro hnot
+      rcases Finset.mem_union.mp ((hmem_kept x.1).mp x.2) with h1 | h2
+      · exact absurd h1 hnot
+      · rcases Finset.mem_image.mp h2 with ⟨p, _, hp⟩
+        simp only [isA, hα' x, ← hp, M.α_invol]
+        exact Finset.mem_image.mpr ⟨p, Finset.mem_univ p, rfl⟩
+  have hM'_tf : ∀ d₁ d₂ d₃ : {d : D // d ∉ delSet},
+      M'.vertOf (M'.α d₁) = M'.vertOf d₂ →
+      M'.vertOf (M'.α d₂) = M'.vertOf d₃ →
+      M'.vertOf (M'.α d₃) ≠ M'.vertOf d₁ := by
+    intro d₁ d₂ d₃ h12 h23 h31
+    have hc : ∀ x y, M'.vertOf x = M'.vertOf y → (isA x ↔ isA y) := fun x y hv => by
+      have hvM := (hV' x y).mp hv
+      rcases Finset.mem_union.mp ((hmem_kept x.1).mp x.2) with hx1 | hx2 <;>
+      rcases Finset.mem_union.mp ((hmem_kept y.1).mp y.2) with hy1 | hy2
+      · exact ⟨fun _ => hy1, fun _ => hx1⟩
+      · rcases Finset.mem_image.mp hx1 with ⟨p, _, hp⟩; rcases Finset.mem_image.mp hy2 with ⟨q, _, hq⟩
+        rw [← hp, ← hq, hrep_s, hrep_t] at hvM; exact absurd hvM (hdisj p.1 q.2)
+      · rcases Finset.mem_image.mp hx2 with ⟨p, _, hp⟩; rcases Finset.mem_image.mp hy1 with ⟨q, _, hq⟩
+        rw [← hp, ← hq, hrep_t, hrep_s] at hvM; exact absurd hvM.symm (hdisj q.1 p.2)
+      · exact ⟨fun hx => absurd hx fun h => Finset.disjoint_left.mp hdisj_img h hx2,
+               fun hy => absurd hy fun h => Finset.disjoint_left.mp hdisj_img h hy2⟩
+    have s1 := (hbip d₁).symm.trans (hc (M'.α d₁) d₂ h12)
+    have s2 := (hbip d₂).symm.trans (hc (M'.α d₂) d₃ h23)
+    have s3 := (hbip d₃).symm.trans (hc (M'.α d₃) d₁ h31)
+    exact (by
+      intro P Q R h1 h2 h3
+      by_cases hP : P <;> by_cases hQ : Q <;> by_cases hR : R <;> simp_all
+      : ∀ P Q R : Prop, (¬P ↔ Q) → (¬Q ↔ R) → (¬R ↔ P) → False) _ _ _ s1 s2 s3
+  have hmin2 : ∀ v : M'.Vertex, 2 ≤ M'.vertexDeg v := by
+    intro v
+    obtain ⟨x, rfl⟩ := hvmap_bij.2 v
+    rcases x with i | j
+    · let y0 : {d : D // d ∉ delSet} := ⟨rep (i, 0), (hmem_kept _).mpr (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨(i, 0), Finset.mem_univ _, rfl⟩))⟩
+      let y1 : {d : D // d ∉ delSet} := ⟨rep (i, 1), (hmem_kept _).mpr (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨(i, 1), Finset.mem_univ _, rfl⟩))⟩
+      have hne : y0 ≠ y1 := fun h => by
+        have := congrArg (fun z : {d : D // d ∉ delSet} => M.vertOf (M.α z.1)) h
+        simp only [y0, y1, hrep_t] at this; exact absurd (hb_inj this) (by decide)
+      have hsub : ({y0, y1} : Finset {d : D // d ∉ delSet}) ⊆
+          Finset.univ.filter fun w => orbitOf M'.σ w = vmap (Sum.inl i) := by
+        intro w hw; rcases Finset.mem_insert.mp hw with rfl | h
+        · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hV' y0 (dA i)).mpr (by simp [y0, dA, hrep_s])⟩
+        · rw [Finset.mem_singleton.mp h]
+          exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hV' y1 (dA i)).mpr (by simp [y1, dA, hrep_s])⟩
+      calc 2 = ({y0, y1} : Finset _).card := (Finset.card_pair hne).symm
+        _ ≤ M'.vertexDeg (vmap (Sum.inl i)) := Finset.card_le_card hsub
+    · let y0 : {d : D // d ∉ delSet} := ⟨M.α (rep (0, j)), (hmem_kept _).mpr (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨(0, j), Finset.mem_univ _, rfl⟩))⟩
+      let y1 : {d : D // d ∉ delSet} := ⟨M.α (rep (1, j)), (hmem_kept _).mpr (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨(1, j), Finset.mem_univ _, rfl⟩))⟩
+      have hne : y0 ≠ y1 := fun h => by
+        have := congrArg (fun z : {d : D // d ∉ delSet} => M.vertOf (M.α z.1)) h
+        simp only [y0, y1, M.α_invol, hrep_s] at this; exact absurd (ha_inj this) (by decide)
+      have hsub : ({y0, y1} : Finset {d : D // d ∉ delSet}) ⊆
+          Finset.univ.filter fun w => orbitOf M'.σ w = vmap (Sum.inr j) := by
+        intro w hw; rcases Finset.mem_insert.mp hw with rfl | h
+        · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hV' y0 (dB j)).mpr (by simp [y0, dB, hrep_t])⟩
+        · rw [Finset.mem_singleton.mp h]
+          exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hV' y1 (dB j)).mpr (by simp [y1, dB, hrep_t])⟩
+      calc 2 = ({y0, y1} : Finset _).card := (Finset.card_pair hne).symm
+        _ ≤ M'.vertexDeg (vmap (Sum.inr j)) := Finset.card_le_card hsub
+  have hconn' : M'.numComps = 1 := by
+    have hcomp_v : ∀ x y : {d : D // d ∉ delSet}, M'.vertOf x = M'.vertOf y → M'.compRel x y :=
+      fun x y h => M'.compRel_of_sameCycle_σ (orbitOf_eq_iff.mp h)
+    have hsub : Subsingleton M'.Comp := ⟨fun c1 c2 => by
+      obtain ⟨x1, rfl⟩ := M'.compOf_surjective c1
+      obtain ⟨x2, rfl⟩ := M'.compOf_surjective c2
+      have hto0 : ∀ x : {d : D // d ∉ delSet}, M'.compRel x (dA 0) := fun x => by
+        obtain ⟨s, hs⟩ := hvmap_bij.2 (M'.vertOf x)
+        have h1 : M'.compRel x (match s with | Sum.inl i => dA i | Sum.inr j => dB j) := by
+          cases s <;> exact hcomp_v _ _ hs.symm
+        refine Relation.EqvGen.trans _ _ _ h1 ?_
+        cases s with
+        | inl i =>
+          let e1 : {d : D // d ∉ delSet} := ⟨rep (i, 0), (hmem_kept _).mpr (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨(i, 0), Finset.mem_univ _, rfl⟩))⟩
+          let e2 : {d : D // d ∉ delSet} := ⟨M.α (rep (0, 0)), (hmem_kept _).mpr (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨(0, 0), Finset.mem_univ _, rfl⟩))⟩
+          exact Relation.EqvGen.trans _ _ _ (hcomp_v (dA i) e1 ((hV' _ _).mpr (by simp [dA, e1, hrep_s])))
+            (Relation.EqvGen.trans _ _ _ (M'.compRel_α e1)
+              (Relation.EqvGen.trans _ _ _ (hcomp_v (M'.α e1) e2 ((hV' _ _).mpr (by simp [hα', e1, e2, hrep_t])))
+                (Relation.EqvGen.trans _ _ _ (M'.compRel_α e2)
+                  (hcomp_v (M'.α e2) (dA 0) ((hV' _ _).mpr (by simp [hα', e2, dA, M.α_invol, hrep_s]))))))
+        | inr j =>
+          let e1 : {d : D // d ∉ delSet} := ⟨M.α (rep (0, j)), (hmem_kept _).mpr (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨(0, j), Finset.mem_univ _, rfl⟩))⟩
+          exact Relation.EqvGen.trans _ _ _ (hcomp_v (dB j) e1 ((hV' _ _).mpr (by simp [dB, e1, hrep_t])))
+            (Relation.EqvGen.trans _ _ _ (M'.compRel_α e1)
+              (hcomp_v (M'.α e1) (dA 0) ((hV' _ _).mpr (by simp [hα', e1, dA, M.α_invol, hrep_s]))))
+      exact M'.compOf_eq_iff.mpr (Relation.EqvGen.trans _ _ _ (hto0 x1) (Relation.EqvGen.symm _ _ (hto0 x2)))⟩
+    have : Unique M'.Comp := ⟨⟨M'.compOf (dA 0)⟩, fun _ => hsub.elim _ _⟩
+    exact Fintype.card_unique
+  have hbound := M'.triangleFree_planar_edge_bound hconn' hP'
+    (triangleFree_faceDeg_ge_four M' hM'_simple hM'_tf hmin2)
+  rw [hE', hV'_card] at hbound
+  omega
+
+/-- **Triangle-Free Planar 3-Degeneracy:**
+Every planar combinatorial map (allowing parallel edges and loops!) whose underlying simple graph
+is triangle-free is 3-degenerate: every nonempty vertex subset `S` contains a vertex with at most
+3 neighbors in `S`. -/
+theorem triangleFree_planar_three_degenerate {M : CombMap D} (hP : M.IsPlanarMap)
+    (htf : ∀ u v w : M.Vertex,
+      M.toSimpleGraph.Adj u v → M.toSimpleGraph.Adj v w → ¬M.toSimpleGraph.Adj u w) :
+    ∀ S : Finset M.Vertex, S.Nonempty →
+      ∃ v ∈ S, (S.filter (M.toSimpleGraph.Adj v)).card ≤ 3 := by
+  intro S hS
+  let G := M.toSimpleGraph
+  by_cases hno_edge : ∀ v ∈ S, ∀ w ∈ S, ¬G.Adj v w
+  · obtain ⟨v, hv⟩ := hS
+    refine ⟨v, hv, ?_⟩
+    have hemp : S.filter (G.Adj v) = ∅ :=
+      Finset.eq_empty_iff_forall_notMem.mpr fun w hw =>
+        hno_edge v hv w (Finset.mem_filter.mp hw).1 (Finset.mem_filter.mp hw).2
+    rw [hemp]; simp
+  · push Not at hno_edge
+    let edgeKey : D → Sym2 M.Vertex := fun d => s(M.vertOf d, M.vertOf (M.α d))
+    let inS : D → Prop := fun d =>
+      M.vertOf d ∈ S ∧ M.vertOf (M.α d) ∈ S ∧ M.vertOf d ≠ M.vertOf (M.α d)
+    let repOf : Sym2 M.Vertex → Option D := fun e =>
+      if h : ∃ d : D, inS d ∧ edgeKey d = e then some h.choose else none
+    have hrep_some : ∀ {e : Sym2 M.Vertex} {d₀ : D}, repOf e = some d₀ →
+        inS d₀ ∧ edgeKey d₀ = e := fun {e d₀} hr => by
+      dsimp only [repOf] at hr
+      split_ifs at hr with h
+      · exact (Option.some.inj hr) ▸ h.choose_spec
+    have hrep_exists : ∀ {e : Sym2 M.Vertex}, (∃ d : D, inS d ∧ edgeKey d = e) →
+        ∃ d₀ : D, repOf e = some d₀ ∧ inS d₀ ∧ edgeKey d₀ = e := fun h => by
+      refine ⟨h.choose, ?_, h.choose_spec⟩
+      dsimp only [repOf]; rw [dite_eq_left h]
+    let keep : D → Prop := fun d =>
+      ∃ d₀ : D, repOf (edgeKey d) = some d₀ ∧ (d = d₀ ∨ d = M.α d₀)
+    have hkeep_inS : ∀ {d : D}, keep d → inS d := fun {d} ⟨d₀, hr, hor⟩ => by
+      have hspec := (hrep_some hr).1
+      rcases hor with rfl | rfl
+      · exact hspec
+      · exact ⟨hspec.2.1, by rw [M.α_invol]; exact hspec.1,
+          by rw [M.α_invol]; exact hspec.2.2.symm⟩
+    have hkeep_α : ∀ d : D, keep d → keep (M.α d) := fun d ⟨d₀, hr, hor⟩ => by
+      have hkey : edgeKey (M.α d) = edgeKey d := by simp [edgeKey, M.α_invol, Sym2.eq_swap]
+      refine ⟨d₀, hkey ▸ hr, ?_⟩
+      rcases hor with rfl | rfl
+      · exact Or.inr rfl
+      · exact Or.inl (M.α_invol d₀)
+    let delSet : Finset D := Finset.univ.filter fun d => ¬keep d
+    have hdel_α : ∀ d ∈ delSet, M.α d ∈ delSet := fun d hd => by
+      simp only [delSet, Finset.mem_filter, Finset.mem_univ, true_and] at hd ⊢
+      intro hk; exact hd (by simpa [M.α_invol] using hkeep_α (M.α d) hk)
+    obtain ⟨M', hP', hV', hα'⟩ := deleteEdgeSet_planar_submap delSet.card M delSet rfl hdel_α hP
+    have hkeep_iff : ∀ d : D, d ∉ delSet ↔ keep d := fun d => by simp [delSet]
+    have hM'_loop : ∀ x : {d : D // d ∉ delSet}, M.vertOf x.1 ≠ M.vertOf (M.α x.1) :=
+      fun x => (hkeep_inS ((hkeep_iff x.1).mp x.2)).2.2
+    have hM'_simple : M'.IsSimpleMap := by
+      refine ⟨fun x h => hM'_loop x (by rw [← hα' x]; exact (hV' x (M'.α x)).mp h),
+        fun x y h1 h2 => ?_⟩
+      have hv1 : M.vertOf x.1 = M.vertOf y.1 := (hV' x y).mp h1
+      have hv2 : M.vertOf (M.α x.1) = M.vertOf (M.α y.1) := by
+        have := (hV' (M'.α x) (M'.α y)).mp h2; rwa [hα' x, hα' y] at this
+      have hkey : edgeKey x.1 = edgeKey y.1 := by simp [edgeKey, hv1, hv2]
+      obtain ⟨d₁, hr₁, hxor⟩ := (hkeep_iff x.1).mp x.2
+      obtain ⟨d₂, hr₂, hyor⟩ := (hkeep_iff y.1).mp y.2
+      have hd_eq : d₁ = d₂ := Option.some.inj (hr₁.symm.trans (hkey ▸ hr₂))
+      subst hd_eq
+      rcases hxor with hx0 | hx0 <;> rcases hyor with hy0 | hy0
+      · exact Subtype.ext (hx0.trans hy0.symm)
+      · exfalso
+        have hbad : M.vertOf (M.α y.1) = M.vertOf y.1 := by
+          have : M.α y.1 = x.1 := by rw [hy0, M.α_invol, hx0]
+          rw [this, hv1]
+        exact hM'_loop y hbad.symm
+      · exfalso
+        have hbad : M.vertOf (M.α x.1) = M.vertOf x.1 := by
+          have : M.α x.1 = y.1 := by rw [hx0, M.α_invol, hy0]
+          rw [this, hv1.symm]
+        exact hM'_loop x hbad.symm
+      · exact Subtype.ext (hx0.trans hy0.symm)
+    have hD'_adj : ∀ d : {d : D // d ∉ delSet}, G.Adj (M.vertOf d.1) (M.vertOf (M.α d.1)) :=
+      fun d => ⟨hM'_loop d, d.1, rfl, rfl⟩
+    have hM'_tf : ∀ d₁ d₂ d₃ : {d : D // d ∉ delSet},
+        M'.vertOf (M'.α d₁) = M'.vertOf d₂ →
+        M'.vertOf (M'.α d₂) = M'.vertOf d₃ →
+        M'.vertOf (M'.α d₃) ≠ M'.vertOf d₁ := by
+      intro d₁ d₂ d₃ h12 h23 h31
+      have a12 := hD'_adj d₁
+      have a23 := hD'_adj d₂
+      have a31 := hD'_adj d₃
+      have e12 : M.vertOf (M.α d₁.1) = M.vertOf d₂.1 := by simpa [hα'] using (hV' (M'.α d₁) d₂).mp h12
+      have e23 : M.vertOf (M.α d₂.1) = M.vertOf d₃.1 := by simpa [hα'] using (hV' (M'.α d₂) d₃).mp h23
+      have e31 : M.vertOf (M.α d₃.1) = M.vertOf d₁.1 := by simpa [hα'] using (hV' (M'.α d₃) d₁).mp h31
+      rw [e12] at a12; rw [e23] at a23; rw [e31] at a31
+      exact htf _ _ _ a12 a23 a31.symm
+    have hex_kept_edge : ∀ {u w : M.Vertex}, u ∈ S → w ∈ S → G.Adj u w →
+        ∃ d₀ : D, keep d₀ ∧ edgeKey d₀ = s(u, w) := by
+      rintro u w hu hw ⟨hne, d, h1, h2⟩
+      obtain ⟨d₀, hr, _, hk0⟩ := hrep_exists (e := s(u, w))
+        ⟨d, ⟨h1.symm ▸ hu, h2.symm ▸ hw, h1.symm ▸ h2.symm ▸ hne⟩, by simp [edgeKey, h1, h2]⟩
+      exact ⟨d₀, ⟨d₀, hk0.symm ▸ hr, Or.inl rfl⟩, hk0⟩
+    by_cases hiso : ∃ v ∈ S, ∀ x : {d : D // d ∉ delSet}, M.vertOf x.1 ≠ v
+    · obtain ⟨v, hvS, hvno⟩ := hiso
+      refine ⟨v, hvS, ?_⟩
+      have hemp : S.filter (G.Adj v) = ∅ := by
+        rw [Finset.eq_empty_iff_forall_notMem]
+        intro w hw
+        rcases Finset.mem_filter.mp hw with ⟨hwS, hadj⟩
+        obtain ⟨d₀, hd0_keep, hd0_key⟩ := hex_kept_edge hvS hwS hadj
+        have hv_mem : v ∈ s(M.vertOf d₀, M.vertOf (M.α d₀)) := by
+          change v ∈ edgeKey d₀; rw [hd0_key]; exact Sym2.mem_mk_left v w
+        rcases Sym2.mem_iff.mp hv_mem with hv1 | hv2
+        · exact hvno ⟨d₀, (hkeep_iff d₀).mpr hd0_keep⟩ hv1.symm
+        · exact hvno ⟨M.α d₀, (hkeep_iff (M.α d₀)).mpr (hkeep_α d₀ hd0_keep)⟩ hv2.symm
+      rw [hemp]; simp
+    · push Not at hiso
+      obtain ⟨v₀, hv₀S, _, _, _⟩ := hno_edge
+      obtain ⟨x₀, _⟩ := hiso v₀ hv₀S
+      have hne' : Nonempty {d : D // d ∉ delSet} := ⟨x₀⟩
+      have hex_le3 : ∃ v' : M'.Vertex, M'.vertexDeg v' ≤ 3 := by
+        by_cases hmin2 : ∀ v' : M'.Vertex, 2 ≤ M'.vertexDeg v'
+        · exact M'.triangleFree_planar_exists_vertex_deg_le_three hne' hP'
+            (triangleFree_faceDeg_ge_four M' hM'_simple hM'_tf hmin2)
+        · push Not at hmin2; obtain ⟨v', hv'⟩ := hmin2; exact ⟨v', by omega⟩
+      obtain ⟨v', hv'_deg⟩ := hex_le3
+      obtain ⟨xv, hxv⟩ := orbitOf_surjective M'.σ v'
+      have hvS : M.vertOf xv.1 ∈ S := (hkeep_inS ((hkeep_iff xv.1).mp xv.2)).1
+      refine ⟨M.vertOf xv.1, hvS, ?_⟩
+      have hle : (S.filter (G.Adj (M.vertOf xv.1))).card ≤ M'.vertexDeg v' := by
+        have hinj : ∀ w ∈ S.filter (G.Adj (M.vertOf xv.1)),
+            ∃ y : {d : D // d ∉ delSet}, M'.vertOf y = v' ∧ M.vertOf (M.α y.1) = w := by
+          intro w hw
+          rcases Finset.mem_filter.mp hw with ⟨hwS, hadj⟩
+          obtain ⟨d₀, hd0_keep, hd0_key⟩ := hex_kept_edge hvS hwS hadj
+          have heq_sym : s(M.vertOf d₀, M.vertOf (M.α d₀)) = s(M.vertOf xv.1, w) := hd0_key
+          rcases Sym2.eq_iff.mp heq_sym with ⟨h1, h2⟩ | ⟨h1, h2⟩
+          · exact ⟨⟨d₀, (hkeep_iff d₀).mpr hd0_keep⟩, ((hV' _ xv).mpr h1).trans hxv, h2⟩
+          · exact ⟨⟨M.α d₀, (hkeep_iff (M.α d₀)).mpr (hkeep_α d₀ hd0_keep)⟩,
+              ((hV' _ xv).mpr h2).trans hxv, by rwa [M.α_invol]⟩
+        let f : M.Vertex → {d : D // d ∉ delSet} := fun w =>
+          if h : w ∈ S.filter (G.Adj (M.vertOf xv.1)) then (hinj w h).choose else xv
+        calc (S.filter (G.Adj (M.vertOf xv.1))).card
+            ≤ (Finset.univ.filter fun y : {d : D // d ∉ delSet} => M'.vertOf y = v').card := by
+              refine Finset.card_le_card_of_injOn f (fun w hw => ?_) (fun w₁ hw₁ w₂ hw₂ hfeq => ?_)
+              · have hw' : w ∈ S.filter (G.Adj (M.vertOf xv.1)) := hw
+                refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+                dsimp only [f]; rw [dite_eq_left hw']
+                exact (hinj w hw').choose_spec.1
+              · have hw₁' : w₁ ∈ S.filter (G.Adj (M.vertOf xv.1)) := hw₁
+                have hw₂' : w₂ ∈ S.filter (G.Adj (M.vertOf xv.1)) := hw₂
+                dsimp only [f] at hfeq; rw [dite_eq_left hw₁', dite_eq_left hw₂'] at hfeq
+                have h1 := (hinj w₁ hw₁').choose_spec.2
+                have h2 := (hinj w₂ hw₂').choose_spec.2
+                rw [hfeq] at h1; exact h1.symm.trans h2
+          _ = M'.vertexDeg v' := rfl
+      exact hle.trans hv'_deg
+
+end CombMap
+
+namespace OrientedCombMap
+
+variable {D : Type*} [Fintype D] [DecidableEq D]
+
+/-- Convert a loopless oriented combinatorial map into a `DATG.Core.CutFlow.MultiDigraph`. -/
+def orientedToMultiDigraph (M : OrientedCombMap D) (hloop : ∀ e : M.FwdDarts, M.src e ≠ M.tgt e) :
+    MultiDigraph M.Vertex M.FwdDarts where
+  src := M.src
+  tgt := M.tgt
+  loopless := hloop
+
+/-- The finite simple oriented digraph induced by a simple oriented combinatorial map `M`. -/
+def toDigraph (M : OrientedCombMap D) (hS : M.IsSimpleMap) :
+    DATG.Core.HoleRotation.Digraph M.Vertex where
+  adj u v := ∃ e : M.FwdDarts, M.src e = u ∧ M.tgt e = v
+  loopless v h := by
+    obtain ⟨e, hs, ht⟩ := h
+    exact hS.1 e.1 (hs.trans ht.symm)
+
+/-- Every simple oriented combinatorial map induces an oriented (digon-free) digraph. -/
+lemma toDigraph_isOriented (M : OrientedCombMap D) (hS : M.IsSimpleMap) :
+    (M.toDigraph hS).IsOriented := by
+  intro u v ⟨e₁, hs₁, ht₁⟩ ⟨e₂, hs₂, ht₂⟩
+  have h1 : M.vertOf e₁.1 = M.vertOf (M.α e₂.1) := hs₁.trans ht₂.symm
+  have h2 : M.vertOf (M.α e₁.1) = M.vertOf (M.α (M.α e₂.1)) := by
+    rw [M.α_invol]; exact ht₁.trans hs₂.symm
+  have heq : e₁.1 = M.α e₂.1 := hS.2 e₁.1 (M.α e₂.1) h1 h2
+  have hd : M.dir e₁.1 = !M.dir e₂.1 := by rw [heq, M.dir_α]
+  rw [e₁.2, e₂.2] at hd
+  exact Bool.noConfusion hd
+
+/-- Component restriction of an `OrientedCombMap`. -/
+def compSubOriented (M : OrientedCombMap D) (c : M.Comp) :
+    OrientedCombMap {d : D // M.compOf d = c} where
+  toCombMap := M.toCombMap.compSub c
+  dir x := M.dir x.1
+  dir_α x := M.dir_α x.1
+
+/-- Triangle-free planar 3-degeneracy for oriented combinatorial maps. -/
+theorem triangleFree_planar_three_degenerate (M : OrientedCombMap D) (hP : M.IsPlanarMap)
+    (htf : ∀ u v w : M.Vertex,
+      M.toSimpleGraph.Adj u v → M.toSimpleGraph.Adj v w → ¬M.toSimpleGraph.Adj u w) :
+    ∀ S : Finset M.Vertex, S.Nonempty →
+      ∃ v ∈ S, (S.filter (M.toSimpleGraph.Adj v)).card ≤ 3 :=
+  M.toCombMap.triangleFree_planar_three_degenerate hP htf
+
+end OrientedCombMap
+
+/-! ## Section 7: Kempe 5-Coloring & Algebraic Zero-Topology Heawood Planar 5-Color Theorem -/
+
+section KempeFiveColoring
+
+/-- Kempe `(a, b)`-chain adjacency inside vertex subset `S` under a 5-coloring `c`. -/
+def KempeAdj {V : Type*} (G : SimpleGraph V) (S : Finset V) (c : V → Fin 5) (a b : Fin 5)
+    (u w : V) : Prop :=
+  u ∈ S ∧ w ∈ S ∧ G.Adj u w ∧ (c u = a ∨ c u = b) ∧ (c w = a ∨ c w = b)
+
+/-- Reachability along a Kempe `(a, b)`-chain inside `S`. -/
+def KempeReach {V : Type*} (G : SimpleGraph V) (S : Finset V) (c : V → Fin 5) (a b : Fin 5)
+    (u w : V) : Prop :=
+  Relation.ReflTransGen (KempeAdj G S c a b) u w
+
+/-- Swapping colors `a ↔ b` on the Kempe `(a, b)`-component of `root` inside `S`. -/
+noncomputable def kempeSwap {V : Type*} (G : SimpleGraph V) (S : Finset V) (c : V → Fin 5)
+    (a b : Fin 5) (root : V) (v : V) : Fin 5 :=
+  if KempeReach G S c a b root v then
+    if c v = a then b else a
+  else c v
+
+private lemma kempeReach_color_mem {V : Type*} {G : SimpleGraph V} {S : Finset V}
+    {c : V → Fin 5} {root v : V} {a' b' : Fin 5}
+    (hroot : c root = a' ∨ c root = b') (hreach : KempeReach G S c a' b' root v) :
+    c v = a' ∨ c v = b' := by
+  induction hreach with
+  | refl => exact hroot
+  | tail _ hstep _ => exact hstep.2.2.2.2
+
+/-- Kempe chain swapping preserves properness of a 5-coloring on `S`. -/
+theorem kempeSwap_proper {V : Type*} {G : SimpleGraph V} {S : Finset V} {c : V → Fin 5}
+    {a b : Fin 5} {root : V} (hab : a ≠ b) (hroot : c root = a ∨ c root = b)
+    (hc : ∀ x ∈ S, ∀ y ∈ S, G.Adj x y → c x ≠ c y) :
+    ∀ x ∈ S, ∀ y ∈ S, G.Adj x y →
+      kempeSwap G S c a b root x ≠ kempeSwap G S c a b root y := by
+  intro x hx y hy hxy
+  dsimp only [kempeSwap]
+  by_cases hrx : KempeReach G S c a b root x <;> by_cases hry : KempeReach G S c a b root y
+  · simp only [hrx, hry, ite_true]
+    have hcx := kempeReach_color_mem hroot hrx
+    have hcy := kempeReach_color_mem hroot hry
+    have hne := hc x hx y hy hxy
+    rcases hcx with hx1 | hx2 <;> rcases hcy with hy1 | hy2
+    · exact False.elim (hne (hx1.trans hy1.symm))
+    · simp [hx1, hy2, hab.symm]
+    · simp [hx2, hy1, hab.symm]
+      exact hab
+    · exact False.elim (hne (hx2.trans hy2.symm))
+  · simp only [hrx, hry, ite_true, ite_false]
+    have hcx := kempeReach_color_mem hroot hrx
+    have hcy_not : ¬ (c y = a ∨ c y = b) := fun hcy =>
+      hry (Relation.ReflTransGen.tail hrx ⟨hx, hy, hxy, hcx, hcy⟩)
+    split_ifs
+    · exact fun h => hcy_not (Or.inr h.symm)
+    · exact fun h => hcy_not (Or.inl h.symm)
+  · simp only [hrx, hry, ite_true, ite_false]
+    have hcy := kempeReach_color_mem hroot hry
+    have hcx_not : ¬ (c x = a ∨ c x = b) := fun hcx =>
+      hrx (Relation.ReflTransGen.tail hry ⟨hy, hx, hxy.symm, hcy, hcx⟩)
+    split_ifs
+    · exact fun h => hcx_not (Or.inr h)
+    · exact fun h => hcx_not (Or.inl h)
+  · simp only [hrx, hry, ite_false]
+    exact hc x hx y hy hxy
+
+/-- Combinatorial axiomatization of the two planar properties used in Heawood's 5-Color Theorem:
+1. Every nonempty induced subgraph has a vertex of degree `≤ 5`.
+2. Around any degree-5 vertex `v`, its 5 neighbors have a cyclic ordering
+   `(u 0, u 1, u 2, u 3, u 4)` satisfying Kempe separation: if all 5 carry distinct colors in a
+   proper 5-coloring of `S \ {v}`, then either `(u 0, u 2)` are Kempe-disconnected or `(u 1, u 3)`
+   are Kempe-disconnected. -/
+structure PlanarKempeGraph {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) : Prop where
+  exists_deg_le_five : ∀ S : Finset V, S.Nonempty →
+    ∃ v ∈ S, (S.filter (G.Adj v)).card ≤ 5
+  kempe_separation : ∀ (S : Finset V) (v : V), v ∈ S →
+    (S.filter (G.Adj v)).card = 5 →
+    ∃ u : Fin 5 → V,
+      (∀ i : Fin 5, u i ∈ S.erase v ∧ G.Adj v (u i)) ∧
+      Function.Injective u ∧
+      ∀ c : V → Fin 5,
+        (∀ x ∈ S.erase v, ∀ y ∈ S.erase v, G.Adj x y → c x ≠ c y) →
+        Function.Injective (fun i => c (u i)) →
+        ¬ KempeReach G (S.erase v) c (c (u 0)) (c (u 2)) (u 0) (u 2) ∨
+        ¬ KempeReach G (S.erase v) c (c (u 1)) (c (u 3)) (u 1) (u 3)
+
+/-- **Kempe–Heawood 5-Color Theorem:**
+Every `PlanarKempeGraph` admits a proper vertex 5-coloring `χ : V → Fin 5`. -/
+theorem kempe_five_color {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} (hG : PlanarKempeGraph G) :
+    ∃ χ : V → Fin 5, ∀ x y : V, G.Adj x y → χ x ≠ χ y := by
+  suffices hS : ∀ (n : ℕ) (S : Finset V), S.card = n →
+      ∃ c : V → Fin 5, ∀ x ∈ S, ∀ y ∈ S, G.Adj x y → c x ≠ c y by
+    obtain ⟨χ, hχ⟩ := hS (Fintype.card V) Finset.univ Finset.card_univ
+    exact ⟨χ, fun x y hxy => hχ x (Finset.mem_univ x) y (Finset.mem_univ y) hxy⟩
+  intro n
+  induction n with
+  | zero =>
+    intro S hScard
+    refine ⟨fun _ => 0, fun x hx => ?_⟩
+    rw [Finset.card_eq_zero.mp hScard] at hx
+    exact absurd hx (Finset.notMem_empty x)
+  | succ k ih =>
+    intro S hScard
+    have hSne : S.Nonempty := Finset.card_pos.mp (by omega)
+    obtain ⟨v, hvS, hvdeg⟩ := hG.exists_deg_le_five S hSne
+    have hcard_erase : (S.erase v).card = k := by
+      rw [Finset.card_erase_of_mem hvS, hScard]; rfl
+    obtain ⟨c, hc_prop⟩ := ih (S.erase v) hcard_erase
+    let N : Finset V := S.filter (G.Adj v)
+    have extend_free : ∀ (c' : V → Fin 5) (col : Fin 5),
+        (∀ x ∈ S.erase v, ∀ y ∈ S.erase v, G.Adj x y → c' x ≠ c' y) →
+        (∀ w ∈ N, c' w ≠ col) →
+        ∃ χ : V → Fin 5, ∀ x ∈ S, ∀ y ∈ S, G.Adj x y → χ x ≠ χ y := by
+      intro c' col hc' hfree
+      refine ⟨Function.update c' v col, fun x hx y hy hxy => ?_⟩
+      by_cases hxv : x = v
+      · subst hxv
+        have hyv : y ≠ x := (G.ne_of_adj hxy).symm
+        rw [Function.update_self, Function.update_of_ne hyv]
+        exact (hfree y (Finset.mem_filter.mpr ⟨hy, hxy⟩)).symm
+      · by_cases hyv : y = v
+        · subst hyv
+          rw [Function.update_self, Function.update_of_ne hxv]
+          exact hfree x (Finset.mem_filter.mpr ⟨hx, hxy.symm⟩)
+        · rw [Function.update_of_ne hxv, Function.update_of_ne hyv]
+          exact hc' x (Finset.mem_erase.mpr ⟨hxv, hx⟩) y (Finset.mem_erase.mpr ⟨hyv, hy⟩) hxy
+    by_cases hfree : ∃ col : Fin 5, ∀ w ∈ N, c w ≠ col
+    · obtain ⟨col, hcol⟩ := hfree
+      exact extend_free c col hc_prop hcol
+    · push Not at hfree
+      have hN_ge5 : 5 ≤ N.card := by
+        have hsurj : Finset.univ ⊆ N.image c := by
+          intro col _
+          obtain ⟨w, hwN, hcw⟩ := hfree col
+          exact Finset.mem_image.mpr ⟨w, hwN, hcw⟩
+        calc 5 = (Finset.univ : Finset (Fin 5)).card := by simp
+          _ ≤ (N.image c).card := Finset.card_le_card hsurj
+          _ ≤ N.card := Finset.card_image_le
+      have hN_eq5 : N.card = 5 := le_antisymm hvdeg hN_ge5
+      obtain ⟨u, hu_mem, hu_inj, hsep⟩ := hG.kempe_separation S v hvS hN_eq5
+      have hu_img : Finset.univ.image u = N := by
+        refine Finset.eq_of_subset_of_card_le (fun w hw => ?_) ?_
+        · rcases Finset.mem_image.mp hw with ⟨i, _, rfl⟩
+          exact Finset.mem_filter.mpr ⟨Finset.mem_of_mem_erase (hu_mem i).1, (hu_mem i).2⟩
+        · rw [Finset.card_image_of_injective _ hu_inj, hN_eq5]; simp
+      have hcu_surj : Function.Surjective (fun i : Fin 5 => c (u i)) := by
+        intro col
+        obtain ⟨w, hwN, hcw⟩ := hfree col
+        rw [← hu_img] at hwN
+        rcases Finset.mem_image.mp hwN with ⟨i, _, rfl⟩
+        exact ⟨i, hcw⟩
+      have hcu_inj : Function.Injective (fun i : Fin 5 => c (u i)) :=
+        Finite.injective_iff_surjective.mpr hcu_surj
+      have hswap_step : ∀ (i j : Fin 5), i ≠ j →
+          ¬ KempeReach G (S.erase v) c (c (u i)) (c (u j)) (u i) (u j) →
+          ∃ χ : V → Fin 5, ∀ x ∈ S, ∀ y ∈ S, G.Adj x y → χ x ≠ χ y := by
+        intro i j hij hdisconn
+        let a := c (u i)
+        let b := c (u j)
+        have hab : a ≠ b := fun h => hij (hcu_inj h)
+        let c' := kempeSwap G (S.erase v) c a b (u i)
+        refine extend_free c' a (kempeSwap_proper hab (Or.inl rfl) hc_prop) ?_
+        intro w hwN
+        rw [← hu_img] at hwN
+        rcases Finset.mem_image.mp hwN with ⟨k, _, rfl⟩
+        dsimp only [c', kempeSwap]
+        by_cases hki : k = i
+        · subst hki
+          have hrefl : KempeReach G (S.erase v) c a b (u k) (u k) := Relation.ReflTransGen.refl
+          simp only [hrefl, ite_true, a]
+          exact hab.symm
+        · by_cases hkj : k = j
+          · subst hkj
+            have hnr : ¬ KempeReach G (S.erase v) c a b (u i) (u k) := hdisconn
+            simp only [hnr, ite_false]
+            exact hab.symm
+          · have hck_a : c (u k) ≠ a := fun h => hki (hcu_inj h)
+            have hck_b : c (u k) ≠ b := fun h => hkj (hcu_inj h)
+            have hnot_reach : ¬ KempeReach G (S.erase v) c a b (u i) (u k) := fun hr => by
+              rcases kempeReach_color_mem (Or.inl rfl) hr with h | h
+              · exact hck_a h
+              · exact hck_b h
+            simp [hnot_reach, hck_a]
+      rcases hsep c hc_prop hcu_inj with h02 | h13
+      · exact hswap_step 0 2 (by decide) h02
+      · exact hswap_step 1 3 (by decide) h13
+
+end KempeFiveColoring
+
+namespace CombMap
+
+variable {D : Type*} [Fintype D] [DecidableEq D]
+
+/-- Extract a vertex-simple (`Nodup`) chain from a reflexive-transitive reachability witness. -/
+private lemma exists_simple_chain_of_reflTransGen {V : Type*} [DecidableEq V] {R : V → V → Prop}
+    {u v : V} (h : Relation.ReflTransGen R u v) :
+    ∃ L : List V, L.Nodup ∧ L.head? = some u ∧ L.getLast? = some v ∧ L.IsChain R := by
+  induction h with
+  | refl =>
+    exact ⟨[u], List.nodup_singleton u, rfl, rfl, List.isChain_singleton u⟩
+  | @tail w z _ hwz ih =>
+    obtain ⟨L, hnd, hhead, hlast, hch⟩ := ih
+    by_cases hz : z ∈ L
+    · obtain ⟨L₁, L₂, rfl⟩ := List.append_of_mem hz
+      refine ⟨L₁ ++ [z], ?_, ?_, List.getLast?_concat, ?_⟩
+      · have hsub : List.Sublist (L₁ ++ [z]) (L₁ ++ z :: L₂) := by
+          rw [show L₁ ++ z :: L₂ = (L₁ ++ [z]) ++ L₂ by simp [List.append_assoc]]
+          exact List.sublist_append_left (L₁ ++ [z]) L₂
+        exact hnd.sublist hsub
+      · cases L₁ with
+        | nil => simpa using hhead
+        | cons a t => simpa using hhead
+      · have hch' : ((L₁ ++ [z]) ++ L₂).IsChain R := by simpa [List.append_assoc] using hch
+        exact (List.isChain_append.mp hch').1
+    · refine ⟨L ++ [z], ?_, ?_, List.getLast?_concat, ?_⟩
+      · rw [List.nodup_append]
+        refine ⟨hnd, List.nodup_singleton z, fun x hx y hy heq => ?_⟩
+        rw [List.mem_singleton.mp hy] at heq
+        exact hz (heq ▸ hx)
+      · cases L with
+        | nil => simp at hhead
+        | cons a t => simpa using hhead
+      · rw [List.isChain_append]
+        refine ⟨hch, List.isChain_singleton z, fun a ha b hb => ?_⟩
+        have ha' : a = w := Option.some.inj (ha.symm.trans hlast)
+        have hb' : b = z := Option.some.inj (hb.symm.trans rfl)
+        rw [ha', hb']
+        exact hwz
+
+/-- Cyclic enumeration of a permutation orbit by powers `0, 1, ..., orbitSize - 1`. -/
+private lemma orbit_pow_bijection {α : Type*} [Fintype α] [DecidableEq α]
+    (π : Equiv.Perm α) (x : α) :
+    let k := orbitSize π (orbitOf π x)
+    Function.Injective (fun i : Fin k => (π ^ i.1) x) ∧
+    (π ^ k) x = x ∧
+    ∀ y : α, orbitOf π y = orbitOf π x ↔ ∃ i : Fin k, (π ^ i.1) x = y := by
+  obtain ⟨a, b, hab, heq⟩ := Finite.exists_ne_map_eq_of_infinite (fun m : ℕ => (π ^ m) x)
+  have hper_ex : ∃ m : ℕ, 0 < m ∧ (π ^ m) x = x := by
+    by_cases hlt : a < b
+    · refine ⟨b - a, by omega, (π ^ a).injective ?_⟩
+      rw [← Equiv.Perm.mul_apply, ← pow_add, Nat.add_sub_of_le (le_of_lt hlt)]
+      exact heq.symm
+    · refine ⟨a - b, by omega, (π ^ b).injective ?_⟩
+      rw [← Equiv.Perm.mul_apply, ← pow_add, Nat.add_sub_of_le (by omega)]
+      exact heq
+  let p : ℕ := Nat.find hper_ex
+  have hp_spec : 0 < p ∧ (π ^ p) x = x := Nat.find_spec hper_ex
+  have hp_min : ∀ m : ℕ, 0 < m → m < p → (π ^ m) x ≠ x := fun m hm hlt => by
+    have hnot := Nat.find_min hper_ex hlt
+    exact fun h => hnot ⟨hm, h⟩
+  have hpow_mul : ∀ q : ℕ, (π ^ (p * q)) x = x := fun q => by
+    induction q with
+    | zero => simp
+    | succ q ih =>
+      rw [Nat.mul_succ, pow_add, Equiv.Perm.mul_apply, hp_spec.2, ih]
+  have hpow_mod : ∀ n : ℕ, (π ^ n) x = (π ^ (n % p)) x := fun n => by
+    have hdiv : n = n % p + p * (n / p) := (Nat.mod_add_div n p).symm
+    conv_lhs => rw [hdiv]
+    rw [pow_add, Equiv.Perm.mul_apply, hpow_mul]
+  have hinj_p : Function.Injective (fun i : Fin p => (π ^ i.1) x) := by
+    intro i j hij
+    by_contra hne
+    have hval_ne : i.1 ≠ j.1 := fun h => hne (Fin.ext h)
+    by_cases hlt : i.1 < j.1
+    · apply hp_min (j.1 - i.1) (by omega) (by omega)
+      apply (π ^ i.1).injective
+      rw [← Equiv.Perm.mul_apply, ← pow_add, Nat.add_sub_of_le (le_of_lt hlt)]
+      exact hij.symm
+    · apply hp_min (i.1 - j.1) (by omega) (by omega)
+      apply (π ^ j.1).injective
+      rw [← Equiv.Perm.mul_apply, ← pow_add, Nat.add_sub_of_le (by omega)]
+      exact hij
+  have hmem_orb : ∀ i : Fin p, orbitOf π ((π ^ i.1) x) = orbitOf π x := fun i =>
+    orbitOf_eq_iff.mpr ((sameCycle_iff_exists_nat_pow π x ((π ^ i.1) x)).mpr ⟨i.1, rfl⟩).symm
+  have hsurj_p : ∀ y : α, orbitOf π y = orbitOf π x ↔ ∃ i : Fin p, (π ^ i.1) x = y := by
+    intro y
+    constructor
+    · intro hy
+      obtain ⟨n, hn⟩ := (sameCycle_iff_exists_nat_pow π x y).mp (orbitOf_eq_iff.mp hy.symm)
+      refine ⟨⟨n % p, Nat.mod_lt n hp_spec.1⟩, ?_⟩
+      rw [← hpow_mod n, hn]
+    · rintro ⟨i, rfl⟩
+      exact hmem_orb i
+  have hset : Finset.univ.image (fun i : Fin p => (π ^ i.1) x) =
+      Finset.univ.filter (fun y => orbitOf π y = orbitOf π x) := by
+    ext y
+    simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_filter]
+    exact (hsurj_p y).symm
+  have hp_eq : p = orbitSize π (orbitOf π x) := by
+    unfold orbitSize
+    rw [← hset, Finset.card_image_of_injective _ hinj_p, Finset.card_univ, Fintype.card_fin]
+  dsimp only
+  rw [← hp_eq]
+  exact ⟨hinj_p, hp_spec.2, hsurj_p⟩
+
+/-- **Algebraic Zero-Topology Planar Kempe Separation (`CombMap → PlanarKempeGraph`):**
+Every simple planar combinatorial map `M` satisfies `PlanarKempeGraph M.toSimpleGraph` purely
+algebraically, using `deleteEdgeSet_exists`, `simple_planar_exists_vertex_deg_le_five`,
+`exists_dual_dicut_of_simple_dicycle`, and `faceOf_α_σ` — zero topology or Jordan curve axioms. -/
+theorem planarKempeGraph {M : CombMap D} (hP : M.IsPlanarMap) (hS : M.IsSimpleMap) :
+    PlanarKempeGraph M.toSimpleGraph := by
+  let G := M.toSimpleGraph
+  have hadj_iff : ∀ u v : M.Vertex, G.Adj u v ↔ ∃ d : D, M.vertOf d = u ∧ M.vertOf (M.α d) = v :=
+    fun _ _ => M.toSimpleGraph_adj_iff_of_simple hS
+  refine ⟨?_, ?_⟩
+  · -- Part 1: Every nonempty induced subgraph on `S` has a vertex of degree `≤ 5`.
+    intro S hSne
+    by_cases hiso : ∃ v ∈ S, ∀ w ∈ S, ¬G.Adj v w
+    · obtain ⟨v, hvS, hvno⟩ := hiso
+      refine ⟨v, hvS, ?_⟩
+      have hemp : S.filter (G.Adj v) = ∅ :=
+        Finset.eq_empty_iff_forall_notMem.mpr fun w hw =>
+          hvno w (Finset.mem_filter.mp hw).1 (Finset.mem_filter.mp hw).2
+      rw [hemp]; simp
+    · push Not at hiso
+      let delSet : Finset D :=
+        Finset.univ.filter fun d => ¬(M.vertOf d ∈ S ∧ M.vertOf (M.α d) ∈ S)
+      have hdel_α : ∀ d ∈ delSet, M.α d ∈ delSet := fun d hd => by
+        simp only [delSet, Finset.mem_filter, Finset.mem_univ, true_and, M.α_invol] at hd ⊢
+        exact fun ⟨h1, h2⟩ => hd ⟨h2, h1⟩
+      obtain ⟨M_S, hPS, hSS, hVS, hαS⟩ :=
+        deleteEdgeSet_exists delSet.card M delSet rfl hdel_α hP hS
+      obtain ⟨v₀, hv₀S⟩ := hSne
+      obtain ⟨w₀, hw₀S, hvw₀⟩ := hiso v₀ hv₀S
+      obtain ⟨d₀, hd0_s, hd0_t⟩ := (hadj_iff v₀ w₀).mp hvw₀
+      have hd₀_keep : d₀ ∉ delSet := by
+        simp only [delSet, Finset.mem_filter, Finset.mem_univ, true_and, not_not]
+        exact ⟨hd0_s.symm ▸ hv₀S, hd0_t.symm ▸ hw₀S⟩
+      obtain ⟨v', hv'_deg⟩ :=
+        M_S.simple_planar_exists_vertex_deg_le_five ⟨⟨d₀, hd₀_keep⟩⟩ hPS hSS
+      obtain ⟨xv, hxv⟩ := orbitOf_surjective M_S.σ v'
+      have hxv_in : M.vertOf xv.1 ∈ S ∧ M.vertOf (M.α xv.1) ∈ S := by
+        have hx := xv.2
+        simp only [delSet, Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hx
+        exact hx
+      refine ⟨M.vertOf xv.1, hxv_in.1, ?_⟩
+      have hinj : ∀ w ∈ S.filter (G.Adj (M.vertOf xv.1)),
+          ∃ y : {d : D // d ∉ delSet}, M_S.vertOf y = v' ∧ M.vertOf (M.α y.1) = w := by
+        intro w hw
+        rcases Finset.mem_filter.mp hw with ⟨hwS, hadj⟩
+        obtain ⟨d, hd_s, hd_t⟩ := (hadj_iff _ w).mp hadj
+        have hd_keep : d ∉ delSet := by
+          simp only [delSet, Finset.mem_filter, Finset.mem_univ, true_and, not_not]
+          exact ⟨hd_s.symm ▸ hxv_in.1, hd_t.symm ▸ hwS⟩
+        exact ⟨⟨d, hd_keep⟩, ((hVS ⟨d, hd_keep⟩ xv).mpr hd_s).trans hxv, hd_t⟩
+      let f : M.Vertex → {d : D // d ∉ delSet} := fun w =>
+        if h : w ∈ S.filter (G.Adj (M.vertOf xv.1)) then (hinj w h).choose else xv
+      have hle : (S.filter (G.Adj (M.vertOf xv.1))).card ≤ M_S.vertexDeg v' := by
+        calc (S.filter (G.Adj (M.vertOf xv.1))).card
+            ≤ (Finset.univ.filter fun y : {d : D // d ∉ delSet} => M_S.vertOf y = v').card := by
+              refine Finset.card_le_card_of_injOn f (fun w hw => ?_) (fun w₁ hw₁ w₂ hw₂ hfeq => ?_)
+              · have hw' : w ∈ S.filter (G.Adj (M.vertOf xv.1)) := hw
+                refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+                dsimp only [f]; rw [dite_eq_left hw']
+                exact (hinj w hw').choose_spec.1
+              · have hw₁' : w₁ ∈ S.filter (G.Adj (M.vertOf xv.1)) := hw₁
+                have hw₂' : w₂ ∈ S.filter (G.Adj (M.vertOf xv.1)) := hw₂
+                dsimp only [f] at hfeq; rw [dite_eq_left hw₁', dite_eq_left hw₂'] at hfeq
+                have h1 := (hinj w₁ hw₁').choose_spec.2
+                have h2 := (hinj w₂ hw₂').choose_spec.2
+                rw [hfeq] at h1; exact h1.symm.trans h2
+          _ = M_S.vertexDeg v' := rfl
+      exact hle.trans hv'_deg
+  · -- Part 2: Purely algebraic dual-dicut Kempe separation around any degree-5 vertex `v`.
+    intro S v hvS hv5
+    let delSet : Finset D :=
+      Finset.univ.filter fun d => ¬(M.vertOf d ∈ S ∧ M.vertOf (M.α d) ∈ S)
+    have hdel_α : ∀ d ∈ delSet, M.α d ∈ delSet := fun d hd => by
+      simp only [delSet, Finset.mem_filter, Finset.mem_univ, true_and, M.α_invol] at hd ⊢
+      exact fun ⟨h1, h2⟩ => hd ⟨h2, h1⟩
+    obtain ⟨M_S, hPS, hSS, hVS, hαS⟩ :=
+      deleteEdgeSet_exists delSet.card M delSet rfl hdel_α hP hS
+    have hnot_del : ∀ d : D, d ∉ delSet ↔ M.vertOf d ∈ S ∧ M.vertOf (M.α d) ∈ S := fun d => by
+      simp [delSet]
+    -- Pick a dart at `v` surviving in `M_S`, and restrict to its connected component `M_c`.
+    have hN_ne : (S.filter (G.Adj v)).Nonempty :=
+      Finset.card_pos.mp (by change (S.filter (G.Adj v)).card = 5 at hv5; omega)
+    obtain ⟨w₀, hw₀⟩ := hN_ne
+    obtain ⟨hw₀S, hvw₀⟩ := Finset.mem_filter.mp hw₀
+    obtain ⟨d₀_raw, hd0_s, hd0_t⟩ := (hadj_iff v w₀).mp hvw₀
+    let D_S := {d : D // d ∉ delSet}
+    let d₀_S : D_S := ⟨d₀_raw, (hnot_del d₀_raw).mpr ⟨hd0_s.symm ▸ hvS, hd0_t.symm ▸ hw₀S⟩⟩
+    let comp : M_S.Comp := M_S.compOf d₀_S
+    let D_c := {x : D_S // M_S.compOf x = comp}
+    let M_c : CombMap D_c := M_S.compSub comp
+    have hPc : M_c.IsPlanarMap := M_S.isPlanarMap_compSub hPS comp
+    have hSc : M_c.IsSimpleMap := M_S.isSimpleMap_compSub hSS comp
+    have hconn : M_c.numComps = 1 := M_S.compSub_numComps comp
+    have hVc : ∀ x y : D_c, M_c.vertOf x = M_c.vertOf y ↔ M.vertOf x.1.1 = M.vertOf y.1.1 :=
+      fun x y => (M_S.compSub_vertOf_eq_iff comp x y).trans (hVS x.1 y.1)
+    have hαc : ∀ x : D_c, (M_c.α x).1.1 = M.α x.1.1 := fun x => hαS x.1
+    let d₀ : D_c := ⟨d₀_S, rfl⟩
+    let vc : M_c.Vertex := M_c.vertOf d₀
+    -- Bijection between darts of `M_c` incident to `vc` and `S.filter (G.Adj v)`.
+    have hvc_deg : M_c.vertexDeg vc = 5 := by
+      rw [← hv5]
+      unfold vertexDeg orbitSize
+      refine Finset.card_bij (fun (x : D_c) _ => M.vertOf (M.α x.1.1)) ?_ ?_ ?_
+      · intro x hx
+        have hxv : M.vertOf x.1.1 = v := ((hVc x d₀).mp (Finset.mem_filter.mp hx).2).trans hd0_s
+        have hαS_mem : M.vertOf (M.α x.1.1) ∈ S := ((hnot_del x.1.1).mp x.1.2).2
+        exact Finset.mem_filter.mpr ⟨hαS_mem, (hadj_iff v _).mpr ⟨x.1.1, hxv, rfl⟩⟩
+      · intro x₁ hx₁ x₂ hx₂ heq
+        have hv1 : M.vertOf x₁.1.1 = M.vertOf x₂.1.1 :=
+          (hVc x₁ x₂).mp ((Finset.mem_filter.mp hx₁).2.trans (Finset.mem_filter.mp hx₂).2.symm)
+        exact Subtype.ext (Subtype.ext (hS.2 x₁.1.1 x₂.1.1 hv1 heq))
+      · intro w hw
+        rcases Finset.mem_filter.mp hw with ⟨hwS, hadj⟩
+        obtain ⟨d, hd_s, hd_t⟩ := (hadj_iff v w).mp hadj
+        let x_S : D_S := ⟨d, (hnot_del d).mpr ⟨hd_s.symm ▸ hvS, hd_t.symm ▸ hwS⟩⟩
+        have hx_vert : M_S.vertOf x_S = M_S.vertOf d₀_S := (hVS x_S d₀_S).mpr (hd_s.trans hd0_s.symm)
+        have hx_comp : M_S.compOf x_S = comp :=
+          M_S.compOf_eq_iff.mpr (M_S.compRel_of_sameCycle_σ (orbitOf_eq_iff.mp hx_vert))
+        let x : D_c := ⟨x_S, hx_comp⟩
+        refine ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ x, ?_⟩, hd_t⟩
+        exact (hVc x d₀).mpr (hd_s.trans hd0_s.symm)
+    -- Enumerate the 5 cyclic darts `d : Fin 5 → D_c` around `vc` and neighbors `u : Fin 5 → M.Vertex`.
+    have horb := orbit_pow_bijection M_c.σ d₀
+    have hdeg_eq : orbitSize M_c.σ (orbitOf M_c.σ d₀) = 5 := hvc_deg
+    let d : Fin 5 → D_c := fun i => (M_c.σ ^ i.1) d₀
+    let u : Fin 5 → M.Vertex := fun i => M.vertOf (M.α (d i).1.1)
+    have hd_vert : ∀ i : Fin 5, M_c.vertOf (d i) = vc := fun i =>
+      (horb.2.2 (d i)).mpr ⟨⟨i.1, hdeg_eq.symm ▸ i.2⟩, rfl⟩
+    have hd_vertM : ∀ i : Fin 5, M.vertOf (d i).1.1 = v := fun i =>
+      ((hVc (d i) d₀).mp (hd_vert i)).trans hd0_s
+    have hd_inj : Function.Injective d := fun i j hij => by
+      have h := horb.1 (a₁ := ⟨i.1, hdeg_eq.symm ▸ i.2⟩) (a₂ := ⟨j.1, hdeg_eq.symm ▸ j.2⟩) hij
+      exact Fin.ext (by simpa using congrArg Fin.val h)
+    have hd_step01 : M_c.σ (d 0) = d 1 := by simp [d]
+    have hd_step23 : M_c.σ (d 2) = d 3 := by
+      change M_c.σ ((M_c.σ ^ 2) d₀) = (M_c.σ ^ 3) d₀
+      rw [← Equiv.Perm.mul_apply, ← pow_succ']
+    have hu_mem : ∀ i : Fin 5, u i ∈ S.erase v ∧ G.Adj v (u i) := fun i => by
+      have hadj : G.Adj v (u i) := (hadj_iff v (u i)).mpr ⟨(d i).1.1, hd_vertM i, rfl⟩
+      have huS : u i ∈ S := ((hnot_del (d i).1.1).mp (d i).1.2).2
+      exact ⟨Finset.mem_erase.mpr ⟨(G.ne_of_adj hadj).symm, huS⟩, hadj⟩
+    have hu_inj : Function.Injective u := fun i j hij => by
+      apply hd_inj
+      exact Subtype.ext (Subtype.ext (hS.2 (d i).1.1 (d j).1.1
+        ((hd_vertM i).trans (hd_vertM j).symm) hij))
+    refine ⟨u, hu_mem, hu_inj, ?_⟩
+    -- Assume both Kempe chains `(u 0, u 2)` and `(u 1, u 3)` exist and derive a contradiction.
+    intro c _ hcu_inj
+    by_contra hboth
+    push Not at hboth
+    obtain ⟨h02, h13⟩ := hboth
+    obtain ⟨P, hP_nd, hP_head, hP_last, hP_chain⟩ := exists_simple_chain_of_reflTransGen h02
+    have hP_ne_nil : P ≠ [] := by intro h; rw [h] at hP_head; simp at hP_head
+    have hu0_ne_u2 : u 0 ≠ u 2 := fun h => absurd (hu_inj h) (by decide)
+    have hP_len_ge2 : 2 ≤ P.length := by
+      by_contra hlt
+      have h1 : P.length = 1 := by
+        have hpos : 0 < P.length := List.length_pos_of_ne_nil hP_ne_nil
+        omega
+      obtain ⟨a, rfl⟩ := List.length_eq_one_iff.mp h1
+      simp only [List.head?_cons, Option.some.injEq, List.getLast?_singleton] at hP_head hP_last
+      exact hu0_ne_u2 (hP_head.symm.trans hP_last)
+    -- Every vertex of `P` belongs to `S.erase v` and carries color `c (u 0)` or `c (u 2)`.
+    have hP_prop : ∀ w ∈ P, w ∈ S.erase v ∧ (c w = c (u 0) ∨ c w = c (u 2)) := by
+      intro w hw
+      obtain ⟨idx, hidx, rfl⟩ := List.getElem_of_mem hw
+      by_cases h0 : idx = 0
+      · subst h0
+        have hstep := (List.isChain_iff_getElem.mp hP_chain) 0 (by omega)
+        exact ⟨hstep.1, hstep.2.2.2.1⟩
+      · have hstep := (List.isChain_iff_getElem.mp hP_chain) (idx - 1) (by omega)
+        have heq_el : P[idx - 1 + 1]'(by omega) = P[idx]'hidx := by congr 1; omega
+        rw [← heq_el]
+        exact ⟨hstep.2.1, hstep.2.2.2.2⟩
+    let Cverts : List M.Vertex := v :: P
+    let m : ℕ := Cverts.length
+    have hm_ge3 : 3 ≤ m := by dsimp only [m, Cverts]; simp; omega
+    have hCv_nd : Cverts.Nodup :=
+      List.nodup_cons.mpr ⟨fun hvP => (Finset.mem_erase.mp (hP_prop v hvP).1).1 rfl, hP_nd⟩
+    have hCv_zero : Cverts[0]'(by omega) = v := rfl
+    have hCv_one : Cverts[1]'(by omega) = u 0 := by
+      obtain ⟨t, ht⟩ := List.head?_eq_some_iff.mp hP_head
+      change P[0]'(by omega) = u 0
+      simp [ht]
+    have hCv_last : Cverts[m - 1]'(by omega) = u 2 := by
+      have hmP : m - 1 = P.length := by dsimp only [m, Cverts]; simp
+      have hgl : P.getLast hP_ne_nil = u 2 := by
+        rw [List.getLast?_eq_some_getLast hP_ne_nil] at hP_last
+        exact Option.some.inj hP_last
+      calc Cverts[m - 1]'(by omega) = P[P.length - 1]'(by omega) := by
+              have hidx : m - 1 = (P.length - 1) + 1 := by omega
+              simp only [Cverts, hidx, List.getElem_cons_succ]
+        _ = P.getLast hP_ne_nil := (List.getLast_eq_getElem hP_ne_nil).symm
+        _ = u 2 := hgl
+    -- Construct the `m` cycle darts in `D_S` and lift them into component `D_c`.
+    have hraw_ex : ∀ (k : ℕ) (hk : k < m),
+        ∃ x : D_S, M.vertOf x.1 = Cverts[k]'hk ∧
+          M.vertOf (M.α x.1) = Cverts[(k + 1) % m]'(Nat.mod_lt _ (by omega)) ∧
+          (k = 0 → x = (d 0).1) ∧ (k = m - 1 → x = (M_c.α (d 2)).1) := by
+      intro k hk
+      by_cases hk0 : k = 0
+      · subst hk0
+        refine ⟨(d 0).1, ?_, ?_, fun _ => rfl, fun h => by omega⟩
+        · exact (hd_vertM 0).trans hCv_zero.symm
+        · have hmod1 : (0 + 1) % m = 1 := Nat.mod_eq_of_lt (by omega)
+          simp only [hmod1, hCv_one]; rfl
+      · by_cases hkl : k = m - 1
+        · subst hkl
+          refine ⟨(M_c.α (d 2)).1, ?_, ?_, fun h => by omega, fun _ => rfl⟩
+          · rw [hαc (d 2), hCv_last]
+          · have hmod0 : (m - 1 + 1) % m = 0 := by rw [Nat.sub_add_cancel (by omega), Nat.mod_self]
+            simp only [hmod0, hCv_zero, hαc (d 2), M.α_invol]
+            exact hd_vertM 2
+        · have hk_mid : 0 < k ∧ k + 1 < m := by omega
+          have hmod_eq : (k + 1) % m = k + 1 := Nat.mod_eq_of_lt hk_mid.2
+          have hstep := (List.isChain_iff_getElem.mp hP_chain) (k - 1) (by
+            dsimp only [m, Cverts] at hk_mid; simp at hk_mid; omega)
+          have hCvk : Cverts[k]'hk = P[k - 1]'(by dsimp only [m, Cverts] at hk_mid; simp at hk_mid; omega) := by
+            calc Cverts[k]'hk = Cverts[(k - 1) + 1]'(by omega) := by congr 1; omega
+              _ = P[k - 1]'(by dsimp only [m, Cverts] at hk_mid; simp at hk_mid; omega) := rfl
+          have hCvk1 : Cverts[(k + 1) % m]'(Nat.mod_lt _ (by omega)) =
+              P[k - 1 + 1]'(by dsimp only [m, Cverts] at hk_mid; simp at hk_mid; omega) := by
+            calc Cverts[(k + 1) % m]'(Nat.mod_lt _ (by omega))
+                = Cverts[(k - 1 + 1) + 1]'(by omega) := by congr 1; rw [hmod_eq]; omega
+              _ = P[k - 1 + 1]'(by dsimp only [m, Cverts] at hk_mid; simp at hk_mid; omega) := rfl
+          obtain ⟨e_raw, he_s, he_t⟩ := (hadj_iff _ _).mp hstep.2.2.1
+          have he_keep : e_raw ∉ delSet := (hnot_del e_raw).mpr
+            ⟨he_s.symm ▸ Finset.mem_of_mem_erase hstep.1,
+             he_t.symm ▸ Finset.mem_of_mem_erase hstep.2.1⟩
+          refine ⟨⟨e_raw, he_keep⟩, he_s.trans hCvk.symm, he_t.trans hCvk1.symm,
+            fun h => absurd h hk0, fun h => absurd h hkl⟩
+    let rawDart : ∀ (k : ℕ) (hk : k < m), D_S := fun k hk => (hraw_ex k hk).choose
+    have hraw_s : ∀ (k : ℕ) (hk : k < m), M.vertOf (rawDart k hk).1 = Cverts[k]'hk :=
+      fun k hk => (hraw_ex k hk).choose_spec.1
+    have hraw_t : ∀ (k : ℕ) (hk : k < m),
+        M.vertOf (M.α (rawDart k hk).1) = Cverts[(k + 1) % m]'(Nat.mod_lt _ (by omega)) :=
+      fun k hk => (hraw_ex k hk).choose_spec.2.1
+    have hraw_0 : rawDart 0 (by omega) = (d 0).1 := (hraw_ex 0 (by omega)).choose_spec.2.2.1 rfl
+    have hraw_last : rawDart (m - 1) (by omega) = (M_c.α (d 2)).1 :=
+      (hraw_ex (m - 1) (by omega)).choose_spec.2.2.2 rfl
+    have hraw_comp : ∀ (k : ℕ) (hk : k < m), M_S.compOf (rawDart k hk) = comp := by
+      intro k
+      induction k with
+      | zero => intro hk; rw [hraw_0]; exact (d 0).2
+      | succ k ihk =>
+        intro hk
+        have hprev := ihk (by omega)
+        have hα_comp : M_S.compOf (M_S.α (rawDart k (by omega))) = comp := by
+          rw [M_S.compOf_α, hprev]
+        have hmod : (k + 1) % m = k + 1 := Nat.mod_eq_of_lt hk
+        have hv_eq : M_S.vertOf (rawDart (k + 1) hk) = M_S.vertOf (M_S.α (rawDart k (by omega))) := by
+          rw [hVS, hαS, hraw_s (k + 1) hk, hraw_t k (by omega)]
+          simp only [hmod]
+        exact (M_S.compOf_eq_iff.mpr (M_S.compRel_of_sameCycle_σ (orbitOf_eq_iff.mp hv_eq))).trans hα_comp
+    let cycDart : Fin m → D_c := fun k => ⟨rawDart k.1 k.2, hraw_comp k.1 k.2⟩
+    have hcyc_s : ∀ k : Fin m, M.vertOf (cycDart k).1.1 = Cverts[k.1]'k.2 :=
+      fun k => hraw_s k.1 k.2
+    have hcyc_t : ∀ k : Fin m, M.vertOf (M.α (cycDart k).1.1) = Cverts[(k.1 + 1) % m]'(Nat.mod_lt _ (by omega)) :=
+      fun k => hraw_t k.1 k.2
+    have hcyc_0 : cycDart ⟨0, by omega⟩ = d 0 := Subtype.ext hraw_0
+    have hcyc_last : cycDart ⟨m - 1, by omega⟩ = M_c.α (d 2) := Subtype.ext hraw_last
+    have hCv_inj : ∀ i j : Fin m, Cverts[i.1]'i.2 = Cverts[j.1]'j.2 → i = j :=
+      List.nodup_iff_injective_getElem.mp hCv_nd
+    have hcyc_inj : Function.Injective cycDart := fun i j hij =>
+      hCv_inj i j ((hcyc_s i).symm.trans ((congrArg (fun x : D_c => M.vertOf x.1.1) hij).trans (hcyc_s j)))
+    let C_raw : Finset D_c := Finset.univ.image cycDart
+    have hC_no_opp : ∀ x ∈ C_raw, M_c.α x ∉ C_raw := by
+      intro x hx hαx
+      obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
+      obtain ⟨j, _, heq⟩ := Finset.mem_image.mp hαx
+      have hs : Cverts[j.1]'j.2 = Cverts[(i.1 + 1) % m]'(Nat.mod_lt _ (by omega)) := by
+        rw [← hcyc_s j, heq, hαc, hcyc_t i]
+      have ht : Cverts[(j.1 + 1) % m]'(Nat.mod_lt _ (by omega)) = Cverts[i.1]'i.2 := by
+        rw [← hcyc_t j, heq, hαc, M.α_invol, hcyc_s i]
+      have hji : j.1 = (i.1 + 1) % m := congrArg Fin.val (hCv_inj j ⟨(i.1 + 1) % m, Nat.mod_lt _ (by omega)⟩ hs)
+      have hij : (j.1 + 1) % m = i.1 := congrArg Fin.val (hCv_inj ⟨(j.1 + 1) % m, Nat.mod_lt _ (by omega)⟩ i ht)
+      have hi2 : (i.1 + 2) % m = i.1 := by
+        rw [show i.1 + 2 = (i.1 + 1) + 1 by omega, ← Nat.mod_add_mod, ← hji, hij]
+      have hi_lt := i.2
+      by_cases h1 : i.1 + 2 < m
+      · rw [Nat.mod_eq_of_lt h1] at hi2; omega
+      · have h2 : (i.1 + 2) % m = i.1 + 2 - m := by
+          have : i.1 + 2 = m + (i.1 + 2 - m) := by omega
+          conv_lhs => rw [this]
+          rw [Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
+        rw [h2] at hi2; omega
+    -- Orient `M_c` so `C_raw` consists of forward darts, making `C` a `SimpleDicycle`.
+    let dirFn : D_c → Bool := fun x =>
+      if x ∈ C_raw then true
+      else if M_c.α x ∈ C_raw then false
+      else decide ((Fintype.equivFin D_c x).1 < (Fintype.equivFin D_c (M_c.α x)).1)
+    have hdir_α : ∀ x : D_c, dirFn (M_c.α x) = !dirFn x := by
+      intro x
+      dsimp only [dirFn]
+      by_cases hx : x ∈ C_raw
+      · have hαx : M_c.α x ∉ C_raw := hC_no_opp x hx
+        simp [hx, hαx, M_c.α_invol]
+      · by_cases hαx : M_c.α x ∈ C_raw
+        · simp [hx, hαx]
+        · simp only [hx, hαx, M_c.α_invol, ite_false]
+          have hne : (Fintype.equivFin D_c x).1 ≠ (Fintype.equivFin D_c (M_c.α x)).1 := fun h =>
+            M_c.α_ne x ((Fintype.equivFin D_c).injective (Fin.ext h)).symm
+          by_cases hlt : (Fintype.equivFin D_c x).1 < (Fintype.equivFin D_c (M_c.α x)).1
+          · have hnot : ¬(Fintype.equivFin D_c (M_c.α x)).1 < (Fintype.equivFin D_c x).1 := by omega
+            simp [hlt, hnot]
+          · have hgt : (Fintype.equivFin D_c (M_c.α x)).1 < (Fintype.equivFin D_c x).1 := by omega
+            simp [hlt, hgt]
+    let M_or : OrientedCombMap D_c :=
+      { toCombMap := M_c
+        dir := dirFn
+        dir_α := hdir_α }
+    have hcyc_dir : ∀ k : Fin m, M_or.dir (cycDart k) = true := fun k => by
+      change dirFn (cycDart k) = true
+      have hk : cycDart k ∈ C_raw := Finset.mem_image.mpr ⟨k, Finset.mem_univ k, rfl⟩
+      simp [dirFn, hk]
+    let cycFwd : Fin m → M_or.FwdDarts := fun k => ⟨cycDart k, hcyc_dir k⟩
+    let C : Finset M_or.FwdDarts := Finset.univ.image cycFwd
+    have hC_ne : C.Nonempty := ⟨cycFwd ⟨0, by omega⟩, Finset.mem_image.mpr ⟨⟨0, by omega⟩, Finset.mem_univ _, rfl⟩⟩
+    -- Direct computation of `outDegC` and `inDegC` on `C`.
+    have hout_eq_one : ∀ k : Fin m,
+        C.filter (fun e => M_or.src e = M_or.src (cycFwd k)) = {cycFwd k} := by
+      intro k
+      ext e
+      simp only [Finset.mem_filter, Finset.mem_singleton, C, Finset.mem_image, Finset.mem_univ, true_and]
+      constructor
+      · rintro ⟨⟨j, rfl⟩, hsrc⟩
+        have hjk : j = k := hCv_inj j k
+          ((hcyc_s j).symm.trans (((hVc (cycDart j) (cycDart k)).mp hsrc).trans (hcyc_s k)))
+        subst hjk; rfl
+      · rintro rfl; exact ⟨⟨k, rfl⟩, rfl⟩
+    have hprev_tgt : ∀ k : Fin m,
+        M_or.tgt (cycFwd ⟨(k.1 + m - 1) % m, Nat.mod_lt _ (by omega)⟩) = M_or.src (cycFwd k) := by
+      intro k
+      apply (hVc _ _).mpr
+      rw [hαc, hcyc_t, hcyc_s]
+      have hmod : ((k.1 + m - 1) % m + 1) % m = k.1 := by
+        rw [Nat.mod_add_mod, show k.1 + m - 1 + 1 = k.1 + m by omega, Nat.add_mod_right,
+          Nat.mod_eq_of_lt k.2]
+      simp only [hmod]
+    have hin_eq_one : ∀ k : Fin m,
+        C.filter (fun e => M_or.tgt e = M_or.src (cycFwd k)) =
+          {cycFwd ⟨(k.1 + m - 1) % m, Nat.mod_lt _ (by omega)⟩} := by
+      intro k
+      let kp : Fin m := ⟨(k.1 + m - 1) % m, Nat.mod_lt _ (by omega)⟩
+      ext e
+      simp only [Finset.mem_filter, Finset.mem_singleton, C, Finset.mem_image, Finset.mem_univ, true_and]
+      constructor
+      · rintro ⟨⟨j, rfl⟩, htgt⟩
+        have hM : Cverts[(j.1 + 1) % m]'(Nat.mod_lt _ (by omega)) = Cverts[k.1]'k.2 := by
+          rw [← hcyc_t j, ← hαc, ← hcyc_s k]
+          exact (hVc (M_c.α (cycDart j)) (cycDart k)).mp htgt
+        have hjk : (j.1 + 1) % m = k.1 := congrArg Fin.val (hCv_inj ⟨(j.1 + 1) % m, Nat.mod_lt _ (by omega)⟩ k hM)
+        have hj_eq : j = kp := by
+          apply Fin.ext
+          dsimp only [kp]
+          have hj_lt := j.2
+          by_cases h1 : j.1 + 1 < m
+          · rw [Nat.mod_eq_of_lt h1] at hjk
+            rw [← hjk, show j.1 + 1 + m - 1 = j.1 + m by omega, Nat.add_mod_right, Nat.mod_eq_of_lt hj_lt]
+          · have hj' : j.1 = m - 1 := by omega
+            rw [hj', show m - 1 + 1 = m by omega, Nat.mod_self] at hjk
+            rw [← hjk, Nat.zero_add, Nat.mod_eq_of_lt (by omega)]
+            exact hj'
+        subst hj_eq; rfl
+      · rintro rfl
+        exact ⟨⟨kp, rfl⟩, hprev_tgt k⟩
+    have hC_dicyc : M_or.IsDicycle C := by
+      refine ⟨hC_ne, fun w => ?_⟩
+      by_cases hw : ∃ k : Fin m, M_or.src (cycFwd k) = w
+      · obtain ⟨k, rfl⟩ := hw
+        unfold OrientedCombMap.outDegC OrientedCombMap.inDegC
+        rw [hout_eq_one k, hin_eq_one k, Finset.card_singleton, Finset.card_singleton]
+      · push Not at hw
+        have ho : C.filter (fun e => M_or.src e = w) = ∅ := by
+          rw [Finset.eq_empty_iff_forall_notMem]
+          intro e he
+          obtain ⟨heC, hsw⟩ := Finset.mem_filter.mp he
+          obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp heC
+          exact hw k hsw
+        have hi : C.filter (fun e => M_or.tgt e = w) = ∅ := by
+          rw [Finset.eq_empty_iff_forall_notMem]
+          intro e he
+          obtain ⟨heC, htw⟩ := Finset.mem_filter.mp he
+          obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp heC
+          let kn : Fin m := ⟨(k.1 + 1) % m, Nat.mod_lt _ (by omega)⟩
+          have heq_src : M_or.src (cycFwd kn) = M_or.tgt (cycFwd k) :=
+            (hVc _ _).mpr (by rw [hcyc_s kn, hαc, hcyc_t k])
+          exact hw kn (heq_src.trans htw)
+        unfold OrientedCombMap.outDegC OrientedCombMap.inDegC
+        rw [ho, hi]
+    have hC_out1 : ∀ w : M_or.Vertex, M_or.outDegC C w ≤ 1 := by
+      intro w
+      by_cases hw : ∃ k : Fin m, M_or.src (cycFwd k) = w
+      · obtain ⟨k, rfl⟩ := hw
+        unfold OrientedCombMap.outDegC
+        rw [hout_eq_one k, Finset.card_singleton]
+      · push Not at hw
+        have ho : C.filter (fun e => M_or.src e = w) = ∅ := by
+          rw [Finset.eq_empty_iff_forall_notMem]
+          intro e he
+          obtain ⟨heC, hsw⟩ := Finset.mem_filter.mp he
+          obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp heC
+          exact hw k hsw
+        unfold OrientedCombMap.outDegC; rw [ho]; simp
+    have hC_min : ∀ C' : Finset M_or.FwdDarts, C' ⊆ C → M_or.IsDicycle C' → C' = C := by
+      intro C' hsub hC'
+      obtain ⟨e₀, he₀⟩ := hC'.1
+      obtain ⟨k₀, _, rfl⟩ := Finset.mem_image.mp (hsub he₀)
+      have hreach_k : ∀ r : ℕ, cycFwd ⟨(k₀.1 + r) % m, Nat.mod_lt _ (by omega)⟩ ∈ C' := by
+        intro r
+        induction r with
+        | zero =>
+          have h0 : (⟨(k₀.1 + 0) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = k₀ :=
+            Fin.ext (by simp [Nat.mod_eq_of_lt k₀.2])
+          rwa [h0]
+        | succ r ihr =>
+          let kr : Fin m := ⟨(k₀.1 + r) % m, Nat.mod_lt _ (by omega)⟩
+          let kn : Fin m := ⟨(k₀.1 + (r + 1)) % m, Nat.mod_lt _ (by omega)⟩
+          have htgt_eq : M_or.tgt (cycFwd kr) = M_or.src (cycFwd kn) := by
+            apply (hVc _ _).mpr
+            rw [hαc, hcyc_t kr, hcyc_s kn]
+            have hmod : ((k₀.1 + r) % m + 1) % m = (k₀.1 + (r + 1)) % m := by
+              rw [Nat.mod_add_mod, Nat.add_assoc]
+            simp only [kr, kn, hmod]
+          have hin_pos : 0 < M_or.inDegC C' (M_or.src (cycFwd kn)) :=
+            Finset.card_pos.mpr ⟨cycFwd kr, Finset.mem_filter.mpr ⟨ihr, htgt_eq⟩⟩
+          have hout_pos : 0 < M_or.outDegC C' (M_or.src (cycFwd kn)) := by
+            rw [hC'.2]; exact hin_pos
+          obtain ⟨e', he'⟩ := Finset.card_pos.mp hout_pos
+          obtain ⟨he'C', he'src⟩ := Finset.mem_filter.mp he'
+          have he'_in : e' ∈ C.filter (fun e => M_or.src e = M_or.src (cycFwd kn)) :=
+            Finset.mem_filter.mpr ⟨hsub he'C', he'src⟩
+          rw [hout_eq_one kn, Finset.mem_singleton] at he'_in
+          rwa [← he'_in]
+      refine Finset.Subset.antisymm hsub fun e he => ?_
+      obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp he
+      have hr := hreach_k ((j.1 + m - k₀.1) % m)
+      have hj_eq : (⟨(k₀.1 + (j.1 + m - k₀.1) % m) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = j := by
+        apply Fin.ext
+        dsimp only
+        have hk0_lt := k₀.2
+        have hj_lt := j.2
+        rw [Nat.add_mod_mod, show k₀.1 + (j.1 + m - k₀.1) = j.1 + m by omega,
+          Nat.add_mod_right, Nat.mod_eq_of_lt hj_lt]
+      rwa [hj_eq] at hr
+    have hC_simple : M_or.IsSimpleDicycle C := ⟨hC_dicyc, hC_out1, hC_min⟩
+    -- Apply genus-0 cut–cycle duality to obtain a dual dicut shore `U` with `dualOutDarts U = C`.
+    obtain ⟨U, hU_shore, hU_out⟩ := M_or.exists_dual_dicut_of_simple_dicycle hconn hPc hC_simple
+    -- Dual dicut places `faceOf (α (d 1))` INSIDE `U` and `faceOf (α (d 3))` OUTSIDE `U`!
+    have h1_in : M_or.faceOf (M_or.α (d 1)) ∈ U := by
+      have he0_mem : cycFwd ⟨0, by omega⟩ ∈ M_or.dualOutDarts U := by
+        rw [hU_out]; exact Finset.mem_image.mpr ⟨⟨0, by omega⟩, Finset.mem_univ _, rfl⟩
+      have hf0 : M_or.faceOf (d 0) ∈ U := by
+        rw [← hcyc_0]
+        exact (Finset.mem_filter.mp he0_mem).2.1
+      rw [← hd_step01, M_or.faceOf_α_σ (d 0)]
+      exact hf0
+    have h3_out : M_or.faceOf (M_or.α (d 3)) ∉ U := by
+      have hel_mem : cycFwd ⟨m - 1, by omega⟩ ∈ M_or.dualOutDarts U := by
+        rw [hU_out]; exact Finset.mem_image.mpr ⟨⟨m - 1, by omega⟩, Finset.mem_univ _, rfl⟩
+      have hf2 : M_or.faceOf (d 2) ∉ U := by
+        have h := (Finset.mem_filter.mp hel_mem).2.2
+        change M_or.faceOf (M_c.α (cycDart ⟨m - 1, by omega⟩)) ∉ U at h
+        rwa [hcyc_last, M_c.α_invol] at h
+      rw [← hd_step23, M_or.faceOf_α_σ (d 2)]
+      exact hf2
+    -- Any non-cycle edge cannot cross the dual dicut wall `U`.
+    have hwall : ∀ x : D_c, x ∉ C_raw → M_c.α x ∉ C_raw →
+        (M_or.faceOf x ∈ U ↔ M_or.faceOf (M_or.α x) ∈ U) := by
+      intro x hx hαx
+      have hfwd_wall : ∀ e : M_or.FwdDarts, e.1 ∉ C_raw →
+          (M_or.faceOf e.1 ∈ U ↔ M_or.faceOf (M_or.α e.1) ∈ U) := by
+        intro e he_not
+        have hnot_out : e ∉ M_or.dualOutDarts U := by
+          rw [hU_out]; intro hmem
+          obtain ⟨k, _, hk⟩ := Finset.mem_image.mp hmem
+          exact he_not (by rw [← hk]; exact Finset.mem_image.mpr ⟨k, Finset.mem_univ k, rfl⟩)
+        have hnot_in : e ∉ M_or.dualInDarts U := by
+          rw [hU_shore.2.2]; exact Finset.notMem_empty e
+        simp only [OrientedCombMap.dualOutDarts, OrientedCombMap.dualInDarts,
+          Finset.mem_filter, Finset.mem_univ, true_and, not_and, not_not] at hnot_out hnot_in
+        exact ⟨hnot_out, fun hα => by by_contra hxU; exact hnot_in hxU hα⟩
+      cases hd : M_or.dir x
+      · have hα_dir : M_or.dir (M_or.α x) = true := by rw [M_or.dir_α, hd]; rfl
+        have h := hfwd_wall ⟨M_or.α x, hα_dir⟩ hαx
+        simpa [M_or.α_invol] using h.symm
+      · exact hfwd_wall ⟨x, hd⟩ hx
+    -- Any dart at a vertex `w ∉ Cverts` is disjoint from `C_raw ∪ α''C_raw`.
+    have hnot_C_of_vert : ∀ x : D_c, M.vertOf x.1.1 ∉ Cverts → x ∉ C_raw ∧ M_c.α x ∉ C_raw := by
+      intro x hnot
+      constructor
+      · intro hx
+        obtain ⟨k, _, hk⟩ := Finset.mem_image.mp hx
+        apply hnot
+        rw [← hk, hcyc_s k]
+        exact List.getElem_mem k.2
+      · intro hαx
+        obtain ⟨k, _, hk⟩ := Finset.mem_image.mp hαx
+        apply hnot
+        have h1 : M.vertOf x.1.1 = M.vertOf (M.α (cycDart k).1.1) := by
+          rw [hk, hαc, M.α_invol]
+        rw [h1, hcyc_t k]
+        exact List.getElem_mem (Nat.mod_lt _ (by omega))
+    -- Around any vertex `w ∉ Cverts`, `faceOf · ∈ U` is invariant across all incident darts.
+    have hrot_inv : ∀ x y : D_c, M.vertOf x.1.1 ∉ Cverts →
+        M_c.vertOf x = M_c.vertOf y → (M_or.faceOf x ∈ U ↔ M_or.faceOf y ∈ U) := by
+      intro x y hxnot hxy
+      obtain ⟨r, hr⟩ := (sameCycle_iff_exists_nat_pow M_c.σ x y).mp (orbitOf_eq_iff.mp hxy)
+      subst hr
+      clear hxy
+      induction r with
+      | zero => simp
+      | succ r ihr =>
+        rw [pow_succ', Equiv.Perm.mul_apply]
+        let z := (M_c.σ ^ r) x
+        have hz_vert : M.vertOf z.1.1 = M.vertOf x.1.1 :=
+          (hVc z x).mp (orbitOf_eq_iff.mpr ((sameCycle_iff_exists_nat_pow M_c.σ x z).mpr ⟨r, rfl⟩).symm)
+        have hzσ_vert : M.vertOf (M_c.σ z).1.1 = M.vertOf x.1.1 :=
+          (hVc (M_c.σ z) x).mp ((M_c.vertOf_σ z).trans ((hVc z x).mpr hz_vert))
+        have hnot_zσ := hnot_C_of_vert (M_c.σ z) (hzσ_vert.symm ▸ hxnot)
+        have hstep : M_or.faceOf (M_or.σ z) ∈ U ↔ M_or.faceOf z ∈ U := by
+          rw [hwall (M_c.σ z) hnot_zσ.1 hnot_zσ.2, M_or.faceOf_α_σ z]
+        exact ihr.trans hstep.symm
+    -- Every vertex of color `c (u 1)` or `c (u 3)` in `S.erase v` lies strictly outside `Cverts`.
+    have hnot_Cverts_of_col : ∀ w : M.Vertex, w ∈ S.erase v →
+        (c w = c (u 1) ∨ c w = c (u 3)) → w ∉ Cverts := by
+      intro w hwS hcol hwC
+      rcases List.mem_cons.mp hwC with rfl | hwP
+      · exact (Finset.mem_erase.mp hwS).1 rfl
+      · rcases (hP_prop w hwP).2 with h0 | h2 <;> rcases hcol with h1 | h3
+        · exact absurd (hcu_inj (h0.symm.trans h1)) (by decide)
+        · exact absurd (hcu_inj (h0.symm.trans h3)) (by decide)
+        · exact absurd (hcu_inj (h2.symm.trans h1)) (by decide)
+        · exact absurd (hcu_inj (h2.symm.trans h3)) (by decide)
+    -- Propagate `faceOf x ∈ U` along the `(c (u 1), c (u 3))`-Kempe path from `u 1` to `u 3`.
+    have hreach_U : ∀ w : M.Vertex,
+        KempeReach G (S.erase v) c (c (u 1)) (c (u 3)) (u 1) w →
+        ∃ x : D_c, M.vertOf x.1.1 = w ∧ M_or.faceOf x ∈ U := by
+      intro w hw
+      induction hw with
+      | refl =>
+        exact ⟨M_c.α (d 1), by rw [hαc], h1_in⟩
+      | @tail a b _ hab ih =>
+        obtain ⟨x, hx_vert, hxU⟩ := ih
+        have ha_not : a ∉ Cverts := hnot_Cverts_of_col a hab.1 hab.2.2.2.1
+        obtain ⟨e_raw, he_s, he_t⟩ := (hadj_iff a b).mp hab.2.2.1
+        have he_keep : e_raw ∉ delSet := (hnot_del e_raw).mpr
+          ⟨he_s.symm ▸ Finset.mem_of_mem_erase hab.1,
+           he_t.symm ▸ Finset.mem_of_mem_erase hab.2.1⟩
+        let y_S : D_S := ⟨e_raw, he_keep⟩
+        have hy_vertS : M_S.vertOf y_S = M_S.vertOf x.1 := (hVS y_S x.1).mpr (he_s.trans hx_vert.symm)
+        have hy_comp : M_S.compOf y_S = comp :=
+          (M_S.compOf_eq_iff.mpr (M_S.compRel_of_sameCycle_σ (orbitOf_eq_iff.mp hy_vertS))).trans x.2
+        let y : D_c := ⟨y_S, hy_comp⟩
+        have hyU : M_or.faceOf y ∈ U :=
+          (hrot_inv x y (hx_vert.symm ▸ ha_not) ((hVc x y).mpr (hx_vert.trans he_s.symm))).mp hxU
+        have hnot_y := hnot_C_of_vert y (he_s.symm ▸ ha_not)
+        have hαyU : M_or.faceOf (M_or.α y) ∈ U := (hwall y hnot_y.1 hnot_y.2).mp hyU
+        exact ⟨M_c.α y, by rw [hαc]; exact he_t, hαyU⟩
+    obtain ⟨x3, hx3_vert, hx3U⟩ := hreach_U (u 3) h13
+    have hu3_not : u 3 ∉ Cverts := hnot_Cverts_of_col (u 3) (hu_mem 3).1 (Or.inr rfl)
+    have h3_in : M_or.faceOf (M_or.α (d 3)) ∈ U :=
+      (hrot_inv x3 (M_c.α (d 3)) (hx3_vert.symm ▸ hu3_not)
+        ((hVc x3 (M_c.α (d 3))).mpr (hx3_vert.trans (by rw [hαc])))).mp hx3U
+    exact h3_out h3_in
+
+/-- **FLAGSHIP — Algebraic Zero-Topology Heawood Planar 5-Color Theorem:**
+Every simple planar combinatorial map admits a proper vertex `5`-coloring
+`c : M.Vertex → Fin 5` (`∀ d : D, c (M.vertOf d) ≠ c (M.vertOf (M.α d))`), proved purely
+algebraically via genus-0 cut–cycle duality with zero topology or Jordan curve axioms. -/
+theorem planar_five_colorable {M : CombMap D} (hP : M.IsPlanarMap) (hS : M.IsSimpleMap) :
+    ∃ c : M.Vertex → Fin 5, ∀ d : D, c (M.vertOf d) ≠ c (M.vertOf (M.α d)) := by
+  obtain ⟨c, hc⟩ := kempe_five_color (M.planarKempeGraph hP hS)
+  exact ⟨c, fun d => hc (M.vertOf d) (M.vertOf (M.α d)) ⟨hS.1 d, d, rfl, rfl⟩⟩
+
+end CombMap
 
 end DATG.Core.PlanarDuality

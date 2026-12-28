@@ -43,6 +43,11 @@ dilation engine for Directed Arithmetic Tensor Geometry (DATG):
    multiples of any optimal denominator `Q`, monotone stabilization and eventual periodicity
    with `P_asym ∣ Q`, Sylvester's Frobenius coin theorem, Frobenius period-collapse law, and
    canonical bridge to the dijoin clutter.
+7. **Undirected Connectivity, Bridges, & Bridge-Component Decomposition:**
+   Undirected adjacency and reachability (`UndirAdj`, `UndirReach`), connected components
+   (`undirComp`, `undirComps`), bridges (`IsBridge`), bridge-containing components (`bridgeComps`),
+   non-bridge simple-cycle extraction (`exists_simple_cycle_through_nonBridge`), and monotonicity of
+   bridge components under vertex-set contraction and parallel-arc replication.
 -/
 
 namespace DATG.Core.CutFlow
@@ -240,7 +245,7 @@ section DecEqABasic
 
 variable [DecidableEq A]
 
-/-- **Neon #6 Lemma 1.0(1) — Exact Indicator Modularity:**
+/-- **Exact Indicator Modularity:**
 For any two closed shores `U₁, U₂`, the arc indicators of their dicuts satisfy
 `1_{δ⁺(U₁)} + 1_{δ⁺(U₂)} = 1_{δ⁺(U₁ ∪ U₂)} + 1_{δ⁺(U₁ ∩ U₂)}` identically on every arc. -/
 theorem dicut_indicator_modularity {D : MultiDigraph V A} {U₁ U₂ : Finset V}
@@ -273,7 +278,7 @@ theorem cutCap_modularity {D : MultiDigraph V A} (w : A → ℕ) {U₁ U₂ : Fi
   refine Finset.sum_congr rfl fun a _ => ?_
   rw [← add_mul, ← add_mul, dicut_indicator_modularity h₁ h₂ a]
 
-/-- **Neon #6 Lemma 1.0(1) — Exact Intersection Identity:**
+/-- **Exact Intersection Identity:**
 `δ⁺(U₁) ∩ δ⁺(U₂) = δ⁺(U₁ ∪ U₂) ∩ δ⁺(U₁ ∩ U₂)` holds for any two vertex sets `U₁, U₂`. -/
 theorem dicut_inter_eq_union_inter (D : MultiDigraph V A) (U₁ U₂ : Finset V) :
     dicut D U₁ ∩ dicut D U₂ = dicut D (U₁ ∪ U₂) ∩ dicut D (U₁ ∩ U₂) := by
@@ -374,7 +379,7 @@ theorem sum_div_eq_sub {G : Type*} [AddCommGroup G] (D : MultiDigraph V A)
     _ = (∑ a ∈ outArcs D U, f a) - (∑ a ∈ inArcs D U, f a) := by
         abel
 
-/-- **Neon #6 Lemma 1.0(2) — Exact Divergence–Dicut Identity:**
+/-- **Exact Divergence–Dicut Identity:**
 For every closed shore (in particular every dicut shore) `U`,
 `∑ v ∈ U, div D f v = ∑ a ∈ dicut D U, f a`. -/
 theorem sum_div_dicutShore {G : Type*} [AddCommGroup G] (D : MultiDigraph V A)
@@ -464,7 +469,7 @@ theorem sum_div_univ [DecidableEq A] {G : Type*} [AddCommGroup G] (D : MultiDigr
   have hi : inArcs D Finset.univ = ∅ := by ext a; simp
   simp [ho, hi]
 
-/-- **Neon #6 Lemma 1.0(3) — Unique-Shore Bijection (Injectivity):**
+/-- **Unique-Shore Bijection (Injectivity):**
 On any weakly connected digraph, distinct dicut shores determine distinct dicuts. -/
 theorem dicut_inj_on_shores {D : MultiDigraph V A} (hW : WeaklyConnected D)
     {U₁ U₂ : Finset V} (h₁ : IsDicutShore D U₁) (h₂ : IsDicutShore D U₂)
@@ -617,9 +622,9 @@ theorem weak_duality {D : MultiDigraph V A} (w : A → ℕ) (hD : HasDicut D) :
   rw [← hmin]
   exact packing_le_cutCap (hasDijoinPacking_nuDJ w hD) hU
 
-/-! ## Section 2: Exact Functorial Reductions & Operadic Laws (`Neon #6 Thms 1.1–1.2`) -/
+/-! ## Section 2: Exact Functorial Reductions & Operadic Laws -/
 
-/-! #### 2.1 Capacitated Tight-Dicut Splitting Law (`Neon #6 Thm 1.2(1)`) -/
+/-! #### 2.1 Capacitated Tight-Dicut Splitting Law -/
 
 /-- Contract `Uᶜ` to a single sink `none`, keeping `u ∈ U` as `some u` (`D / Uᶜ`). -/
 def contractOutside (D : MultiDigraph V A) (U : Finset V) :
@@ -841,7 +846,7 @@ lemma tight_dicut_packing_exact {W B : Type*} [Fintype W] [DecidableEq W]
     omega
   exact ⟨hcard1, hsat⟩
 
-/-- **Neon #6 Theorem 1.2(1) — Capacitated Tight-Dicut Splitting Law:**
+/-- **Capacitated Tight-Dicut Splitting Law:**
 If `U` is a tight dicut shore (`cutCap D w U = k = tauDC D w`), then
 `nuDJ D w = k ↔ nuDJ (D / Uᶜ) w₁ = k ∧ nuDJ (D / U) w₂ = k`. -/
 theorem tight_dicut_splitting {D : MultiDigraph V A} {w : A → ℕ} {U : Finset V} {k : ℕ}
@@ -1216,7 +1221,7 @@ theorem tight_dicut_splitting {D : MultiDigraph V A} {w : A → ℕ} {U : Finset
               Equiv.sum_comp π (fun j => if (⟨a, ht⟩ : {x : A // D.tgt x ∉ U}) ∈ J₂ j then 1 else 0)
           _ ≤ w a := hcap₂ ⟨a, ht⟩
 
-/-! #### 2.2 Internal-Vertex `k`-Arc Splitting (`Neon #6 Thm 1.1(2)`) -/
+/-! #### 2.2 Internal-Vertex `k`-Arc Splitting -/
 
 /-- Split vertex `v` into a pure source `some v` (`v⁺`) and a pure sink `none` (`v⁻`) linked
 by `k` parallel arcs `v⁺ → v⁻`. -/
@@ -1256,7 +1261,7 @@ lemma splitVertex_none_isSink (D : MultiDigraph V A) (v : V) (k : ℕ) :
   rw [mem_outArcs, Finset.mem_singleton] at ha
   rcases a with a | j <;> simp [splitVertex] at ha
 
-/-- **Neon #6 Theorem 1.1(2) — Internal-Vertex `k`-Arc Splitting:**
+/-- **Internal-Vertex `k`-Arc Splitting:**
 Splitting any vertex `v` into `v⁺ → v⁻` with `k = τ_dc(D) ≥ 1` parallel arcs preserves both
 `τ_dc` and `ν_dj` identically (unweighted). -/
 theorem splitVertex_preserves_tau_nu {D : MultiDigraph V A} (v : V) {k : ℕ}
@@ -1442,7 +1447,7 @@ end DecEqA
 
 end FiniteV
 
-/-! #### 2.3 Exact Bipartite Dicut–Independent-Set Duality (`Neon #6 Thm 1.1(4)`) -/
+/-! #### 2.3 Exact Bipartite Dicut–Independent-Set Duality -/
 
 /-- A bipartite source–sink digraph on `S ⊕ T` has every arc directed from `S` to `T`. -/
 def IsBipartiteSourceSink {S T : Type*} (D : MultiDigraph (S ⊕ T) A) : Prop :=
@@ -1460,7 +1465,7 @@ def shoreOfBipIndep {S T : Type*} [Fintype S] [DecidableEq S] [DecidableEq T]
     (I_S : Finset S) (I_T : Finset T) : Finset (S ⊕ T) :=
   I_Sᶜ.map ⟨Sum.inl, Sum.inl_injective⟩ ∪ I_T.map ⟨Sum.inr, Sum.inr_injective⟩
 
-/-- **Neon #6 Theorem 1.1(4) — Exact Bipartite Dicut–Independent-Set Duality:**
+/-- **Exact Bipartite Dicut–Independent-Set Duality:**
 On any weakly connected bipartite source–sink digraph `D = (S ⊕ T, A)`, dicut shores are in exact
 bijection with proper independent sets `(I_S, I_T)`, with dicut `A(S \ I_S, T \ I_T)`. -/
 noncomputable def bipDicutIndepEquiv {S T : Type*} [Fintype S] [DecidableEq S]
@@ -1560,7 +1565,7 @@ theorem dicut_shoreOfBipIndep {S T : Type*} [Fintype S] [DecidableEq S]
 
 end BasicDigraph
 
-/-! #### 2.4 Vertex 1-Cut & `st`-Series–Parallel `(min, +)` Semiring Laws (`Neon #6 Thm 1.2(2)`) -/
+/-! #### 2.4 Vertex 1-Cut & `st`-Series–Parallel `(min, +)` Semiring Laws -/
 
 section OperadicSemiring
 
@@ -1590,7 +1595,7 @@ def wedgeInr {V₁ V₂ : Type*} [DecidableEq V₂] (v₁ : V₁) (v₂ : V₂) 
     V₁ ⊕ {u : V₂ // u ≠ v₂} :=
   if h : v = v₂ then Sum.inl v₁ else Sum.inr ⟨v, h⟩
 
-/-- **Neon #6 Theorem 1.2(2a) — Vertex 1-Cut `(min, min)` Law (Capacitated):**
+/-- **Vertex 1-Cut `(min, min)` Law (Capacitated):**
 Gluing `(D₁, w₁)` and `(D₂, w₂)` at a single cut-vertex `v₁ = v₂` obeys `min` for both
 `τ_dc` and `ν_dj`. -/
 theorem wedge_min_laws {V₁ A₁ V₂ A₂ : Type*}
@@ -1978,7 +1983,7 @@ def parallelDigraph {V₁ A₁ V₂ A₂ : Type*} [DecidableEq V₂]
             · simp [hs1, hs2, ht2, hst₂.symm]
             · simp [hs1, hs2, ht1, ht2, D₂.loopless a]
 
-/-- **Neon #6 Theorem 1.2(2b) — Parallel Composition `(+, +)` Law (Capacitated):**
+/-- **Parallel Composition `(+, +)` Law (Capacitated):**
 For any two `st`-digraphs `(D₁, w₁)` and `(D₂, w₂)`, their parallel composition is an
 `st`-digraph obeying exact addition for both `τ_dc` and `ν_dj`. -/
 theorem parallel_add_laws {V₁ A₁ V₂ A₂ : Type*}
@@ -2303,7 +2308,7 @@ def STSeriesParallel.eval : STSeriesParallel → STModel
 
 end OperadicSemiring
 
-/-! #### 2.5 Denominator-Killing Homogenization (`Neon #6 Thm 1.2(3)`) -/
+/-! #### 2.5 Denominator-Killing Homogenization -/
 
 section Homogenization
 
@@ -2319,7 +2324,7 @@ def HasFracDijoinPacking (D : MultiDigraph V A) (w : A → ℕ) (k Q : ℕ) : Pr
     (∑ J : Finset A, y J) = (k : ℚ) ∧
     (∀ J : Finset A, ∃ n : ℕ, y J = (n : ℚ) / (Q : ℚ))
 
-/-- **Neon #6 Theorem 1.2(3) — Denominator-Killing Homogenization:**
+/-- **Denominator-Killing Homogenization:**
 If `(D, w)` has minimum dicut capacity `k` and admits a rational fractional dijoin packing of
 value `k` with common denominator `Q`, then scaling capacities by `c * Q` kills the integrality
 gap identically: `ν_dj(D, c * Q * w) = c * Q * k = τ_dc(D, c * Q * w)`. -/
@@ -2418,9 +2423,9 @@ theorem denominator_killing_homogenization {D : MultiDigraph V A} {w : A → ℕ
 
 end Homogenization
 
-/-! ## Section 3: Robbins's Strong Orientation & Woodall's `k = 2` Theorem -/
+/-! ## Section 3: Robbins's Strong Orientation & 2-Dijoin Packing -/
 
-section RobbinsWoodallK2
+section RobbinsStrongOrientation
 
 /-- Reorient selected arcs of `D` (`ori a = true` reverses arc `a`). -/
 def reorient {V A : Type*} (D : MultiDigraph V A) (ori : A → Bool) : MultiDigraph V A where
@@ -2918,7 +2923,7 @@ theorem twoEdgeConnected_of_tauDC_ge_two {V A : Type*}
     omega
 
 
-end RobbinsWoodallK2
+end RobbinsStrongOrientation
 
 /-! ## Section 4: Integral Flow Rounding, Reversal Duality, Modular Peeling, & Gupta's Theorem -/
 
@@ -3142,7 +3147,7 @@ section FlowRoundingAndPeeling
 
 variable {V A : Type*} [Fintype V] [DecidableEq V] [Fintype A] [DecidableEq A]
 
-/-- **DATG #49 Theorem 1 — Self-Contained Integral Flow Rounding Engine:**
+/-- **Self-Contained Integral Flow Rounding Engine:**
 Any rational flow `x` satisfying integer arc bounds `l ≤ x ≤ u` and integer divergence box
 bounds `L ≤ div D x ≤ U` rounds to an **integer** flow `f : A → ℤ` inside the exact same arc
 and divergence boxes (zero black boxes). -/
@@ -3594,7 +3599,7 @@ theorem integral_flow_rounding (D : MultiDigraph V A) (l u : A → ℤ) (x : A �
   integral_flow_rounding_box D l u (fun v => ⌊div D x v⌋) (fun v => ⌈div D x v⌉)
     (fracArcs x).card x rfl hx (fun _ => ⟨Int.floor_le _, Int.le_ceil _⟩)
 
-/-! #### 4.2 Exact Reversal Duality (`Neon #6 Thm 2.3(1)`) -/
+/-! #### 4.2 Exact Reversal Duality -/
 
 /-- Reversal `D.rev` reverses the direction of every arc of `D`. -/
 def MultiDigraph.rev (D : MultiDigraph V A) : MultiDigraph V A where
@@ -3713,7 +3718,7 @@ lemma remSum_eq_k_mul_rho {k : ℕ} (hk : 0 < k) (D : MultiDigraph V A) (w : A �
   have hdvd_nat : k ∣ remSum k D w := Int.ofNat_dvd.mp (hcast ▸ hdiv)
   exact (Nat.mul_div_cancel' hdvd_nat).symm
 
-/-- **Neon #6 Theorem 2.3(1) — Exact Reversal Duality:**
+/-- **Exact Reversal Duality:**
 `ρ(k, D, w) + ρ(k, D.rev, w) = N_{≠0}(k, D, w)` for every `k ≥ 1`. -/
 theorem reversal_duality {k : ℕ} (hk : 0 < k) (D : MultiDigraph V A) (w : A → ℕ) :
     rho k D w + rho k D.rev w = nonDivCount k D w := by
@@ -3765,9 +3770,9 @@ lemma min_rho_le_half_nonDivCount {k : ℕ} (hk : 0 < k) (D : MultiDigraph V A) 
 
 /-! #### 4.3 Equitable Modular Peeling (`ρ ≤ 1`, `ρ = 0`, `N_{≠0} ≤ 3`, Regular/Biregular) -/
 
-/-- **Neon #6 Theorem 2.3(2) — Self-Contained Equitable Weighted Modular Peeling (`ρ ≤ 1`):**
+/-- **Self-Contained Equitable Weighted Modular Peeling (`ρ ≤ 1`):**
 If `τ_dc(D, w) ≥ k ≥ 1` and `ρ(k, D, w) ≤ 1`, then `(D, w)` packs `k` integral dijoins. -/
-theorem woodall_of_rho_le_one (D : MultiDigraph V A) :
+theorem dijoin_packing_of_rho_le_one (D : MultiDigraph V A) :
     ∀ (k : ℕ) (w : A → ℕ), 1 ≤ k →
       (∀ U : Finset V, IsDicutShore D U → k ≤ cutCap D w U) →
       rho k D w ≤ 1 → HasDijoinPacking D w k := by
@@ -4050,7 +4055,7 @@ theorem woodall_of_rho_le_one (D : MultiDigraph V A) :
         omega
 
 
-/-! #### 4.4 Gupta's Bipartite Cover-Index Theorem & Star-Dominated Woodall (`Neon #6 Thm 2.2`) -/
+/-! #### 4.4 Gupta's Bipartite Cover-Index Theorem -/
 
 /-- A bipartite edge cover touches every source star `δ⁺(s)` and every sink star `δ⁻(t)`. -/
 def IsBipEdgeCover {S T : Type*} [DecidableEq S] [DecidableEq T]
@@ -4228,7 +4233,7 @@ theorem gupta_bipartite_cover_packing {S T : Type*} [Fintype S] [DecidableEq S]
 
 end FlowRoundingAndPeeling
 
-/-! ## Section 5: Edmonds's Arborescence Packing & Master Circular `r`-Flow Packer (`Neon #6 Thm 3.1`) -/
+/-! ## Section 5: Edmonds's Arborescence Packing & Master Circular `r`-Flow Packer -/
 
 section EdmondsInCap
 
@@ -4544,7 +4549,7 @@ section CircularFlowPacker
 
 variable {V A : Type*} [Fintype V] [DecidableEq V] [Fintype A] [DecidableEq A]
 
-/-- **Dual Auxiliary Digraph Packer (15-Line Core of `Neon #6 Thm 3.1`):**
+/-- **Dual Auxiliary Digraph Packer:**
 Given any root `v₀` and capacity split `w_pos + w_neg ≤ w` such that `w_pos` covers all dicuts
 containing `v₀` to depth `≥ m` and `w_neg` covers all dicuts omitting `v₀` to depth `≥ m`,
 `(D, w)` packs `m` capacitated dijoins unconditionally via Edmonds on `(H₁, H₂)`. -/
@@ -4660,7 +4665,7 @@ theorem dual_aux_edmonds_packing (D : MultiDigraph V A) (w w_pos w_neg : A → �
 def IsCirculation (D : MultiDigraph V A) (φ : A → ℚ) : Prop :=
   ∀ v : V, div D φ v = 0
 
-/-- **Neon #6 Theorem 3.1 (4.3) — Master Asymmetric Circular-Flow Exact-Ceiling Packer:**
+/-- **Master Asymmetric Circular-Flow Exact-Ceiling Packer:**
 Given a circulation `φ` with `w(a) ≤ φ(a) ≤ a₊ w(a)` on `A⁺ = {φ > 0}`,
 `w(a) ≤ -φ(a) ≤ a₋ w(a)` on `A⁻ = {φ < 0}`, and `w(a) = 0` on `{φ = 0}`,
 for any root `v₀` with `τ₁ ≤ cutCap D w U` (`v₀ ∈ U`) and `τ₀ ≤ cutCap D w U` (`v₀ ∉ U`),
@@ -4765,7 +4770,7 @@ theorem master_asymmetric_circular_flow_packing {D : MultiDigraph V A} (w : A �
       exact Int.ofNat_le.mp this
     exact le_trans (min_le_right _ _) hnat_le
 
-/-- **Neon #6 Theorem 3.1 (4.2) — Master Weighted Circular `r`-Flow `⌈τ / r⌉` Packing Theorem:**
+/-- **Master Weighted Circular `r`-Flow `⌈τ / r⌉` Packing Theorem:**
 For any rational `r ≥ 2` and circulation `φ : A → ℚ` with `w(a) ≤ |φ(a)| ≤ (r - 1) w(a)`
 for every arc `a`, `(D, w)` packs at least `⌈τ_dc(D, w) / r⌉` capacitated dijoins unconditionally. -/
 theorem master_circular_flow_packing {D : MultiDigraph V A} (w : A → ℕ)
@@ -4847,7 +4852,7 @@ theorem eulerian_circulation_exists {D : MultiDigraph V A}
     have hcases : f a = 0 ∨ f a = 1 := by omega
     rcases hcases with h | h <;> (simp [φ, h]; try norm_num)
 
-/-- **Neon #6 Theorem 3.1 (Eulerian `r = 2` Exact-Ceiling Corollary):**
+/-- **Eulerian `r = 2` Exact-Ceiling Corollary:**
 Every unweighted Eulerian directed multigraph packs at least `⌈τ_dc(D) / 2⌉` disjoint dijoins. -/
 theorem eulerian_half_packing {D : MultiDigraph V A} (hD : HasDicut D)
     (heuler : ∀ v : V, Even (incidentArcs D v).card) :
@@ -4859,7 +4864,7 @@ theorem eulerian_half_packing {D : MultiDigraph V A} (hD : HasDicut D)
 
 end CircularFlowPacker
 
-/-! ## Section 6: General Clutter Periodic Ehrhart Dilation Theory (`Neon #12 Thm 3.1`) -/
+/-! ## Section 6: General Clutter Periodic Ehrhart Dilation Theory -/
 
 section ClutterEhrhartDilation
 
@@ -5000,7 +5005,7 @@ theorem dilationLoss_nonneg {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ}
   dsimp only [dilationLoss]
   linarith [nuDilated_le_mul_opt hOpt c]
 
-/-- **Neon #12 Theorem 3.1(1a) — Superadditivity of Dilated Packing:**
+/-- **Superadditivity of Dilated Packing:**
 `ν^(c₁)(ℋ, w) + ν^(c₂)(ℋ, w) ≤ ν^(c₁ + c₂)(ℋ, w)`. -/
 theorem nuDilated_superadditive {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ}
     (hOpt : IsFracOpt ℋ w νs) (c₁ c₂ : ℕ) :
@@ -5027,7 +5032,7 @@ theorem nuDilated_superadditive {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ}
   rw [← hv]
   exact le_nuDilated hOpt (c₁ + c₂) hx
 
-/-- **Neon #12 Theorem 3.1(1b) — Subadditivity of Dilation Rounding Loss:**
+/-- **Subadditivity of Dilation Rounding Loss:**
 `Δ(c₁ + c₂) ≤ Δ(c₁) + Δ(c₂)`. -/
 theorem dilationLoss_subadditive {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ}
     (hOpt : IsFracOpt ℋ w νs) (c₁ c₂ : ℕ) :
@@ -5039,7 +5044,7 @@ theorem dilationLoss_subadditive {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ
   push_cast at hsup ⊢
   linarith
 
-/-- **Neon #12 Theorem 3.1(1c) — Exact Zero-Gap at Multiples of Any Optimal Denominator `Q`:**
+/-- **Exact Zero-Gap at Multiples of Any Optimal Denominator `Q`:**
 If `ℋ` admits an optimal fractional packing with denominator `Q`, then `Δ(m * Q) = 0` for all `m`. -/
 theorem dilationLoss_mul_denom_eq_zero {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ} {Q : ℕ}
     (hOpt : IsFracOpt ℋ w νs) (hDen : HasOptDenom ℋ w νs Q) (m : ℕ) :
@@ -5121,7 +5126,7 @@ theorem dilationLoss_residue_antitone {ℋ : FinClutter E} {w : E → ℕ} {νs 
     _ = dilationLoss ℋ w νs (m₁ * Q + r) := by
         rw [dilationLoss_mul_denom_eq_zero hOpt hDen (m₂ - m₁), add_zero]
 
-/-- **Neon #12 Theorem 3.1(2) — Monotone Stabilization & Exact Eventual Periodicity:**
+/-- **Monotone Stabilization & Exact Eventual Periodicity:**
 There exists a finite threshold `C₀` and a residue function `δ : ℕ → ℚ` such that
 `Δ(c) = δ (c % Q)` and `Δ(c + Q) = Δ(c)` for all `c ≥ C₀`. -/
 theorem dilationLoss_eventually_periodic {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ} {Q : ℕ}
@@ -5203,7 +5208,7 @@ theorem dilationLoss_eventually_periodic {ℋ : FinClutter E} {w : E → ℕ} {�
   refine ⟨C₀, δ, hper_res, fun c hc => ?_⟩
   rw [hper_res (c + Q) (by omega), hper_res c hc, Nat.add_mod_right]
 
-/-- **Neon #12 Theorem 3.1(2) — Ultimate Period Divisibility (`P_asym ∣ Q`):**
+/-- **Ultimate Period Divisibility (`P_asym ∣ Q`):**
 The minimal positive eventual period `asymPeriod ℋ w νs` is positive, is an actual eventual
 period of `Δ`, and divides EVERY optimal denominator `Q`. -/
 theorem asymPeriod_dvd_denom {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ} {Q : ℕ}
@@ -5246,7 +5251,7 @@ theorem asymPeriod_dvd_denom {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ} {Q
     omega
   exact Nat.dvd_of_mod_eq_zero hrem0
 
-/-- **Neon #12 Theorem 3.1(3) — Dual-Face Congruence Certificate for `C₀ = 1`:**
+/-- **Dual-Face Congruence Certificate for `C₀ = 1`:**
 If `δ₀(c % Q) ≤ Δ(c)` for all `c ≥ 1` and equality holds for `c ∈ {1, ..., Q}`, then
 `Δ(c) = δ₀(c % Q)` holds for ALL `c ≥ 1` (zero pre-periodic transient). -/
 theorem dilationLoss_congruence_cert {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ} {Q : ℕ}
@@ -5335,7 +5340,7 @@ theorem sylvester_frobenius {Q₁ Q₂ : ℕ} (h1 : 0 < Q₁) (h2 : 0 < Q₂)
     linarith
   exact Int.ofNat.inj hEqZ
 
-/-- **Neon #12 Theorem 3.1(4) — Frobenius Period-Collapse Law:**
+/-- **Frobenius Period-Collapse Law:**
 If `ℋ` admits optimal fractional packings of coprime denominators `Q₁, Q₂`, then
 `Δ(c) = 0` for ALL `c ≥ (Q₁ - 1) * (Q₂ - 1)` and the minimal asymptotic period collapses to `1`. -/
 theorem frobenius_period_collapse {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ} {Q₁ Q₂ : ℕ}
@@ -5515,5 +5520,445 @@ theorem nuDilated_dijoinClutter_eq_nuDJ {V A : Type*} [Fintype V] [DecidableEq V
   exact hiff k
 
 end ClutterEhrhartDilation
+
+/-! ## Section 7: Undirected Connectivity, Bridges, & Bridge-Component Decomposition -/
+
+section BridgesAndComponents
+
+open scoped Classical
+
+section UndirBasic
+
+variable {V B : Type*}
+
+/-- Undirected adjacency in `H` using arcs from `S`. -/
+def UndirAdj (H : MultiDigraph V B) (S : Finset B) (u v : V) : Prop :=
+  ∃ b ∈ S, (H.src b = u ∧ H.tgt b = v) ∨ (H.src b = v ∧ H.tgt b = u)
+
+/-- Undirected reachability in `H` using arcs from `S`. -/
+def UndirReach (H : MultiDigraph V B) (S : Finset B) : V → V → Prop :=
+  Relation.ReflTransGen (UndirAdj H S)
+
+lemma undirAdj_symm {H : MultiDigraph V B} {S : Finset B} {u v : V}
+    (h : UndirAdj H S u v) : UndirAdj H S v u := by
+  rcases h with ⟨b, hb, h1 | h2⟩
+  · exact ⟨b, hb, Or.inr h1⟩
+  · exact ⟨b, hb, Or.inl h2⟩
+
+lemma undirReach_refl (H : MultiDigraph V B) (S : Finset B) (v : V) :
+    UndirReach H S v v := Relation.ReflTransGen.refl
+
+lemma undirReach_trans {H : MultiDigraph V B} {S : Finset B} {u v w : V}
+    (h1 : UndirReach H S u v) (h2 : UndirReach H S v w) : UndirReach H S u w :=
+  h1.trans h2
+
+lemma undirReach_symm {H : MultiDigraph V B} {S : Finset B} {u v : V}
+    (h : UndirReach H S u v) : UndirReach H S v u := by
+  induction h with
+  | refl => exact Relation.ReflTransGen.refl
+  | tail _ hstep ih => exact (Relation.ReflTransGen.single (undirAdj_symm hstep)).trans ih
+
+lemma undirReach_mono {H : MultiDigraph V B} {S T : Finset B} (hST : S ⊆ T) {u v : V}
+    (h : UndirReach H S u v) : UndirReach H T u v := by
+  induction h with
+  | refl => exact Relation.ReflTransGen.refl
+  | tail _ hstep ih =>
+    rcases hstep with ⟨b, hb, hdir⟩
+    exact ih.tail ⟨b, hST hb, hdir⟩
+
+end UndirBasic
+
+section UndirComps
+
+variable {V B : Type*} [Fintype V] [DecidableEq V]
+
+/-- Undirected connected component of vertex `v` in `(V, S)`. -/
+noncomputable def undirComp (H : MultiDigraph V B) (S : Finset B) (v : V) : Finset V :=
+  Finset.univ.filter (UndirReach H S v)
+
+/-- Finite set of all undirected connected components of `(V, S)`. -/
+noncomputable def undirComps (H : MultiDigraph V B) (S : Finset B) : Finset (Finset V) :=
+  Finset.univ.image (undirComp H S)
+
+omit [DecidableEq V] in
+@[simp]
+lemma mem_undirComp {H : MultiDigraph V B} {S : Finset B} {u v : V} :
+    v ∈ undirComp H S u ↔ UndirReach H S u v := by
+  simp [undirComp]
+
+omit [DecidableEq V] in
+lemma self_mem_undirComp (H : MultiDigraph V B) (S : Finset B) (v : V) :
+    v ∈ undirComp H S v := mem_undirComp.mpr (undirReach_refl H S v)
+
+omit [DecidableEq V] in
+lemma undirComp_eq_of_reach {H : MultiDigraph V B} {S : Finset B} {u v : V}
+    (h : UndirReach H S u v) : undirComp H S u = undirComp H S v := by
+  ext x
+  simp only [mem_undirComp]
+  exact ⟨fun hux => (undirReach_symm h).trans hux, fun hvx => h.trans hvx⟩
+
+omit [DecidableEq V] in
+lemma undirComp_eq_iff_reach {H : MultiDigraph V B} {S : Finset B} {u v : V} :
+    undirComp H S u = undirComp H S v ↔ UndirReach H S u v :=
+  ⟨fun h => mem_undirComp.mp (h ▸ self_mem_undirComp H S v), undirComp_eq_of_reach⟩
+
+omit [DecidableEq V] in
+lemma undirComp_empty (H : MultiDigraph V B) (v : V) : undirComp H ∅ v = {v} := by
+  ext x
+  simp only [mem_undirComp, Finset.mem_singleton]
+  constructor
+  · intro h
+    cases h using Relation.ReflTransGen.head_induction_on with
+    | refl => rfl
+    | head hstep _ =>
+      rcases hstep with ⟨b, hb, _⟩
+      exact (Finset.notMem_empty b hb).elim
+  · rintro rfl; exact undirReach_refl H ∅ x
+
+end UndirComps
+
+section BridgeDecomp
+
+variable {V A : Type*}
+
+/-- An arc `a` is a bridge of `G` if deleting `a` disconnects its endpoints. -/
+def IsBridge [Fintype A] [DecidableEq A] (G : MultiDigraph V A) (a : A) : Prop :=
+  ¬ UndirReach G (Finset.univ.erase a) (G.src a) (G.tgt a)
+
+/-- The set of undirected connected components of `G` that contain at least one bridge. -/
+noncomputable def bridgeComps [Fintype V] [DecidableEq V] [Fintype A] [DecidableEq A]
+    (G : MultiDigraph V A) : Finset (Finset V) :=
+  (undirComps G Finset.univ).filter fun K =>
+    ∃ a : A, IsBridge G a ∧ G.src a ∈ K
+
+/-- Every non-bridge arc of a finite loopless multigraph lies in a simple undirected cycle of
+length `≥ 2`. -/
+theorem exists_simple_cycle_through_nonBridge [Fintype A] [DecidableEq A]
+    (G : MultiDigraph V A) (a₀ : A) (hnb : ¬ IsBridge G a₀) :
+    ∃ (L : ℕ) (_ : 2 ≤ L) (c : Fin L → V) (e : Fin L → A),
+      Function.Injective c ∧ Function.Injective e ∧
+      ∀ r : Fin L,
+        let nxt : Fin L := ⟨(r.1 + 1) % L, Nat.mod_lt _ (by omega)⟩
+        (G.src (e r) = c r ∧ G.tgt (e r) = c nxt) ∨
+        (G.src (e r) = c nxt ∧ G.tgt (e r) = c r) := by
+  have hr : UndirReach G (Finset.univ.erase a₀) (G.src a₀) (G.tgt a₀) := not_not.mp hnb
+  have hPex : ∃ len : ℕ, ∃ (vs : List V) (es : List A),
+      vs.length = len + 1 ∧ es.length = len ∧
+      vs.head? = some (G.src a₀) ∧ vs.getLast? = some (G.tgt a₀) ∧
+      (∀ e ∈ es, e ≠ a₀) ∧
+      ∀ (i : ℕ) (hi : i < es.length) (hv : i + 1 < vs.length),
+        (G.src (es[i]'hi) = vs[i]'(by omega) ∧ G.tgt (es[i]'hi) = vs[i + 1]'hv) ∨
+        (G.src (es[i]'hi) = vs[i + 1]'hv ∧ G.tgt (es[i]'hi) = vs[i]'(by omega)) := by
+    suffices h : ∀ v : V, UndirReach G (Finset.univ.erase a₀) (G.src a₀) v →
+        ∃ (len : ℕ) (vs : List V) (es : List A),
+          vs.length = len + 1 ∧ es.length = len ∧
+          vs.head? = some (G.src a₀) ∧ vs.getLast? = some v ∧
+          (∀ e ∈ es, e ≠ a₀) ∧
+          ∀ (i : ℕ) (hi : i < es.length) (hv : i + 1 < vs.length),
+            (G.src (es[i]'hi) = vs[i]'(by omega) ∧ G.tgt (es[i]'hi) = vs[i + 1]'hv) ∨
+            (G.src (es[i]'hi) = vs[i + 1]'hv ∧ G.tgt (es[i]'hi) = vs[i]'(by omega)) from
+      h (G.tgt a₀) hr
+    intro v hv
+    induction hv with
+    | refl => exact ⟨0, [G.src a₀], [], rfl, rfl, rfl, rfl, fun _ h => by simp at h, fun _ h => by simp at h⟩
+    | @tail x y _ hstep ih =>
+      rcases hstep with ⟨b, hb, hdir⟩
+      obtain ⟨len, vs, es, hvl, hel, hvh, hvlst, hne, hadj⟩ := ih
+      refine ⟨len + 1, vs ++ [y], es ++ [b], by simp [hvl], by simp [hel],
+        by rw [List.head?_append_of_ne_nil vs (List.ne_nil_of_length_pos (by omega)), hvh],
+        by simp, fun e he => by
+          rcases List.mem_append.mp he with h | h
+          · exact hne e h
+          · simp at h; rw [h]; exact (Finset.mem_erase.mp hb).1,
+        fun i hi hv => by
+          by_cases hlt : i < len
+          · rw [List.getElem_append_left (by omega), List.getElem_append_left (by omega),
+                List.getElem_append_left (by omega)]
+            exact hadj i (by omega) (by omega)
+          · have hi_eq : i = len := by simp [hel] at hi; omega
+            have hne_v : vs ≠ [] := List.ne_nil_of_length_pos (by omega)
+            have hlst : vs.getLast? = some (vs[vs.length - 1]'(by omega)) := by
+              rw [List.getLast?_eq_some_getLast hne_v, List.getLast_eq_getElem]
+            rw [hvlst] at hlst
+            have hvx : vs[len]'(by omega) = x := by
+              have := Option.some.inj hlst.symm; simpa [hvl] using this
+            subst hi_eq
+            rw [List.getElem_append_right (by omega), List.getElem_append_left (by omega),
+                List.getElem_append_right (by omega)]
+            simp only [hel, hvl, Nat.sub_self, List.getElem_singleton, hvx]
+            exact hdir⟩
+  let len := @Nat.find _ (Classical.decPred _) hPex
+  obtain ⟨vs, es, hvl, hel, hvh, hvlst, hne, hadj⟩ := @Nat.find_spec _ (Classical.decPred _) hPex
+  have hlen_pos : 0 < len := by
+    by_contra h0; push Not at h0
+    have hl0 : len = 0 := Nat.eq_zero_of_le_zero h0
+    have hvl1 : vs.length = 1 := by omega
+    cases vs with
+    | nil => simp at hvl1
+    | cons x xs => cases xs with
+      | nil => simp at hvh hvlst; exact G.loopless a₀ (hvh.symm.trans hvlst)
+      | cons _ _ => simp at hvl1
+  have hnodup_lt : ∀ i j : ℕ, (hi : i < vs.length) → (hj : j < vs.length) →
+      i < j → vs[i]'hi ≠ vs[j]'hj := by
+    intro i j hi hj hlt heq
+    let vs' := vs.take (i + 1) ++ vs.drop (j + 1)
+    let es' := es.take i ++ es.drop j
+    have hv'_len : vs'.length = (len - (j - i)) + 1 := by
+      simp [vs', List.length_take, List.length_drop, Nat.min_eq_left (by omega : i + 1 ≤ vs.length)]; omega
+    have he'_len : es'.length = len - (j - i) := by
+      simp [es', List.length_take, List.length_drop, Nat.min_eq_left (by omega : i ≤ es.length)]; omega
+    have hv'_h : vs'.head? = some (G.src a₀) := by
+      rw [List.head?_append_of_ne_nil _ (List.ne_nil_of_length_pos (by simp [List.length_take]; omega)),
+          List.head?_take, ite_eq_right (by omega), hvh]
+    have hv'_l : vs'.getLast? = some (G.tgt a₀) := by
+      by_cases hlast : j + 1 = vs.length
+      · have hd : vs.drop (j + 1) = [] := by simp [List.drop_eq_nil_iff]; omega
+        rw [show vs' = vs.take (i + 1) from by simp [vs', hd]]
+        rw [List.getLast?_eq_some_getLast (List.ne_nil_of_length_pos (by simp [List.length_take]; omega)),
+            List.getLast_eq_getElem]
+        have h1 : vs.getLast? = some (vs[j]'hj) := by
+          rw [List.getLast?_eq_some_getLast (List.ne_nil_of_length_pos (by omega)), List.getLast_eq_getElem]
+          have : vs.length - 1 = j := by omega
+          simp [this]
+        rw [hvlst] at h1
+        have hmin : (vs.take (i + 1)).length = i + 1 := by
+          simp [List.length_take, Nat.min_eq_left (by omega : i + 1 ≤ vs.length)]
+        have hjt : vs[j]'hj = G.tgt a₀ := Option.some.inj h1.symm
+        have hval : (vs.take (i + 1))[(vs.take (i + 1)).length - 1]'(by rw [hmin]; omega) = G.tgt a₀ := by
+          rw [List.getElem_take]
+          have hidx : (vs.take (i + 1)).length - 1 = i := by rw [hmin]; omega
+          simp only [hidx]
+          exact heq.trans hjt
+        rw [hval]
+      · have hd_ne : vs.drop (j + 1) ≠ [] := List.ne_nil_of_length_pos (by simp [List.length_drop]; omega)
+        rw [List.getLast?_append_of_ne_nil _ hd_ne, List.getLast?_drop, ite_eq_right (by omega), hvlst]
+    have he'_ne : ∀ e ∈ es', e ≠ a₀ := fun e he => by
+      rcases List.mem_append.mp he with h | h
+      · exact hne e (List.mem_of_mem_take h)
+      · exact hne e (List.mem_of_mem_drop h)
+    have hlt_len : len - (j - i) < len := by omega
+    refine @Nat.find_min _ (Classical.decPred _) hPex (len - (j - i)) hlt_len
+      ⟨vs', es', hv'_len, he'_len, hv'_h, hv'_l, he'_ne, fun r hr hv => ?_⟩
+    have htl_v : (vs.take (i + 1)).length = i + 1 := by
+      simp [List.length_take, Nat.min_eq_left (by omega : i + 1 ≤ vs.length)]
+    have htl_e : (es.take i).length = i := by
+      simp [List.length_take, Nat.min_eq_left (by omega : i ≤ es.length)]
+    by_cases h1 : r < i
+    · rw [List.getElem_append_left (by omega), List.getElem_append_left (by omega),
+          List.getElem_append_left (by omega), List.getElem_take, List.getElem_take, List.getElem_take]
+      exact hadj r (by omega) (by omega)
+    · by_cases h2 : r = i
+      · subst h2
+        rw [List.getElem_append_right (by omega), List.getElem_append_left (by omega),
+            List.getElem_append_right (by omega), List.getElem_drop, List.getElem_take, List.getElem_drop]
+        simpa [htl_e, htl_v, heq] using hadj j (by omega) (by omega)
+      · rw [List.getElem_append_right (by omega), List.getElem_append_right (by omega),
+            List.getElem_append_right (by omega), List.getElem_drop, List.getElem_drop, List.getElem_drop]
+        have h := hadj (j + (r - i)) (by omega) (by omega)
+        have e1' : j + (r - (es.take i).length) = j + (r - i) := by rw [htl_e]
+        have e2' : j + 1 + (r - (vs.take (i + 1)).length) = j + (r - i) := by rw [htl_v]; omega
+        have e2 : j + 1 + (r + 1 - (vs.take (i + 1)).length) = j + (r - i) + 1 := by rw [htl_v]; omega
+        simp only [e1', e2', e2]; exact h
+  have hnodup : ∀ i j : ℕ, (hi : i < vs.length) → (hj : j < vs.length) → vs[i]'hi = vs[j]'hj → i = j := by
+    intro i j hi hj heq
+    by_contra hne_ij
+    rcases lt_or_gt_of_ne hne_ij with hlt | hgt
+    · exact hnodup_lt i j hi hj hlt heq
+    · exact hnodup_lt j i hj hi hgt heq.symm
+  let L : ℕ := len + 1
+  let c : Fin L → V := fun r => vs[r.1]'(by have := r.isLt; omega)
+  let e : Fin L → A := fun r => if hr' : r.1 < len then es[r.1]'(by omega) else a₀
+  have hc_inj : Function.Injective c := fun r₁ r₂ h =>
+    Fin.ext (hnodup r₁.1 r₂.1 (by have := r₁.isLt; omega) (by have := r₂.isLt; omega) h)
+  have he_inj : Function.Injective e := by
+    intro r₁ r₂ h
+    by_cases h1 : r₁.1 < len <;> by_cases h2 : r₂.1 < len
+    · simp only [e, h1, h2, dite_true] at h
+      have ha1 := hadj r₁.1 (by omega) (by omega)
+      have ha2 := hadj r₂.1 (by omega) (by omega)
+      rw [← h] at ha2
+      rcases ha1 with ⟨s1, t1⟩ | ⟨s1, t1⟩ <;> rcases ha2 with ⟨s2, t2⟩ | ⟨s2, t2⟩
+      · exact Fin.ext (hnodup r₁.1 r₂.1 (by omega) (by omega) (s1.symm.trans s2))
+      · have p1 := hnodup r₁.1 (r₂.1 + 1) (by omega) (by omega) (s1.symm.trans s2)
+        have p2 := hnodup (r₁.1 + 1) r₂.1 (by omega) (by omega) (t1.symm.trans t2); omega
+      · have p1 := hnodup (r₁.1 + 1) r₂.1 (by omega) (by omega) (s1.symm.trans s2)
+        have p2 := hnodup r₁.1 (r₂.1 + 1) (by omega) (by omega) (t1.symm.trans t2); omega
+      · exact Fin.ext (hnodup (r₁.1 + 1) (r₂.1 + 1) (by omega) (by omega) (s1.symm.trans s2) |> fun q => by omega)
+    · simp only [e, h1, h2, dite_true, dite_false] at h
+      exact absurd h (hne _ (List.getElem_mem _))
+    · simp only [e, h1, h2, dite_true, dite_false] at h
+      exact absurd h.symm (hne _ (List.getElem_mem _))
+    · exact Fin.ext (by have := r₁.isLt; have := r₂.isLt; omega)
+  refine ⟨L, by omega, c, e, hc_inj, he_inj, fun r => ?_⟩
+  by_cases h1 : r.1 < len
+  · have hmod : (r.1 + 1) % L = r.1 + 1 := Nat.mod_eq_of_lt (by omega)
+    simpa [e, c, h1, hmod] using hadj r.1 (by omega) (by omega)
+  · have hr_eq : r.1 = len := by have := r.isLt; omega
+    have hmod : (r.1 + 1) % L = 0 := by rw [show r.1 + 1 = L by omega, Nat.mod_self]
+    have h0 : vs[0]'(by omega) = G.src a₀ := by
+      have := List.head?_eq_getElem? (l := vs); rw [List.getElem?_eq_getElem (by omega), hvh] at this
+      exact Option.some.inj this.symm
+    have hl : vs[len]'(by omega) = G.tgt a₀ := by
+      have hne_v : vs ≠ [] := List.ne_nil_of_length_pos (by omega)
+      have h1' : vs.getLast? = some (vs[vs.length - 1]'(by omega)) := by
+        rw [List.getLast?_eq_some_getLast hne_v, List.getLast_eq_getElem]
+      rw [hvlst] at h1'
+      have := Option.some.inj h1'.symm
+      have hidx : vs.length - 1 = len := by omega
+      simpa [hidx] using this
+    exact Or.inr (by
+      have he' : e r = a₀ := by simp [e, h1]
+      rw [he']
+      exact ⟨by dsimp only [c]; simp only [hmod]; exact h0.symm,
+             by dsimp only [c]; rw [← hl]; simp only [hr_eq]⟩)
+
+/-- Vertex-set contraction preserves undirected reachability along projected arc sets. -/
+lemma undirReach_contractSet [DecidableEq V] [Fintype A] [DecidableEq A]
+    (G : MultiDigraph V A) (S : Finset V) (T : Finset A) {u v : V}
+    (hr : UndirReach G T u v) :
+    UndirReach (contractSet G S)
+      (Finset.univ.filter fun a' : {a : A // ¬ (G.src a ∈ S ∧ G.tgt a ∈ S)} => a'.1 ∈ T)
+      (if h : u ∈ S then none else some ⟨u, h⟩)
+      (if h : v ∈ S then none else some ⟨v, h⟩) := by
+  let proj : V → Option {v : V // v ∉ S} := fun x => if h : x ∈ S then none else some ⟨x, h⟩
+  change UndirReach (contractSet G S) _ (proj u) (proj v)
+  induction hr with
+  | refl => exact Relation.ReflTransGen.refl
+  | @tail x y _ hs ih =>
+    rcases hs with ⟨a, haT, hdir⟩
+    by_cases hboth : G.src a ∈ S ∧ G.tgt a ∈ S
+    · have hxy : proj x = proj y := by
+        rcases hdir with ⟨h1, h2⟩ | ⟨h1, h2⟩
+        · have hxS : x ∈ S := h1 ▸ hboth.1; have hyS : y ∈ S := h2 ▸ hboth.2
+          simp [proj, hxS, hyS]
+        · have hxS : x ∈ S := h2 ▸ hboth.2; have hyS : y ∈ S := h1 ▸ hboth.1
+          simp [proj, hxS, hyS]
+      exact hxy ▸ ih
+    · exact ih.tail ⟨⟨a, hboth⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, haT⟩,
+        hdir.imp (fun ⟨h1, h2⟩ => ⟨congrArg proj h1, congrArg proj h2⟩)
+                 (fun ⟨h1, h2⟩ => ⟨congrArg proj h1, congrArg proj h2⟩)⟩
+
+/-- Any bridge in a vertex-set contraction `contractSet G S` is already a bridge of `G`. -/
+lemma isBridge_of_contractSet [DecidableEq V] [Fintype A] [DecidableEq A]
+    (G : MultiDigraph V A) (S : Finset V)
+    (a' : {a : A // ¬ (G.src a ∈ S ∧ G.tgt a ∈ S)})
+    (hbr : IsBridge (contractSet G S) a') : IsBridge G a'.1 := by
+  intro hr
+  apply hbr
+  have h1 := undirReach_contractSet G S (Finset.univ.erase a'.1) hr
+  have hsub : (Finset.univ.filter fun a'' : {a : A // ¬ (G.src a ∈ S ∧ G.tgt a ∈ S)} =>
+      a''.1 ∈ Finset.univ.erase a'.1) ⊆ Finset.univ.erase a' := fun a'' ha'' =>
+    Finset.mem_erase.mpr ⟨fun h =>
+      (Finset.mem_erase.mp (Finset.mem_filter.mp ha'').2).1 (congrArg Subtype.val h),
+      Finset.mem_univ _⟩
+  exact undirReach_mono hsub h1
+
+/-- **Contraction Monotonicity of Bridge Components:**
+Contracting any vertex subset `S` never increases the number of bridge-containing connected
+components: `|bridgeComps (contractSet G S)| ≤ |bridgeComps G|`. -/
+theorem bridgeComps_contractSet_card_le [Fintype V] [DecidableEq V] [Fintype A] [DecidableEq A]
+    (G : MultiDigraph V A) (S : Finset V) :
+    (bridgeComps (contractSet G S)).card ≤ (bridgeComps G).card := by
+  let G' := contractSet G S
+  let A' := {a : A // ¬ (G.src a ∈ S ∧ G.tgt a ∈ S)}
+  let liftComp : Finset (Option {v : V // v ∉ S}) → Finset V := fun K' =>
+    if h : ∃ a' : A', IsBridge G' a' ∧ G'.src a' ∈ K' then
+      undirComp G Finset.univ (G.src h.choose.1)
+    else ∅
+  have hmaps : ∀ K' ∈ bridgeComps G', liftComp K' ∈ bridgeComps G := fun K' hK' => by
+    have hex : ∃ a' : A', IsBridge G' a' ∧ G'.src a' ∈ K' := (Finset.mem_filter.mp hK').2
+    dsimp only [liftComp]; rw [dite_eq_left hex]
+    exact Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem _ (Finset.mem_univ _),
+      hex.choose.1, isBridge_of_contractSet G S hex.choose hex.choose_spec.1,
+      self_mem_undirComp G _ _⟩
+  have hinj : Set.InjOn liftComp (bridgeComps G' : Set (Finset (Option {v : V // v ∉ S}))) := by
+    intro K₁ hK₁ K₂ hK₂ heq
+    have h1c := (Finset.mem_filter.mp hK₁).1; have h1e := (Finset.mem_filter.mp hK₁).2
+    have h2c := (Finset.mem_filter.mp hK₂).1; have h2e := (Finset.mem_filter.mp hK₂).2
+    dsimp only [liftComp] at heq; rw [dite_eq_left h1e, dite_eq_left h2e] at heq
+    have hr : UndirReach G Finset.univ (G.src h1e.choose.1) (G.src h2e.choose.1) :=
+      undirComp_eq_iff_reach.mp heq
+    have hr' : UndirReach G' Finset.univ (G'.src h1e.choose) (G'.src h2e.choose) :=
+      undirReach_mono (Finset.subset_univ _) (undirReach_contractSet G S Finset.univ hr)
+    rcases Finset.mem_image.mp h1c with ⟨r₁, _, rfl⟩
+    rcases Finset.mem_image.mp h2c with ⟨r₂, _, rfl⟩
+    exact undirComp_eq_of_reach ((mem_undirComp.mp h1e.choose_spec.2).trans
+      (hr'.trans (undirReach_symm (mem_undirComp.mp h2e.choose_spec.2))))
+  calc (bridgeComps G').card
+      = ((bridgeComps G').image liftComp).card := (Finset.card_image_of_injOn hinj).symm
+    _ ≤ (bridgeComps G).card := Finset.card_le_card fun K hK => by
+        rcases Finset.mem_image.mp hK with ⟨K', hK', rfl⟩; exact hmaps K' hK'
+
+/-- In a forest (where every arc is a bridge), every connected component containing an odd-degree
+vertex belongs to `bridgeComps G`. -/
+lemma oddComps_subset_bridgeComps_of_all_bridges
+    [Fintype V] [DecidableEq V] [Fintype A] [DecidableEq A]
+    (G : MultiDigraph V A) (hforest : ∀ a : A, IsBridge G a) :
+    ((undirComps G Finset.univ).filter fun K =>
+      ∃ v ∈ K, (div G (fun _ => (1 : ℤ)) v) % 2 = 1) ⊆ bridgeComps G := by
+  intro K hK
+  rcases Finset.mem_filter.mp hK with ⟨hKcomp, v, hvK, hodd⟩
+  have hinc : ∃ a : A, G.src a = v ∨ G.tgt a = v := by
+    by_contra hnone; push Not at hnone
+    have ho : outArcs G {v} = ∅ := by
+      rw [outArcs_singleton]; exact Finset.filter_eq_empty_iff.mpr fun a _ => (hnone a).1
+    have hi : inArcs G {v} = ∅ := by
+      rw [inArcs_singleton]; exact Finset.filter_eq_empty_iff.mpr fun a _ => (hnone a).2
+    simp [div, ho, hi] at hodd
+  obtain ⟨a, ha⟩ := hinc
+  have hsK : G.src a ∈ K := by
+    rcases Finset.mem_image.mp hKcomp with ⟨r, _, rfl⟩
+    rcases ha with hs | ht
+    · exact hs ▸ hvK
+    · exact mem_undirComp.mpr ((mem_undirComp.mp (ht ▸ hvK)).trans
+        (Relation.ReflTransGen.single ⟨a, Finset.mem_univ a, Or.inr ⟨rfl, rfl⟩⟩))
+  exact Finset.mem_filter.mpr ⟨hKcomp, a, hforest a, hsK⟩
+
+/-- Replicating each arc `a` into `m a > 0` parallel copies preserves undirected connected components
+and embeds `bridgeComps` into the base graph's `bridgeComps`. -/
+theorem bridgeComps_parallelExpand_subset
+    [Fintype V] [DecidableEq V] [Fintype A] [DecidableEq A]
+    (G : MultiDigraph V A) (m : A → ℕ) (hm : ∀ a : A, 0 < m a) :
+    bridgeComps
+      ({ src := fun p : Σ a : A, Fin (m a) => G.src p.1
+         tgt := fun p : Σ a : A, Fin (m a) => G.tgt p.1
+         loopless := fun p => G.loopless p.1 } : MultiDigraph V (Σ a : A, Fin (m a))) ⊆
+      bridgeComps G := by
+  let A_exp := Σ a : A, Fin (m a)
+  let G_exp : MultiDigraph V A_exp :=
+    { src := fun p => G.src p.1, tgt := fun p => G.tgt p.1, loopless := fun p => G.loopless p.1 }
+  have hreach_iff : ∀ (T : Finset A_exp) (u v : V),
+      UndirReach G_exp T u v ↔ UndirReach G (T.image Sigma.fst) u v := fun T u v => by
+    constructor <;> intro hr
+    · induction hr with
+      | refl => exact Relation.ReflTransGen.refl
+      | tail _ hs ih => rcases hs with ⟨p, hp, hd⟩; exact ih.tail ⟨p.1, Finset.mem_image_of_mem _ hp, hd⟩
+    · induction hr with
+      | refl => exact Relation.ReflTransGen.refl
+      | tail _ hs ih =>
+        rcases hs with ⟨a, ha, hd⟩; rcases Finset.mem_image.mp ha with ⟨p, hp, rfl⟩
+        exact ih.tail ⟨p, hp, hd⟩
+  have hbr_imp : ∀ p : A_exp, IsBridge G_exp p → IsBridge G p.1 := fun p hbp hr => by
+    apply hbp
+    have hsub : Finset.univ.erase p.1 ⊆ (Finset.univ.erase p).image Sigma.fst := fun a ha => by
+      have hne : a ≠ p.1 := (Finset.mem_erase.mp ha).1
+      exact Finset.mem_image.mpr ⟨⟨a, ⟨0, hm a⟩⟩,
+        Finset.mem_erase.mpr ⟨fun h => hne (congrArg Sigma.fst h), Finset.mem_univ _⟩, rfl⟩
+    exact (hreach_iff _ _ _).mpr (undirReach_mono hsub hr)
+  have hcomp_eq : ∀ u : V, undirComp G_exp Finset.univ u = undirComp G Finset.univ u := fun u => by
+    ext v; simp only [mem_undirComp, hreach_iff]
+    have himg : Finset.univ.image (Sigma.fst : A_exp → A) = Finset.univ := by
+      ext a; simp only [Finset.mem_image, Finset.mem_univ, true_and, iff_true]
+      exact ⟨⟨a, ⟨0, hm a⟩⟩, rfl⟩
+    rw [himg]
+  intro K hK
+  rcases Finset.mem_filter.mp hK with ⟨hKc, p, hp, hps⟩
+  rcases Finset.mem_image.mp hKc with ⟨r, _, rfl⟩
+  exact Finset.mem_filter.mpr ⟨by rw [hcomp_eq r]; exact Finset.mem_image_of_mem _ (Finset.mem_univ r),
+    p.1, hbr_imp p hp, hcomp_eq r ▸ hps⟩
+
+end BridgeDecomp
+
+end BridgesAndComponents
 
 end DATG.Core.CutFlow

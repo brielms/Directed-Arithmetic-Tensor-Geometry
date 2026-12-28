@@ -225,22 +225,6 @@ private lemma isAcyclic_union_of_no_back_arcs (H : HoleRotation.Digraph V) {A B 
     · exact hallA (i + 1) hlt
     · rw [show i + 1 = k by omega, hfk, ← hf0]; exact hallA 0 hk
 
-/-- Lexicographic maximizer of `(f, g)` on a nonempty finset. -/
-private lemma exists_lex_max {α : Type*} (s : Finset α) (hs : s.Nonempty)
-    (f : α → ℝ) (g : α → ℕ) :
-    ∃ x ∈ s, ∀ y ∈ s, f y < f x ∨ (f y = f x ∧ g y ≤ g x) := by
-  obtain ⟨x₀, hx₀, hfmax⟩ := s.exists_max_image f hs
-  let t : Finset α := s.filter fun y => f y = f x₀
-  have ht : t.Nonempty := ⟨x₀, Finset.mem_filter.2 ⟨hx₀, rfl⟩⟩
-  obtain ⟨x, hx, hgmax⟩ := t.exists_max_image g ht
-  have hx_mem : x ∈ s := (Finset.mem_filter.1 hx).1
-  have hfx : f x = f x₀ := (Finset.mem_filter.1 hx).2
-  refine ⟨x, hx_mem, fun y hy => ?_⟩
-  have hle : f y ≤ f x := by rw [hfx]; exact hfmax y hy
-  rcases lt_or_eq_of_le hle with hlt | heq
-  · exact Or.inl hlt
-  · exact Or.inr ⟨heq, hgmax y (Finset.mem_filter.2 ⟨hy, heq.trans hfx⟩)⟩
-
 /-- Core two-color partition for any subset `T` with `d⁻(H[T]) ≤ 2` (loops absent, digons allowed):
 `T = R ∪ B` disjoint with both `R, B` acyclic in `H.asym` and `R` cardinality-maximal. -/
 lemma subset_inDeg_le_two_asym_two_color [Fintype V] (H : HoleRotation.Digraph V) (T : Finset V)
@@ -2957,146 +2941,24 @@ theorem deltaIn_le_two_gammaCov_ge_half {V : Type*} [Fintype V] [DecidableEq V] 
   exact ⟨hcov, (H.hasCovGe_iff_le_gammaCov (1 / 2 : ℝ)).mp hcov⟩
 
 /-- **Helium B4 Theorem 3(1) — Weighted Anchor-`v` Identity (exact, all loopless digraphs):**
-`∑ v, f(v) * (f(B_H(v)) - f(O_H(v) \ B_H(v))) = ∑ v, f(v)^2 + ∑ v, ∑ u, 1[u ↔ v] * f(v) * f(u)`.
-(Note that the ordered double sum equals `2 * ∑_{{u, v} : u ↔ v} f(u) * f(v)`.) -/
+Delegates to `DATG.Core.Coverage.Digraph.weighted_anchor_identity`. -/
 theorem weighted_anchor_identity {V : Type*} [Fintype V] [DecidableEq V]
     (H : Coverage.Digraph V) (f : V → ℝ) :
     ∑ v : V, f v * ((∑ u ∈ H.closedIn {v}, f u) - ∑ u ∈ H.outN {v} \ H.closedIn {v}, f u) =
       (∑ v : V, (f v) ^ 2) +
-      ∑ v : V, ∑ u : V, if H.adj u v ∧ H.adj v u then f v * f u else 0 := by
-  have hbase := H.sum_mul_deltaFull_eq_sq_add_digons Finset.univ f
-  have hterm : ∀ v : V,
-      2 * (f v * H.deltaFull Finset.univ f v) =
-        f v * ((∑ u ∈ H.closedIn {v}, f u) - ∑ u ∈ H.outN {v} \ H.closedIn {v}, f u) := by
-    intro v
-    have hcl : H.closedIn {v} = H.closedInPtOn Finset.univ v := by
-      ext u
-      simp [Coverage.Digraph.mem_closedIn, Coverage.Digraph.closedInPtOn]
-    have hout : H.outN {v} \ H.closedIn {v} = H.asymOutOn Finset.univ v := by
-      ext u
-      simp only [Finset.mem_sdiff, Coverage.Digraph.mem_outN, Coverage.Digraph.mem_closedIn,
-        Finset.mem_singleton, exists_eq_left, Coverage.Digraph.asymOutOn, Finset.mem_filter,
-        Finset.mem_univ, true_and, not_or]
-      exact ⟨fun ⟨h1, _, h2⟩ => ⟨h1, h2⟩,
-        fun ⟨h1, h2⟩ => ⟨h1, fun h => H.loopless v (h ▸ h1), h2⟩⟩
-    rw [hout, hcl]
-    have hcl_sum := H.closedInPtOn_sum_eq Finset.univ f (Finset.mem_univ v)
-    rw [hcl_sum]
-    dsimp only [Coverage.Digraph.deltaFull, Coverage.Digraph.inOn]
-    ring
-  calc ∑ v : V, f v * ((∑ u ∈ H.closedIn {v}, f u) - ∑ u ∈ H.outN {v} \ H.closedIn {v}, f u)
-      = ∑ v : V, 2 * (f v * H.deltaFull Finset.univ f v) :=
-        Finset.sum_congr rfl fun v _ => (hterm v).symm
-    _ = 2 * ∑ v : V, f v * H.deltaFull Finset.univ f v := (Finset.mul_sum _ _ _).symm
-    _ = (∑ v : V, (f v) ^ 2) +
-        ∑ v : V, ∑ u : V, if H.adj u v ∧ H.adj v u then f v * f u else 0 := by
-        rw [hbase]; ring
+      ∑ v : V, ∑ u : V, if H.adj u v ∧ H.adj v u then f v * f u else 0 :=
+  H.weighted_anchor_identity f
 
 /-- **Helium B4 Theorem 3(2) — 3-Line Weighted Tournament Absorbing King Theorem:**
-For every finite nonempty tournament `T` and every probability distribution `f` on `V`,
-there exists an absorbing king `q` (`{q} ∈ QK(T)`) satisfying
-`(1 / 2) + (1 / 2) * ∑ v, (f v)^2 ≤ ∑ u ∈ T.closedIn {q}, f u` (and strictly `> 1 / 2`). -/
+Delegates to `DATG.Core.Coverage.Digraph.tournament_weighted_absorbing_king`. -/
 theorem tournament_weighted_absorbing_king {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
     (T : Coverage.Digraph V) (hT : T.IsTournament)
     (f : V → ℝ) (hf_nn : ∀ v : V, 0 ≤ f v) (hf_sum : ∑ v : V, f v = 1) :
     ∃ q : V,
       T.IsKing q ∧
       (1 / 2 : ℝ) + (1 / 2 : ℝ) * (∑ v : V, (f v) ^ 2) ≤ ∑ u ∈ T.closedIn {q}, f u ∧
-      (1 / 2 : ℝ) < ∑ u ∈ T.closedIn {q}, f u := by
-  obtain ⟨q, _, hq_max⟩ := exists_lex_max Finset.univ Finset.univ_nonempty
-    (fun v => ∑ u ∈ T.closedIn {v}, f u) (fun v => (T.inN {v}).card)
-  have hking : T.IsKing q := by
-    refine ⟨T.isIndep_singleton q, ?_⟩
-    ext y
-    refine ⟨fun _ => Finset.mem_univ y, fun _ => ?_⟩
-    by_contra hy_not
-    have hy_not_cl : y ∉ T.closedIn {q} := fun h => hy_not (T.subset_closedIn _ h)
-    have hy_ne_q : y ≠ q := fun h => hy_not_cl (by simp [h])
-    have hnot_yq : ¬ T.adj y q := fun h =>
-      hy_not_cl ((Coverage.Digraph.mem_closedIn _).mpr (Or.inr ⟨q, Finset.mem_singleton_self q, h⟩))
-    have hqy : T.adj q y := (hT y q hy_ne_q).elim (fun h => False.elim (hnot_yq h.1)) (fun h => h.1)
-    have hsub_in : T.inN {q} ⊆ T.inN {y} := by
-      intro x hx
-      rcases (Coverage.Digraph.mem_inN _).mp hx with ⟨z, hz, hxz⟩
-      rw [Finset.mem_singleton.mp hz] at hxz
-      have hxy_ne : x ≠ y := fun h => hy_not_cl (h ▸ (Coverage.Digraph.mem_closedIn _).mpr
-        (Or.inr ⟨q, Finset.mem_singleton_self q, hxz⟩))
-      have hnot_yx : ¬ T.adj y x := fun hyx => hy_not ((Coverage.Digraph.mem_closedIn _).mpr
-        (Or.inr ⟨x, (Coverage.Digraph.mem_closedIn _).mpr
-          (Or.inr ⟨q, Finset.mem_singleton_self q, hxz⟩), hyx⟩))
-      exact (Coverage.Digraph.mem_inN _).mpr
-        ⟨y, Finset.mem_singleton_self y,
-          (hT y x hxy_ne.symm).elim (fun h => False.elim (hnot_yx h.1)) (fun h => h.1)⟩
-    have hq_in_y : q ∈ T.inN {y} := (Coverage.Digraph.mem_inN _).mpr ⟨y, Finset.mem_singleton_self y, hqy⟩
-    have hq_not_in_q : q ∉ T.inN {q} := by simp [T.loopless q]
-    have hdeg_lt : (T.inN {q}).card < (T.inN {y}).card :=
-      Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
-        ⟨hsub_in, fun h => hq_not_in_q (h ▸ hq_in_y)⟩)
-    have hcl_sub : T.closedIn {q} ⊆ T.closedIn {y} := fun x hx => by
-      rcases (Coverage.Digraph.mem_closedIn _).mp hx with hx_eq | ⟨z, hz, hxz⟩
-      · rw [Finset.mem_singleton.mp hx_eq]
-        exact (Coverage.Digraph.mem_closedIn _).mpr (Or.inr ⟨y, Finset.mem_singleton_self y, hqy⟩)
-      · rw [Finset.mem_singleton.mp hz] at hxz
-        exact T.inN_subset_closedIn {y}
-          (hsub_in ((Coverage.Digraph.mem_inN _).mpr ⟨q, Finset.mem_singleton_self q, hxz⟩))
-    have hf_le : ∑ u ∈ T.closedIn {q}, f u ≤ ∑ u ∈ T.closedIn {y}, f u :=
-      Finset.sum_le_sum_of_subset_of_nonneg hcl_sub fun u _ _ => hf_nn u
-    rcases hq_max y (Finset.mem_univ y) with hlt | ⟨_, hgle⟩
-    · linarith
-    · omega
-  have hpart : ∀ v : V,
-      ∑ u ∈ T.outN {v} \ T.closedIn {v}, f u = 1 - ∑ u ∈ T.closedIn {v}, f u := by
-    intro v
-    have hunion : T.closedIn {v} ∪ (T.outN {v} \ T.closedIn {v}) = Finset.univ := by
-      ext u
-      simp only [Finset.mem_union, Finset.mem_sdiff, Finset.mem_univ, iff_true]
-      by_cases hu : u ∈ T.closedIn {v}
-      · exact Or.inl hu
-      · right
-        refine ⟨?_, hu⟩
-        have huv : u ≠ v := fun h => hu (by simp [h])
-        have hnot : ¬ T.adj u v := fun h =>
-          hu ((Coverage.Digraph.mem_closedIn _).mpr (Or.inr ⟨v, Finset.mem_singleton_self v, h⟩))
-        exact (Coverage.Digraph.mem_outN _).mpr
-          ⟨v, Finset.mem_singleton_self v,
-            (hT u v huv).elim (fun h => False.elim (hnot h.1)) (fun h => h.1)⟩
-    have hdisj_co : Disjoint (T.closedIn {v}) (T.outN {v} \ T.closedIn {v}) :=
-      Finset.disjoint_left.mpr fun _ h1 h2 => (Finset.mem_sdiff.mp h2).2 h1
-    have hsum := Finset.sum_union hdisj_co (f := f)
-    rw [hunion, hf_sum] at hsum
-    linarith
-  have hid := weighted_anchor_identity T f
-  have hdig0 : ∑ v : V, ∑ u : V, (if T.adj u v ∧ T.adj v u then f v * f u else 0) = 0 :=
-    Finset.sum_eq_zero fun v _ => Finset.sum_eq_zero fun u _ => by
-      have : ¬ (T.adj u v ∧ T.adj v u) := fun ⟨h1, h2⟩ =>
-        (hT u v (fun h => T.loopless u (h ▸ h1))).elim (fun h => h.2 h2) (fun h => h.2 h1)
-      simp [this]
-  rw [hdig0, add_zero] at hid
-  have hbound : ∑ v : V, (f v) ^ 2 ≤ 2 * (∑ u ∈ T.closedIn {q}, f u) - 1 := by
-    have hstep : ∀ v : V,
-        f v * ((∑ u ∈ T.closedIn {v}, f u) - ∑ u ∈ T.outN {v} \ T.closedIn {v}, f u) ≤
-          f v * (2 * (∑ u ∈ T.closedIn {q}, f u) - 1) := by
-      intro v
-      rw [hpart v]
-      have hmax_v : ∑ u ∈ T.closedIn {v}, f u ≤ ∑ u ∈ T.closedIn {q}, f u := by
-        rcases hq_max v (Finset.mem_univ v) with hlt | ⟨heq, _⟩
-        · exact le_of_lt hlt
-        · exact le_of_eq heq
-      exact mul_le_mul_of_nonneg_left (by linarith) (hf_nn v)
-    calc ∑ v : V, (f v) ^ 2
-        = ∑ v : V, f v * ((∑ u ∈ T.closedIn {v}, f u) - ∑ u ∈ T.outN {v} \ T.closedIn {v}, f u) := hid.symm
-      _ ≤ ∑ v : V, f v * (2 * (∑ u ∈ T.closedIn {q}, f u) - 1) :=
-          Finset.sum_le_sum fun v _ => hstep v
-      _ = (∑ v : V, f v) * (2 * (∑ u ∈ T.closedIn {q}, f u) - 1) := (Finset.sum_mul _ _ _).symm
-      _ = 2 * (∑ u ∈ T.closedIn {q}, f u) - 1 := by rw [hf_sum, one_mul]
-  have hsq_pos : 0 < ∑ v : V, (f v) ^ 2 := by
-    have hex_pos : ∃ v : V, 0 < f v := by
-      by_contra hnone; push Not at hnone
-      have h0 : ∑ v : V, f v = 0 := Finset.sum_eq_zero fun v _ => le_antisymm (hnone v) (hf_nn v)
-      linarith
-    rcases hex_pos with ⟨v₀, hv₀⟩
-    exact Finset.sum_pos' (fun v _ => sq_nonneg (f v)) ⟨v₀, Finset.mem_univ v₀, by positivity⟩
-  exact ⟨q, hking, by linarith, by linarith⟩
+      (1 / 2 : ℝ) < ∑ u ∈ T.closedIn {q}, f u :=
+  T.tournament_weighted_absorbing_king hT f hf_nn hf_sum
 
 /-- Corollary: every nonempty finite tournament satisfies `(1 / 2 : ℝ) < T.gammaCov`. -/
 theorem tournament_gammaCov_gt_half {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]

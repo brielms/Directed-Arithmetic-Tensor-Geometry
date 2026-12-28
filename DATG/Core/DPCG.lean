@@ -27,14 +27,14 @@ Geometry (DATG).
    - Complementary slackness and positive-equality rigidity (`positive_equality_rigidity`).
    - Exact reciprocal packing–covering duality (`tauStar_eq_inv_vPrimal`, `nuStar_eq_inv_vDual`,
      `tauStar_eq_nuStar`) and dominated-row invariance.
-3. **Digraph Primitives & Five-Conjecture DPCG Instantiations**:
+3. **Digraph Primitives & Canonical DPCG Instantiations**:
    `SimpleDigraph`, lexicographic substitution `lexSubst`, and canonical DPCG matrices for
-   `CH(q)`, `ES-QK` (membership, coverage, half-coverage), `Neumann-Lara` (`vecChiF`),
-   `Woodall` (dicut–dijoin), and `Tuza` (directed triangles).
+   out-load games (`I + q A_D`), `t`-step quasi-kernels (membership, coverage, half-coverage),
+   fractional dichromatic covers (`vecChiF`), dicut–dijoin packing, and directed triangles.
 4. **Universal Support-Dependent Bypass Substitution (`HasBypassLifting`)**:
    Exact minimum-cardinality and coupled-polytope minimax composition laws, zero-bypass
    specialization, proof that all-`t` quasi-kernels satisfy Axiom `(OB)` with exact external
-   bypass set `qkBypass`, and exact `ES-QK` coverage coupled-polytope composition.
+   bypass set `qkBypass`, and exact quasi-kernel coverage coupled-polytope composition.
 5. **Minimal-Failure Strong-Connectivity & Primality Metatheorem**:
    Quotient-by-module isomorphism and reduction of minimal counterexamples to strongly connected
    module-prime digraphs under `(A1)+(A2)+(A3)`.
@@ -1108,45 +1108,45 @@ def singletonDigraph : SimpleDigraph PUnit where
 
 end SimpleDigraph
 
-/-! #### Canonical DPCG Instantiations Across All Five Open Conjectures -/
+/-! #### Canonical Directed-Graph DPCG Instantiations -/
 
-section FiveConjectures
+section CanonicalGames
 
-/-- **1. All-`q` Caccetta–Häggkvist (`CH(q)`):** payoff matrix `M_D = I + q A_D`. -/
-def chMatrix {V : Type*} [DecidableEq V] (D : SimpleDigraph V) [DecidableRel D.adj] (q : ℝ) :
+/-- **1. Out-Load Game (`I + q A_D`):** payoff matrix `M_D = I + q A_D`. -/
+def outLoadMatrix {V : Type*} [DecidableEq V] (D : SimpleDigraph V) [DecidableRel D.adj] (q : ℝ) :
     V → V → ℝ :=
   fun i j => (if i = j then 1 else 0) + q * (if D.adj i j then 1 else 0)
 
-theorem chMatrix_nonneg {V : Type*} [DecidableEq V] (D : SimpleDigraph V) [DecidableRel D.adj]
-    {q : ℝ} (hq : 0 ≤ q) (i j : V) : 0 ≤ chMatrix D q i j := by
-  unfold chMatrix
+theorem outLoadMatrix_nonneg {V : Type*} [DecidableEq V] (D : SimpleDigraph V) [DecidableRel D.adj]
+    {q : ℝ} (hq : 0 ≤ q) (i j : V) : 0 ≤ outLoadMatrix D q i j := by
+  unfold outLoadMatrix
   split_ifs <;> linarith
 
-theorem chMatrix_row_pos {V : Type*} [Fintype V] [DecidableEq V] (D : SimpleDigraph V)
-    [DecidableRel D.adj] {q : ℝ} (hq : 0 ≤ q) (i : V) : 0 < ∑ j : V, chMatrix D q i j := by
-  have hle : chMatrix D q i i ≤ ∑ j : V, chMatrix D q i j :=
-    Finset.single_le_sum (fun j _ => chMatrix_nonneg D hq i j) (Finset.mem_univ i)
-  have hdiag : chMatrix D q i i = 1 := by simp [chMatrix, D.loopless i]
+theorem outLoadMatrix_row_pos {V : Type*} [Fintype V] [DecidableEq V] (D : SimpleDigraph V)
+    [DecidableRel D.adj] {q : ℝ} (hq : 0 ≤ q) (i : V) : 0 < ∑ j : V, outLoadMatrix D q i j := by
+  have hle : outLoadMatrix D q i i ≤ ∑ j : V, outLoadMatrix D q i j :=
+    Finset.single_le_sum (fun j _ => outLoadMatrix_nonneg D hq i j) (Finset.mem_univ i)
+  have hdiag : outLoadMatrix D q i i = 1 := by simp [outLoadMatrix, D.loopless i]
   linarith
 
-/-- Bundled `CH(q)` DPCG instance. -/
-def chGame {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+/-- Bundled out-load DPCG instance. -/
+def outLoadGame {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
     (D : SimpleDigraph V) [DecidableRel D.adj] {q : ℝ} (hq : 0 ≤ q) :
     DPCGGame V V where
-  payoff := chMatrix D q
-  nonneg := chMatrix_nonneg D hq
-  row_pos := chMatrix_row_pos D hq
+  payoff := outLoadMatrix D q
+  nonneg := outLoadMatrix_nonneg D hq
+  row_pos := outLoadMatrix_row_pos D hq
 
-/-- Weighted `CH(q)` minimax value `v_q(D)`. -/
-noncomputable def vCH {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+/-- Weighted out-load minimax value `v_q(D)`. -/
+noncomputable def vOutLoad {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
     (D : SimpleDigraph V) [DecidableRel D.adj] (q : ℝ) : ℝ :=
-  vPrimal (chMatrix D q)
+  vPrimal (outLoadMatrix D q)
 
-/-- **2. Erdős–Székely Small Quasi-Kernels (`ES-QK`):** family subtype `QK_t(D)`. -/
+/-- **2. Quasi-Kernel Membership & Coverage Games:** family subtype `QK_t(D)`. -/
 abbrev QKSet {V : Type*} (D : SimpleDigraph V) (t : ℕ) : Type _ :=
   {Q : Finset V // D.IsQuasiKernel t Q}
 
-/-- `ES-QK` membership matrix `M_{Q, v} = 1[v ∈ Q]`. -/
+/-- Quasi-kernel membership matrix `M_{Q, v} = 1[v ∈ Q]`. -/
 def qkMemMatrix {V : Type*} [DecidableEq V] (D : SimpleDigraph V) (t : ℕ) :
     QKSet D t → V → ℝ :=
   fun Q v => if v ∈ Q.1 then 1 else 0
@@ -1165,23 +1165,23 @@ theorem qkMemMatrix_row_pos {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
   rw [hsum, Nat.cast_pos, Finset.card_pos]
   exact D.isQuasiKernel_nonempty Q.2
 
-/-- Weighted `ES-QK` membership minimax value `v_{QK, t}(D)`. -/
+/-- Weighted quasi-kernel membership minimax value `v_{QK, t}(D)`. -/
 noncomputable def vQK {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
     (D : SimpleDigraph V) (t : ℕ) [Fintype (QKSet D t)] [Nonempty (QKSet D t)] : ℝ :=
   vDual (qkMemMatrix D t)
 
-/-- `ES-QK` closed-neighborhood coverage matrix `M_{v, Q} = 1[v ∈ B^{t-1}(Q)]`. -/
+/-- Quasi-kernel closed-neighborhood coverage matrix `M_{v, Q} = 1[v ∈ B^{t-1}(Q)]`. -/
 def qkCovMatrix {V : Type*} [Fintype V] [DecidableEq V]
     (D : SimpleDigraph V) [DecidableRel D.adj] (t : ℕ) : V → QKSet D t → ℝ :=
   fun v Q => if v ∈ D.closedInIter (t - 1) Q.1 then 1 else 0
 
-/-- `ES-QK` coverage minimax value `γ_{cov, t}(D)`. -/
+/-- Quasi-kernel coverage minimax value `γ_{cov, t}(D)`. -/
 noncomputable def gammaCov {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
     (D : SimpleDigraph V) [DecidableRel D.adj] (t : ℕ)
     [Fintype (QKSet D t)] [Nonempty (QKSet D t)] : ℝ :=
   vPrimal (qkCovMatrix D t)
 
-/-- `ES-QK` half-self-credit renormalization coverage matrix `1[v ∈ I(Q)] + (1/2) 1[v ∈ Q]`. -/
+/-- Quasi-kernel half-self-credit renormalization coverage matrix `1[v ∈ I(Q)] + (1/2) 1[v ∈ Q]`. -/
 noncomputable def qkHalfCovMatrix {V : Type*} [Fintype V] [DecidableEq V]
     (D : SimpleDigraph V) [DecidableRel D.adj] : V → QKSet D 2 → ℝ :=
   fun v Q => (if v ∈ D.inNSet Q.1 then 1 else 0) + (1 / 2 : ℝ) * (if v ∈ Q.1 then 1 else 0)
@@ -1192,7 +1192,7 @@ noncomputable def gammaCovHalf {V : Type*} [Fintype V] [DecidableEq V] [Nonempty
     [Fintype (QKSet D 2)] [Nonempty (QKSet D 2)] : ℝ :=
   vPrimal (qkHalfCovMatrix D)
 
-/-- **3. Neumann-Lara (`NL`):** family of nonempty induced acyclic vertex subsets `A(D)`. -/
+/-- **3. Acyclic Vertex-Cover Game:** family of nonempty induced acyclic vertex subsets `A(D)`. -/
 abbrev AcyclicSet {V : Type*} (D : SimpleDigraph V) : Type _ :=
   {U : Finset V // U.Nonempty ∧ (D.induce U).IsAcyclic}
 
@@ -1215,62 +1215,63 @@ instance acyclicSet_nonempty {V : Type*} [Nonempty V] (D : SimpleDigraph V) :
   let v := Classical.arbitrary V
   ⟨⟨{v}, singleton_mem_acyclicSet D v⟩⟩
 
-/-- `Neumann-Lara` acyclic-set incidence matrix `M_{v, U} = 1[v ∈ U]`. -/
-def nlMatrix {V : Type*} [DecidableEq V] (D : SimpleDigraph V) : V → AcyclicSet D → ℝ :=
+/-- Acyclic-set incidence matrix `M_{v, U} = 1[v ∈ U]`. -/
+def acyclicCoverMatrix {V : Type*} [DecidableEq V] (D : SimpleDigraph V) : V → AcyclicSet D → ℝ :=
   fun v U => if v ∈ U.1 then 1 else 0
 
-theorem nlMatrix_nonneg {V : Type*} [DecidableEq V] (D : SimpleDigraph V)
+theorem acyclicCoverMatrix_nonneg {V : Type*} [DecidableEq V] (D : SimpleDigraph V)
     (v : V) (U : AcyclicSet D) :
-    0 ≤ nlMatrix D v U := by
-  unfold nlMatrix
+    0 ≤ acyclicCoverMatrix D v U := by
+  unfold acyclicCoverMatrix
   split_ifs <;> norm_num
 
-theorem nlMatrix_row_pos {V : Type*} [DecidableEq V] (D : SimpleDigraph V)
+theorem acyclicCoverMatrix_row_pos {V : Type*} [DecidableEq V] (D : SimpleDigraph V)
     [Fintype (AcyclicSet D)] (v : V) :
-    0 < ∑ U : AcyclicSet D, nlMatrix D v U := by
+    0 < ∑ U : AcyclicSet D, acyclicCoverMatrix D v U := by
   let Uv : AcyclicSet D := ⟨{v}, singleton_mem_acyclicSet D v⟩
-  have hle : nlMatrix D v Uv ≤ ∑ U : AcyclicSet D, nlMatrix D v U :=
-    Finset.single_le_sum (fun U _ => nlMatrix_nonneg D v U) (Finset.mem_univ Uv)
-  have h1 : nlMatrix D v Uv = 1 := by simp [nlMatrix, Uv]
+  have hle : acyclicCoverMatrix D v Uv ≤ ∑ U : AcyclicSet D, acyclicCoverMatrix D v U :=
+    Finset.single_le_sum (fun U _ => acyclicCoverMatrix_nonneg D v U) (Finset.mem_univ Uv)
+  have h1 : acyclicCoverMatrix D v Uv = 1 := by simp [acyclicCoverMatrix, Uv]
   linarith
 
-/-- Bundled `Neumann-Lara` DPCG instance. -/
-def nlGame {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+/-- Bundled acyclic-set covering DPCG instance. -/
+def acyclicCoverGame {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
     (D : SimpleDigraph V) [Fintype (AcyclicSet D)] :
     DPCGGame V (AcyclicSet D) where
-  payoff := nlMatrix D
-  nonneg := nlMatrix_nonneg D
-  row_pos := nlMatrix_row_pos D
+  payoff := acyclicCoverMatrix D
+  nonneg := acyclicCoverMatrix_nonneg D
+  row_pos := acyclicCoverMatrix_row_pos D
 
-/-- Fractional dichromatic number `vecChiF(D) = τ*(nlMatrix D) = v(nlMatrix D)⁻¹`. -/
+/-- Fractional dichromatic number `vecChiF(D) = τ*(acyclicCoverMatrix D) = v(acyclicCoverMatrix D)⁻¹`. -/
 noncomputable def vecChiF {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
     (D : SimpleDigraph V) [Fintype (AcyclicSet D)] : ℝ :=
-  tauStar (nlMatrix D)
+  tauStar (acyclicCoverMatrix D)
 
 theorem vecChiF_eq_inv_vPrimal {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
     (D : SimpleDigraph V) [Fintype (AcyclicSet D)] :
-    vecChiF D = (vPrimal (nlMatrix D))⁻¹ :=
-  tauStar_eq_inv_vPrimal (nlMatrix_row_pos D)
+    vecChiF D = (vPrimal (acyclicCoverMatrix D))⁻¹ :=
+  tauStar_eq_inv_vPrimal (acyclicCoverMatrix_row_pos D)
 
 theorem one_le_vecChiF {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
     (D : SimpleDigraph V) [Fintype (AcyclicSet D)] :
     1 ≤ vecChiF D := by
   rw [vecChiF_eq_inv_vPrimal]
-  have hv_pos : 0 < vPrimal (nlMatrix D) := vPrimal_pos_of_row_pos (nlMatrix_row_pos D)
-  have hv_le : vPrimal (nlMatrix D) ≤ 1 := by
-    obtain ⟨x, hx⟩ := exists_rowMin_eq_vPrimal (nlMatrix D)
+  have hv_pos : 0 < vPrimal (acyclicCoverMatrix D) :=
+    vPrimal_pos_of_row_pos (acyclicCoverMatrix_row_pos D)
+  have hv_le : vPrimal (acyclicCoverMatrix D) ≤ 1 := by
+    obtain ⟨x, hx⟩ := exists_rowMin_eq_vPrimal (acyclicCoverMatrix D)
     rw [← hx]
-    calc rowMin (nlMatrix D) x
-        ≤ matVec (nlMatrix D) x (Classical.arbitrary V) := rowMin_le _ _ _
+    calc rowMin (acyclicCoverMatrix D) x
+        ≤ matVec (acyclicCoverMatrix D) x (Classical.arbitrary V) := rowMin_le _ _ _
       _ ≤ ∑ U : AcyclicSet D, 1 * x U :=
           Finset.sum_le_sum fun U _ => by
             apply mul_le_mul_of_nonneg_right _ (x.nonneg U)
-            unfold nlMatrix
+            unfold acyclicCoverMatrix
             split_ifs <;> norm_num
       _ = 1 := by simp [x.sum_eq_one]
   exact (one_le_inv₀ hv_pos).mpr hv_le
 
-/-- **4. Woodall's Dicut–Dijoin Game:** arc subtype, dicuts, and dijoins. -/
+/-- **4. Dicut–Dijoin Game:** arc subtype, dicuts, and dijoins. -/
 abbrev Arc {V : Type*} (D : SimpleDigraph V) : Type _ :=
   {e : V × V // D.adj e.1 e.2}
 
@@ -1295,17 +1296,17 @@ abbrev DijoinSet {V : Type*} [Fintype V] [DecidableEq V] (D : SimpleDigraph V)
     [Fintype (Arc D)] : Type _ :=
   {J : Finset (Arc D) // IsDijoin D J}
 
-/-- Woodall dijoin–arc incidence matrix `M_{J, e} = 1[e ∈ J]`. -/
-def woodallMatrix {V : Type*} [Fintype V] [DecidableEq V] (D : SimpleDigraph V)
+/-- Dijoin–arc incidence matrix `M_{J, e} = 1[e ∈ J]`. -/
+def dijoinMatrix {V : Type*} [Fintype V] [DecidableEq V] (D : SimpleDigraph V)
     [Fintype (Arc D)] : DijoinSet D → Arc D → ℝ :=
   fun J e => if e ∈ J.1 then 1 else 0
 
 /-- Fractional dijoin packing value `ν_dj*(D)`. -/
 noncomputable def nuDijoinStar {V : Type*} [Fintype V] [DecidableEq V] (D : SimpleDigraph V)
     [Fintype (Arc D)] [Nonempty (Arc D)] [Fintype (DijoinSet D)] [Nonempty (DijoinSet D)] : ℝ :=
-  tauStar (woodallMatrix D)
+  tauStar (dijoinMatrix D)
 
-/-- **5. Oriented `Tuza` Triangle Packing–Covering Game:** directed 3-cycles. -/
+/-- **5. Directed-Triangle Packing–Covering Game:** directed 3-cycles. -/
 def IsDirTriangle {V : Type*} [DecidableEq V] (D : SimpleDigraph V) (T : Finset (Arc D)) : Prop :=
   ∃ (a b c : V) (hab : D.adj a b) (hbc : D.adj b c) (hca : D.adj c a),
     a ≠ b ∧ b ≠ c ∧ c ≠ a ∧
@@ -1315,45 +1316,45 @@ def IsDirTriangle {V : Type*} [DecidableEq V] (D : SimpleDigraph V) (T : Finset 
 abbrev DirTriangle {V : Type*} [DecidableEq V] (D : SimpleDigraph V) : Type _ :=
   {T : Finset (Arc D) // IsDirTriangle D T}
 
-/-- Oriented Tuza triangle–arc incidence matrix `M_{T, e} = 1[e ∈ T]`. -/
-def tuzaMatrix {V : Type*} [DecidableEq V] (D : SimpleDigraph V) : DirTriangle D → Arc D → ℝ :=
+/-- Directed-triangle–arc incidence matrix `M_{T, e} = 1[e ∈ T]`. -/
+def dirTriangleMatrix {V : Type*} [DecidableEq V] (D : SimpleDigraph V) : DirTriangle D → Arc D → ℝ :=
   fun T e => if e ∈ T.1 then 1 else 0
 
-theorem tuzaMatrix_nonneg {V : Type*} [DecidableEq V] (D : SimpleDigraph V)
+theorem dirTriangleMatrix_nonneg {V : Type*} [DecidableEq V] (D : SimpleDigraph V)
     (T : DirTriangle D) (e : Arc D) :
-    0 ≤ tuzaMatrix D T e := by
-  unfold tuzaMatrix
+    0 ≤ dirTriangleMatrix D T e := by
+  unfold dirTriangleMatrix
   split_ifs <;> norm_num
 
-theorem tuzaMatrix_row_pos {V : Type*} [DecidableEq V] (D : SimpleDigraph V) [Fintype (Arc D)]
+theorem dirTriangleMatrix_row_pos {V : Type*} [DecidableEq V] (D : SimpleDigraph V) [Fintype (Arc D)]
     (T : DirTriangle D) :
-    0 < ∑ e : Arc D, tuzaMatrix D T e := by
+    0 < ∑ e : Arc D, dirTriangleMatrix D T e := by
   obtain ⟨a, b, c, hab, hbc, hca, _, _, _, hT⟩ := T.2
   have hmem : (⟨(a, b), hab⟩ : Arc D) ∈ T.1 := by simp [hT]
-  have hle : tuzaMatrix D T ⟨(a, b), hab⟩ ≤ ∑ e : Arc D, tuzaMatrix D T e :=
-    Finset.single_le_sum (fun e _ => tuzaMatrix_nonneg D T e) (Finset.mem_univ _)
-  have h1 : tuzaMatrix D T ⟨(a, b), hab⟩ = 1 := by simp [tuzaMatrix, hmem]
+  have hle : dirTriangleMatrix D T ⟨(a, b), hab⟩ ≤ ∑ e : Arc D, dirTriangleMatrix D T e :=
+    Finset.single_le_sum (fun e _ => dirTriangleMatrix_nonneg D T e) (Finset.mem_univ _)
+  have h1 : dirTriangleMatrix D T ⟨(a, b), hab⟩ = 1 := by simp [dirTriangleMatrix, hmem]
   linarith
 
 /-- Fractional directed-triangle covering number `τ_△*(D)`. -/
 noncomputable def tauTriangleStar {V : Type*} [DecidableEq V] (D : SimpleDigraph V)
     [Fintype (Arc D)] [Nonempty (Arc D)] [Fintype (DirTriangle D)] [Nonempty (DirTriangle D)] :
     ℝ :=
-  tauStar (tuzaMatrix D)
+  tauStar (dirTriangleMatrix D)
 
 /-- Fractional directed-triangle packing number `ν_△*(D)`. -/
 noncomputable def nuTriangleStar {V : Type*} [DecidableEq V] (D : SimpleDigraph V)
     [Fintype (Arc D)] [Nonempty (Arc D)] [Fintype (DirTriangle D)] [Nonempty (DirTriangle D)] :
     ℝ :=
-  nuStar (tuzaMatrix D)
+  nuStar (dirTriangleMatrix D)
 
-/-- Fractional oriented Tuza packing–covering equality `τ_△*(D) = ν_△*(D)`. -/
+/-- Fractional directed-triangle packing–covering equality `τ_△*(D) = ν_△*(D)`. -/
 theorem tauTriangleStar_eq_nuTriangleStar {V : Type*} [DecidableEq V] (D : SimpleDigraph V)
     [Fintype (Arc D)] [Nonempty (Arc D)] [Fintype (DirTriangle D)] [Nonempty (DirTriangle D)] :
     tauTriangleStar D = nuTriangleStar D :=
-  tauStar_eq_nuStar (tuzaMatrix_row_pos D)
+  tauStar_eq_nuStar (dirTriangleMatrix_row_pos D)
 
-end FiveConjectures
+end CanonicalGames
 
 /-! ### Section 4: Universal Support-Dependent Bypass Substitution & All-`t` QK Axiom (OB) -/
 
@@ -1428,7 +1429,7 @@ theorem card_eq_sum_fiberSlice {I : Type*} [DecidableEq I] {V : I → Type*}
   conv_lhs => rw [← sigma_projSupport_fiberSlice Q]
   rw [Finset.card_sigma]
 
-/-- **Axiom (OB) — Operadic Support-Dependent Bypass Lifting** (`Neon #8 (1.3)`). -/
+/-- **Axiom (OB) — Operadic Support-Dependent Bypass Lifting**. -/
 structure HasBypassLifting {I : Type*} [DecidableEq I]
     {V : I → Type*} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
     (S_D : Finset (Σ i, V i) → Prop)
@@ -1520,7 +1521,7 @@ theorem exists_minCard_eq {α : Type*} [Fintype α] {P : Finset α → Prop}
     ∃ Q : Finset α, P Q ∧ Q.card = minCard P h :=
   exists_minOn_eq h Finset.card
 
-/-- **Exact Minimum-Cardinality Substitution Law (`Neon #8 (1.4)`):**
+/-- **Exact Minimum-Cardinality Substitution Law:**
 for any family satisfying Axiom `(OB)`, the minimum cardinality over `D = B[H]` equals
 `min_{A ∈ S_B} (∑_{i ∈ E_B(A)} minCard(S_byp i) + ∑_{i ∈ A \ E_B(A)} minCard(S_H i))`. -/
 theorem bypass_minCard_eq {I : Type*} [Fintype I] [DecidableEq I]
@@ -1591,7 +1592,7 @@ theorem bypass_minCard_eq {I : Type*} [Fintype I] [DecidableEq I]
           rw [add_comm, Finset.sum_sdiff (hOB.bypass_sub A hA)]
       _ = Q.card := (card_eq_sum_fiberSlice Q).symm
 
-/-! #### Coupled-Polytope Membership Minimax & Product-Lift Machinery (`Neon #8 (1.5)`) -/
+/-! #### Coupled-Polytope Membership Minimax & Product-Lift Machinery -/
 
 section CoupledPolytope
 
@@ -2319,7 +2320,7 @@ theorem condLaw_fiber_expectation {S_D : Finset (Σ i, V i) → Prop} {S_B : Fin
     have hnotE : i ∉ E_B (projSupport Q.1) := fun h => hiA (hsub h)
     simp [hiA, hnotS, hnotE]
 
-/-- **Exact Coupled-Polytope Membership Minimax Law (`Neon #8 (1.5)`):**
+/-- **Exact Coupled-Polytope Membership Minimax Law:**
 for any family satisfying Axiom `(OB)`, `vDual (memMatrix S_D)` equals the coupled-polytope
 minimax over base law `μ` and fiber laws `(π_i, σ_i)`. -/
 theorem bypass_membership_minimax_eq [Nonempty (Σ i, V i)]
@@ -2407,7 +2408,7 @@ theorem bypass_membership_minimax_eq [Nonempty (Σ i, V i)]
         refine Finset.sum_congr rfl fun R _ => by ring
   rw [vDual, hset]
 
-/-- **Zero-Bypass Specialization (`Neon #8 §1.2`):** when `E_B ≡ ∅` (covering `NL` and `t = 1`
+/-- **Zero-Bypass Specialization:** when `E_B ≡ ∅` (covering acyclic covers and `t = 1`
 kernels), the coupled-polytope membership minimax decouples completely across fibers:
 `v_S(B[H]) = min_{μ ∈ Δ(S_B)} max_i Pr_μ[i ∈ A] * v_S(H_i)`. -/
 theorem zero_bypass_membership_minimax_eq [Nonempty I] [∀ i, Nonempty (V i)]
@@ -2532,14 +2533,14 @@ theorem zero_bypass_membership_minimax_eq [Nonempty I] [∀ i, Nonempty (V i)]
 
 end CoupledPolytope
 
-/-! #### All-`t` Quasi-Kernels Satisfy Axiom (OB) (`Neon #8 (1.6)`) -/
+/-! #### All-`t` Quasi-Kernels Satisfy Axiom (OB) -/
 
 section AllTQuasiKernelOB
 
 variable {I : Type*} [DecidableEq I] {V : I → Type*}
 
 /-- Exact horizon-`t` external bypass set
-`E_B^(t)(A) = {i ∈ A : ∃ l ∈ [2, t], O_B^l(i) ∩ A ≠ ∅}` (`Neon #8 (1.6)`). -/
+`E_B^(t)(A) = {i ∈ A : ∃ l ∈ [2, t], O_B^l(i) ∩ A ≠ ∅}`. -/
 noncomputable def qkBypass (B : SimpleDigraph I) (t : ℕ) (A : Finset I) : Finset I :=
   open Classical in
   A.filter fun i => ∃ l, 2 ≤ l ∧ l ≤ t ∧ ∃ j ∈ A, B.ReachIn l i j
@@ -2625,7 +2626,7 @@ theorem lexSubst_reachIn_cases (B : SimpleDigraph I) (H : ∀ i, SimpleDigraph (
       · exact Or.inr ⟨m + 1, Nat.succ_le_succ (Nat.zero_le m), Nat.succ_le_succ hmk,
           ⟨z.1, hadj, hwalk⟩⟩
 
-/-- **All-`t` Quasi-Kernels Satisfy Axiom (OB) (`Neon #8 (1.6)`):**
+/-- **All-`t` Quasi-Kernels Satisfy Axiom (OB):**
 for every horizon `t : ℕ`, `IsQuasiKernel (lexSubst B H) t` satisfies `HasBypassLifting` with
 strict family `IsQuasiKernel (H i) t`, bypass family `IsNonemptyIndep (H i)`, and exact external
 bypass set `qkBypass B t`. -/
@@ -2735,7 +2736,7 @@ theorem minCard_isNonemptyIndep_eq_one {W : Type*} [Fintype W] [Nonempty W]
     rw [← hcard]
     exact Finset.card_pos.mpr hQ.1
 
-/-- **Exact `q_t(B[H])` Substitution Law (`Neon #8 §1.2`):**
+/-- **Exact `q_t(B[H])` Substitution Law:**
 `q_t(B[H]) = min_{A ∈ QK_t(B)} (|E_B^(t)(A)| + ∑_{i ∈ A \ E_B^(t)(A)} q_t(H_i))`. -/
 theorem qk_minCard_lexSubst [Fintype I] [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
     [∀ i, Nonempty (V i)] (B : SimpleDigraph I) (H : ∀ i, SimpleDigraph (V i)) (t : ℕ)
@@ -2759,7 +2760,7 @@ theorem qk_minCard_lexSubst [Fintype I] [∀ i, Fintype (V i)] [∀ i, Decidable
         Finset.sum_congr rfl fun i _ => minCard_isNonemptyIndep_eq_one (H i) (hByp i)
     _ = (qkBypass B t A).card := by simp
 
-/-! #### Exact `ES-QK` Coverage Coupled-Polytope Law (`Neon #5 Thm 2.1` / `Neon #8 (1.8)`) -/
+/-! #### Exact Quasi-Kernel Coverage Coupled-Polytope Law -/
 
 /-- Base in-neighborhood activation probability `c_i(μ) = Pr_{A ∼ μ}[i ∈ I_B(A)]`. -/
 def cProb [Fintype I] (B : SimpleDigraph I) [DecidableRel B.adj]
@@ -2796,8 +2797,8 @@ theorem lexSubst_mem_closedIn_iff [Fintype I] [∀ i, Fintype (V i)] [∀ i, Dec
     · exact Or.inl hu
     · exact Or.inr ⟨⟨i, v⟩, hvQ, (SimpleDigraph.lexSubst_adj_same B H i u v).mpr hH⟩
 
-/-- **Exact `ES-QK` Coverage Coupled-Polytope Substitution Law (`Neon #5 Thm 2.1` /
-`Neon #8 (1.8)`):** `γ_{cov, 2}(B[H])` equals the exact coupled-polytope minimax over
+/-- **Exact Quasi-Kernel Coverage Coupled-Polytope Substitution Law:**
+`γ_{cov, 2}(B[H])` equals the exact coupled-polytope minimax over
 `(μ, π_i, σ_i)`. -/
 theorem qk_cov2_coupled_polytope_eq [Fintype I] [Nonempty (Σ i, V i)]
     [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)] [∀ i, Nonempty (V i)]
@@ -3140,7 +3141,7 @@ theorem exists_minCounterexample
   by_contra hNot'
   exact Nat.find_min hex hm ⟨D', hAdm', hNot'⟩
 
-/-- **Axiom (A1) — Condensation Reduction (`Neon #8 Thm 1 Part 3`):**
+/-- **Axiom (A1) — Condensation Reduction:**
 every SCC of an admissible digraph is admissible, and `Target` on all SCCs implies `Target` on
 the whole digraph. -/
 def SatisfiesCondensationReduction
@@ -3149,7 +3150,7 @@ def SatisfiesCondensationReduction
     (∀ v : Fin n, Admissible (reindexFin (D.induce (sccOf D v)))) ∧
     ((∀ v : Fin n, Target (reindexFin (D.induce (sccOf D v)))) → Target D)
 
-/-- **Axiom (A2') — Single-Module Substitution Closure (`Neon #8 Thm 1 Part 3`):**
+/-- **Axiom (A2') — Single-Module Substitution Closure:**
 `Target` is preserved under substituting a module `H` into a quotient base `B`. -/
 def SatisfiesModuleSubstClosure
     (Admissible Target : ∀ {n : ℕ}, SimpleDigraph (Fin n) → Prop) : Prop :=
@@ -3159,7 +3160,7 @@ def SatisfiesModuleSubstClosure
     Admissible (reindexFin (optionSubst B H)) →
     Target (reindexFin (optionSubst B H))
 
-/-- **Axiom (A2) — Full Lexicographic Substitution Closure (`Neon #8 Thm 1 Part 3`).** -/
+/-- **Axiom (A2) — Full Lexicographic Substitution Closure.** -/
 def SatisfiesLexSubstClosure
     (Admissible Target : ∀ {n : ℕ}, SimpleDigraph (Fin n) → Prop) : Prop :=
   ∀ {k : ℕ} (B : SimpleDigraph (Fin k)) (m : Fin k → ℕ)
@@ -3262,7 +3263,7 @@ theorem satisfiesModuleSubstClosure_of_lexSubst
     hA2 B' sz H' hB'A hB'T hH'A hH'T hLexA
   exact hInvT hiso.symm hLexT
 
-/-- **Axiom (A3) — Contraction Admissibility (`Neon #8 Thm 1 Part 3`):**
+/-- **Axiom (A3) — Contraction Admissibility:**
 for every proper module `U` of an admissible digraph `D`, both `D[U]` and `D / U` are
 admissible. -/
 def SatisfiesContractionAdmissibility
@@ -3272,7 +3273,7 @@ def SatisfiesContractionAdmissibility
       Admissible (reindexFin (D.induce U)) ∧
       Admissible (reindexFin (quotientByModule D U (Finset.card_pos.mp (by have := hU.2.1; omega))))
 
-/-- **Minimal-Failure Strong-Connectivity Metatheorem (`Neon #8 Thm 1 Part 3`):**
+/-- **Minimal-Failure Strong-Connectivity Metatheorem:**
 under Condensation Reduction `(A1)`, every minimum-order counterexample is strongly connected. -/
 theorem minimal_counterexample_strongly_connected
     {Admissible Target : ∀ {n : ℕ}, SimpleDigraph (Fin n) → Prop}
@@ -3291,7 +3292,7 @@ theorem minimal_counterexample_strongly_connected
     simpa using sccOf_card_lt_of_not_stronglyConnected hnot v
   exact hLess _ hlt (reindexFin (D.induce (sccOf D v))) (hSCCAdm v)
 
-/-- **Minimal-Failure Primality Metatheorem (`Neon #8 Thm 1 Part 3`):**
+/-- **Minimal-Failure Primality Metatheorem:**
 under Module-Substitution Closure `(A2')` and Contraction Admissibility `(A3)`, every
 minimum-order counterexample is strictly module-prime. -/
 theorem minimal_counterexample_module_prime
@@ -3387,7 +3388,7 @@ theorem minimal_counterexample_module_prime
   have hSubstT : Target (reindexFin (optionSubst B H)) := hA2' B H hBAdm hBT hUAdm hUT hSubstAdm
   exact hNotT (hInvT hDiso.symm hSubstT)
 
-/-- **Unified Minimal-Failure Strong-Prime Metatheorem (`Neon #8 Thm 1 Part 3`):**
+/-- **Unified Minimal-Failure Strong-Prime Metatheorem:**
 under `(A1) + (A2') + (A3)`, every minimum-order counterexample is both strongly connected and
 module-prime; equivalently, if `Target` holds on all strongly connected module-prime admissible
 digraphs, it holds on all admissible digraphs. -/
@@ -3541,7 +3542,7 @@ theorem colMax_pos_of_pos_of_row_pos {M : R → A → ℝ}
   have hcard : (0 : ℝ) < (Fintype.card A : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
   nlinarith
 
-/-- **Log-Form Weak Weighted-Lorentzian ≤ `ℓ_∞`–Burg Inequality (`Neon #8 Thm 3`):**
+/-- **Log-Form Weak Weighted-Lorentzian ≤ `ℓ_∞`–Burg Inequality:**
 `∑_r w_r log((Mx)_r) ≤ D_KL(w ‖ p) + log(max_a (Mᵀ p)_a)`. -/
 theorem logLorentzian_le_logBurgDual {M : R → A → ℝ}
     (hrow : ∀ r : R, 0 < ∑ a : A, M r a)
@@ -3594,7 +3595,7 @@ theorem logLorentzian_le_logBurgDual {M : R → A → ℝ}
   unfold logBurgDualObj
   linarith
 
-/-- **Exponential-Form Weak Weighted-Lorentzian ≤ `ℓ_∞`–Burg Inequality (`Neon #8 Thm 3`):**
+/-- **Exponential-Form Weak Weighted-Lorentzian ≤ `ℓ_∞`–Burg Inequality:**
 `∏_r (Mx)_r^{w_r} ≤ exp(D_KL(w ‖ p)) * max_a (Mᵀ p)_a`. -/
 theorem lorentzian_le_burgDual {M : R → A → ℝ}
     (hM : ∀ r a, 0 ≤ M r a) (hrow : ∀ r : R, 0 < ∑ a : A, M r a)
@@ -3695,7 +3696,7 @@ private theorem sub_two_mul_sq_le_log_one_add {u : ℝ} (hu : -(1 / 2 : ℝ) ≤
     linarith
   linarith
 
-/-- **Exact Fixed-`w` Strong Weighted-Lorentzian = `ℓ_∞`–Burg Attainment (`Neon #8 (3.2)`):**
+/-- **Exact Fixed-`w` Strong Weighted-Lorentzian = `ℓ_∞`–Burg Attainment:**
 for every strictly positive polarization `w ∈ Δ°(R)`, there exists an explicit strictly positive
 dual `p* ∈ Δ°(R)` achieving `burgDualObj M w p* = gammaLor M w`. -/
 theorem exists_burgDual_eq_gammaLor {M : R → A → ℝ}
@@ -3843,7 +3844,7 @@ theorem exists_burgDual_eq_gammaLor {M : R → A → ℝ}
           rw [mul_comm Z (gammaLor M w), mul_assoc, mul_inv_cancel₀ (ne_of_gt hZ_pos), mul_one]
   exact ⟨p, hp_pos, le_antisymm hburg_le (gammaLor_le_burgDual hM hrow hw hp_pos)⟩
 
-/-- **Universal Weighted-Lorentzian = `ℓ_∞`–Burg Minimax Theorem (`Neon #8 Thm 3.1(1)`):**
+/-- **Universal Weighted-Lorentzian = `ℓ_∞`–Burg Minimax Theorem:**
 for every nonnegative matrix `M` with no zero rows and every `w ∈ Δ°(R)`,
 `γ_Lor(M; w) = inf_{p ∈ Δ°(R)} exp(D_KL(w ‖ p)) * max_a (Mᵀ p)_a`. -/
 theorem weighted_lorentzian_burg_minimax {M : R → A → ℝ}
@@ -3860,7 +3861,7 @@ theorem weighted_lorentzian_burg_minimax {M : R → A → ℝ}
   · rw [← hpeq]
     exact csInf_le ⟨gammaLor M w, hlb⟩ ⟨p, hp, rfl⟩
 
-/-- **Exact Attainment at a Strictly Positive Optimal Dual (`Neon #8 Thm 3.1(3)`):**
+/-- **Exact Attainment at a Strictly Positive Optimal Dual:**
 whenever `p* ∈ Δ°(R)` is dual-optimal (`colMax M p* = vDual M`), setting `w = p*` attains
 `γ_Lor(M; p*) = vDual M = vPrimal M = burgDualObj M p* p*` with zero duality gap. -/
 theorem gammaLor_eq_vDual_of_pos_optimal {M : R → A → ℝ}
@@ -3877,7 +3878,7 @@ theorem gammaLor_eq_vDual_of_pos_optimal {M : R → A → ℝ}
     exact vPrimal_le_gammaLor hrow p
   exact ⟨le_antisymm hle hge, hburg⟩
 
-/-- **Zero Global Duality Gap over `Δ°(R)` (`Neon #8 (3.4)`):**
+/-- **Zero Global Duality Gap over `Δ°(R)`:**
 `inf_{w ∈ Δ°(R)} γ_Lor(M; w) = vPrimal M` unconditionally for every nonnegative `M` with no zero
 rows (even when every optimal dual lies on the boundary `∂Δ(R)`). -/
 theorem iInf_gammaLor_eq_vPrimal {M : R → A → ℝ}
@@ -3929,7 +3930,7 @@ theorem iInf_gammaLor_eq_vPrimal {M : R → A → ℝ}
     linarith
   · exact le_csInf hne hlb
 
-/-! #### Generalized Burg–Thompson Projective Packing Operator (`Test LBW`, `Neon #8 §3.3`) -/
+/-! #### Generalized Burg–Thompson Projective Packing Operator (`Test LBW`) -/
 
 /-- Row-local maximum column load `Λ̄_r^M(p) = max_{a : M r a > 0} (Mᵀ p)_a`. -/
 noncomputable def burgRowMax (M : R → A → ℝ) (hM : ∀ r a, 0 ≤ M r a)
@@ -3947,8 +3948,7 @@ noncomputable def burgRowMax (M : R → A → ℝ) (hM : ∀ r a, 0 ≤ M r a)
       linarith [hrow r])
     (matTVec M p)
 
-/-- Generalized Burg–Thompson projective packing operator `B_M(p)_r = p_r / Λ̄_r^M(p)`
-(`Neon #8 (3.8)`). -/
+/-- Generalized Burg–Thompson projective packing operator `B_M(p)_r = p_r / Λ̄_r^M(p)`. -/
 noncomputable def burgOp (M : R → A → ℝ) (hM : ∀ r a, 0 ≤ M r a)
     (hrow : ∀ r : R, 0 < ∑ a : A, M r a) (p : R → ℝ) (r : R) : ℝ :=
   p r / burgRowMax M hM hrow p r
@@ -3984,7 +3984,7 @@ theorem burgOp_pos {M : R → A → ℝ} (hM : ∀ r a, 0 ≤ M r a)
   div_pos (hp r) (burgRowMax_pos hM hrow hp r)
 
 omit [Nonempty R] [Nonempty A] in
-/-- **Universal Packing Feasibility of `B_M(p)` (`Neon #8 §3.3`):**
+/-- **Universal Packing Feasibility of `B_M(p)`:**
 for every strictly positive seed `p > 0`, `Mᵀ B_M(p) ≤ 1`. -/
 theorem burgOp_isPack {M : R → A → ℝ} (hM : ∀ r a, 0 ≤ M r a)
     (hrow : ∀ r : R, 0 < ∑ a : A, M r a) {p : R → ℝ} (hp : ∀ r, 0 < p r) :
@@ -4018,7 +4018,7 @@ theorem burgOp_isPack {M : R → A → ℝ} (hM : ∀ r a, 0 ≤ M r a)
       _ = 1 := div_self (ne_of_gt hcol_pos)
 
 omit [Nonempty R] [Nonempty A] in
-/-- **Entrywise Monotone Ascent of `Test LBW` (`Neon #8 §3.3`):**
+/-- **Entrywise Monotone Ascent of `Test LBW`:**
 `B_M(p) ≤ B_M(B_M(p))` entrywise for every `p > 0`. -/
 theorem burgOp_le_burgOp_sq {M : R → A → ℝ} (hM : ∀ r a, 0 ≤ M r a)
     (hrow : ∀ r : R, 0 < ∑ a : A, M r a) {p : R → ℝ} (hp : ∀ r, 0 < p r) (r : R) :
@@ -4037,7 +4037,7 @@ theorem burgOp_le_burgOp_sq {M : R → A → ℝ} (hM : ∀ r a, 0 ≤ M r a)
     burgOp M hM hrow p r / burgRowMax M hM hrow (burgOp M hM hrow p) r
   exact (le_div_iff₀ hden_pos).mpr (by nlinarith)
 
-/-- **Universal Soundness of `Test LBW` (`Neon #8 (3.10)`):**
+/-- **Universal Soundness of `Test LBW`:**
 `vPrimal M ≤ (∑ r, B_M(p)_r)⁻¹` for every strictly positive seed `p > 0`. -/
 theorem vPrimal_le_inv_sum_burgOp {M : R → A → ℝ} (hM : ∀ r a, 0 ≤ M r a)
     (hrow : ∀ r : R, 0 < ∑ a : A, M r a) {p : R → ℝ} (hp : ∀ r, 0 < p r) :

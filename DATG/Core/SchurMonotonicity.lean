@@ -82,6 +82,16 @@ bilinear trace-deficit conservation laws:
      `schur_compressed_minimal_support_witness`,
      `schur_compressed_rankOne_shift_strict_offdiag_pos`) coupling `DATG.Core.SignedSupport` with
      Banachiewicz Schur closure and trace-deficit compression.
+5. **Bordered Schur Elimination at Singular Pivots & Exact Rank-One Regular Splitting Threshold:**
+   - **Bordered Schur Elimination** (`bordered_schur_inv`): for ANY real matrix `M`, rank-one
+     perturbation `N = M - u₀ ⊗ v₀`, and invertible principal block `M_{F,F}`, constructs the
+     unconditional exact two-sided inverse of the bordered Schur operator `[[D_blk, -a], [-bᵀ, d_F]]`
+     (valid even when the pivot `d_F = 1 - v₀_F ⬝ᵥ (M_{F,F}⁻¹ *ᵥ u₀_F)` vanishes, characterizing
+     the exact 1-dimensional right and left nullspaces of `(N⁻¹)_{K,K}`).
+   - **Exact Rank-One Regular Splitting Threshold** (`rankOne_regular_splitting_iff`,
+     `rankOne_regular_splitting_tStar_lt_one`): for ANY inverse-positive matrix `N` on `|V| ≥ 2`
+     indices, characterizes `IsRegularSplitting N (N + t • J) (t • J) ↔ t ≤ t*` with exact
+     threshold `t* = c / (1 - T * c)` and exact Sherman–Morrison inverse and Perron root.
 -/
 
 namespace DATG.Core.SchurMonotonicity
@@ -3463,5 +3473,779 @@ theorem schur_compressed_rankOne_shift_strict_offdiag_pos [Fintype V] [Decidable
     schurCompElim_inv_strict_offdiag_pos hM.1 F hF hoff⟩
 
 end TraceDeficitAndCompression
+
+/-! ## Section 5: Bordered Schur Elimination at Singular Pivots & Exact Rank-One Regular Splitting Threshold -/
+
+section BorderedSchurAndRankOneSplitting
+
+variable {V : Type*}
+
+private lemma mat_mul_eq_one_comm_local {α : Type*} [Fintype α] [DecidableEq α]
+    {A B : Matrix α α ℝ} (h : A * B = 1) : B * A = 1 := by
+  have hdet : A.det * B.det = 1 := by
+    rw [← Matrix.det_mul, h, Matrix.det_one]
+  have hu : IsUnit A.det := isUnit_iff_ne_zero.mpr (left_ne_zero_of_mul_eq_one hdet)
+  have hB : B = A⁻¹ := by
+    calc B = 1 * B := (Matrix.one_mul _).symm
+      _ = (A⁻¹ * A) * B := by rw [Matrix.nonsing_inv_mul A hu]
+      _ = A⁻¹ * (A * B) := Matrix.mul_assoc _ _ _
+      _ = A⁻¹ := by rw [h, Matrix.mul_one]
+  rw [hB, Matrix.nonsing_inv_mul A hu]
+
+/-- **Exact Bordered Schur Elimination at Singular Pivots (Pure Matrix Theorem):**
+For ANY finite real matrix `M : Matrix V V ℝ`, vectors `u₀ v₀ : V → ℝ`, rank-one perturbation
+`N = M - u₀ ⊗ v₀`, and index subset `F : Finset V` with invertible principal block `M_{F,F}`:
+1. `det(N_{F,F}) = det(M_{F,F}) * d_F`, where `d_F = 1 - v₀_F ⬝ᵥ (M_{F,F}⁻¹ *ᵥ u₀_F)`;
+2. Whenever `N` is invertible with `B = N⁻¹`, `u = B *ᵥ u₀`, `v = Bᵀ *ᵥ v₀`, `T = v₀ ⬝ᵥ u`,
+   the bordered operator `[[D_blk, -a], [-bᵀ, d_F]]` on `Fᶜ ⊕ Unit` has exact two-sided inverse
+   `[[B_{K,K}, u_K], [v_Kᵀ, 1 + T]]` unconditionally (even when `d_F = 0`!), yielding:
+   - `B_{K,K} *ᵥ a = d_F • u_K`, `B_{K,K}ᵀ *ᵥ b = d_F • v_K`,
+     `v_K ⬝ᵥ a = d_F * (1 + T) - 1`, `b ⬝ᵥ u_K = d_F * (1 + T) - 1`;
+   - When `d_F ≠ 0`: `N_{F,F}` is invertible, `schurCompElim N F = D_blk - d_F⁻¹ • (a ⊗ b)`,
+     and `B_{K,K} = (schurCompElim N F)⁻¹`;
+   - When `d_F = 0`: `a` and `b` span the exact 1-dimensional right and left nullspaces of `B_{K,K}`
+     with `v_K ⬝ᵥ a = -1` and `b ⬝ᵥ u_K = -1`. -/
+theorem bordered_schur_inv [Fintype V] [DecidableEq V]
+    (M : Matrix V V ℝ) (u₀ v₀ : V → ℝ) (F : Finset V)
+    (hMFF_unit : IsUnit (principalSub M F).det) :
+    let N := M - Matrix.vecMulVec u₀ v₀
+    let K := Fᶜ
+    let M_FF := principalSub M F
+    let C := M_FF⁻¹
+    let L := blockSub M K F
+    let R := blockSub M F K
+    let D_blk := schurCompElim M F
+    let u₀_F : {x : V // x ∈ F} → ℝ := fun i => u₀ i.1
+    let u₀_K : {x : V // x ∈ K} → ℝ := fun i => u₀ i.1
+    let v₀_F : {x : V // x ∈ F} → ℝ := fun i => v₀ i.1
+    let v₀_K : {x : V // x ∈ K} → ℝ := fun i => v₀ i.1
+    let a : {x : V // x ∈ K} → ℝ := u₀_K - L *ᵥ (C *ᵥ u₀_F)
+    let b : {x : V // x ∈ K} → ℝ := v₀_K - Rᵀ *ᵥ (Cᵀ *ᵥ v₀_F)
+    let d_F : ℝ := 1 - dotProduct v₀_F (C *ᵥ u₀_F)
+    (principalSub N F).det = M_FF.det * d_F ∧
+    (IsUnit N.det →
+      let B := N⁻¹
+      let u := B *ᵥ u₀
+      let v := Bᵀ *ᵥ v₀
+      let T := dotProduct v₀ u
+      let B_KK := principalSub B K
+      let u_K : {x : V // x ∈ K} → ℝ := fun i => u i.1
+      let v_K : {x : V // x ∈ K} → ℝ := fun i => v i.1
+      let borderedOp : Matrix ({x : V // x ∈ K} ⊕ Unit) ({x : V // x ∈ K} ⊕ Unit) ℝ :=
+        Matrix.fromBlocks D_blk (Matrix.of fun i _ => -a i) (Matrix.of fun _ j => -b j)
+          (Matrix.of fun _ _ => d_F)
+      let borderedInv : Matrix ({x : V // x ∈ K} ⊕ Unit) ({x : V // x ∈ K} ⊕ Unit) ℝ :=
+        Matrix.fromBlocks B_KK (Matrix.of fun i _ => u_K i) (Matrix.of fun _ j => v_K j)
+          (Matrix.of fun _ _ => 1 + T)
+      borderedOp * borderedInv = 1 ∧
+      borderedInv * borderedOp = 1 ∧
+      B_KK *ᵥ a = d_F • u_K ∧
+      B_KKᵀ *ᵥ b = d_F • v_K ∧
+      dotProduct v_K a = d_F * (1 + T) - 1 ∧
+      dotProduct b u_K = d_F * (1 + T) - 1 ∧
+      (d_F ≠ 0 →
+        IsUnit (principalSub N F).det ∧
+        schurCompElim N F = D_blk - d_F⁻¹ • Matrix.vecMulVec a b ∧
+        B_KK = (schurCompElim N F)⁻¹) ∧
+      (d_F = 0 →
+        B_KK *ᵥ a = 0 ∧
+        B_KKᵀ *ᵥ b = 0 ∧
+        dotProduct v_K a = -1 ∧
+        dotProduct b u_K = -1 ∧
+        (∀ h : {x : V // x ∈ K} → ℝ, B_KK *ᵥ h = 0 → h = (-(dotProduct v_K h)) • a) ∧
+        (∀ h : {x : V // x ∈ K} → ℝ, B_KKᵀ *ᵥ h = 0 → h = (-(dotProduct h u_K)) • b))) := by
+  intro N K M_FF C L R D_blk u₀_F u₀_K v₀_F v₀_K a b d_F
+  have hCM : C * M_FF = 1 := Matrix.nonsing_inv_mul M_FF hMFF_unit
+  have hMC : M_FF * C = 1 := Matrix.mul_nonsing_inv M_FF hMFF_unit
+  -- Determinant identity: `det(N_FF) = det(M_FF) * d_F` via `Matrix.det_fromBlocks₁₁ / ₂₂`
+  have hdet_NF : (principalSub N F).det = M_FF.det * d_F := by
+    let colU : Matrix {x : V // x ∈ F} Unit ℝ := Matrix.of fun i _ => u₀_F i
+    let rowV : Matrix Unit {x : V // x ∈ F} ℝ := Matrix.of fun _ j => v₀_F j
+    have hMFF_u : IsUnit M_FF := (Matrix.isUnit_iff_isUnit_det _).mpr hMFF_unit
+    obtain ⟨iM⟩ := hMFF_u.nonempty_invertible
+    let : Invertible M_FF := iM
+    let : Invertible (1 : Matrix Unit Unit ℝ) := invertibleOne
+    have hinv_eq : ⅟M_FF = C := invOf_eq_nonsing_inv M_FF
+    have h1 := Matrix.det_fromBlocks₁₁ M_FF (-colU) (-rowV) (1 : Matrix Unit Unit ℝ)
+    have h2 := Matrix.det_fromBlocks₂₂ M_FF (-colU) (-rowV) (1 : Matrix Unit Unit ℝ)
+    have hN_eq : M_FF - (-colU) * ⅟(1 : Matrix Unit Unit ℝ) * (-rowV) = principalSub N F := by
+      ext i j
+      simp [M_FF, colU, rowV, u₀_F, v₀_F, principalSub, N, Matrix.vecMulVec_apply,
+        Matrix.mul_apply]
+    have hdF_eq : ((1 : Matrix Unit Unit ℝ) - (-rowV) * ⅟M_FF * (-colU)).det = d_F := by
+      rw [Matrix.det_unique, hinv_eq]
+      simp only [Matrix.sub_apply, Matrix.one_apply_eq, Matrix.mul_apply, Matrix.neg_apply,
+        rowV, colU, Matrix.of_apply, d_F, dotProduct, Matrix.mulVec]
+      congr 1
+      calc ∑ x : {y : V // y ∈ F}, (∑ y : {z : V // z ∈ F}, -v₀_F y * C y x) * -u₀_F x
+          = ∑ x : {y : V // y ∈ F}, ∑ y : {z : V // z ∈ F}, v₀_F y * (C y x * u₀_F x) := by
+              refine Finset.sum_congr rfl fun x _ => ?_
+              rw [Finset.sum_mul]
+              refine Finset.sum_congr rfl fun y _ => by ring
+        _ = ∑ y : {z : V // z ∈ F}, ∑ x : {y : V // y ∈ F}, v₀_F y * (C y x * u₀_F x) :=
+              Finset.sum_comm
+        _ = ∑ y : {z : V // z ∈ F}, v₀_F y * ∑ x : {y : V // y ∈ F}, C y x * u₀_F x :=
+              Finset.sum_congr rfl fun y _ => (Finset.mul_sum _ _ _).symm
+    rw [hN_eq, Matrix.det_one, one_mul] at h2
+    rw [hdF_eq] at h1
+    exact h2.symm.trans h1
+  refine ⟨hdet_NF, ?_⟩
+  intro hN_unit B u v T B_KK u_K v_K borderedOp borderedInv
+  have hNB : N * B = 1 := Matrix.mul_nonsing_inv N hN_unit
+  -- Global identities: `M * B = 1 + u₀ ⊗ v`, `M *ᵥ u = (1 + T) • u₀`
+  have hMB : M * B = 1 + Matrix.vecMulVec u₀ v := by
+    have hsub : M * B - Matrix.vecMulVec u₀ v₀ * B = 1 := by
+      rw [← Matrix.sub_mul]; exact hNB
+    have huvB : Matrix.vecMulVec u₀ v₀ * B = Matrix.vecMulVec u₀ v := by
+      ext i j
+      simp only [Matrix.mul_apply, Matrix.vecMulVec_apply, v, Matrix.mulVec, dotProduct,
+        Matrix.transpose_apply]
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun k _ => by ring
+    rw [huvB] at hsub
+    exact eq_add_of_sub_eq hsub
+  have hMu : M *ᵥ u = (1 + T) • u₀ := by
+    have hNu : N *ᵥ u = u₀ := by
+      dsimp only [u]; rw [Matrix.mulVec_mulVec, hNB, Matrix.one_mulVec]
+    ext i
+    have h1 : (M *ᵥ u) i - (Matrix.vecMulVec u₀ v₀ *ᵥ u) i = u₀ i := by
+      have hi := congrFun hNu i
+      simpa [N, Matrix.sub_mulVec] using hi
+    have h2 : (Matrix.vecMulVec u₀ v₀ *ᵥ u) i = u₀ i * T := by
+      simp only [Matrix.mulVec, dotProduct, Matrix.vecMulVec_apply, T, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun k _ => by ring
+    simp only [Pi.smul_apply, smul_eq_mul]
+    linarith
+  -- Helper: split any sum over `V` into `K = Fᶜ` and `F`
+  have hsum_split : ∀ f : V → ℝ, ∑ x : V, f x =
+      (∑ x : {y : V // y ∈ K}, f x.1) + ∑ x : {y : V // y ∈ F}, f x.1 := fun f => by
+    have hdisj : Disjoint K F := disjoint_compl_left
+    have hunion : K ∪ F = Finset.univ := by ext x; simp [K]; tauto
+    calc ∑ x : V, f x = ∑ x ∈ K ∪ F, f x := by rw [hunion]
+      _ = (∑ x ∈ K, f x) + ∑ x ∈ F, f x := Finset.sum_union hdisj
+      _ = (∑ x : {y : V // y ∈ K}, f x.1) + ∑ x : {y : V // y ∈ F}, f x.1 := by
+          rw [Finset.sum_coe_sort K f, Finset.sum_coe_sort F f]
+  -- Block decompositions of `M * B = 1 + u₀ ⊗ v` and `M *ᵥ u = (1 + T) • u₀`
+  let B_FK : Matrix {x : V // x ∈ F} {x : V // x ∈ K} ℝ := blockSub B F K
+  let u_F : {x : V // x ∈ F} → ℝ := fun i => u i.1
+  have hF_B : R * B_KK + M_FF * B_FK = Matrix.vecMulVec u₀_F v_K := by
+    ext i j
+    have hij := congrFun (congrFun hMB i.1) j.1
+    have hne : i.1 ≠ j.1 := fun h => (Finset.mem_compl.1 j.2) (h ▸ i.2)
+    simp only [Matrix.add_apply, Matrix.one_apply, hne, ↓reduceIte, zero_add,
+      Matrix.vecMulVec_apply, Matrix.mul_apply] at hij ⊢
+    rw [hsum_split] at hij
+    exact hij
+  have hBFK_eq : B_FK = C * Matrix.vecMulVec u₀_F v_K - C * R * B_KK := by
+    have h1 : C * (R * B_KK + M_FF * B_FK) = C * Matrix.vecMulVec u₀_F v_K :=
+      congrArg (C * ·) hF_B
+    rw [Matrix.mul_add, ← Matrix.mul_assoc C M_FF B_FK, hCM, Matrix.one_mul,
+      ← Matrix.mul_assoc C R B_KK] at h1
+    exact eq_sub_of_add_eq' h1
+  have hK_B : principalSub M K * B_KK + L * B_FK = 1 + Matrix.vecMulVec u₀_K v_K := by
+    ext i j
+    have hij := congrFun (congrFun hMB i.1) j.1
+    simp only [Matrix.add_apply, Matrix.one_apply, Subtype.ext_iff, Matrix.vecMulVec_apply,
+      Matrix.mul_apply] at hij ⊢
+    rw [hsum_split] at hij
+    exact hij
+  -- Block `(1,1)` of `borderedOp * borderedInv = 1`
+  have hblk11 : D_blk * B_KK - Matrix.vecMulVec a v_K = 1 := by
+    have h1 := hK_B
+    rw [hBFK_eq, Matrix.mul_sub, ← Matrix.mul_assoc L (C * R) B_KK, ← Matrix.mul_assoc L C R,
+      ← Matrix.mul_assoc L C (Matrix.vecMulVec u₀_F v_K)] at h1
+    have hsub : D_blk * B_KK = principalSub M K * B_KK - L * C * R * B_KK := by
+      dsimp only [D_blk, schurCompElim, L, R, C, M_FF, K]
+      rw [Matrix.sub_mul]
+    have hLCv : (L * C) * Matrix.vecMulVec u₀_F v_K =
+        Matrix.vecMulVec (L *ᵥ (C *ᵥ u₀_F)) v_K := by
+      ext i j
+      simp only [Matrix.mul_apply, Matrix.vecMulVec_apply, Matrix.mulVec, dotProduct]
+      simp_rw [Finset.sum_mul, Finset.mul_sum, mul_assoc]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun y _ => by
+        rw [Finset.sum_mul]
+        refine Finset.sum_congr rfl fun x _ => by ring
+    have ha_vec : Matrix.vecMulVec u₀_K v_K -
+        Matrix.vecMulVec (L *ᵥ (C *ᵥ u₀_F)) v_K = Matrix.vecMulVec a v_K := by
+      ext i j; simp only [Matrix.sub_apply, Matrix.vecMulVec_apply, a, Pi.sub_apply]; ring
+    ext i j
+    have hij := congrFun (congrFun h1 i) j
+    have hs := congrFun (congrFun hsub i) j
+    have hlc := congrFun (congrFun hLCv i) j
+    have hav := congrFun (congrFun ha_vec i) j
+    simp only [Matrix.add_apply, Matrix.sub_apply] at hij hs hav ⊢
+    linarith
+  -- `F`-row and `K`-row of `M *ᵥ u = (1 + T) • u₀`
+  have hF_u : R *ᵥ u_K + M_FF *ᵥ u_F = (1 + T) • u₀_F := by
+    ext i
+    have hi := congrFun hMu i.1
+    simp only [Pi.add_apply, Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] at hi ⊢
+    rw [hsum_split] at hi
+    exact hi
+  have huF_eq : u_F = (1 + T) • (C *ᵥ u₀_F) - C *ᵥ (R *ᵥ u_K) := by
+    have hCMu : C *ᵥ (M_FF *ᵥ u_F) = u_F := by
+      rw [Matrix.mulVec_mulVec, hCM, Matrix.one_mulVec]
+    have h1 := congrArg (C *ᵥ ·) hF_u
+    rw [Matrix.mulVec_add, hCMu, Matrix.mulVec_smul] at h1
+    exact eq_sub_of_add_eq' h1
+  have hK_u : principalSub M K *ᵥ u_K + L *ᵥ u_F = (1 + T) • u₀_K := by
+    ext i
+    have hi := congrFun hMu i.1
+    simp only [Pi.add_apply, Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] at hi ⊢
+    rw [hsum_split] at hi
+    exact hi
+  -- Block `(1,2)` of `borderedOp * borderedInv = 1`
+  have hblk12 : D_blk *ᵥ u_K - (1 + T) • a = 0 := by
+    have h1 := hK_u
+    rw [huF_eq, Matrix.mulVec_sub, Matrix.mulVec_smul] at h1
+    ext i
+    have hi := congrFun h1 i
+    have hsub : (D_blk *ᵥ u_K) i = (principalSub M K *ᵥ u_K) i - (L *ᵥ (C *ᵥ (R *ᵥ u_K))) i := by
+      dsimp only [D_blk, schurCompElim, L, R, C, M_FF, K]
+      rw [Matrix.sub_mulVec, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
+      rfl
+    simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, a] at hi ⊢
+    linarith
+  -- Helper: `v₀_F ⬝ᵥ (C *ᵥ (R *ᵥ w)) = (Rᵀ *ᵥ (Cᵀ *ᵥ v₀_F)) ⬝ᵥ w`
+  have hdot_CR : ∀ w : {x : V // x ∈ K} → ℝ,
+      dotProduct v₀_F (C *ᵥ (R *ᵥ w)) = dotProduct (Rᵀ *ᵥ (Cᵀ *ᵥ v₀_F)) w := fun w => by
+    simp only [dotProduct, Matrix.mulVec, Matrix.transpose_apply]
+    simp_rw [Finset.mul_sum, Finset.sum_mul]
+    rw [Finset.sum_comm]
+    have hswap : ∀ j : {x : V // x ∈ F},
+        ∑ i : {x : V // x ∈ F}, ∑ k : {x : V // x ∈ K}, v₀_F i * (C i j * (R j k * w k)) =
+        ∑ k : {x : V // x ∈ K}, ∑ i : {x : V // x ∈ F}, v₀_F i * (C i j * (R j k * w k)) :=
+      fun _ => Finset.sum_comm
+    simp_rw [hswap]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun j _ =>
+      Finset.sum_congr rfl fun i _ => by ring
+  -- Block `(2,1)` of `borderedOp * borderedInv = 1`: `B_KKᵀ *ᵥ b = d_F • v_K`
+  have hblk21 : B_KKᵀ *ᵥ b = d_F • v_K := by
+    ext j
+    have hvj : v_K j = dotProduct v₀_K (fun i => B_KK i j) + dotProduct v₀_F (fun i => B_FK i j) := by
+      have h1 : v_K j = ∑ x : V, v₀ x * B x j.1 := by
+        simp only [v_K, v, Matrix.mulVec, dotProduct, Matrix.transpose_apply]
+        refine Finset.sum_congr rfl fun x _ => mul_comm _ _
+      rw [h1, hsum_split]; rfl
+    have hsum_BFK : dotProduct v₀_F (fun i => B_FK i j) =
+        (1 - d_F) * v_K j - dotProduct (Rᵀ *ᵥ (Cᵀ *ᵥ v₀_F)) (fun i => B_KK i j) := by
+      have hcol : (fun i => B_FK i j) =
+          v_K j • (C *ᵥ u₀_F) - C *ᵥ (R *ᵥ (fun i => B_KK i j)) := by
+        ext i
+        have hij := congrFun (congrFun hBFK_eq i) j
+        simp only [Matrix.sub_apply, Matrix.mul_apply, Matrix.vecMulVec_apply, Pi.sub_apply,
+          Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct] at hij ⊢
+        rw [hij]
+        have h1 : ∑ x : {y : V // y ∈ F}, C i x * (u₀_F x * v_K j) =
+            v_K j * ∑ x, C i x * u₀_F x := by
+          rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun x _ => by ring
+        have h2 : ∑ x : {y : V // y ∈ K}, (∑ z : {y : V // y ∈ F}, C i z * R z x) * B_KK x j =
+            ∑ z : {y : V // y ∈ F}, C i z * ∑ x : {y : V // y ∈ K}, R z x * B_KK x j := by
+          simp_rw [Finset.sum_mul, Finset.mul_sum, mul_assoc]
+          exact Finset.sum_comm
+        rw [h1, h2]
+      calc dotProduct v₀_F (fun i => B_FK i j)
+          = ∑ i : {x : V // x ∈ F}, v₀_F i *
+              (v_K j * (C *ᵥ u₀_F) i - (C *ᵥ (R *ᵥ (fun k => B_KK k j))) i) := by
+              refine Finset.sum_congr rfl fun i _ => congrArg (v₀_F i * ·) (congrFun hcol i)
+        _ = v_K j * dotProduct v₀_F (C *ᵥ u₀_F) -
+              dotProduct v₀_F (C *ᵥ (R *ᵥ (fun k => B_KK k j))) := by
+              simp only [dotProduct, mul_sub, Finset.sum_sub_distrib, Finset.mul_sum]
+              congr 1; refine Finset.sum_congr rfl fun i _ => by ring
+        _ = (1 - d_F) * v_K j - dotProduct (Rᵀ *ᵥ (Cᵀ *ᵥ v₀_F)) (fun k => B_KK k j) := by
+              rw [hdot_CR]; dsimp only [d_F]; ring
+    have hBtb : (B_KKᵀ *ᵥ b) j = dotProduct v₀_K (fun i => B_KK i j) -
+        dotProduct (Rᵀ *ᵥ (Cᵀ *ᵥ v₀_F)) (fun i => B_KK i j) := by
+      simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, b, Pi.sub_apply, mul_sub,
+        Finset.sum_sub_distrib]
+      congr 1
+      · refine Finset.sum_congr rfl fun i _ => mul_comm _ _
+      · refine Finset.sum_congr rfl fun i _ => mul_comm _ _
+    simp only [Pi.smul_apply, smul_eq_mul]
+    linarith
+  -- Block `(2,2)` of `borderedOp * borderedInv = 1`: `b ⬝ᵥ u_K = d_F * (1 + T) - 1`
+  have hblk22 : dotProduct b u_K = d_F * (1 + T) - 1 := by
+    have hT_split : T = dotProduct v₀_K u_K + dotProduct v₀_F u_F := by
+      change ∑ x : V, v₀ x * u x = _
+      exact hsum_split (fun x => v₀ x * u x)
+    have hsum_uF : dotProduct v₀_F u_F =
+        (1 + T) * (1 - d_F) - dotProduct (Rᵀ *ᵥ (Cᵀ *ᵥ v₀_F)) u_K := by
+      calc dotProduct v₀_F u_F
+          = ∑ i : {x : V // x ∈ F}, v₀_F i * ((1 + T) * (C *ᵥ u₀_F) i - (C *ᵥ (R *ᵥ u_K)) i) :=
+              Finset.sum_congr rfl fun i _ => congrArg (v₀_F i * ·) (congrFun huF_eq i)
+        _ = (1 + T) * dotProduct v₀_F (C *ᵥ u₀_F) - dotProduct v₀_F (C *ᵥ (R *ᵥ u_K)) := by
+              simp only [dotProduct, mul_sub, Finset.sum_sub_distrib, Finset.mul_sum]
+              congr 1; refine Finset.sum_congr rfl fun i _ => by ring
+        _ = (1 + T) * (1 - d_F) - dotProduct (Rᵀ *ᵥ (Cᵀ *ᵥ v₀_F)) u_K := by
+              rw [hdot_CR]; dsimp only [d_F]; ring
+    have hbu : dotProduct b u_K = dotProduct v₀_K u_K -
+        dotProduct (Rᵀ *ᵥ (Cᵀ *ᵥ v₀_F)) u_K := by
+      simp only [dotProduct, b, Pi.sub_apply, sub_mul, Finset.sum_sub_distrib]
+    linarith
+  -- Assemble `borderedOp * borderedInv = 1` and deduce `borderedInv * borderedOp = 1`
+  have hOpInv : borderedOp * borderedInv = 1 := by
+    dsimp only [borderedOp, borderedInv]
+    rw [Matrix.fromBlocks_multiply]
+    ext i j
+    cases i with
+    | inl i =>
+      cases j with
+      | inl j =>
+        have h11 := congrFun (congrFun hblk11 i) j
+        simp only [Matrix.fromBlocks_apply₁₁, Matrix.add_apply, Matrix.mul_apply, Matrix.of_apply,
+          Fintype.univ_punit, Finset.sum_singleton, neg_mul, Matrix.one_apply, Sum.inl.injEq]
+        simp only [Matrix.sub_apply, Matrix.mul_apply, Matrix.vecMulVec_apply, Matrix.one_apply] at h11
+        linarith
+      | inr j =>
+        have h12 := congrFun hblk12 i
+        simp only [Matrix.fromBlocks_apply₁₂, Matrix.add_apply, Matrix.mul_apply, Matrix.of_apply,
+          Fintype.univ_punit, Finset.sum_singleton, neg_mul, Matrix.one_apply, reduceCtorEq, ↓reduceIte]
+        simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, Matrix.mulVec, dotProduct] at h12
+        linarith
+    | inr i =>
+      cases j with
+      | inl j =>
+        have h21 := congrFun hblk21 j
+        simp only [Matrix.fromBlocks_apply₂₁, Matrix.add_apply, Matrix.mul_apply, Matrix.of_apply,
+          Fintype.univ_punit, Finset.sum_singleton, neg_mul, Matrix.one_apply, reduceCtorEq, ↓reduceIte]
+        simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Pi.smul_apply, smul_eq_mul] at h21
+        have hsum : ∑ k : {x : V // x ∈ K}, -(b k * B_KK k j) = -(∑ k, B_KK k j * b k) := by
+          rw [Finset.sum_neg_distrib]; congr 1; refine Finset.sum_congr rfl fun k _ => mul_comm _ _
+        rw [hsum]; linarith
+      | inr j =>
+        simp only [Matrix.fromBlocks_apply₂₂, Matrix.add_apply, Matrix.mul_apply, Matrix.of_apply,
+          Fintype.univ_punit, Finset.sum_singleton, neg_mul, Matrix.one_apply, Subsingleton.elim i j, ↓reduceIte]
+        have hsum : ∑ k : {x : V // x ∈ K}, -(b k * u_K k) = -dotProduct b u_K := by
+          rw [Finset.sum_neg_distrib]; rfl
+        rw [hsum]; linarith
+  have hInvOp : borderedInv * borderedOp = 1 := mat_mul_eq_one_comm_local hOpInv
+  have hBKK_a : B_KK *ᵥ a = d_F • u_K := by
+    ext i
+    have h12 := congrFun (congrFun hInvOp (Sum.inl i)) (Sum.inr ())
+    dsimp only [borderedInv, borderedOp] at h12
+    rw [Matrix.fromBlocks_multiply] at h12
+    simp only [Matrix.fromBlocks_apply₁₂, Matrix.add_apply, Matrix.mul_apply, Matrix.of_apply,
+      Fintype.univ_punit, Finset.sum_singleton, mul_neg, Matrix.one_apply, reduceCtorEq, ↓reduceIte] at h12
+    simp only [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul]
+    rw [Finset.sum_neg_distrib] at h12
+    linarith
+  have hvK_a : dotProduct v_K a = d_F * (1 + T) - 1 := by
+    have h22 := congrFun (congrFun hInvOp (Sum.inr ())) (Sum.inr ())
+    dsimp only [borderedInv, borderedOp] at h22
+    rw [Matrix.fromBlocks_multiply] at h22
+    simp only [Matrix.fromBlocks_apply₂₂, Matrix.add_apply, Matrix.mul_apply, Matrix.of_apply,
+      Fintype.univ_punit, Finset.sum_singleton, mul_neg, Matrix.one_apply_eq] at h22
+    rw [Finset.sum_neg_distrib] at h22
+    change -(dotProduct v_K a) + (1 + T) * d_F = 1 at h22
+    linarith
+  refine ⟨hOpInv, hInvOp, hBKK_a, hblk21, hvK_a, hblk22, ?_, ?_⟩
+  · -- Non-singular branch `d_F ≠ 0`
+    intro hdF_ne
+    have hNF_unit : IsUnit (principalSub N F).det := by
+      rw [hdet_NF, isUnit_iff_ne_zero]
+      exact mul_ne_zero (isUnit_iff_ne_zero.1 hMFF_unit) hdF_ne
+    obtain ⟨hSC_unit, hBKK_eq⟩ := inv_principal_compl_eq_schurCompElim_inv N F hN_unit hNF_unit
+    have hleft_inv : (D_blk - d_F⁻¹ • Matrix.vecMulVec a b) * B_KK = 1 := by
+      have hvec : (Matrix.vecMulVec a b) * B_KK = d_F • Matrix.vecMulVec a v_K := by
+        ext i j
+        simp only [Matrix.mul_apply, Matrix.vecMulVec_apply, Matrix.smul_apply, smul_eq_mul]
+        have h1 : ∑ k : {x : V // x ∈ K}, a i * b k * B_KK k j = a i * (B_KKᵀ *ᵥ b) j := by
+          simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Finset.mul_sum]
+          refine Finset.sum_congr rfl fun k _ => by ring
+        rw [h1, hblk21, Pi.smul_apply, smul_eq_mul]; ring
+      rw [Matrix.sub_mul, smul_mul_assoc, hvec, smul_smul, inv_mul_cancel₀ hdF_ne, one_smul]
+      exact hblk11
+    have hschur_eq : schurCompElim N F = D_blk - d_F⁻¹ • Matrix.vecMulVec a b := by
+      have hBKK_eq' : B_KK = (schurCompElim N F)⁻¹ := hBKK_eq
+      calc schurCompElim N F = (D_blk - d_F⁻¹ • Matrix.vecMulVec a b) * B_KK * schurCompElim N F := by
+            rw [hleft_inv, Matrix.one_mul]
+        _ = (D_blk - d_F⁻¹ • Matrix.vecMulVec a b) * ((schurCompElim N F)⁻¹ * schurCompElim N F) := by
+            rw [hBKK_eq', Matrix.mul_assoc]
+        _ = D_blk - d_F⁻¹ • Matrix.vecMulVec a b := by
+            rw [Matrix.nonsing_inv_mul _ hSC_unit, Matrix.mul_one]
+    exact ⟨hNF_unit, hschur_eq, hBKK_eq⟩
+  · -- Singular branch `d_F = 0`: exact nullity-1 right and left nullspaces
+    intro hdF0
+    have hBa0 : B_KK *ᵥ a = 0 := by rw [hBKK_a, hdF0, zero_smul]
+    have hBb0 : B_KKᵀ *ᵥ b = 0 := by rw [hblk21, hdF0, zero_smul]
+    have hva1 : dotProduct v_K a = -1 := by rw [hvK_a, hdF0]; ring
+    have hbu1 : dotProduct b u_K = -1 := by rw [hblk22, hdF0]; ring
+    refine ⟨hBa0, hBb0, hva1, hbu1, ?_, ?_⟩
+    · intro h hh
+      let z : ({x : V // x ∈ K} ⊕ Unit) → ℝ := Sum.elim h (fun _ => 0)
+      have hz_img : borderedInv *ᵥ z = Sum.elim (fun _ => (0 : ℝ)) (fun _ => dotProduct v_K h) := by
+        ext x; cases x with
+        | inl i =>
+          have hi := congrFun hh i
+          simp only [borderedInv, z, Matrix.mulVec, dotProduct, Fintype.sum_sum_type,
+            Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₁₂, Matrix.of_apply,
+            Sum.elim_inl, Sum.elim_inr, mul_zero, Finset.sum_const_zero, add_zero]
+          simpa [Matrix.mulVec, dotProduct] using hi
+        | inr u0 =>
+          simp only [borderedInv, z, Matrix.mulVec, dotProduct, Fintype.sum_sum_type,
+            Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂, Matrix.of_apply,
+            Sum.elim_inl, Sum.elim_inr, mul_zero, Finset.sum_const_zero, add_zero]
+      have hz_back : borderedOp *ᵥ (borderedInv *ᵥ z) = z := by
+        rw [Matrix.mulVec_mulVec, hOpInv, Matrix.one_mulVec]
+      rw [hz_img] at hz_back
+      ext i
+      have hi := congrFun hz_back (Sum.inl i)
+      simp only [borderedOp, z, Matrix.mulVec, dotProduct, Fintype.sum_sum_type,
+        Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₁₂, Matrix.of_apply,
+        Sum.elim_inl, Sum.elim_inr, mul_zero, Finset.sum_const_zero, zero_add,
+        Fintype.univ_punit, Finset.sum_singleton, Pi.smul_apply, smul_eq_mul] at hi ⊢
+      linarith
+    · intro h hh
+      have hOpInvT : borderedOpᵀ * borderedInvᵀ = 1 := by
+        rw [← Matrix.transpose_mul, hInvOp, Matrix.transpose_one]
+      let z : ({x : V // x ∈ K} ⊕ Unit) → ℝ := Sum.elim h (fun _ => 0)
+      have hz_img : borderedInvᵀ *ᵥ z = Sum.elim (fun _ => (0 : ℝ)) (fun _ => dotProduct h u_K) := by
+        ext x; cases x with
+        | inl i =>
+          have hi := congrFun hh i
+          simp only [borderedInv, z, Matrix.mulVec, dotProduct, Fintype.sum_sum_type,
+            Matrix.transpose_apply, Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₂₁,
+            Matrix.of_apply, Sum.elim_inl, Sum.elim_inr, mul_zero, Finset.sum_const_zero, add_zero]
+          simpa [Matrix.mulVec, dotProduct, Matrix.transpose_apply] using hi
+        | inr u0 =>
+          simp only [borderedInv, z, Matrix.mulVec, dotProduct, Fintype.sum_sum_type,
+            Matrix.transpose_apply, Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₂,
+            Matrix.of_apply, Sum.elim_inl, Sum.elim_inr, mul_zero, Finset.sum_const_zero, add_zero]
+          refine Finset.sum_congr rfl fun k _ => mul_comm _ _
+      have hz_back : borderedOpᵀ *ᵥ (borderedInvᵀ *ᵥ z) = z := by
+        rw [Matrix.mulVec_mulVec, hOpInvT, Matrix.one_mulVec]
+      rw [hz_img] at hz_back
+      ext i
+      have hi := congrFun hz_back (Sum.inl i)
+      simp only [borderedOp, z, Matrix.mulVec, dotProduct, Fintype.sum_sum_type,
+        Matrix.transpose_apply, Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₂₁,
+        Matrix.of_apply, Sum.elim_inl, Sum.elim_inr, mul_zero,
+        Finset.sum_const_zero, zero_add, Fintype.univ_punit, Finset.sum_singleton,
+        Pi.smul_apply, smul_eq_mul] at hi ⊢
+      linarith
+
+/-- **Exact Rank-One Regular Splitting Threshold (Pure Inverse-Positive Matrix Theorem):**
+For ANY inverse-positive real matrix `N : Matrix V V ℝ` on `|V| ≥ 2` indices (`IsInvNonneg N`),
+let `B = N⁻¹`, `u = B *ᵥ 1`, `v = Bᵀ *ᵥ 1`, `T = ∑ u`, `c = min_{i,j} B i j / (u i * v j)`,
+and `t* = c / (1 - T * c)`. Then:
+1. `0 < u i`, `0 < v i`, `0 < T`, `0 ≤ c`, `T * c < 1`, and `0 ≤ t*`;
+2. For EVERY `t ≥ 0`, `N = (N + t • J) - (t • J)` is a regular splitting (`IsRegularSplitting`)
+   IF AND ONLY IF `t ≤ t*`;
+3. Whenever `0 ≤ t ≤ t*`, `(N + t • J)⁻¹ = B - (t / (1 + t * T)) • (u ⊗ v)` and
+   `perronRoot ((N + t • J)⁻¹ * (t • J)) = (t * T) / (1 + t * T) < 1`. -/
+theorem rankOne_regular_splitting_iff [Fintype V] [DecidableEq V]
+    (hn : 2 ≤ Fintype.card V) {N : Matrix V V ℝ} (hN : IsInvNonneg N) :
+    let B := N⁻¹
+    let u := B *ᵥ (fun _ => (1 : ℝ))
+    let v := Bᵀ *ᵥ (fun _ => (1 : ℝ))
+    let T := ∑ i : V, u i
+    let hVne : Nonempty V := Fintype.card_pos_iff.1 (by omega)
+    let c : ℝ :=
+      (Finset.univ : Finset (V × V)).inf'
+        (@Finset.univ_nonempty (V × V) _ (inferInstance : Nonempty (V × V)))
+        (fun p => B p.1 p.2 / (u p.1 * v p.2))
+    let tStar : ℝ := c / (1 - T * c)
+    (∀ i, 0 < u i) ∧ (∀ i, 0 < v i) ∧ 0 < T ∧ 0 ≤ c ∧ T * c < 1 ∧ 0 ≤ tStar ∧
+    (∀ t : ℝ, 0 ≤ t →
+      (IsRegularSplitting N (N + t • allOnes) (t • allOnes) ↔ t ≤ tStar)) ∧
+    (∀ t : ℝ, 0 ≤ t → t ≤ tStar →
+      (N + t • allOnes)⁻¹ = B - (t / (1 + t * T)) • Matrix.vecMulVec u v ∧
+      perronRoot ((N + t • allOnes)⁻¹ * (t • allOnes)) = (t * T) / (1 + t * T) ∧
+      perronRoot ((N + t • allOnes)⁻¹ * (t • allOnes)) < 1) := by
+  intro B u v T hVne c tStar
+  have hNB : N * B = 1 := Matrix.mul_nonsing_inv N hN.1
+  have hBN : B * N = 1 := Matrix.nonsing_inv_mul N hN.1
+  have hu_pos : ∀ i : V, 0 < u i := by
+    intro i
+    by_contra hle
+    push Not at hle
+    have hnn : ∀ j : V, 0 ≤ B i j := fun j => hN.2 i j
+    have hsum0 : ∑ j : V, B i j = 0 :=
+      le_antisymm (by simpa [u, Matrix.mulVec, dotProduct] using hle) (Finset.sum_nonneg fun j _ => hnn j)
+    have hzero : ∀ j : V, B i j = 0 := fun j =>
+      (Finset.sum_eq_zero_iff_of_nonneg fun k _ => hnn k).1 hsum0 j (Finset.mem_univ j)
+    have h1 := congrFun (congrFun hBN i) i
+    simp only [Matrix.mul_apply, Matrix.one_apply_eq] at h1
+    simp [hzero] at h1
+  have hv_pos : ∀ j : V, 0 < v j := by
+    intro j
+    by_contra hle
+    push Not at hle
+    have hnn : ∀ i : V, 0 ≤ B i j := fun i => hN.2 i j
+    have hsum0 : ∑ i : V, B i j = 0 :=
+      le_antisymm (by simpa [v, Matrix.mulVec, dotProduct, Matrix.transpose_apply] using hle)
+        (Finset.sum_nonneg fun i _ => hnn i)
+    have hzero : ∀ i : V, B i j = 0 := fun i =>
+      (Finset.sum_eq_zero_iff_of_nonneg fun k _ => hnn k).1 hsum0 i (Finset.mem_univ i)
+    have h1 := congrFun (congrFun hNB j) j
+    simp only [Matrix.mul_apply, Matrix.one_apply_eq] at h1
+    simp [hzero] at h1
+  have hT_pos : 0 < T := Finset.sum_pos (fun i _ => hu_pos i) Finset.univ_nonempty
+  have hsum_v : ∑ j : V, v j = T := by
+    dsimp only [v, T, u]
+    simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, mul_one]
+    exact Finset.sum_comm
+  have hc_nn : 0 ≤ c := by
+    dsimp only [c]
+    rw [Finset.le_inf'_iff]
+    intro p _
+    exact div_nonneg (hN.2 p.1 p.2) (le_of_lt (mul_pos (hu_pos p.1) (hv_pos p.2)))
+  have hc_le : ∀ i j : V, c * (u i * v j) ≤ B i j := by
+    intro i j
+    have hle : c ≤ B i j / (u i * v j) := Finset.inf'_le _ (Finset.mem_univ (i, j))
+    exact (le_div_iff₀ (mul_pos (hu_pos i) (hv_pos j))).1 hle
+  -- `T * c < 1` (equality forces rank-1 `B = c • (u ⊗ v)`, impossible on `|V| ≥ 2`)
+  have hTc_lt1 : T * c < 1 := by
+    have hsum_le : c * (T * T) ≤ T := by
+      have h1 : ∑ i : V, ∑ j : V, c * (u i * v j) ≤ ∑ i : V, ∑ j : V, B i j :=
+        Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hc_le i j
+      have hL : ∑ i : V, ∑ j : V, c * (u i * v j) = c * (T * T) := by
+        calc ∑ i : V, ∑ j : V, c * (u i * v j)
+            = ∑ i : V, c * (u i * ∑ j : V, v j) :=
+                Finset.sum_congr rfl fun i _ => by rw [← Finset.mul_sum, ← Finset.mul_sum]
+          _ = c * ((∑ i : V, u i) * T) := by
+                rw [hsum_v, ← Finset.mul_sum, ← Finset.sum_mul]
+          _ = c * (T * T) := rfl
+      have hR : ∑ i : V, ∑ j : V, B i j = T := by
+        dsimp only [T, u]; simp [Matrix.mulVec, dotProduct]
+      linarith
+    have hTc_le1 : T * c ≤ 1 := by nlinarith
+    rcases lt_or_eq_of_le hTc_le1 with hlt | heq
+    · exact hlt
+    · exfalso
+      have hdiff0 : ∑ i : V, ∑ j : V, (B i j - c * (u i * v j)) = 0 := by
+        have hR : ∑ i : V, ∑ j : V, B i j = T := by
+          dsimp only [T, u]; simp [Matrix.mulVec, dotProduct]
+        have hL : ∑ i : V, ∑ j : V, c * (u i * v j) = c * (T * T) := by
+          calc ∑ i : V, ∑ j : V, c * (u i * v j)
+              = ∑ i : V, c * (u i * ∑ j : V, v j) :=
+                  Finset.sum_congr rfl fun i _ => by rw [← Finset.mul_sum, ← Finset.mul_sum]
+            _ = c * ((∑ i : V, u i) * T) := by
+                  rw [hsum_v, ← Finset.mul_sum, ← Finset.sum_mul]
+            _ = c * (T * T) := rfl
+        simp_rw [Finset.sum_sub_distrib, hR, hL]
+        nlinarith
+      have hB_eq : ∀ i j : V, B i j = c * (u i * v j) := by
+        intro i j
+        have hi0 := (Finset.sum_eq_zero_iff_of_nonneg fun k _ =>
+          Finset.sum_nonneg fun l _ => sub_nonneg.2 (hc_le k l)).1 hdiff0 i (Finset.mem_univ i)
+        have hij0 := (Finset.sum_eq_zero_iff_of_nonneg fun l _ =>
+          sub_nonneg.2 (hc_le i l)).1 hi0 j (Finset.mem_univ j)
+        linarith
+      obtain ⟨i₁, i₂, hne⟩ := Fintype.one_lt_card_iff.1 (by omega : 1 < Fintype.card V)
+      let w : V → ℝ := fun k => if k = i₁ then v i₂ else if k = i₂ then -v i₁ else 0
+      have hBw : B *ᵥ w = 0 := by
+        ext i
+        simp only [Matrix.mulVec, dotProduct, hB_eq, w, Pi.zero_apply]
+        have h1 : ∑ k : V, c * (u i * v k) * (if k = i₁ then v i₂ else if k = i₂ then -v i₁ else 0) =
+            c * (u i * v i₁) * v i₂ + c * (u i * v i₂) * (-v i₁) := by
+          rw [Finset.sum_eq_add i₁ i₂ hne]
+          · simp [hne.symm]
+          · rintro k _ ⟨hk1, hk2⟩; simp [hk1, hk2]
+          · intro h; exact (h (Finset.mem_univ i₁)).elim
+          · intro h; exact (h (Finset.mem_univ i₂)).elim
+        rw [h1]; ring
+      have hw0 : w = 0 := by
+        have := congrArg (N *ᵥ ·) hBw
+        rw [Matrix.mulVec_mulVec, hNB, Matrix.one_mulVec, Matrix.mulVec_zero] at this
+        exact this
+      have hi1 := congrFun hw0 i₁
+      simp only [w, ↓reduceIte, Pi.zero_apply] at hi1
+      linarith [hv_pos i₂]
+  have hden_pos : 0 < 1 - T * c := sub_pos.2 hTc_lt1
+  have htStar_nn : 0 ≤ tStar := div_nonneg hc_nn (le_of_lt hden_pos)
+  -- Sherman–Morrison right inverse for every `t ≥ 0`
+  have hSM : ∀ t : ℝ, 0 ≤ t →
+      (N + t • allOnes) * (B - (t / (1 + t * T)) • Matrix.vecMulVec u v) = 1 := by
+    intro t ht
+    have h1t_pos : 0 < 1 + t * T := by positivity
+    have hallB : allOnes * B = Matrix.vecMulVec (fun _ => (1 : ℝ)) v := by
+      ext i j
+      simp only [Matrix.mul_apply, SignedSupport.allOnes_apply, one_mul, Matrix.vecMulVec_apply, v,
+        Matrix.mulVec, dotProduct, Matrix.transpose_apply, mul_one]
+    have hNuv : N * Matrix.vecMulVec u v = Matrix.vecMulVec (fun _ => (1 : ℝ)) v := by
+      have hNu : N *ᵥ u = fun _ => (1 : ℝ) := by
+        dsimp only [u]; rw [Matrix.mulVec_mulVec, hNB, Matrix.one_mulVec]
+      ext i j
+      simp only [Matrix.mul_apply, Matrix.vecMulVec_apply, one_mul]
+      have h1 : ∑ k : V, N i k * (u k * v j) = (N *ᵥ u) i * v j := by
+        simp only [Matrix.mulVec, dotProduct, Finset.sum_mul]; refine Finset.sum_congr rfl fun k _ => by ring
+      rw [h1, hNu]; simp
+    have halluv : allOnes * Matrix.vecMulVec u v = T • Matrix.vecMulVec (fun _ => (1 : ℝ)) v := by
+      ext i j
+      simp only [Matrix.mul_apply, SignedSupport.allOnes_apply, one_mul, Matrix.vecMulVec_apply,
+        Matrix.smul_apply, smul_eq_mul, T]
+      rw [← Finset.sum_mul]
+    rw [Matrix.add_mul, Matrix.mul_sub, Matrix.mul_sub, smul_mul_assoc,
+      mul_smul_comm, mul_smul_comm, smul_mul_assoc,
+      hNB, hallB, hNuv, halluv, smul_smul, smul_smul]
+    ext i j
+    simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul,
+      Matrix.vecMulVec_apply, one_mul]
+    have hcoeff : t - t / (1 + t * T) - t * (t / (1 + t * T) * T) = 0 := by
+      field_simp [h1t_pos.ne']; ring
+    linear_combination hcoeff * v j
+  -- Equivalence `IsRegularSplitting N (N + t • J) (t • J) ↔ t ≤ tStar` for `t ≥ 0`
+  have hiff : ∀ t : ℝ, 0 ≤ t →
+      (IsRegularSplitting N (N + t • allOnes) (t • allOnes) ↔ t ≤ tStar) := by
+    intro t ht
+    have h1t_pos : 0 < 1 + t * T := by positivity
+    let Pt := N + t • allOnes
+    let Ct := B - (t / (1 + t * T)) • Matrix.vecMulVec u v
+    have hPtCt : Pt * Ct = 1 := hSM t ht
+    have hPt_unit : IsUnit Pt.det := by
+      have hdet := congrArg Matrix.det hPtCt
+      rw [Matrix.det_mul, Matrix.det_one] at hdet
+      exact isUnit_iff_exists_inv.2 ⟨Ct.det, hdet⟩
+    have hPt_inv : Pt⁻¹ = Ct := by
+      calc Pt⁻¹ = Pt⁻¹ * (Pt * Ct) := by rw [hPtCt, Matrix.mul_one]
+        _ = (Pt⁻¹ * Pt) * Ct := (Matrix.mul_assoc _ _ _).symm
+        _ = Ct := by rw [Matrix.nonsing_inv_mul Pt hPt_unit, Matrix.one_mul]
+    have hnn_iff : IsNonneg Ct ↔ t ≤ tStar := by
+      constructor
+      · intro hCt_nn
+        have hfrac_le : t / (1 + t * T) ≤ c := by
+          dsimp only [c]
+          rw [Finset.le_inf'_iff]
+          intro p _
+          have hp := hCt_nn p.1 p.2
+          simp only [Ct, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Matrix.vecMulVec_apply] at hp
+          exact (le_div_iff₀ (mul_pos (hu_pos p.1) (hv_pos p.2))).2 (by linarith)
+        have h1 : t ≤ c * (1 + t * T) := (div_le_iff₀ h1t_pos).1 hfrac_le
+        exact (le_div_iff₀ hden_pos).2 (by nlinarith)
+      · intro htle i j
+        have h1 : t * (1 - T * c) ≤ c := (le_div_iff₀ hden_pos).1 htle
+        have hfrac_le : t / (1 + t * T) ≤ c := (div_le_iff₀ h1t_pos).2 (by nlinarith)
+        have h2 := hc_le i j
+        have huv_pos : 0 < u i * v j := mul_pos (hu_pos i) (hv_pos j)
+        simp only [Ct, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Matrix.vecMulVec_apply]
+        nlinarith
+    constructor
+    · intro hs
+      exact hnn_iff.1 (hPt_inv ▸ hs.2.1.2)
+    · intro htle
+      refine ⟨by ext i j; simp, ⟨hPt_unit, hPt_inv ▸ hnn_iff.2 htle⟩,
+        fun i j => by simp [SignedSupport.allOnes_apply, ht]⟩
+  refine ⟨hu_pos, hv_pos, hT_pos, hc_nn, hTc_lt1, htStar_nn, hiff, ?_⟩
+  intro t ht htle
+  have h1t_pos : 0 < 1 + t * T := by positivity
+  let Pt := N + t • allOnes
+  let Ct := B - (t / (1 + t * T)) • Matrix.vecMulVec u v
+  have hPtCt : Pt * Ct = 1 := hSM t ht
+  have hPt_unit : IsUnit Pt.det := by
+    have hdet := congrArg Matrix.det hPtCt
+    rw [Matrix.det_mul, Matrix.det_one] at hdet
+    exact isUnit_iff_exists_inv.2 ⟨Ct.det, hdet⟩
+  have hPt_inv : Pt⁻¹ = Ct := by
+    calc Pt⁻¹ = Pt⁻¹ * (Pt * Ct) := by rw [hPtCt, Matrix.mul_one]
+      _ = (Pt⁻¹ * Pt) * Ct := (Matrix.mul_assoc _ _ _).symm
+      _ = Ct := by rw [Matrix.nonsing_inv_mul Pt hPt_unit, Matrix.one_mul]
+  have hs : IsRegularSplitting N Pt (t • allOnes) := (hiff t ht).2 htle
+  have hratio := perronRoot_weak_regular_eq_ratio hs.toWeakFirst hN
+  have hH_nn : IsNonneg (B * (t • allOnes)) := hratio.1
+  have hH_eig : (B * (t • allOnes)) *ᵥ u = (t * T) • u := by
+    ext i
+    rw [mul_smul_comm, Matrix.smul_mulVec]
+    simp only [Pi.smul_apply, smul_eq_mul]
+    have hBa : ((B * allOnes) *ᵥ u) i = u i * T := by
+      rw [← Matrix.mulVec_mulVec]
+      have hallu : allOnes *ᵥ u = fun _ => T := by
+        ext k; simp [Matrix.mulVec, dotProduct, SignedSupport.allOnes_apply, T]
+      rw [hallu]
+      simp only [Matrix.mulVec, dotProduct, u, mul_one]
+      rw [← Finset.sum_mul]
+    rw [hBa]; ring
+  have hρH : perronRoot (B * (t • allOnes)) = t * T :=
+    (SpectralPerron.eigenvalue_eq_perronRoot_of_pos_eigenvector hH_nn hu_pos hH_eig).symm
+  have hρ_eq : perronRoot (Pt⁻¹ * (t • allOnes)) = (t * T) / (1 + t * T) := by
+    rw [hratio.2, hρH]
+  have hρ_lt1 : perronRoot (Pt⁻¹ * (t • allOnes)) < 1 := by
+    rw [hρ_eq, div_lt_one h1t_pos]; linarith
+  exact ⟨hPt_inv, hρ_eq, hρ_lt1⟩
+
+/-- **Strict Upper Bound `t* < 1` for Nonnegative Shifted Matrices with `∑ (M i i)⁻¹ ≥ 1`:**
+Under the hypotheses of `rankOne_regular_splitting_iff`, if `M := N + allOnes` is entrywise
+nonnegative with strictly positive diagonal satisfying `1 ≤ ∑ i, (M i i)⁻¹` (in particular,
+whenever `M` has all diagonal entries `1`), then the exact regular-splitting threshold satisfies
+`t* < 1` strictly. -/
+theorem rankOne_regular_splitting_tStar_lt_one [Fintype V] [DecidableEq V]
+    (hn : 2 ≤ Fintype.card V) {N : Matrix V V ℝ} (hN : IsInvNonneg N)
+    (hM_nn : IsNonneg (N + (allOnes : Matrix V V ℝ)))
+    (hM_diag_pos : ∀ i : V, (0 : ℝ) < (N + (allOnes : Matrix V V ℝ)) i i)
+    (hM_inv_sum : (1 : ℝ) ≤ ∑ i : V, ((N + (allOnes : Matrix V V ℝ)) i i)⁻¹) :
+    let B := N⁻¹
+    let u := B *ᵥ (fun _ => (1 : ℝ))
+    let v := Bᵀ *ᵥ (fun _ => (1 : ℝ))
+    let T := ∑ i : V, u i
+    let hVne : Nonempty V := Fintype.card_pos_iff.1 (by omega)
+    let c : ℝ :=
+      (Finset.univ : Finset (V × V)).inf'
+        (@Finset.univ_nonempty (V × V) _ (inferInstance : Nonempty (V × V)))
+        (fun p => B p.1 p.2 / (u p.1 * v p.2))
+    c / (1 - T * c) < 1 := by
+  intro B u v T hVne c
+  obtain ⟨hu_pos, _, hT_pos, _, _, _, hiff, _⟩ := rankOne_regular_splitting_iff hn hN
+  by_contra hge
+  push Not at hge
+  have hs1 : IsRegularSplitting N (N + (1 : ℝ) • allOnes) ((1 : ℝ) • allOnes) :=
+    (hiff 1 zero_le_one).2 hge
+  let M : Matrix V V ℝ := N + allOnes
+  have hM_eq : N + (1 : ℝ) • allOnes = M := by simp [M]
+  have hM_inv : IsInvNonneg M := hM_eq ▸ hs1.2.1
+  have hM_left : M⁻¹ * M = 1 := Matrix.nonsing_inv_mul M hM_inv.1
+  have hM_right : M * M⁻¹ = 1 := Matrix.mul_nonsing_inv M hM_inv.1
+  have hMinv_diag : ∀ i j : V, i ≠ j → M⁻¹ i j = 0 := by
+    intro i j hij
+    have h0 := congrFun (congrFun hM_left i) j
+    simp only [Matrix.mul_apply, Matrix.one_apply, hij, ↓reduceIte] at h0
+    have hterm : M⁻¹ i j * M j j ≤ ∑ k : V, M⁻¹ i k * M k j :=
+      Finset.single_le_sum (fun k _ => mul_nonneg (hM_inv.2 i k) (hM_nn k j)) (Finset.mem_univ j)
+    have hnn : 0 ≤ M⁻¹ i j := hM_inv.2 i j
+    nlinarith [hM_diag_pos j]
+  have hM_diag_zero : ∀ i j : V, i ≠ j → M i j = 0 := by
+    intro i j hij
+    have h1 : M⁻¹ j j * M j j = 1 := by
+      have hii := congrFun (congrFun hM_left j) j
+      simp only [Matrix.mul_apply, Matrix.one_apply_eq] at hii
+      rw [Finset.sum_eq_single j] at hii
+      · exact hii
+      · intro k _ hkj; rw [hMinv_diag j k hkj.symm, zero_mul]
+      · intro h; exact (h (Finset.mem_univ j)).elim
+    have hMinv_jj_pos : 0 < M⁻¹ j j := by nlinarith [hM_diag_pos j]
+    have h0 := congrFun (congrFun hM_right i) j
+    simp only [Matrix.mul_apply, Matrix.one_apply, hij, ↓reduceIte] at h0
+    rw [Finset.sum_eq_single j] at h0
+    · exact (mul_eq_zero.1 h0).resolve_right (ne_of_gt hMinv_jj_pos)
+    · intro k _ hkj; rw [hMinv_diag k j hkj, mul_zero]
+    · intro h; exact (h (Finset.mem_univ j)).elim
+  have hNB : N * B = 1 := Matrix.mul_nonsing_inv N hN.1
+  have hNu : N *ᵥ u = fun _ => (1 : ℝ) := by
+    dsimp only [u]; rw [Matrix.mulVec_mulVec, hNB, Matrix.one_mulVec]
+  have hu_eq : ∀ i : V, u i = (1 + T) * (M i i)⁻¹ := by
+    intro i
+    have hi := congrFun hNu i
+    have hN_eq : N = M - allOnes := by simp [M]
+    rw [hN_eq, Matrix.sub_mulVec] at hi
+    simp only [Pi.sub_apply] at hi
+    have hMu : (M *ᵥ u) i = M i i * u i := by
+      simp only [Matrix.mulVec, dotProduct]
+      rw [Finset.sum_eq_single i]
+      · intro k _ hki; rw [hM_diag_zero i k hki.symm, zero_mul]
+      · intro h; exact (h (Finset.mem_univ i)).elim
+    have hJu : (allOnes *ᵥ u) i = T := by
+      simp [Matrix.mulVec, dotProduct, SignedSupport.allOnes_apply, T]
+    rw [hMu, hJu] at hi
+    have hMii_ne : M i i ≠ 0 := ne_of_gt (hM_diag_pos i)
+    calc u i = (M i i * u i) * (M i i)⁻¹ := by field_simp [hMii_ne]
+      _ = (1 + T) * (M i i)⁻¹ := by rw [show M i i * u i = 1 + T by linarith]
+  have hsum_T : T = (1 + T) * ∑ i : V, (M i i)⁻¹ := by
+    calc T = ∑ i : V, u i := rfl
+      _ = ∑ i : V, (1 + T) * (M i i)⁻¹ := Finset.sum_congr rfl fun i _ => hu_eq i
+      _ = (1 + T) * ∑ i : V, (M i i)⁻¹ := (Finset.mul_sum _ _ _).symm
+  nlinarith
+
+end BorderedSchurAndRankOneSplitting
 
 end DATG.Core.SchurMonotonicity

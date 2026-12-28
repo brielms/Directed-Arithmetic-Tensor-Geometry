@@ -26,12 +26,13 @@ import DATG.Core.LayeredGirth
 import DATG.Core.DirectedConnectivity
 import DATG.Core.RegularityStability
 import DATG.Core.StationaryQuadratic
+import DATG.Core.IndependentSets
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (27 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (28 Purified Engines + Bridges)
 
-Unified root aggregator importing all twenty-seven maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all twenty-eight maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic` and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
 `[propext, Classical.choice, Quot.sound]`).
@@ -211,19 +212,26 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     stochastic stationary chain `L = (I + q A) diag(x)` (`secondMarkov_stationary`, `1 ≤ σ C`),
     exact exponent-2 non-edge SOS identity (`exponent_two_nonedge_sos`), Fréchet–Hoeffding
     quantile rearrangement & full `[0, 2]` power-window criterion
-    (`quadratic_le_one_implies_monotone_tilts_and_power_window`), universal 4-step concentration
-    (`fourStep_stationary_concentration`, `4 ∑ λ_i m_i² ≤ 1` with exact `C_4` rigidity),
-    Motzkin–Straus weighted triangle-free bound & arbitrary regular-fiber compositions
-    (`regularFiber_shortcutFree_base_quadratic_le_one`), and non-Cayley biregular two-block
-    weighted second-neighborhood product law (`biregular_twoBlock_secondNbhd_product_bound`),
-    diameter-`≤ 5` & 3-triangle Bernstein closure (`biregular_twoBlock_halfRatio_and_quadratic_le_one`).
-28. `DATG.Core.Bridges`: Lossless canonical bijections (`dpcgEquivHR`, `dpcgEquivCov`,
-    `hrEquivCov`), exact invariant preservation, & pure minimax–coverage equalities.
+    (`quadratic_le_one_implies_monotone_tilts_and_power_window`), universal all-`q` Markov ceiling
+    (`qStep_stationary_prob_le_inv_succ`, `p_v ≤ 1/(q+1)`), universal all-`q` `(q+1)`-step
+    concentration (`qStep_stationary_concentration`, `(q+1) ∑ λ_i m_i² ≤ 1` with exact `C_{q+1}`
+    rigidity), full Motzkin–Straus & Turán (`motzkin_straus_cliqueFree`, `turan_edge_bound`),
+    arbitrary regular-fiber compositions (`regularFiber_shortcutFree_base_quadratic_le_one`), and
+    non-group biregular two-block weighted second-neighborhood product law + 3-triangle Bernstein
+    closure (`biregular_twoBlock_halfRatio_and_quadratic_le_one`).
+28. `DATG.Core.IndependentSets`: Finite independent-set numbers (`indepNum`) and Staton's Theorem
+    (1979) via Heckman–Thomas (2001) (`staton_subcubic_triangleFree_indep`: every finite
+    triangle-free subcubic simple graph satisfies `5 |V| ≤ 14 α(G)`).
+29. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
+    `HoleRotation`, `Coverage`, `CutFlow.MultiDigraph`, `DirectedConnectivity.CapDigraph`,
+    `PlanarDuality.OrientedCombMap`, underlying `SimpleGraph`s, vertex-transitivity, and directed
+    girth / `QFree`, plus the four-engine fusion proof of Alon–Tarsi (1992) Planar Bipartite
+    3-List-Colorability (`planar_bipartite_three_list_colorable`).
 -/
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all twenty-seven purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all twenty-eight purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

@@ -30,7 +30,7 @@ conjecture-specific specialization:
      family on any directed multigraph is totally unimodular.
    - `crossing_tight_boxPoly_exists_int_min`, `edmonds_giles_submodular_flow_int_min`,
      `edmonds_giles_supermodular_flow_int_min`, and `frank_crossing_supermodular_dual_rounding`.
-3. **Lucchesi–Younger Min-Max Theorem (1978), Fractional Woodall, & Non-Tight Cross-Free Peeling
+3. **Lucchesi–Younger Min-Max Theorem (1978), Fractional Dijoin Packing, & Non-Tight Cross-Free Peeling
    (`Section 3`):**
    - `dijoin_polytope_exists_int_min`: exact `{0, 1}`-integrality of the dijoin polytope for
      arbitrary real arc weights.
@@ -38,11 +38,11 @@ conjecture-specific specialization:
      `tauDJ = tauStarDJ = nuStarDC = nuDC`.
    - `lucchesi_younger_weighted` and `lucchesi_younger_unweighted` (with cross-free optimal
      dicut-packing witnesses) plus `exists_crossFree_optimal_dicut_packing`.
-   - `fractional_woodall_eq_tauDC`: exact unconditional fractional Woodall equality
+   - `fractional_dijoin_packing_eq_tauDC`: exact unconditional fractional dijoin-packing equality
      `ν*_dj(D, w) = τ_dc(D, w)` for all `w : A → ℕ`.
-   - `hasDijoinPacking_of_crossFree_nontight` and `woodall_eq_of_crossFree_nontight`: two-sided
-     cross-free submodular-flow peeling proving `nuDJ D w = tauDC D w` whenever the strictly
-     non-tight dicut family `{U | k < w(δ⁺(U))}` is cross-free.
+   - `hasDijoinPacking_of_crossFree_nontight`: two-sided cross-free submodular-flow peeling
+     proving `HasDijoinPacking D w k` whenever the strictly non-tight dicut family
+     `{U | k < w(δ⁺(U))}` is cross-free.
 -/
 
 namespace DATG.Core.LucchesiYounger
@@ -1604,7 +1604,7 @@ theorem frank_crossing_supermodular_dual_rounding (arc : A → V × V)
 
 end SubmodularFlows
 
-/-! ## Section 3: Lucchesi–Younger Min-Max Theorem (1978), Fractional Woodall & Non-Tight Peeling -/
+/-! ## Section 3: Lucchesi–Younger Min-Max Theorem (1978), Fractional Dijoin Packing & Non-Tight Peeling -/
 
 section LucchesiYounger
 
@@ -2120,11 +2120,11 @@ noncomputable def dijoinMatrix (D : MultiDigraph V A) :
 noncomputable def nuStarDJ (D : MultiDigraph V A) (w : A → ℕ) : ℝ :=
   nuStar (dijoinMatrix D) w (fun _ => 1)
 
-/-- **Unconditional Fractional Woodall Theorem (via Lucchesi–Younger Blocker Idealness):**
+/-- **Unconditional Fractional Dijoin-Packing Theorem (via Lucchesi–Younger Blocker Idealness):**
 For EVERY finite `MultiDigraph` with at least one dicut and nonempty dicuts (in particular every
 non-strongly-connected weakly connected digraph) and EVERY arc capacity `w : A → ℕ` (including
 arbitrary zero-capacity arcs), `ν*_dj(D, w) = τ_dc(D, w)`. -/
-theorem fractional_woodall_eq_tauDC (D : MultiDigraph V A) (w : A → ℕ)
+theorem fractional_dijoin_packing_eq_tauDC (D : MultiDigraph V A) (w : A → ℕ)
     (hD : HasDicut D)
     (hnonempty : ∀ U : Finset V, IsDicutShore D U → (dicut D U).Nonempty) :
     nuStarDJ D w = (tauDC D w : ℝ) := by
@@ -2241,7 +2241,7 @@ theorem fractional_woodall_eq_tauDC (D : MultiDigraph V A) (w : A → ℕ)
     linarith
   exact le_antisymm hle hge
 
-/-- **Two-Sided Non-Tight Cross-Free Peeling Theorem (All-`k` Submodular-Flow Woodall Closure):**
+/-- **Two-Sided Non-Tight Cross-Free Peeling Theorem (All-`k` Submodular-Flow Dijoin Packing):**
 For ANY finite `MultiDigraph` with capacities `w : A → ℕ` and any `k : ℕ`, if every dicut has
 capacity `≥ k` and the strictly non-tight dicut shores `{U ∈ dicutShores D | k < cutCap D w U}`
 are **cross-free** (while tight dicuts `cutCap D w U = k` may cross arbitrarily!), then `(D, w)`

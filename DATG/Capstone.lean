@@ -4,7 +4,7 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all twenty-seven purified
+Re-exports and witnesses headline kernel-verified theorems across all twenty-eight purified
 `DATG.Core` engines and all six populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
 `NL`, `Tuza`, `SNC`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
@@ -760,10 +760,10 @@ theorem datg_core_master_showcase :
     (∀ {V : Type*} [Fintype V] [DecidableEq V] (A : Matrix V V ℤ) {q : ℤ}, 2 ≤ q →
         IsUnit (((1 : Matrix V V ℤ) + q • A - DATG.Core.SignedSupport.allOnes).map
           (Int.cast : ℤ → ℝ)).det →
-        (∀ i j : V, 0 ≤ (((1 : Matrix V V ℤ) + q • A - DATG.Core.SignedSupport.allOnes).map
+        (∀ i j : V, (0 : ℝ) ≤ (((1 : Matrix V V ℤ) + q • A - DATG.Core.SignedSupport.allOnes).map
           (Int.cast : ℤ → ℝ))⁻¹ i j) →
         ∀ {i j : V}, i ≠ j →
-        0 < (((1 : Matrix V V ℤ) + q • A - DATG.Core.SignedSupport.allOnes).map
+        (0 : ℝ) < (((1 : Matrix V V ℤ) + q • A - DATG.Core.SignedSupport.allOnes).map
           (Int.cast : ℤ → ℝ))⁻¹ i j) ∧
     (∀ {q : ℕ}, 2 ≤ q →
         (DATG.Targets.CH.SignedInverseAndStability.UniversalCH q ↔
@@ -1128,7 +1128,144 @@ theorem datg_core_master_showcase :
         (0 ≤ DATG.Core.StationaryQuadratic.stationaryScore D x π ∧
           (DATG.Core.StationaryQuadratic.twoBlockP V₁ d₀₁ ≠
               DATG.Core.StationaryQuadratic.twoBlockQ V₀ d₁₀ →
-            0 < DATG.Core.StationaryQuadratic.stationaryScore D x π))) := by
+            0 < DATG.Core.StationaryQuadratic.stationaryScore D x π))) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {D : DATG.Core.Coverage.Digraph V} {q : ℕ},
+        3 ≤ q → 2 ≤ Fintype.card V → D.IsStronglyConnected → DATG.Core.GaloisResidual.QFree D q →
+        ∀ {X lam p : V → ℝ}, (∀ i, 0 < X i) → (∀ i, 0 ≤ lam i) → (∀ i, lam i ≤ 1) →
+        (∀ i, lam i * X i + (q : ℝ) * DATG.Core.StationaryQuadratic.outMass D X i = 1) →
+        (∀ i, 0 < p i) → (∑ i : V, p i = 1) →
+        (DATG.Core.StationaryQuadratic.weightBiasedMarkov D X)ᵀ *ᵥ p = p →
+        let c : V → ℝ := fun i => lam i * X i
+        let b : V → ℝ := fun i => (1 - c i)⁻¹
+        let m : V → ℝ := fun i => p i * b i / ∑ j : V, p j * b j
+        ((q + 1 : ℝ) * ∑ i : V, lam i * (m i) ^ 2 ≤ 1) ∧
+        ((q + 1 : ℝ) * ∑ i : V, lam i * (m i) ^ 2 = 1 →
+          Fintype.card V = q + 1 ∧ (∀ i : V, lam i = 1) ∧
+          (∀ i : V, X i = 1 / ((q : ℝ) + 1)) ∧
+          ∃ e : Fin (q + 1) ≃ V, ∀ a b : Fin (q + 1),
+            D.adj (e a) (e b) ↔ b.val = (a.val + 1) % (q + 1))) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} {ω : ℕ},
+        1 ≤ ω → G.CliqueFree (ω + 1) →
+        ∀ {m : V → ℝ}, (∀ i, 0 ≤ m i) → (∑ i : V, m i = 1) →
+        ∑ i : V, ∑ j : V, (if G.Adj i j then m i * m j else 0) ≤ 1 - 1 / (ω : ℝ)) ∧
+    (∀ {D : Type*} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.CombMap D),
+        M.IsPlanarMap → M.IsSimpleMap →
+        ∃ c : M.Vertex → Fin 5, ∀ d : D, c (M.vertOf d) ≠ c (M.vertOf (M.α d))) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V),
+        (∀ v : V, G.degree v = 3) → (∀ e ∈ G.edgeSet, ¬G.IsBridge e) →
+        DATG.Core.BlossomMatching.HasPerfectMatching G) ∧
+    (∀ {W : Type*} [Fintype W] [DecidableEq W] (G : SimpleGraph W),
+        G.CliqueFree 3 → (∀ v : W, G.degree v ≤ 3) →
+        5 * Fintype.card W ≤ 14 * DATG.Core.IndependentSets.indepNum G) ∧
+    (∀ {D : Type*} [Fintype D] [DecidableEq D] {α : Type*} [DecidableEq α]
+        (M : DATG.Core.PlanarDuality.CombMap D),
+        M.IsPlanarMap → M.IsSimpleMap →
+        (∃ φ : M.Vertex → Bool, ∀ u v : M.Vertex, M.toSimpleGraph.Adj u v → φ u ≠ φ v) →
+        ∀ (L : M.Vertex → Finset α), (∀ v : M.Vertex, 3 ≤ (L v).card) →
+        ∃ c : M.Vertex → α,
+          (∀ v : M.Vertex, c v ∈ L v) ∧
+          (∀ u v : M.Vertex, M.toSimpleGraph.Adj u v → c u ≠ c v)) ∧
+    (∀ {V : Type*} [DecidableEq V] (ℒ₁ ℒ₂ : Finset (Finset V)),
+        DATG.Core.TotalUnimodularity.IsLaminar ℒ₁ →
+        DATG.Core.TotalUnimodularity.IsLaminar ℒ₂ →
+        DATG.Core.TotalUnimodularity.IsTotallyUnimodular
+          (fun (r : {U : Finset V // U ∈ ℒ₁} ⊕ {U : Finset V // U ∈ ℒ₂}) (v : V) =>
+            match r with
+            | Sum.inl U => if v ∈ U.1 then (1 : ℤ) else 0
+            | Sum.inr U => if v ∈ U.1 then (1 : ℤ) else 0)) ∧
+    (∀ {α : Type*} [Fintype α] [DecidableEq α]
+        (M : DATG.Core.MatroidIntersection.FinMatroid α) (F : Finset α),
+        Fintype.card α = 2 * M.rank Finset.univ →
+        (∃ B₀ B₁ : Finset α, M.IsBasis B₀ Finset.univ ∧ M.IsBasis B₁ Finset.univ ∧
+          Disjoint B₀ B₁ ∧ B₀ ∪ B₁ = Finset.univ) →
+        F.card = 4 → M.rank F = 2 →
+        DATG.Core.MatroidIntersection.IsGoodMatroid
+          (DATG.Core.MatroidIntersection.matroidContract M F) →
+        DATG.Core.MatroidIntersection.IsGoodMatroid M) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] (D : DATG.Core.HoleRotation.Digraph V) {Δ : ℕ},
+        3 ≤ Δ → ∀ (T : Finset V),
+        (∀ u ∈ T, ∀ v ∈ T, DATG.Core.HoleRotation.Digraph.undirReach D T u v) →
+        (∀ v ∈ T, D.totDegOn T v = Δ) → Δ + 1 < T.card →
+        ∃ col : V → Fin Δ, ∀ u ∈ T, ∀ v ∈ T, D.adj u v → col u ≠ col v) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {D : DATG.Core.Coverage.Digraph V},
+        DATG.Core.GaloisResidual.QFree D 3 →
+        ∀ {V₀ V₁ : Finset V} {d₀₀ d₁₁ d₀₁ d₁₀ : ℕ},
+        DATG.Core.StationaryQuadratic.IsBiregularTwoBlock D V₀ V₁ d₀₀ d₁₁ d₀₁ d₁₀ →
+        DATG.Targets.CH.SignedInverseAndStability.WeightedCH D 3) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        {D : DATG.Core.Coverage.Digraph V} {r : ℕ},
+        DATG.Targets.CH.QFree D 3 → (∀ v : V, r ≤ DATG.Targets.CH.outDeg D v) →
+        200 * r ≤ 69 * Fintype.card V) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        {D : DATG.Core.Coverage.Digraph V} {q r : ℕ},
+        2 ≤ q → DATG.Targets.CH.QFree D q → (∀ v : V, r ≤ DATG.Targets.CH.outDeg D v) →
+        3 * q * r ≤ 4 * Fintype.card V) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        {D : DATG.Core.Coverage.Digraph V} {q r : ℕ},
+        5800 ≤ q → DATG.Targets.CH.QFree D q → (∀ v : V, r ≤ DATG.Targets.CH.outDeg D v) →
+        25 * q * r ≤ 32 * Fintype.card V) ∧
+    (∀ {α : Type*} [Fintype α] [DecidableEq α]
+        (M : DATG.Core.MatroidIntersection.FinMatroid α),
+        M.rank Finset.univ ≤ 4 →
+        DATG.Targets.Woodall.Rank4And5.HasThreeBasePartition M →
+        DATG.Targets.Woodall.Rank4And5.HasGoodBasisComplement M) ∧
+    (∀ {V A : Type*} [Fintype V] [DecidableEq V] [Fintype A] [DecidableEq A]
+        (D : DATG.Core.CutFlow.MultiDigraph V A),
+        DATG.Core.CutFlow.HasDicut D →
+        3 ≤ DATG.Core.CutFlow.tauDC D (fun _ => 1) →
+        min (DATG.Core.CutFlow.rho 3 D (fun _ => 1))
+            (DATG.Core.CutFlow.rho 3 D.rev (fun _ => 1)) ≤ 4 →
+        3 ≤ DATG.Core.CutFlow.nuDJ D (fun _ => 1)) ∧
+    (∀ {α : Type*} [Fintype α] [DecidableEq α]
+        (M : DATG.Core.MatroidIntersection.FinMatroid α),
+        M.rank Finset.univ = 5 →
+        DATG.Targets.Woodall.Rank4And5.HasThreeBasePartition M →
+        ∀ (F : Finset α), 1 ≤ M.rank F → M.rank F ≤ 4 → F.card = 3 * M.rank F →
+        DATG.Targets.Woodall.Rank4And5.HasGoodBasisComplement M) ∧
+    (DATG.Targets.Woodall.Rank4And5.G012Map.IsPlanarMap ∧
+      DATG.Targets.Woodall.Rank4And5.G012Map.IsSimpleMap ∧
+      DATG.Targets.Woodall.Rank4And5.G012Map.numVertices = 36 ∧
+      DATG.Targets.Woodall.Rank4And5.G012Map.numEdges = 102 ∧
+      DATG.Targets.Woodall.Rank4And5.G012Map.numFaces = 68 ∧
+      DATG.Targets.Woodall.ExactK3.HasThreeDisjointFAS DATG.Targets.Woodall.Rank4And5.G012 ∧
+      ¬ ∃ J : Finset (Fin 102),
+        DATG.Targets.Woodall.ExactK3.IsFAS DATG.Targets.Woodall.Rank4And5.G012 J ∧
+        DATG.Core.MatroidIntersection.IsForest DATG.Targets.Woodall.Rank4And5.G012 J ∧
+        DATG.Targets.Woodall.Rank4And5.IsP2Free DATG.Targets.Woodall.Rank4And5.G012 J) ∧
+    (∀ (d k : ℕ), 2 ≤ d → 1 ≤ k →
+        (DATG.Targets.ES.ClosuresAndPaper2Complete.kautzDigraph d k).HasHalfCovGe
+          ((2 * (d : ℝ) + 1) / (2 * ((d : ℝ) + 1))) ∧
+        (1 / 2 : ℝ) < (2 * (d : ℝ) + 1) / (2 * ((d : ℝ) + 1)) ∧
+        (1 / 2 : ℝ) < (DATG.Targets.ES.ClosuresAndPaper2Complete.kautzDigraph d k).gammaHalfCov) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+        (D : DATG.Core.HoleRotation.Digraph V)
+        [Fintype (DATG.Core.DPCG.QKSet (DATG.Core.Bridges.hrToDPCG D) 2)]
+        [Nonempty (DATG.Core.DPCG.QKSet (DATG.Core.Bridges.hrToDPCG D) 2)],
+        D.IsSinkFree →
+        DATG.Core.DirectedTreewidth.IsPartialKTree
+          (DATG.Core.DirectedTreewidth.digraphUnderlying D.asym) 4 →
+        (DATG.Core.Bridges.hrToCov D).HasCovGe (3 / 7 : ℝ) ∧
+        (3 / 7 : ℝ) ≤ (DATG.Core.Bridges.hrToCov D).gammaCov ∧
+        (3 / 7 : ℝ) ≤ DATG.Core.DPCG.gammaCov (DATG.Core.Bridges.hrToDPCG D) 2 ∧
+        DATG.Core.DPCG.vQK (DATG.Core.Bridges.hrToDPCG D) 2 ≤ (4 / 7 : ℝ) ∧
+        7 * (DATG.Core.Bridges.hrToCov D).q2 ≤ 4 * Fintype.card V) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] (D : DATG.Core.HoleRotation.Digraph V),
+        D.IsOriented →
+        DATG.Targets.Tuza.OrientedTuzaThreeHalves.ExactTwoReg D →
+        (∀ e ∈ (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triangleAdjGraph D).edgeSet,
+          ¬(DATG.Targets.Tuza.OrientedTuzaThreeHalves.triangleAdjGraph D).IsBridge e) →
+        5 * DATG.Targets.Tuza.OrientedTuzaThreeHalves.tauC3 D ≤
+          7 * DATG.Targets.Tuza.OrientedTuzaThreeHalves.nuC3 D) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V} {q : ℕ},
+        2 ≤ q → DATG.Targets.NL.Paper1Complete.QFree D q →
+        DATG.Targets.NL.Paper1Complete.IsOuterplanar
+          (DATG.Core.DirectedTreewidth.digraphUnderlying D) →
+        DATG.Core.DirectedTreewidth.HasRandomDAG D ((q : ℝ) / ((q : ℝ) + 1)) ∧
+        D.HasFracAcyclicCover (((q : ℝ) + 1) / (q : ℝ))) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V},
+        D.IsOriented →
+        DATG.Targets.NL.Paper1Complete.LdimLeOne (DATG.Targets.NL.Paper1Complete.outSystem D) →
+        ∃ col : V → Fin 2, D.IsAcyclicColoring 2 col) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
@@ -1137,7 +1274,8 @@ theorem datg_core_master_showcase :
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro R A _ _ _ _ M
     exact DATG.Core.DPCG.vonNeumann_minimax M
   · intro V _ _ D hsf hdeg
@@ -1432,15 +1570,61 @@ theorem datg_core_master_showcase :
   · intro V _ _ D hSC hQ V₀ V₁ d₀₀ d₁₁ d₀₁ d₁₀ hB x π hx hload hπ hπsum hPπ
     exact DATG.Core.StationaryQuadratic.biregular_twoBlock_halfRatio_and_quadratic_le_one
       hSC hQ hB hx hload hπ hπsum hPπ
+  · intro V _ _ D q hq hcard hSC hQ X lam p hX hl0 hl1 hload hp hpsum hPp
+    exact DATG.Core.StationaryQuadratic.qStep_stationary_concentration
+      hq hcard hSC hQ hX hl0 hl1 hload hp hpsum hPp
+  · intro V _ _ G ω hω hcf m hm_nn hm_sum
+    exact DATG.Core.StationaryQuadratic.motzkin_straus_cliqueFree hω hcf hm_nn hm_sum
+  · intro D _ _ M hP hS
+    exact DATG.Core.PlanarDuality.CombMap.planar_five_colorable hP hS
+  · intro V _ _ G hreg hnob
+    exact DATG.Core.BlossomMatching.bridgeless_cubic_hasPerfectMatching G hreg hnob
+  · intro W _ _ G htf hdeg
+    exact DATG.Core.IndependentSets.staton_subcubic_triangleFree_indep G htf hdeg
+  · intro D _ _ α _ M hP hS hBip L hL
+    exact DATG.Core.Bridges.planar_bipartite_three_list_colorable M hP hS hBip L hL
+  · intro V _ ℒ₁ ℒ₂ h₁ h₂
+    exact DATG.Core.TotalUnimodularity.twoLaminar_isTotallyUnimodular ℒ₁ ℒ₂ h₁ h₂
+  · intro α _ _ M F hcard hsplit hFc hFr hgood
+    exact DATG.Core.MatroidIntersection.rank2_universal_gluing M F hcard hsplit hFc hFr hgood
+  · intro V _ _ D Δ hΔ T hconn hreg hgt
+    exact DATG.Core.HoleRotation.brooks_regular_coloring D hΔ T hconn hreg hgt
+  · intro V _ _ D hQ V₀ V₁ d₀₀ d₁₁ d₀₁ d₁₀ hB
+    exact DATG.Targets.CH.ConnectivityAndStationary.biregular_twoBlock_weighted_ch3 hQ hB
+  · intro V _ _ _ D r hQ hdeg
+    exact DATG.Targets.CH.FlagSOSCerts.ch_q3_69_200 hQ hdeg
+  · intro V _ _ _ D q r hq hQ hdeg
+    exact DATG.Targets.CH.FlagSOSCerts.ch_allQ_three_fourths_universal hq hQ hdeg
+  · intro V _ _ _ D q r hq hQ hdeg
+    exact DATG.Targets.CH.FlagSOSCerts.ch_allQ_32_25_high_q hq hQ hdeg
+  · intro α _ _ M hr hsplit
+    exact DATG.Targets.Woodall.Rank4And5.rank_le_four_removable_basis_thm M hr hsplit
+  · intro V A _ _ _ _ D hD htau hrho
+    exact DATG.Targets.Woodall.Rank4And5.woodall_k3_of_rho_le_four D hD htau hrho
+  · intro α _ _ M hr5 hsplit F hF1 hF4 hFt
+    exact DATG.Targets.Woodall.Rank4And5.rank5_tight_split_reduction M hr5 hsplit F hF1 hF4 hFt
+  · exact DATG.Targets.Woodall.Rank4And5.g012_refutes_p2free_forest_peel
+  · intro d k hd hk
+    exact DATG.Targets.ES.ClosuresAndPaper2Complete.kautz_halfCov_ge_half d k hd hk
+  · intro V _ _ _ D _ _ hsf h4
+    exact DATG.Targets.ES.ClosuresAndPaper2Complete.partialFourTree_es_qk_four_sevenths D hsf h4
+  · intro V _ _ D hOr hreg hnob
+    exact DATG.Targets.Tuza.OrientedTuzaThreeHalves.oriented_tuza_seven_fifths_bridgeless_exactTwoReg
+      D hOr hreg hnob
+  · intro V _ _ D q hq hQ hO
+    exact DATG.Targets.NL.Paper1Complete.outerplanar_qFree_vecChiF_le hq hQ hO
+  · intro V _ _ D hOr hL
+    exact DATG.Targets.NL.Paper1Complete.ldim_le_one_two_dicolorable hOr hL
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
 theorem datg_pillars_loaded :
-    True ∧ True ∧ True ∧ True ∧ True ∧ True :=
+    True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True :=
   ⟨DATG.Core.core_engines_loaded,
    DATG.Targets.CH.ch_skeleton_ready,
    DATG.Targets.ES.es_skeleton_ready,
    DATG.Targets.Woodall.woodall_skeleton_ready,
    DATG.Targets.NL.nl_skeleton_ready,
-   DATG.Targets.Tuza.tuza_skeleton_ready⟩
+   DATG.Targets.Tuza.tuza_skeleton_ready,
+   DATG.Targets.SNC.snc_pillar_ready⟩
 
 end DATG.Capstone

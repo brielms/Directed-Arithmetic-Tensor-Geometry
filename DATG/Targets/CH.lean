@@ -74,51 +74,50 @@ lemma walk_trans {D : Digraph V} {k₁ k₂ : ℕ} {u v w : V}
     rw [Nat.succ_add]
     exact Walk.cons hadj (ih h2)
 
-/-- Every finite nonempty acyclic subset `S` contains a sink `y ∈ S` (`∀ z ∈ S, ¬ y → z`). -/
+private lemma walk_iff_reachIn {V : Type*} {D : Digraph V} {k : ℕ} {u v : V} :
+    Walk D k u v ↔ DATG.Core.GaloisResidual.ReachIn D k u v := by
+  induction k generalizing u with
+  | zero =>
+    constructor
+    · intro h; cases h; rfl
+    · intro h; subst h; exact Walk.nil u
+  | succ k ih =>
+    constructor
+    · intro h; cases h with | cons hadj hrest => exact ⟨_, hadj, ih.1 hrest⟩
+    · rintro ⟨w, huw, hwv⟩; exact Walk.cons huw (ih.2 hwv)
+
+private lemma walkIn_iff_reachInOn {V : Type*} {D : Digraph V} {S : Finset V} {k : ℕ} {u v : V} :
+    WalkIn D S k u v ↔ DATG.Core.GaloisResidual.ReachInOn D S k u v := by
+  induction k generalizing u with
+  | zero =>
+    constructor
+    · intro h; cases h with | nil hu => exact ⟨hu, rfl⟩
+    · rintro ⟨hu, rfl⟩; exact WalkIn.nil hu
+  | succ k ih =>
+    constructor
+    · intro h; cases h with | cons hu hadj hrest => exact ⟨hu, _, hadj, ih.1 hrest⟩
+    · rintro ⟨hu, w, huw, hwv⟩; exact WalkIn.cons hu huw (ih.2 hwv)
+
+private lemma qFree_iff_core {V : Type*} {D : Digraph V} {q : ℕ} :
+    QFree D q ↔ DATG.Core.GaloisResidual.QFree D q := by
+  constructor
+  · intro hQ m hm1 hmq ⟨v, hcyc⟩
+    exact hQ v m hm1 hmq (walk_iff_reachIn.2 hcyc)
+  · intro hQ v m hm1 hmq hcyc
+    exact hQ m hm1 hmq ⟨v, walk_iff_reachIn.1 hcyc⟩
+
+private lemma isAcyclicOn_iff_core {V : Type*} {D : Digraph V} {S : Finset V} :
+    IsAcyclicOn D S ↔ DATG.Core.GaloisResidual.IsAcyclicOn D S := by
+  constructor
+  · intro hAc v hv k hk hw; exact hAc v hv k hk (walkIn_iff_reachInOn.2 hw)
+  · intro hAc v hv k hk hw; exact hAc v hv k hk (walkIn_iff_reachInOn.1 hw)
+
+/-- Every finite nonempty acyclic subset `S` contains a sink `y ∈ S` (`∀ z ∈ S, ¬ y → z`).
+Delegates to `DATG.Core.GaloisResidual.exists_sink_of_acyclicOn`. -/
 lemma exists_sink_of_acyclicOn {D : Digraph V} {S : Finset V}
     (hne : S.Nonempty) (hAc : IsAcyclicOn D S) :
-    ∃ y ∈ S, ∀ z ∈ S, ¬ D.adj y z := by
-  classical
-  by_contra hno
-  push Not at hno
-  -- Every `v : ↥S` has an out-neighbor `f v : ↥S`.
-  have hex : ∀ v : ↥S, ∃ w : ↥S, D.adj v.1 w.1 := by
-    intro v
-    obtain ⟨w, hwS, hadj⟩ := hno v.1 v.2
-    exact ⟨⟨w, hwS⟩, hadj⟩
-  choose f hf using hex
-  obtain ⟨v0, hv0⟩ := hne
-  let orbit : ℕ → ↥S := fun k => f^[k] ⟨v0, hv0⟩
-  have horbit_walk : ∀ m k : ℕ, WalkIn D S m (orbit k).1 (orbit (k + m)).1 := by
-    intro m
-    induction m with
-    | zero => intro k; exact WalkIn.nil (orbit k).2
-    | succ m ih =>
-      intro k
-      have hstep : orbit (k + 1) = f (orbit k) := by
-        dsimp only [orbit]; rw [Function.iterate_succ_apply']
-      have hadj : D.adj (orbit k).1 (orbit (k + 1)).1 := by
-        rw [hstep]; exact hf (orbit k)
-      have hrest : WalkIn D S m (orbit (k + 1)).1 (orbit (k + (m + 1))).1 := by
-        rw [show k + (m + 1) = (k + 1) + m by omega]
-        exact ih (k + 1)
-      exact WalkIn.cons (orbit k).2 hadj hrest
-  have hcard : Fintype.card ↥S < Fintype.card (Fin (S.card + 1)) := by
-    simp
-  obtain ⟨i, j, hij, heq⟩ :=
-    Fintype.exists_ne_map_eq_of_card_lt (fun k : Fin (S.card + 1) => orbit k.val) hcard
-  have hlt_or : i.val < j.val ∨ j.val < i.val := by
-    rcases lt_trichotomy i.val j.val with h | h | h
-    · exact Or.inl h
-    · exact False.elim (hij (Fin.ext h))
-    · exact Or.inr h
-  rcases hlt_or with hlt | hlt
-  · have hw := horbit_walk (j.val - i.val) i.val
-    rw [Nat.add_sub_cancel' (le_of_lt hlt), ← heq] at hw
-    exact hAc (orbit i.val).1 (orbit i.val).2 (j.val - i.val) (by omega) hw
-  · have hw := horbit_walk (i.val - j.val) j.val
-    rw [Nat.add_sub_cancel' (le_of_lt hlt), heq] at hw
-    exact hAc (orbit j.val).1 (orbit j.val).2 (i.val - j.val) (by omega) hw
+    ∃ y ∈ S, ∀ z ∈ S, ¬ D.adj y z :=
+  DATG.Core.GaloisResidual.exists_sink_of_acyclicOn hne (isAcyclicOn_iff_core.1 hAc)
 
 section FiniteOps
 
@@ -194,17 +193,25 @@ lemma card_reachBall_two_eq {D : Digraph V} {x fx : V}
   have hdisj2 : Disjoint (outN D x ∪ outN D fx) (excessSet D x fx) := Finset.disjoint_sdiff
   rw [← hunion, Finset.card_union_of_disjoint hdisj2, Finset.card_union_of_disjoint hdisj]
 
+omit [DecidableEq V] in
+private lemma reachBall_eq_posReachImage (D : Digraph V) (k : ℕ) (x : V) :
+    reachBall D k x = DATG.Core.GaloisResidual.posReachImage D k {x} := by
+  ext y
+  rw [mem_reachBall, DATG.Core.GaloisResidual.mem_posReachImage]
+  constructor
+  · rintro ⟨m, hm1, hmk, hw⟩
+    exact ⟨x, Finset.mem_singleton_self x, m, hm1, hmk, walk_iff_reachIn.1 hw⟩
+  · rintro ⟨u, hu, m, hm1, hmk, hw⟩
+    rw [Finset.mem_singleton.1 hu] at hw
+    exact ⟨m, hm1, hmk, walk_iff_reachIn.2 hw⟩
+
+private lemma excessSet_eq_core (D : Digraph V) (x fx : V) :
+    excessSet D x fx = DATG.Core.AdditiveStructure.excessSet D x fx := by
+  unfold excessSet DATG.Core.AdditiveStructure.excessSet outN
+  rw [reachBall_eq_posReachImage]
+
 /-- **Absorbing-Tube Exact Cancellation Theorem (`Neon #2 Thm 1.1(1)`):**
-    Along a minimal collision gap `r = b - a` of an acyclic-first-layer sink-chain orbit
-    `x_0 → x_1 → ... → x_L → x_{L+1}` (`1 ≤ L ≤ q - 1`) in a `d`-out-regular `QFree(q)` digraph,
-    the sink-chain tube `U = ⋃_{s=a}^b O(x_s)` satisfies:
-    1. `2 ≤ r ∧ r ≤ L`;
-    2. `x_a ∉ U`;
-    3. `|U| = (r + 1) d - |O(x_a) ∩ O(x_b)| ≤ (r + 1) d - 1`;
-    4. Every interior vertex `u ∈ O(x_s)` (`a ≤ s < b`) keeps internal outdegree
-       `d_{D[U]}^+(u) ≥ d - |E(x_s, x_{s+1})|`;
-    5. Every final-shell vertex `u ∈ O(x_b)` keeps internal outdegree
-       `d_{D[U]}^+(u) ≥ d - |E(x_a, x_{a+1})| - |E(x_b, x_{b+1})|` (exact cancellation!). -/
+    Delegates to `DATG.Core.AdditiveStructure.absorbing_tube_degree_loss`. -/
 theorem absorbing_tube_degree_loss {q d L a b : ℕ} (D : Digraph V)
     (hQ : QFree D q) (hL : L ≤ q - 1)
     (hreg : ∀ v : V, outDeg D v = d)
@@ -225,279 +232,45 @@ theorem absorbing_tube_degree_loss {q d L a b : ℕ} (D : Digraph V)
     (∀ u ∈ outN D (x b),
       d ≤ outDegIn D U u + (excessSet D (x a) (x (a + 1))).card +
         (excessSet D (x b) (x (b + 1))).card) := by
-  intro r U
-  -- 1. `2 ≤ r` because consecutive shells are disjoint (`x_{s+1}` is a sink of `O_{x_s}`).
-  have hr2 : 2 ≤ r := by
-    by_contra hlt
-    have heq : b = a + 1 := by omega
-    subst heq
-    obtain ⟨w, hw⟩ := hcoll
-    rw [Finset.mem_inter] at hw
-    exact hsink a (by omega) w hw.1 (mem_outN.mp hw.2)
-  have hrL : r ≤ L := by omega
-  -- 2. `x a ∉ U` by `QFree(q)`: every `u ∈ O(x_s)` (`a ≤ s ≤ b`) is reached from `x a` in `s - a + 1 ≤ q` steps.
-  have hwalk_orbit : ∀ m : ℕ, ∀ s : ℕ, s + m ≤ L + 1 → Walk D m (x s) (x (s + m)) := by
-    intro m
-    induction m with
-    | zero => intro s _; exact Walk.nil (x s)
-    | succ m ih =>
-      intro s hs
-      have h1 : D.adj (x s) (x (s + 1)) := mem_outN.mp (hstep s (by omega))
-      have h2 : Walk D m (x (s + 1)) (x (s + (m + 1))) := by
-        rw [show s + (m + 1) = (s + 1) + m by omega]
-        exact ih (s + 1) (by omega)
-      exact Walk.cons h1 h2
-  have hxa_not : x a ∉ U := by
-    intro hmem
-    rw [Finset.mem_biUnion] at hmem
-    rcases hmem with ⟨s, hsIcc, hxs⟩
-    rw [Finset.mem_Icc] at hsIcc
-    have hw1 : Walk D (s - a) (x a) (x s) := by
-      have := hwalk_orbit (s - a) a (by omega)
-      rwa [Nat.add_sub_cancel' hsIcc.1] at this
-    have hw2 : Walk D 1 (x s) (x a) := Walk.cons (mem_outN.mp hxs) (Walk.nil (x a))
-    have hw := walk_trans hw1 hw2
-    exact hQ (x a) (s - a + 1) (by omega) (by omega) hw
-  -- 3. Exact cardinality of `U`: shells `a, ..., b-1` are pairwise disjoint, and `O(x_b)` meets them ONLY in `O(x_a) ∩ O(x_b)`.
-  have hdisj_lt : ∀ s₁ s₂, a ≤ s₁ → s₁ < s₂ → s₂ ≤ b → ¬ (s₁ = a ∧ s₂ = b) →
-      Disjoint (outN D (x s₁)) (outN D (x s₂)) := by
-    intro s₁ s₂ hs1 h12 hs2 hnot
-    rw [Finset.disjoint_iff_inter_eq_empty]
-    by_contra hne
-    have hge := hmin s₁ s₂ h12 (by omega) (Finset.nonempty_iff_ne_empty.mpr hne)
-    omega
-  let Uprev : Finset V := (Finset.Ico a b).biUnion fun s => outN D (x s)
-  have hU_eq : U = Uprev ∪ outN D (x b) := by
-    ext v
-    simp only [U, Uprev, Finset.mem_union, Finset.mem_biUnion, Finset.mem_Icc, Finset.mem_Ico]
-    constructor
-    · rintro ⟨s, ⟨hsa, hsb⟩, hv⟩
-      by_cases h : s = b
-      · subst h; exact Or.inr hv
-      · exact Or.inl ⟨s, ⟨hsa, by omega⟩, hv⟩
-    · rintro (⟨s, ⟨hsa, hsb⟩, hv⟩ | hv)
-      · exact ⟨s, ⟨hsa, by omega⟩, hv⟩
-      · exact ⟨b, ⟨by omega, le_rfl⟩, hv⟩
-  have hUprev_card : Uprev.card = r * d := by
-    have hpw : Set.PairwiseDisjoint (Finset.Ico a b : Set ℕ) (fun s => outN D (x s)) := by
-      intro s₁ hs₁ s₂ hs₂ hne
-      simp only [Finset.mem_coe, Finset.mem_Ico] at hs₁ hs₂
-      rcases lt_or_gt_of_ne hne with hlt | hgt
-      · exact hdisj_lt s₁ s₂ hs₁.1 hlt (by omega) (by omega)
-      · exact (hdisj_lt s₂ s₁ hs₂.1 hgt (by omega) (by omega)).symm
-    rw [Finset.card_biUnion hpw]
-    have hconst : ∀ s ∈ Finset.Ico a b, (outN D (x s)).card = d := fun s _ => hreg (x s)
-    rw [Finset.sum_congr rfl hconst, Finset.sum_const, Nat.card_Ico, smul_eq_mul]
-  have hinter_eq : Uprev ∩ outN D (x b) = outN D (x a) ∩ outN D (x b) := by
-    ext v
-    simp only [Uprev, Finset.mem_inter, Finset.mem_biUnion, Finset.mem_Ico]
-    constructor
-    · rintro ⟨⟨s, ⟨hsa, hsb⟩, hvs⟩, hvb⟩
-      by_cases h : s = a
-      · subst h; exact ⟨hvs, hvb⟩
-      · exfalso
-        have hdisj := hdisj_lt s b hsa hsb le_rfl (fun hc => h hc.1)
-        exact Finset.disjoint_left.mp hdisj hvs hvb
-    · rintro ⟨hva, hvb⟩
-      exact ⟨⟨a, ⟨le_rfl, hab⟩, hva⟩, hvb⟩
-  have hU_card : U.card = (r + 1) * d - (outN D (x a) ∩ outN D (x b)).card := by
-    have h1 := Finset.card_union_add_card_inter Uprev (outN D (x b))
-    rw [← hU_eq, hinter_eq, hUprev_card, show (outN D (x b)).card = d from hreg (x b)] at h1
-    have hadd : r * d + d = (r + 1) * d := by ring
-    omega
-  have hW_pos : 1 ≤ (outN D (x a) ∩ outN D (x b)).card := Finset.card_pos.mpr hcoll
-  have hU_card_le : U.card ≤ (r + 1) * d - 1 := by omega
-  -- 4. Interior shells (`a ≤ s < b`): `O(u) \ U ⊆ E(x_s, x_{s+1})`.
-  have hint_deg : ∀ s, a ≤ s → s < b → ∀ u ∈ outN D (x s),
-      d ≤ outDegIn D U u + (excessSet D (x s) (x (s + 1))).card := by
-    intro s hsa hsb u hu
-    have hsub : outN D u \ U ⊆ excessSet D (x s) (x (s + 1)) := by
-      intro z hz
-      rw [Finset.mem_sdiff] at hz
-      have hpart := outN_subset_partition (fx := x (s + 1)) hu hz.1
-      rw [Finset.mem_union, Finset.mem_union] at hpart
-      rcases hpart with (hzs | hzs1) | hze
-      · exfalso; exact hz.2 (Finset.mem_biUnion.mpr ⟨s, Finset.mem_Icc.mpr ⟨hsa, by omega⟩, hzs⟩)
-      · exfalso; exact hz.2 (Finset.mem_biUnion.mpr ⟨s + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, hzs1⟩)
-      · exact hze
-    have hpart_card := Finset.card_sdiff_add_card_inter (outN D u) U
-    have hle := Finset.card_le_card hsub
-    have hdeg_u : (outN D u).card = d := hreg u
-    change d ≤ (outN D u ∩ U).card + (excessSet D (x s) (x (s + 1))).card
-    omega
-  -- 5. Final shell (`O(x_b)`): EXACT SET-PARTITION CANCELLATION (`Neon #2 Thm 1.1(1)`)!
-  have hfinal_deg : ∀ u ∈ outN D (x b),
-      d ≤ outDegIn D U u + (excessSet D (x a) (x (a + 1))).card +
-        (excessSet D (x b) (x (b + 1))).card := by
-    let W := outN D (x a) ∩ outN D (x b)
-    let Z := (outN D (x (b + 1)) ∪ excessSet D (x b) (x (b + 1))) \ U
-    have hW_ac : IsAcyclicOn D W := isAcyclicOn_subset Finset.inter_subset_left (hAc a (by omega))
-    obtain ⟨y, hyW, hysink⟩ := exists_sink_of_acyclicOn hcoll hW_ac
-    have hya : y ∈ outN D (x a) := (Finset.mem_inter.mp hyW).1
-    have hyb : y ∈ outN D (x b) := (Finset.mem_inter.mp hyW).2
-    let Aset := outN D y ∩ outN D (x (b + 1)) ∩ U
-    let Cin := outN D y ∩ excessSet D (x b) (x (b + 1)) ∩ U
-    have hAC_disj : Disjoint Aset Cin := by
-      rw [Finset.disjoint_left]
-      intro z hzA hzC
-      have h1 : z ∈ outN D (x (b + 1)) := (Finset.mem_inter.mp (Finset.mem_inter.mp hzA).1).2
-      have h2 : z ∈ excessSet D (x b) (x (b + 1)) := (Finset.mem_inter.mp (Finset.mem_inter.mp hzC).1).2
-      rw [excessSet, Finset.mem_sdiff, Finset.mem_union] at h2
-      exact h2.2 (Or.inr h1)
-    -- Every `z ∈ O_y \ (Aset ∪ Cin)` lies in `E(x_a, x_{a+1})`!
-    have hy_sub : outN D y \ (Aset ∪ Cin) ⊆ excessSet D (x a) (x (a + 1)) := by
-      intro z hz
-      rw [Finset.mem_sdiff, Finset.mem_union, not_or] at hz
-      have hpa := outN_subset_partition (fx := x (a + 1)) hya hz.1
-      have hpb := outN_subset_partition (fx := x (b + 1)) hyb hz.1
-      rw [Finset.mem_union, Finset.mem_union] at hpa hpb
-      by_cases hzb : z ∈ outN D (x b)
-      · rcases hpa with (hza | hza1) | hzea
-        · exfalso; exact hysink z (Finset.mem_inter.mpr ⟨hza, hzb⟩) (mem_outN.mp hz.1)
-        · exfalso
-          have hdisj := hdisj_lt (a + 1) b (by omega) (by omega) le_rfl (by omega)
-          exact Finset.disjoint_left.mp hdisj hza1 hzb
-        · exact hzea
-      · have hnotU : z ∉ U := by
-          intro hzU
-          rcases hpb with (hzb' | hzb1) | hzeb
-          · exact hzb hzb'
-          · exact hz.2.1 (Finset.mem_inter.mpr ⟨Finset.mem_inter.mpr ⟨hz.1, hzb1⟩, hzU⟩)
-          · exact hz.2.2 (Finset.mem_inter.mpr ⟨Finset.mem_inter.mpr ⟨hz.1, hzeb⟩, hzU⟩)
-        rcases hpa with (hza | hza1) | hzea
-        · exfalso; exact hnotU (Finset.mem_biUnion.mpr ⟨a, Finset.mem_Icc.mpr ⟨le_rfl, by omega⟩, hza⟩)
-        · exfalso; exact hnotU (Finset.mem_biUnion.mpr ⟨a + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, hza1⟩)
-        · exact hzea
-    have hy_card : d ≤ Aset.card + Cin.card + (excessSet D (x a) (x (a + 1))).card := by
-      have h1 : (outN D y).card ≤ (outN D y \ (Aset ∪ Cin)).card + (Aset ∪ Cin).card := by
-        have := Finset.card_sdiff_add_card_inter (outN D y) (Aset ∪ Cin)
-        have hle := Finset.card_le_card (Finset.inter_subset_right (s₁ := outN D y) (s₂ := Aset ∪ Cin))
-        omega
-      have h2 := Finset.card_le_card hy_sub
-      have h3 := Finset.card_union_of_disjoint hAC_disj
-      have hdy : (outN D y).card = d := hreg y
-      omega
-    -- Exact cancellation bounding `Z.card ≤ |E(x_a)| + |E(x_b)|`!
-    have hZ_card : Z.card ≤ (excessSet D (x a) (x (a + 1))).card +
-        (excessSet D (x b) (x (b + 1))).card := by
-      have hOE_disj : Disjoint (outN D (x (b + 1))) (excessSet D (x b) (x (b + 1))) := by
-        rw [Finset.disjoint_left]
-        intro z hz1 hz2
-        rw [excessSet, Finset.mem_sdiff, Finset.mem_union] at hz2
-        exact hz2.2 (Or.inr hz1)
-      have hZ_split : Z = (outN D (x (b + 1)) \ U) ∪ (excessSet D (x b) (x (b + 1)) \ U) :=
-        Finset.union_sdiff_distrib _ _ _
-      have hZ_disj : Disjoint (outN D (x (b + 1)) \ U) (excessSet D (x b) (x (b + 1)) \ U) :=
-        hOE_disj.mono Finset.sdiff_subset Finset.sdiff_subset
-      have h1 := Finset.card_sdiff_add_card_inter (outN D (x (b + 1))) U
-      have h2 := Finset.card_sdiff_add_card_inter (excessSet D (x b) (x (b + 1))) U
-      have hA_le : Aset.card ≤ (outN D (x (b + 1)) ∩ U).card :=
-        Finset.card_le_card (fun z hz => by
-          rw [Finset.mem_inter] at hz ⊢
-          exact ⟨(Finset.mem_inter.mp hz.1).2, hz.2⟩)
-      have hC_le : Cin.card ≤ (excessSet D (x b) (x (b + 1)) ∩ U).card :=
-        Finset.card_le_card (fun z hz => by
-          rw [Finset.mem_inter] at hz ⊢
-          exact ⟨(Finset.mem_inter.mp hz.1).2, hz.2⟩)
-      have hdb1 : (outN D (x (b + 1))).card = d := hreg (x (b + 1))
-      rw [hZ_split, Finset.card_union_of_disjoint hZ_disj]
-      omega
-    intro u hu
-    have hu_sub : outN D u \ U ⊆ Z := by
-      intro z hz
-      rw [Finset.mem_sdiff] at hz
-      have hpart := outN_subset_partition (fx := x (b + 1)) hu hz.1
-      rw [Finset.mem_union, Finset.mem_union] at hpart
-      rcases hpart with (hzb | hzb1) | hzeb
-      · exfalso; exact hz.2 (Finset.mem_biUnion.mpr ⟨b, Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩, hzb⟩)
-      · exact Finset.mem_sdiff.mpr ⟨Finset.mem_union_left _ hzb1, hz.2⟩
-      · exact Finset.mem_sdiff.mpr ⟨Finset.mem_union_right _ hzeb, hz.2⟩
-    have hpart_card := Finset.card_sdiff_add_card_inter (outN D u) U
-    have hle := Finset.card_le_card hu_sub
-    have hdu : (outN D u).card = d := hreg u
-    change d ≤ (outN D u ∩ U).card + (excessSet D (x a) (x (a + 1))).card +
-      (excessSet D (x b) (x (b + 1))).card
-    omega
-  exact ⟨hr2, hrL, hxa_not, hU_card, hU_card_le, hint_deg, hfinal_deg⟩
+  simpa only [excessSet_eq_core, outDegIn, outNIn, outN] using
+    DATG.Core.AdditiveStructure.absorbing_tube_degree_loss D (qFree_iff_core.1 hQ) hL hreg x
+      (fun s hs => isAcyclicOn_iff_core.1 (hAc s hs)) hstep hsink hab hbL hcoll hmin
 
 /-! ### Target-Shell Cloning (`Neon #10 Thm 1.1`) -/
 
 /-- Vertex type of the partial twin blow-up replacing each vertex in `S` by `c + 1` independent
     twins and each vertex outside `S` by a singleton. -/
 abbrev CloneVert (V : Type*) [DecidableEq V] (S : Finset V) (c : ℕ) :=
-  Σ v : V, Fin (if v ∈ S then c + 1 else 1)
+  DATG.Core.GaloisResidual.CloneVert V S c
 
 /-- Partial twin blow-up `G^(c)` on `S`: complete joins `I_u ⇒ I_v` iff `u →_G v`, edgeless fibers. -/
-def partialClone (G : Digraph V) (S : Finset V) (c : ℕ) :
-    Digraph (CloneVert V S c) where
-  adj x y := G.adj x.1 y.1
-  loopless x := G.loopless x.1
+abbrev partialClone {V : Type*} [DecidableEq V] (G : Digraph V) (S : Finset V) (c : ℕ) :
+    Digraph (CloneVert V S c) :=
+  DATG.Core.GaloisResidual.partialClone G S c
 
 lemma partialClone_card (S : Finset V) (c : ℕ) :
-    Fintype.card (CloneVert V S c) = Fintype.card V + c * S.card := by
-  rw [Fintype.card_sigma]
-  simp only [Fintype.card_fin]
-  have h1 : ∀ v : V, (if v ∈ S then c + 1 else 1) = 1 + (if v ∈ S then c else 0) := by
-    intro v; split_ifs <;> omega
-  simp_rw [h1, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one,
-    Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, smul_eq_mul]
-  have hfilt : Finset.univ.filter (· ∈ S) = S := by ext v; simp
-  rw [hfilt, mul_comm]
+    Fintype.card (CloneVert V S c) = Fintype.card V + c * S.card :=
+  DATG.Core.GaloisResidual.partialClone_card S c
 
 omit [Fintype V] in
 lemma partialClone_qFree {G : Digraph V} {S : Finset V} {c q : ℕ} (hQ : QFree G q) :
-    QFree (partialClone G S c) q := by
-  have hproj : ∀ {k : ℕ} {x y : CloneVert V S c},
-      Walk (partialClone G S c) k x y → Walk G k x.1 y.1 := by
-    intro k x y hw
-    induction hw with
-    | nil v => exact Walk.nil v.1
-    | cons hadj _ ih => exact Walk.cons hadj ih
-  intro x k hk1 hkq hw
-  exact hQ x.1 k hk1 hkq (hproj hw)
+    QFree (partialClone G S c) q :=
+  qFree_iff_core.2 (DATG.Core.GaloisResidual.partialClone_qFree (qFree_iff_core.1 hQ))
 
 lemma partialClone_acyclic_first_layers {G : Digraph V} {S : Finset V} {c : ℕ}
     (hAc : ∀ v : V, IsAcyclicOn G (outN G v)) :
     ∀ x : CloneVert V S c,
-      IsAcyclicOn (partialClone G S c) (outN (partialClone G S c) x) := by
-  intro x
-  have hmem : ∀ {y : CloneVert V S c}, y ∈ outN (partialClone G S c) x → y.1 ∈ outN G x.1 :=
-    fun hy => mem_outN.mpr ((mem_outN (D := partialClone G S c)).mp hy)
-  have hproj : ∀ {k : ℕ} {u w : CloneVert V S c},
-      WalkIn (partialClone G S c) (outN (partialClone G S c) x) k u w →
-      WalkIn G (outN G x.1) k u.1 w.1 := by
-    intro k u w hw
-    induction hw with
-    | nil hv => exact WalkIn.nil (hmem hv)
-    | cons hu hadj _ ih => exact WalkIn.cons (hmem hu) hadj ih
-  intro y hy k hk hw
-  exact hAc x.1 y.1 (hmem hy) k hk (hproj hw)
+      IsAcyclicOn (partialClone G S c) (outN (partialClone G S c) x) := fun x =>
+  isAcyclicOn_iff_core.2
+    (DATG.Core.GaloisResidual.partialClone_acyclic_first_layers
+      (fun v => isAcyclicOn_iff_core.1 (hAc v)) x)
 
 lemma partialClone_outDeg (G : Digraph V) (S : Finset V) (c : ℕ) (x : CloneVert V S c) :
-    outDeg (partialClone G S c) x = outDeg G x.1 + c * (outN G x.1 ∩ S).card := by
-  unfold outDeg
-  have hcard : (outN (partialClone G S c) x).card =
-      ∑ v ∈ outN G x.1, (if v ∈ S then c + 1 else 1) := by
-    have heq : outN (partialClone G S c) x =
-        (outN G x.1).sigma (fun v => (Finset.univ : Finset (Fin (if v ∈ S then c + 1 else 1)))) := by
-      ext y
-      simp only [mem_outN, Finset.mem_sigma, Finset.mem_univ, and_true]
-      rfl
-    rw [heq, Finset.card_sigma]
-    simp
-  rw [hcard]
-  have h1 : ∀ v : V, (if v ∈ S then c + 1 else 1) = 1 + (if v ∈ S then c else 0) := by
-    intro v; split_ifs <;> omega
-  simp_rw [h1, Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, mul_one,
-    Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, smul_eq_mul]
-  have hfilt : (outN G x.1).filter (· ∈ S) = outN G x.1 ∩ S := by ext v; simp
-  rw [hfilt, mul_comm]
+    outDeg (partialClone G S c) x = outDeg G x.1 + c * (outN G x.1 ∩ S).card :=
+  DATG.Core.GaloisResidual.partialClone_outDeg G S c x
 
 /-- **Target-Shell Cloning Theorem (`Neon #10 Thm 1.1(1)`):**
-    Cloning every vertex of `S = H_2(x_b) ∩ U` inside the absorbing tube `G = D[U]` into `c + 1`
-    independent twins yields a `QFree(q)` acyclic-first-layer digraph `G^(c)` of exact order
-    `|U| + c |S| ≤ (r + 1 + 2 c) d + c t - 1` lifting minimum outdegree from `d - 2 t` all the way
-    to `min(d - t, (c + 1)(d - 2 t))`! -/
+    Delegates to `DATG.Core.AdditiveStructure.absorbing_tube_cloning_lift`. -/
 theorem target_shell_cloning_lift {q d t L a b c : ℕ} (D : Digraph V)
     (hQ : QFree D q) (hL : L ≤ q - 1)
     (hreg : ∀ v : V, outDeg D v = d)
@@ -519,117 +292,19 @@ theorem target_shell_cloning_lift {q d t L a b c : ℕ} (D : Digraph V)
     Fintype.card (CloneVert ↥U S c) ≤ (b - a + 1 + 2 * c) * d + c * t - 1 ∧
     (∀ v : CloneVert ↥U S c, min (d - t) ((c + 1) * (d - 2 * t)) ≤ outDeg Gc v) := by
   intro U G S Gc
-  have htube := absorbing_tube_degree_loss D hQ hL hreg x (fun s _ => hAc_all (x s))
-    hstep hsink hab hbL hcoll hmin
-  rcases htube with ⟨hr2, hrL, hxa_not, hU_card, hU_card_le, hint_deg, hfinal_deg⟩
-  -- 1. `G` is `QFree(q)` with acyclic first layers.
-  have hG_qFree : QFree G q := by
-    have hproj : ∀ {k : ℕ} {u w : ↥U}, Walk G k u w → Walk D k u.1 w.1 := by
-      intro k u w hw
-      induction hw with
-      | nil v => exact Walk.nil v.1
-      | cons hadj _ ih => exact Walk.cons hadj ih
-    intro u k hk1 hkq hw
-    exact hQ u.1 k hk1 hkq (hproj hw)
-  have hG_ac : ∀ u : ↥U, IsAcyclicOn G (outN G u) := by
-    intro u
-    have hmem : ∀ {v : ↥U}, v ∈ outN G u → v.1 ∈ outN D u.1 :=
-      fun hv => mem_outN.mpr ((mem_outN (D := G)).mp hv)
-    have hproj : ∀ {k : ℕ} {v w : ↥U}, WalkIn G (outN G u) k v w →
-        WalkIn D (outN D u.1) k v.1 w.1 := by
-      intro k v w hw
-      induction hw with
-      | nil hv => exact WalkIn.nil (hmem hv)
-      | cons hv hadj _ ih => exact WalkIn.cons (hmem hv) hadj ih
-    intro v hv k hk hw
-    exact hAc_all u.1 v.1 (hmem hv) k hk (hproj hw)
-  -- 2. Relate `outDeg G u` to `outDegIn D U u.1`.
-  have hG_outDeg : ∀ u : ↥U, outDeg G u = outDegIn D U u.1 := by
-    intro u
-    unfold outDeg outDegIn outNIn
-    refine Finset.card_nbij Subtype.val ?_ ?_ ?_
-    · intro w hw
-      simp only [Finset.mem_coe, Finset.mem_inter, mem_outN] at hw ⊢
-      exact ⟨hw, w.2⟩
-    · intro w₁ _ w₂ _ h; exact Subtype.ext h
-    · intro w hw
-      simp only [Finset.mem_coe, Finset.mem_inter, mem_outN] at hw
-      exact ⟨⟨w, hw.2⟩, by simp only [Finset.mem_coe, mem_outN]; exact hw.1, rfl⟩
-  -- 3. Bound `S.card ≤ 2 * d + t`.
-  have hS_le : S.card ≤ 2 * d + t := by
-    have h1 : S.card ≤ (reachBall D 2 (x b)).card := by
-      refine Finset.card_le_card_of_injOn Subtype.val ?_ ?_
-      · intro u hu; exact (Finset.mem_filter.mp hu).2
-      · intro u₁ _ u₂ _ h; exact Subtype.ext h
-    have h2 := card_reachBall_two_eq (hstep b hbL) (hsink b hbL)
-    have hdb : (outN D (x b)).card = d := hreg (x b)
-    have hdb1 : (outN D (x (b + 1))).card = d := hreg (x (b + 1))
-    have heb : (excessSet D (x b) (x (b + 1))).card ≤ t := hexcess b hbL
-    omega
-  -- 4. Cardinality of `Gc`.
-  have hGc_card : Fintype.card (CloneVert ↥U S c) = U.card + c * S.card := by
-    rw [partialClone_card, Fintype.card_coe]
-  have hGc_card_le : Fintype.card (CloneVert ↥U S c) ≤ (b - a + 1 + 2 * c) * d + c * t - 1 := by
-    rw [hGc_card]
-    have hmul : c * S.card ≤ c * (2 * d + t) := Nat.mul_le_mul_left c hS_le
-    have hU_le : U.card ≤ (b - a + 1) * d - 1 := hU_card_le
-    have hstep1 : U.card + c * S.card ≤ ((b - a + 1) * d - 1) + c * (2 * d + t) :=
-      Nat.add_le_add hU_le hmul
-    have hpos : 1 ≤ (b - a + 1) * d := by
-      have hUpos : 1 ≤ ((Finset.Icc a b).biUnion fun s => outN D (x s)).card := by
-        obtain ⟨w, hw⟩ := hcoll
-        exact Finset.card_pos.mpr ⟨w, Finset.mem_biUnion.mpr ⟨a, Finset.mem_Icc.mpr ⟨le_rfl, by omega⟩,
-          (Finset.mem_inter.mp hw).1⟩⟩
-      omega
-    have heq : (b - a + 1) * d + c * (2 * d + t) = (b - a + 1 + 2 * c) * d + c * t := by ring
-    omega
-  -- 5. Minimum outdegree lift!
-  have hGc_deg : ∀ v : CloneVert ↥U S c, min (d - t) ((c + 1) * (d - 2 * t)) ≤ outDeg Gc v := by
-    intro v
-    rw [partialClone_outDeg, hG_outDeg]
-    have hvU : v.1.1 ∈ U := v.1.2
-    rw [Finset.mem_biUnion] at hvU
-    rcases hvU with ⟨s, hsIcc, hvs⟩
-    rw [Finset.mem_Icc] at hsIcc
-    by_cases hsb : s < b
-    · -- Interior shell `O(x_s)`: outdegree `≥ d - t` already without cloning!
-      have hdeg : d ≤ outDegIn D U v.1.1 + (excessSet D (x s) (x (s + 1))).card :=
-        hint_deg s hsIcc.1 hsb v.1.1 hvs
-      have hes : (excessSet D (x s) (x (s + 1))).card ≤ t := hexcess s (by omega)
-      have h1 : d - t ≤ outDegIn D U v.1.1 := by omega
-      exact (min_le_left _ _).trans (h1.trans (Nat.le_add_right _ _))
-    · -- Final shell `O(x_b)`: EVERY out-neighbor of `v.1` in `G` lands inside `S = H_2(x_b) ∩ U`,
-      -- multiplying its outdegree by `c + 1`!
-      have heq : s = b := by omega
-      subst s
-      have hsubS : outN G v.1 ⊆ S := by
-        intro w hw
-        rw [Finset.mem_filter]
-        refine ⟨Finset.mem_univ w, ?_⟩
-        exact outN_next_subset_reachBall_two hvs (mem_outN.mpr ((mem_outN (D := G)).mp hw))
-      have hinter : (outN G v.1 ∩ S).card = outDegIn D U v.1.1 := by
-        rw [Finset.inter_eq_left.mpr hsubS]
-        exact hG_outDeg v.1
-      rw [hinter]
-      have hdeg : d ≤ outDegIn D U v.1.1 +
-          (excessSet D (x a) (x (a + 1))).card + (excessSet D (x b) (x (b + 1))).card :=
-        hfinal_deg v.1.1 hvs
-      have hea : (excessSet D (x a) (x (a + 1))).card ≤ t := hexcess a (by omega)
-      have heb : (excessSet D (x b) (x (b + 1))).card ≤ t := hexcess b hbL
-      have h1 : d - 2 * t ≤ outDegIn D U v.1.1 := by omega
-      have hmul : (c + 1) * (d - 2 * t) ≤ outDegIn D U v.1.1 + c * outDegIn D U v.1.1 := by
-        have : outDegIn D U v.1.1 + c * outDegIn D U v.1.1 = (c + 1) * outDegIn D U v.1.1 := by ring
-        rw [this]
-        exact Nat.mul_le_mul_left (c + 1) h1
-      exact (min_le_right _ _).trans hmul
-  exact ⟨partialClone_qFree hG_qFree, partialClone_acyclic_first_layers hG_ac,
-    hGc_card, hGc_card_le, hGc_deg⟩
+  have hS_eq : S = Finset.univ.filter fun u : ↥U => u.1 ∈ DATG.Core.GaloisResidual.posReachImage D 2 {x b} := by
+    simp only [S, reachBall_eq_posReachImage]
+  have hcore := DATG.Core.AdditiveStructure.absorbing_tube_cloning_lift (c := c) D
+    (qFree_iff_core.1 hQ) hL hreg x (fun v => isAcyclicOn_iff_core.1 (hAc_all v))
+    hstep hsink (fun s hs => by simpa only [← excessSet_eq_core] using hexcess s hs)
+    hab hbL hcoll hmin
+  rcases hcore with ⟨h1, h2, h3, h4, h5⟩
+  dsimp only [U, G, Gc]
+  rw [hS_eq]
+  exact ⟨qFree_iff_core.2 h1, fun v => isAcyclicOn_iff_core.2 (h2 v), h3, h4, h5⟩
 
 /-- **Target-Shell Cloning Threshold Corollary (`Neon #10 Thm 1.1(2)`):**
-    Given any order constant `aq > 0` satisfying `|V(H)| ≥ aq * q * δ^+(H) + 1` on `QFree(q)`
-    acyclic-first-layer digraphs (e.g. `aq = 1 - O(q^{-1/2})`), whenever `c : ℕ` satisfies
-    `t ≤ (c / (2c + 1)) d` and `t ≤ ((aq q - ⌈q/2⌉ - 2c) / (aq q + c)) d`, no minimal collision
-    gap `r ≤ ⌈q/2⌉ - 1` can occur — doubling the linear-in-`d` Freiman regime toward `d / 2`. -/
+    Delegates to `DATG.Core.GaloisResidual.target_shell_cloning_threshold`. -/
 theorem target_shell_cloning_threshold {q d t c r n_Gc : ℕ} {aq : ℝ}
     (hd : 2 * t < d)
     (haq_pos : 0 < aq * (q : ℝ) + (c : ℝ))
@@ -638,59 +313,8 @@ theorem target_shell_cloning_threshold {q d t c r n_Gc : ℕ} {aq : ℝ}
         (aq * (q : ℝ) + (c : ℝ)) * (d : ℝ))
     (hcard_le : n_Gc ≤ (r + 1 + 2 * c) * d + c * t - 1)
     (horder : aq * (q : ℝ) * (min (d - t) ((c + 1) * (d - 2 * t)) : ℕ) + 1 ≤ (n_Gc : ℝ)) :
-    (q + 1) / 2 ≤ r := by
-  have h2c1 : (0 : ℝ) < 2 * (c : ℝ) + 1 := by positivity
-  -- From `ht1`: `(d - t) ≤ (c + 1) * (d - 2 * t)` in `ℕ`, so `min = d - t`!
-  have hmin_eq : min (d - t) ((c + 1) * (d - 2 * t)) = d - t := by
-    apply min_eq_left
-    have hreal : ((d : ℝ) - (t : ℝ)) ≤ ((c : ℝ) + 1) * ((d : ℝ) - 2 * (t : ℝ)) := by
-      have h1 : (t : ℝ) * (2 * (c : ℝ) + 1) ≤ (c : ℝ) * (d : ℝ) := by
-        have := (le_div_iff₀ h2c1).mp (by
-          calc (t : ℝ) / (d : ℝ) ≤ (c : ℝ) / (2 * (c : ℝ) + 1) := by
-                have hdpos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast (show 0 < d by omega)
-                rw [div_le_iff₀ hdpos]; exact ht1)
-        have hdpos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast (show 0 < d by omega)
-        rw [div_mul_eq_mul_div, div_le_iff₀ hdpos] at this
-        linarith
-      linarith
-    have hcast1 : (((d - t : ℕ) : ℝ)) = (d : ℝ) - (t : ℝ) := by
-      rw [Nat.cast_sub (by omega)]
-    have hcast2 : ((((c + 1) * (d - 2 * t) : ℕ) : ℝ)) = ((c : ℝ) + 1) * ((d : ℝ) - 2 * (t : ℝ)) := by
-      rw [Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.cast_sub (by omega), Nat.cast_mul]
-      norm_num
-    exact_mod_cast (by linarith only [hreal, hcast1, hcast2] :
-      ((d - t : ℕ) : ℝ) ≤ (((c + 1) * (d - 2 * t) : ℕ) : ℝ))
-  rw [hmin_eq] at horder
-  have hcast_dt : ((d - t : ℕ) : ℝ) = (d : ℝ) - (t : ℝ) := by rw [Nat.cast_sub (by omega)]
-  rw [hcast_dt] at horder
-  have hpos_rhs : 1 ≤ (r + 1 + 2 * c) * d + c * t := by
-    have : 1 ≤ d := by omega
-    nlinarith
-  have hcard_real : (n_Gc : ℝ) ≤ (((r : ℝ) + 1 + 2 * (c : ℝ)) * (d : ℝ) + (c : ℝ) * (t : ℝ)) - 1 := by
-    have hle : (n_Gc : ℝ) ≤ (((r + 1 + 2 * c) * d + c * t - 1 : ℕ) : ℝ) := by
-      exact_mod_cast hcard_le
-    rw [Nat.cast_sub hpos_rhs] at hle
-    push_cast at hle
-    linarith
-  -- By contradiction, if `r + 1 ≤ (q + 1) / 2`, we beat `ht2` by `+2 > 0`!
-  by_contra hlt
-  push Not at hlt
-  have hr1_le : (r : ℝ) + 1 ≤ (((q + 1) / 2 : ℕ) : ℝ) := by
-    have : r + 1 ≤ (q + 1) / 2 := by omega
-    exact_mod_cast this
-  have hd_nonneg : (0 : ℝ) ≤ (d : ℝ) := by positivity
-  have hbound : (((r : ℝ) + 1 + 2 * (c : ℝ)) * (d : ℝ) + (c : ℝ) * (t : ℝ)) ≤
-      (((((q + 1) / 2 : ℕ) : ℝ) + 2 * (c : ℝ)) * (d : ℝ) + (c : ℝ) * (t : ℝ)) := by
-    nlinarith
-  have hht2_mul : (t : ℝ) * (aq * (q : ℝ) + (c : ℝ)) ≤
-      (aq * (q : ℝ) - (((q + 1) / 2 : ℕ) : ℝ) - 2 * (c : ℝ)) * (d : ℝ) := by
-    have hmul := mul_le_mul_of_nonneg_right ht2 (le_of_lt haq_pos)
-    have hsimp : (aq * (q : ℝ) - (((q + 1) / 2 : ℕ) : ℝ) - 2 * (c : ℝ)) /
-        (aq * (q : ℝ) + (c : ℝ)) * (d : ℝ) * (aq * (q : ℝ) + (c : ℝ)) =
-        (aq * (q : ℝ) - (((q + 1) / 2 : ℕ) : ℝ) - 2 * (c : ℝ)) * (d : ℝ) := by
-      field_simp [ne_of_gt haq_pos]
-    linarith only [hmul, hsimp]
-  linarith only [horder, hcard_real, hbound, hht2_mul]
+    (q + 1) / 2 ≤ r :=
+  DATG.Core.GaloisResidual.target_shell_cloning_threshold hd haq_pos ht1 ht2 hcard_le horder
 
 end FiniteOps
 

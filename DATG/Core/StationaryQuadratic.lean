@@ -10,6 +10,8 @@ import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Combinatorics.SimpleGraph.Basic
+import Mathlib.Combinatorics.SimpleGraph.Clique
+import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Data.Int.ModEq
 import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
@@ -34,19 +36,27 @@ lexicographic compositions, and non-group biregular two-block density laws:
    - Second stationary chain `L = (I + q A) diag(x)` whenever `(I + q A) *ᵥ x = 1` (`q > 0, x > 0`):
      row-stochasticity of `L`, exact dual stationarity `Lᵀ *ᵥ m = m`, `(I + q A)ᵀ *ᵥ m = h`,
      `C = mᵀ (I + q A) m = ∑ i, x i * h i ^ 2`, `0 < h i ≤ max 1 q`, and `1 ≤ σ * C`.
-2. **Exact Exponent-2 Non-Edge SOS Identity, Finite Rearrangement, & `[0, 2]` Power-Window Criterion:**
+2. **General-`q` Quadratic Identity, Exponent-2 Non-Edge SOS, Finite Rearrangement, & `[0, 2]` Window:**
+   - General-`q` oriented quadratic identity
+     `mᵀ (I + q A) m = q / 2 + (1 - q / 2) ∑ m_i^2 - (q / 2) ∑_{nonedge} m_i m_j`
+     (`stationaryQuad_oriented_eq`), specializing at `q = 3` to `C - 1 = ∑_{arc} - ∑_{nonedge}`.
    - Directed-edge identity `∑ i, x i * h i ^ 2 * (t i - s i) = ∑_{i → j} x i * x j * (h i - h j) ^ 2`
      and exact non-edge SOS `U_2 = 1 - C + (1/2) ∑_{nonedge} x i * x j * (h i - h j) ^ 2`.
    - Exact stationary-step `β`-identity, elementary symmetric pairing inequality on `(0, 3]`,
      explicit symmetric counter-monotone finite rearrangement inequality, unconditional lower
      bound `U_β ≥ 1 - C + E_{R, β}` for all `1 ≤ β ≤ 2` (with exact `β = 1` decomposition
      `S / Λ = 1 - C + E`), and the full `[0, 2]` + monotone-tilt criterion from `C ≤ 1`.
-3. **Universal Four-Step Stationary Concentration & Arbitrary Regular-Fiber Composition Closure:**
-   - `4 * ∑ i, λ i * m i ^ 2 ≤ 1` for every nontrivial strong `QFree(3)` digraph with
-     `λ i * X i + 3 * S i = 1` (`0 ≤ λ i ≤ 1`), together with exact `C_4` equality rigidity.
-   - Motzkin–Straus weighted triangle-free edge sum bound `∑_{i → j} m i * m j ≤ 1 / 4` and
-     complete `C ≤ 1` / `[0, 2]` power-window closure for lexicographic compositions of arbitrary
-     regular `QFree(3)` fibers over any strong shortcut-free `QFree(3)` base.
+3. **All-`q` Markov Ceiling, Universal `(q + 1)`-Step Stationary Concentration, Full Motzkin–Straus & Turán:**
+   - Universal all-`q` Markov ceiling `p v ≤ 1 / (q + 1)` and `q + 1 ≤ |V|` for ANY Markov chain
+     supported on a `QFree(q)` digraph (`qStep_stationary_prob_le_inv_succ`).
+   - Universal all-`q` (`q ≥ 3`) `(q + 1)`-step stationary concentration
+     `(q + 1) * ∑ i, λ i * m i ^ 2 ≤ 1` with exact `C_{q+1}` equality rigidity
+     (`qStep_stationary_concentration`), specializing at `q = 3` to `fourStep_stationary_concentration`.
+   - Full Motzkin–Straus theorem (`motzkin_straus_cliqueFree`) for arbitrary clique-free number
+     `ω + 1`, Turán's edge-count theorem (`turan_edge_bound`), weighted triangle-free bound
+     `∑_{i → j} m i * m j ≤ 1 / 4`, and complete `C ≤ 1` / `[0, 2]` power-window closure for
+     lexicographic compositions of arbitrary regular `QFree(3)` fibers over any strong
+     shortcut-free `QFree(3)` base.
 4. **Two-Block Biregular Global Density Law & Complete Two-Block Closure:**
    - Real-weighted second-neighborhood product constraint `max 0 (2p+q-1) * max 0 (p+2q-1) ≤ a * b`
      for arbitrary biregular two-block `QFree(3)` digraphs (zero group hypothesis).
@@ -1345,7 +1355,82 @@ theorem exponent_two_directed_edge_identity [Fintype V] [Nonempty V] {D : Digrap
     refine Finset.sum_congr rfl fun i _ => by ring
   linarith
 
-/-- **Quadratic Decomposition for Oriented Digraphs:**
+/-- **Oriented Probability Square Decomposition:**
+For any oriented digraph `D` and `m : V → ℝ` with `∑ i, m i = 1`,
+`1 = ∑ i, m i ^ 2 + 2 * ∑_{i → j} m i * m j + ∑_{i, j nonedge} m i * m j`. -/
+theorem oriented_prob_sq_decomp [Fintype V] [DecidableEq V] {D : Digraph V}
+    (hOr : IsOriented D) {m : V → ℝ} (hm_sum : ∑ i : V, m i = 1) :
+    (1 : ℝ) =
+      (∑ i : V, (m i) ^ 2) +
+      2 * (∑ i : V, ∑ j : V, if D.adj i j then m i * m j else 0) +
+      (∑ i : V, ∑ j : V, if NonEdge D i j then m i * m j else 0) := by
+  have h1 : (1 : ℝ) = ∑ i : V, ∑ j : V, m i * m j := by
+    have : (∑ i : V, m i) * (∑ j : V, m j) = 1 := by rw [hm_sum, mul_one]
+    rw [← this, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun i _ => Finset.mul_sum _ _ _
+  have hpart : ∀ i j : V, m i * m j =
+      (if i = j then (m i) ^ 2 else 0) +
+      (if D.adj i j then m i * m j else 0) +
+      (if D.adj j i then m i * m j else 0) +
+      (if NonEdge D i j then m i * m j else 0) := fun i j => by
+    by_cases hij : i = j
+    · subst hij
+      simp [D.loopless i, NonEdge, sq]
+    · by_cases h1 : D.adj i j
+      · have h2 : ¬ D.adj j i := hOr i j h1
+        have h3 : ¬ NonEdge D i j := fun h => h.2.1 h1
+        simp [hij, h1, h2, h3]
+      · by_cases h2 : D.adj j i
+        · have h3 : ¬ NonEdge D i j := fun h => h.2.2 h2
+          simp [hij, h1, h2, h3]
+        · have h3 : NonEdge D i j := ⟨hij, h1, h2⟩
+          simp [hij, h1, h2, h3]
+  have hrev : ∑ i : V, ∑ j : V, (if D.adj j i then m i * m j else 0) =
+      ∑ i : V, ∑ j : V, (if D.adj i j then m i * m j else 0) := by
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by
+      split_ifs <;> ring
+  have hdiag : ∑ i : V, ∑ j : V, (if i = j then (m i) ^ 2 else 0) = ∑ i : V, (m i) ^ 2 := by
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Finset.sum_ite_eq Finset.univ i]; simp
+  rw [h1, Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => hpart i j]
+  simp_rw [Finset.sum_add_distrib]
+  rw [hdiag, hrev]
+  ring
+
+/-- Expansion of `stationaryQuad D q m = ∑ i, m i ^ 2 + q * ∑_{i → j} m i * m j` for arbitrary `q : ℝ`. -/
+theorem stationaryQuad_eq_sq_add_q_mul_arc [Fintype V] [DecidableEq V] (D : Digraph V) (q : ℝ)
+    (m : V → ℝ) :
+    stationaryQuad D q m =
+      (∑ i : V, (m i) ^ 2) + q * ∑ i : V, ∑ j : V, if D.adj i j then m i * m j else 0 := by
+  unfold stationaryQuad
+  have hsplit : ∀ i j : V, m i * loadMatrix D q i j * m j =
+      (if i = j then (m i) ^ 2 else 0) + q * (if D.adj i j then m i * m j else 0) := fun i j => by
+    rw [loadMatrix_apply]
+    split_ifs with h1 h2
+    · subst h1; exact (D.loopless i h2).elim
+    · subst h1; ring
+    · ring
+    · ring
+  simp_rw [hsplit, Finset.sum_add_distrib, ← Finset.mul_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Finset.sum_ite_eq Finset.univ i]
+  simp
+
+/-- **General-`q` Quadratic Identity for Oriented Digraphs:**
+For EVERY real parameter `q : ℝ`, oriented digraph `D`, and vector `m : V → ℝ` with `∑ i, m i = 1`,
+`mᵀ (I + q • A) m = q / 2 + (1 - q / 2) * ∑ i, (m i) ^ 2 - (q / 2) * ∑_{nonedge} m i * m j`. -/
+theorem stationaryQuad_oriented_eq [Fintype V] [DecidableEq V] {D : Digraph V}
+    (hOr : IsOriented D) (q : ℝ) {m : V → ℝ} (hm_sum : ∑ i : V, m i = 1) :
+    stationaryQuad D q m =
+      q / 2 + (1 - q / 2) * (∑ i : V, (m i) ^ 2) -
+      (q / 2) * (∑ i : V, ∑ j : V, if NonEdge D i j then m i * m j else 0) := by
+  have hC := stationaryQuad_eq_sq_add_q_mul_arc D q m
+  have hone := oriented_prob_sq_decomp hOr hm_sum
+  linear_combination hC - (q / 2) * hone
+
+/-- **Quadratic Decomposition for Oriented Digraphs (`q = 3` Specialization):**
 `C - 1 = (∑_{i → j} m i * m j) - (∑_{i, j nonedge} m i * m j)` whenever `D` is oriented and
 `∑ i, m i = 1`. -/
 theorem stationaryQuad_sub_one_eq_arc_sub_nonEdge [Fintype V] [DecidableEq V] {D : Digraph V}
@@ -1353,60 +1438,7 @@ theorem stationaryQuad_sub_one_eq_arc_sub_nonEdge [Fintype V] [DecidableEq V] {D
     stationaryQuad D 3 m - 1 =
       (∑ i : V, ∑ j : V, if D.adj i j then m i * m j else 0) -
       (∑ i : V, ∑ j : V, if NonEdge D i j then m i * m j else 0) := by
-  have hC : stationaryQuad D 3 m =
-      (∑ i : V, (m i) ^ 2) + 3 * ∑ i : V, ∑ j : V, if D.adj i j then m i * m j else 0 := by
-    unfold stationaryQuad
-    have hsplit : ∀ i j : V, m i * loadMatrix D 3 i j * m j =
-        (if i = j then (m i) ^ 2 else 0) + 3 * (if D.adj i j then m i * m j else 0) := fun i j => by
-      rw [loadMatrix_apply]
-      split_ifs with h1 h2
-      · subst h1; exact (D.loopless i h2).elim
-      · subst h1; ring
-      · ring
-      · ring
-    simp_rw [hsplit, Finset.sum_add_distrib, ← Finset.mul_sum]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_ite_eq Finset.univ i]
-    simp
-  have hone : (1 : ℝ) =
-      (∑ i : V, (m i) ^ 2) +
-      2 * (∑ i : V, ∑ j : V, if D.adj i j then m i * m j else 0) +
-      (∑ i : V, ∑ j : V, if NonEdge D i j then m i * m j else 0) := by
-    have h1 : (1 : ℝ) = ∑ i : V, ∑ j : V, m i * m j := by
-      have : (∑ i : V, m i) * (∑ j : V, m j) = 1 := by rw [hm_sum, mul_one]
-      rw [← this, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun i _ => Finset.mul_sum _ _ _
-    have hpart : ∀ i j : V, m i * m j =
-        (if i = j then (m i) ^ 2 else 0) +
-        (if D.adj i j then m i * m j else 0) +
-        (if D.adj j i then m i * m j else 0) +
-        (if NonEdge D i j then m i * m j else 0) := fun i j => by
-      by_cases hij : i = j
-      · subst hij
-        simp [D.loopless i, NonEdge, sq]
-      · by_cases h1 : D.adj i j
-        · have h2 : ¬ D.adj j i := hOr i j h1
-          have h3 : ¬ NonEdge D i j := fun h => h.2.1 h1
-          simp [hij, h1, h2, h3]
-        · by_cases h2 : D.adj j i
-          · have h3 : ¬ NonEdge D i j := fun h => h.2.2 h2
-            simp [hij, h1, h2, h3]
-          · have h3 : NonEdge D i j := ⟨hij, h1, h2⟩
-            simp [hij, h1, h2, h3]
-    have hrev : ∑ i : V, ∑ j : V, (if D.adj j i then m i * m j else 0) =
-        ∑ i : V, ∑ j : V, (if D.adj i j then m i * m j else 0) := by
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by
-        split_ifs <;> ring
-    have hdiag : ∑ i : V, ∑ j : V, (if i = j then (m i) ^ 2 else 0) = ∑ i : V, (m i) ^ 2 := by
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [Finset.sum_ite_eq Finset.univ i]; simp
-    rw [h1, Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => hpart i j]
-    simp_rw [Finset.sum_add_distrib]
-    rw [hdiag, hrev]
-    ring
-  linarith
+  linarith [stationaryQuad_oriented_eq hOr 3 hm_sum, oriented_prob_sq_decomp hOr hm_sum]
 
 /-- **Exact Exponent-2 Non-Edge SOS Identity:**
 On any oriented digraph with positive `x`, stationary law `π`, and `m = dualProb π s`,
@@ -1535,11 +1567,11 @@ theorem stationary_step_beta_identity [Fintype V] [DecidableEq V] [Nonempty V] {
       · have hpi : h i * (h i) ^ (β - 1) = (h i) ^ β := by
           calc h i * (h i) ^ (β - 1) = (h i) ^ (1 : ℝ) * (h i) ^ (β - 1) := by rw [Real.rpow_one]
             _ = (h i) ^ (1 + (β - 1)) := (Real.rpow_add (hh_pos i) 1 (β - 1)).symm
-            _ = (h i) ^ β := by ring_nf
+            _ = (h i) ^ β := by congr 1; ring
         have hpj : h j * (h j) ^ (β - 1) = (h j) ^ β := by
           calc h j * (h j) ^ (β - 1) = (h j) ^ (1 : ℝ) * (h j) ^ (β - 1) := by rw [Real.rpow_one]
             _ = (h j) ^ (1 + (β - 1)) := (Real.rpow_add (hh_pos j) 1 (β - 1)).symm
-            _ = (h j) ^ β := by ring_nf
+            _ = (h j) ^ β := by congr 1; ring
         rw [hm_eq i, hm_eq j]
         calc x i * x j * (h i - h j) * ((h i) ^ (β - 1) - (h j) ^ (β - 1))
             = x i * (h i * (h i) ^ (β - 1)) * x j - x i * (h i) ^ (β - 1) * (x j * h j) -
@@ -1587,7 +1619,7 @@ theorem stationary_step_beta_identity [Fintype V] [DecidableEq V] [Nonempty V] {
       calc h i * (h i) ^ (-(2 - β))
           = (h i) ^ (1 : ℝ) * (h i) ^ (-(2 - β)) := by rw [Real.rpow_one]
         _ = (h i) ^ (1 + -(2 - β)) := (Real.rpow_add (hh_pos i) 1 (-(2 - β))).symm
-        _ = (h i) ^ (β - 1) := by ring_nf
+        _ = (h i) ^ (β - 1) := by congr 1; ring
     have hLh : ∑ j : V, L i j * h j = m i + 3 * outMass D m i := by
       have hterm : ∀ j : V, L i j * h j = loadMatrix D 3 i j * m j := fun j => by
         dsimp only [L, secondMarkov]
@@ -1629,7 +1661,7 @@ theorem stationary_step_beta_identity [Fintype V] [DecidableEq V] [Nonempty V] {
     have hp : (h i) ^ (β - 1) * h i = (h i) ^ β := by
       calc (h i) ^ (β - 1) * h i = (h i) ^ (β - 1) * (h i) ^ (1 : ℝ) := by rw [Real.rpow_one]
         _ = (h i) ^ ((β - 1) + 1) := (Real.rpow_add (hh_pos i) (β - 1) 1).symm
-        _ = (h i) ^ β := by ring_nf
+        _ = (h i) ^ β := by congr 1; ring
     calc x i * (h i) ^ β * (nonMass D x i - s i)
         = x i * (h i) ^ β * nonMass D x i - x i * (h i) ^ β * s i := by ring
       _ = x i * (h i) ^ β * nonMass D x i - x i * ((h i) ^ (β - 1) * h i) * s i := by rw [hp]
@@ -1830,7 +1862,9 @@ theorem symmetric_pairing_inequality {a b γ : ℝ}
         · have h23 : 0 ≤ 2 - 3 * r := by linarith
           rcases eq_or_lt_of_le h23 with h0 | hpos
           · have hr_eq : r = 2 / 3 := by linarith
-            rw [hr_eq]; ring_nf; positivity
+            have hval : 2 * r ^ 2 + (3 * r ^ 2 - 2 * r) * t + (2 - 3 * r) * t ^ 2 = 8 / 9 := by
+              rw [hr_eq]; ring
+            linarith
           · have hid : 4 * (2 - 3 * r) * (2 * r ^ 2 + (3 * r ^ 2 - 2 * r) * t + (2 - 3 * r) * t ^ 2) =
                 (2 * (2 - 3 * r) * t + (3 * r ^ 2 - 2 * r)) ^ 2 + 3 * r ^ 2 * (2 - 3 * r) * (r + 2) := by ring
             have hrhs : 0 ≤ (2 * (2 - 3 * r) * t + (3 * r ^ 2 - 2 * r)) ^ 2 +
@@ -3198,40 +3232,52 @@ private lemma walk_reachIn_sub {D : Digraph V} {m : ℕ} {w : Fin (m + 1) → V}
     rw [hfin] at hrest
     exact ⟨w ⟨a.val + 1, by omega⟩, hadj, hrest⟩
 
-/-- **Four-Step Stationary Probability Ceiling (`p v ≤ 1 / 4`):**
-On any `QFree(3)` strongly connected digraph (`|V| ≥ 2`) with `X > 0`, every stationary probability
-of `weightBiasedMarkov D X` satisfies `p v ≤ 1 / 4` (hence `4 ≤ |V|`). -/
-theorem fourStep_stationary_prob_le_quarter [Fintype V] {D : Digraph V}
-    (hcard : 2 ≤ Fintype.card V) (hSC : D.IsStronglyConnected) (hQ : QFree D 3)
-    {X p : V → ℝ} (hX : ∀ i, 0 < X i) (hp_pos : ∀ i, 0 < p i) (hp_sum : ∑ i : V, p i = 1)
-    (hPp : (weightBiasedMarkov D X)ᵀ *ᵥ p = p) :
-    (∀ v : V, p v ≤ 1 / 4) ∧ 4 ≤ Fintype.card V := by
-  let P := weightBiasedMarkov D X
-  have hO := (strong_card_ge_two_nbhd_nonempty hcard hSC).1
-  have hP1 : P *ᵥ (fun _ => (1 : ℝ)) = fun _ => 1 := weightBiasedMarkov_mulVec_ones hX hO
-  have hPnn : IsNonneg P := weightBiasedMarkov_isNonneg hX
-  have hle_quarter : ∀ v : V, p v ≤ 1 / 4 := by
+/-- **Universal All-`q` Markov Stationary Probability Ceiling (`p v ≤ 1 / (q + 1)`):**
+For ALL `q : ℕ`, ANY finite `QFree D q` digraph (no strong connectivity assumption!), and ANY
+Markov transition matrix `P` supported on `D` (`0 < P i j → D.adj i j`) with stationary probability
+distribution `p` (`p ≥ 0`, `∑ p = 1`, `Pᵀ *ᵥ p = p`), every vertex satisfies
+`p v ≤ 1 / ((q : ℝ) + 1)` and hence `q + 1 ≤ Fintype.card V`. -/
+theorem qStep_stationary_prob_le_inv_succ [Fintype V] {D : Digraph V} {q : ℕ}
+    (hQ : QFree D q) {P : Matrix V V ℝ} {p : V → ℝ}
+    (hP_nn : IsNonneg P) (hP1 : P *ᵥ (fun _ => (1 : ℝ)) = fun _ => 1)
+    (hP_supp : ∀ i j : V, 0 < P i j → D.adj i j)
+    (hp_nn : ∀ i : V, 0 ≤ p i) (hp_sum : ∑ i : V, p i = 1)
+    (hPp : Pᵀ *ᵥ p = p) :
+    (∀ v : V, p v ≤ 1 / ((q : ℝ) + 1)) ∧ q + 1 ≤ Fintype.card V := by
+  have hq1_pos : (0 : ℝ) < (q : ℝ) + 1 := by positivity
+  have hle_inv : ∀ v : V, p v ≤ 1 / ((q : ℝ) + 1) := by
     intro v
-    have h4p : 4 * p v =
-        ∑ w : Fin 4 → V, walkProb P p 3 w * ∑ k : Fin 4, if w k = v then (1 : ℝ) else 0 := by
+    have hqp : ((q : ℝ) + 1) * p v =
+        ∑ w : Fin (q + 1) → V, walkProb P p q w *
+          ∑ k : Fin (q + 1), if w k = v then (1 : ℝ) else 0 := by
       simp_rw [Finset.mul_sum]
       rw [Finset.sum_comm]
-      have hterm : ∀ k : Fin 4,
-          ∑ w : Fin 4 → V, walkProb P p 3 w * (if w k = v then (1 : ℝ) else 0) = p v := fun k => by
-        rw [walkProb_marginal_at hP1 hPp 3 k (fun u => if u = v then (1 : ℝ) else 0)]
+      have hterm : ∀ k : Fin (q + 1),
+          ∑ w : Fin (q + 1) → V, walkProb P p q w * (if w k = v then (1 : ℝ) else 0) = p v := fun k => by
+        rw [walkProb_marginal_at hP1 hPp q k (fun u => if u = v then (1 : ℝ) else 0)]
         rw [Finset.sum_eq_single v]
         · simp
         · intro i _ hiv; simp [hiv]
         · intro h; exact (h (Finset.mem_univ v)).elim
-      simp_rw [hterm]
-      norm_num
-    have hle1 : ∑ w : Fin 4 → V, walkProb P p 3 w * ∑ k : Fin 4, (if w k = v then (1 : ℝ) else 0) ≤
-        ∑ w : Fin 4 → V, walkProb P p 3 w := by
+      simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      push_cast; ring
+    have hle1 : ∑ w : Fin (q + 1) → V, walkProb P p q w *
+          ∑ k : Fin (q + 1), (if w k = v then (1 : ℝ) else 0) ≤
+        ∑ w : Fin (q + 1) → V, walkProb P p q w := by
       refine Finset.sum_le_sum fun w _ => ?_
-      rcases eq_or_lt_of_le (walkProb_nonneg hPnn hp_pos 3 w) with h0 | hpos
+      have hw_nn : 0 ≤ walkProb P p q w :=
+        mul_nonneg (hp_nn (w 0)) (Finset.prod_nonneg fun _ _ => hP_nn _ _)
+      rcases eq_or_lt_of_le hw_nn with h0 | hpos
       · rw [← h0, zero_mul]
-      · have hw_adj : ∀ t : Fin 3, D.adj (w t.castSucc) (w t.succ) :=
-          (walkProb_pos_iff hX hO hp_pos 3 w).1 hpos
+      · have hw_adj : ∀ t : Fin q, D.adj (w t.castSucc) (w t.succ) := fun t => by
+          apply hP_supp
+          by_contra hle
+          have hzero : P (w t.castSucc) (w t.succ) = 0 :=
+            le_antisymm (le_of_not_gt hle) (hP_nn _ _)
+          have hprod0 : ∏ s : Fin q, P (w s.castSucc) (w s.succ) = 0 :=
+            Finset.prod_eq_zero (Finset.mem_univ t) hzero
+          have hwp0 : walkProb P p q w = 0 := by unfold walkProb; rw [hprod0, mul_zero]
+          linarith
         have hw_inj : Function.Injective w := by
           intro a b hab
           by_contra hne
@@ -3242,8 +3288,8 @@ theorem fourStep_stationary_prob_le_quarter [Fintype V] {D : Digraph V}
           · have hr := walk_reachIn_sub hw_adj (le_of_lt hgt)
             rw [hab] at hr
             exact hQ (a.val - b.val) (by omega) (by omega) ⟨w b, hr⟩
-        have hsum_le1 : ∑ k : Fin 4, (if w k = v then (1 : ℝ) else 0) ≤ 1 := by
-          by_cases hex : ∃ k₀ : Fin 4, w k₀ = v
+        have hsum_le1 : ∑ k : Fin (q + 1), (if w k = v then (1 : ℝ) else 0) ≤ 1 := by
+          by_cases hex : ∃ k₀ : Fin (q + 1), w k₀ = v
           · obtain ⟨k₀, hk₀⟩ := hex
             rw [Finset.sum_eq_single k₀]
             · simp [hk₀]
@@ -3252,60 +3298,131 @@ theorem fourStep_stationary_prob_le_quarter [Fintype V] {D : Digraph V}
               simp [this]
             · intro h; exact (h (Finset.mem_univ k₀)).elim
           · push Not at hex
-            have h0 : ∑ k : Fin 4, (if w k = v then (1 : ℝ) else 0) = 0 :=
+            have h0 : ∑ k : Fin (q + 1), (if w k = v then (1 : ℝ) else 0) = 0 :=
               Finset.sum_eq_zero fun k _ => by simp [hex k]
             linarith
         nlinarith
-    rw [walkProb_sum_eq_one hP1 hPp hp_sum 3] at hle1
+    rw [walkProb_sum_eq_one hP1 hPp hp_sum q] at hle1
+    rw [le_div_iff₀ hq1_pos]
     linarith
-  have hcard4 : 4 ≤ Fintype.card V := by
-    have hsum_le : (1 : ℝ) ≤ (Fintype.card V : ℝ) * (1 / 4 : ℝ) := by
+  have hcard : q + 1 ≤ Fintype.card V := by
+    have hsum_le : (1 : ℝ) ≤ (Fintype.card V : ℝ) * (1 / ((q : ℝ) + 1)) := by
       calc (1 : ℝ) = ∑ v : V, p v := hp_sum.symm
-        _ ≤ ∑ _v : V, (1 / 4 : ℝ) := Finset.sum_le_sum fun v _ => hle_quarter v
-        _ = (Fintype.card V : ℝ) * (1 / 4 : ℝ) := by simp
-    have h4 : (4 : ℝ) ≤ (Fintype.card V : ℝ) := by linarith
-    exact_mod_cast h4
-  exact ⟨hle_quarter, hcard4⟩
+        _ ≤ ∑ _v : V, (1 / ((q : ℝ) + 1)) := Finset.sum_le_sum fun v _ => hle_inv v
+        _ = (Fintype.card V : ℝ) * (1 / ((q : ℝ) + 1)) := by simp
+    have hq_le : ((q + 1 : ℕ) : ℝ) ≤ (Fintype.card V : ℝ) := by
+      have h1 : (1 : ℝ) * ((q : ℝ) + 1) ≤ (Fintype.card V : ℝ) := by
+        have := (mul_le_mul_of_nonneg_right hsum_le (le_of_lt hq1_pos))
+        rw [mul_assoc, one_div_mul_cancel (ne_of_gt hq1_pos), mul_one] at this
+        exact this
+      push_cast; linarith
+    exact_mod_cast hq_le
+  exact ⟨hle_inv, hcard⟩
 
-/-- In a `QFree(3)` digraph, any directed 4-cycle is chordless and induced. -/
-private lemma qFree3_fourCycle_adj_iff {D : Digraph V} (hQ : QFree D 3) {u : Fin 4 → V}
-    (hu_cyc : ∀ k : Fin 4, D.adj (u k) (u ⟨(k.val + 1) % 4, Nat.mod_lt _ (by omega)⟩))
-    (k l : Fin 4) : D.adj (u k) (u l) ↔ l.val = (k.val + 1) % 4 := by
+/-- **Four-Step Stationary Probability Ceiling (`p v ≤ 1 / 4`, `q = 3` Specialization):**
+On any `QFree(3)` strongly connected digraph (`|V| ≥ 2`) with `X > 0`, every stationary probability
+of `weightBiasedMarkov D X` satisfies `p v ≤ 1 / 4` (hence `4 ≤ |V|`). -/
+theorem fourStep_stationary_prob_le_quarter [Fintype V] {D : Digraph V}
+    (hcard : 2 ≤ Fintype.card V) (hSC : D.IsStronglyConnected) (hQ : QFree D 3)
+    {X p : V → ℝ} (hX : ∀ i, 0 < X i) (hp_pos : ∀ i, 0 < p i) (hp_sum : ∑ i : V, p i = 1)
+    (hPp : (weightBiasedMarkov D X)ᵀ *ᵥ p = p) :
+    (∀ v : V, p v ≤ 1 / 4) ∧ 4 ≤ Fintype.card V := by
+  have h := qStep_stationary_prob_le_inv_succ hQ (weightBiasedMarkov_isNonneg hX)
+    (weightBiasedMarkov_mulVec_ones hX (strong_card_ge_two_nbhd_nonempty hcard hSC).1)
+    (fun i j hij => (weightBiasedMarkov_pos_iff hX (strong_card_ge_two_nbhd_nonempty hcard hSC).1 i j).1 hij)
+    (fun i => le_of_lt (hp_pos i)) hp_sum hPp
+  norm_num at h
+  exact h
+
+/-- In a `QFree(q)` digraph (`1 ≤ q`), any directed `(q + 1)`-cycle is chordless and induced. -/
+private lemma qFree_succCycle_adj_iff {D : Digraph V} {q : ℕ} (hq : 1 ≤ q) (hQ : QFree D q)
+    {u : Fin (q + 1) → V}
+    (hu_cyc : ∀ k : Fin (q + 1), D.adj (u k) (u ⟨(k.val + 1) % (q + 1), Nat.mod_lt _ (by omega)⟩))
+    (k l : Fin (q + 1)) : D.adj (u k) (u l) ↔ l.val = (k.val + 1) % (q + 1) := by
+  have hcyc_reach : ∀ (t : ℕ) (a : Fin (q + 1)),
+      ReachIn D t (u a) (u ⟨(a.val + t) % (q + 1), Nat.mod_lt _ (by omega)⟩) := by
+    intro t
+    induction t with
+    | zero =>
+      intro a
+      have hfin : (⟨(a.val + 0) % (q + 1), Nat.mod_lt _ (by omega)⟩ : Fin (q + 1)) = a :=
+        Fin.ext (by simp [Nat.mod_eq_of_lt a.isLt])
+      rw [hfin]; rfl
+    | succ t ih =>
+      intro a
+      let b : Fin (q + 1) := ⟨(a.val + 1) % (q + 1), Nat.mod_lt _ (by omega)⟩
+      have hfin : (⟨(b.val + t) % (q + 1), Nat.mod_lt _ (by omega)⟩ : Fin (q + 1)) =
+          ⟨(a.val + (t + 1)) % (q + 1), Nat.mod_lt _ (by omega)⟩ := by
+        apply Fin.ext
+        dsimp only [b]
+        rw [Nat.mod_add_mod, add_assoc, add_comm 1 t]
+      exact ⟨u b, hu_cyc a, hfin ▸ ih b⟩
   constructor
   · intro hadj
     by_contra hne
-    have h01 : D.adj (u 0) (u 1) := hu_cyc 0
-    have h12 : D.adj (u 1) (u 2) := hu_cyc 1
-    have h23 : D.adj (u 2) (u 3) := hu_cyc 2
-    have h30 : D.adj (u 3) (u 0) := hu_cyc 3
-    fin_cases k <;> fin_cases l <;> simp at hne ⊢
-    · exact D.loopless _ hadj
-    · exact hQ 3 (by omega) (le_refl 3) ⟨u 0, ⟨u 2, hadj, ⟨u 3, h23, ⟨u 0, h30, rfl⟩⟩⟩⟩
-    · exact hQ 2 (by omega) (by omega) ⟨u 0, ⟨u 3, hadj, ⟨u 0, h30, rfl⟩⟩⟩
-    · exact hQ 2 (by omega) (by omega) ⟨u 1, ⟨u 0, hadj, ⟨u 1, h01, rfl⟩⟩⟩
-    · exact D.loopless _ hadj
-    · exact hQ 3 (by omega) (le_refl 3) ⟨u 1, ⟨u 3, hadj, ⟨u 0, h30, ⟨u 1, h01, rfl⟩⟩⟩⟩
-    · exact hQ 3 (by omega) (le_refl 3) ⟨u 2, ⟨u 0, hadj, ⟨u 1, h01, ⟨u 2, h12, rfl⟩⟩⟩⟩
-    · exact hQ 2 (by omega) (by omega) ⟨u 2, ⟨u 1, hadj, ⟨u 2, h12, rfl⟩⟩⟩
-    · exact D.loopless _ hadj
-    · exact hQ 3 (by omega) (le_refl 3) ⟨u 3, ⟨u 1, hadj, ⟨u 2, h12, ⟨u 3, h23, rfl⟩⟩⟩⟩
-    · exact hQ 2 (by omega) (by omega) ⟨u 3, ⟨u 2, hadj, ⟨u 3, h23, rfl⟩⟩⟩
-    · exact D.loopless _ hadj
+    by_cases hlk : l = k
+    · subst hlk; exact D.loopless _ hadj
+    · let t : ℕ := (k.val + (q + 1) - l.val) % (q + 1)
+      have ht_lt : t < q + 1 := Nat.mod_lt _ (by omega)
+      have ht_ne0 : t ≠ 0 := by
+        intro h0
+        have heq_val : l.val = k.val := by
+          by_cases hle : l.val ≤ k.val
+          · have h1 : k.val + (q + 1) - l.val = (k.val - l.val) + (q + 1) := by omega
+            have h2 : t = k.val - l.val := by
+              dsimp only [t]; rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+            omega
+          · have h2 : t = k.val + (q + 1) - l.val := by
+              dsimp only [t]; exact Nat.mod_eq_of_lt (by omega)
+            omega
+        exact hlk (Fin.ext heq_val)
+      have ht_neq : t ≠ q := by
+        intro hqeq
+        have heq_next : l.val = (k.val + 1) % (q + 1) := by
+          by_cases hle : l.val ≤ k.val
+          · have h1 : k.val + (q + 1) - l.val = (k.val - l.val) + (q + 1) := by omega
+            have h2 : t = k.val - l.val := by
+              dsimp only [t]; rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+            have hk_eq : k.val = q := by omega
+            have hl_eq : l.val = 0 := by omega
+            rw [hl_eq, hk_eq, Nat.mod_self]
+          · have h2 : t = k.val + (q + 1) - l.val := by
+              dsimp only [t]; exact Nat.mod_eq_of_lt (by omega)
+            have hl_eq : l.val = k.val + 1 := by omega
+            rw [hl_eq, Nat.mod_eq_of_lt (by omega)]
+        exact hne heq_next
+      have hlt_eq : (l.val + t) % (q + 1) = k.val := by
+        by_cases hle : l.val ≤ k.val
+        · have h1 : k.val + (q + 1) - l.val = (k.val - l.val) + (q + 1) := by omega
+          have h2 : t = k.val - l.val := by
+            dsimp only [t]; rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+          rw [h2, show l.val + (k.val - l.val) = k.val by omega, Nat.mod_eq_of_lt k.isLt]
+        · have h2 : t = k.val + (q + 1) - l.val := by
+            dsimp only [t]; exact Nat.mod_eq_of_lt (by omega)
+          rw [h2, show l.val + (k.val + (q + 1) - l.val) = k.val + (q + 1) by omega,
+            Nat.add_mod_right, Nat.mod_eq_of_lt k.isLt]
+      have hreach : ReachIn D t (u l) (u k) := by
+        have hr := hcyc_reach t l
+        have hfin : (⟨(l.val + t) % (q + 1), Nat.mod_lt _ (by omega)⟩ : Fin (q + 1)) = k :=
+          Fin.ext hlt_eq
+        rwa [hfin] at hr
+      exact hQ (t + 1) (by omega) (by omega) ⟨u k, ⟨u l, hadj, hreach⟩⟩
   · intro heq
-    have hfin : l = ⟨(k.val + 1) % 4, Nat.mod_lt _ (by omega)⟩ := Fin.ext heq
+    have hfin : l = ⟨(k.val + 1) % (q + 1), Nat.mod_lt _ (by omega)⟩ := Fin.ext heq
     rw [hfin]; exact hu_cyc k
 
-/-- Helper for four-step concentration: when the tail mass outside a 4-vertex set `Top` satisfies
-`δ < 1/5`, `Top` spans an induced chordless directed 4-cycle and the expected edge-escape weight
-`∑ i, ∑ j, p i * P i j * (1 - P i j)` is at most `3 * δ`. -/
-private lemma fourStep_escape_bound [Fintype V] [DecidableEq V] {D : Digraph V}
-    (hQ : QFree D 3) {X p : V → ℝ} (hX : ∀ i, 0 < X i) (hO : ∀ v, (outNbhd D v).Nonempty)
+/-- Helper for `(q + 1)`-step concentration: when the tail mass outside a `(q + 1)`-vertex set `Top`
+satisfies `δ < 1 / (q + 2)`, `Top` spans an induced chordless directed `(q + 1)`-cycle and the
+expected edge-escape weight `∑ i, ∑ j, p i * P i j * (1 - P i j)` is at most `3 * δ`. -/
+private lemma qStep_escape_bound [Fintype V] [DecidableEq V] {D : Digraph V} {q : ℕ}
+    (hq : 1 ≤ q) (hQ : QFree D q) {X p : V → ℝ} (hX : ∀ i, 0 < X i)
+    (hO : ∀ v, (outNbhd D v).Nonempty)
     (hp_pos : ∀ i, 0 < p i) (hp_sum : ∑ i : V, p i = 1)
     (hPp : (weightBiasedMarkov D X)ᵀ *ᵥ p = p)
-    {Top : Finset V} (hTop_card : Top.card = 4)
-    (hδ_lt : (∑ i ∈ Finset.univ \ Top, p i) < 1 / 5) :
-    ∃ u : Fin 4 → V, Function.Injective u ∧ Top = Finset.univ.image u ∧
-      (∀ k l : Fin 4, D.adj (u k) (u l) ↔ l.val = (k.val + 1) % 4) ∧
+    {Top : Finset V} (hTop_card : Top.card = q + 1)
+    (hδ_lt : (∑ i ∈ Finset.univ \ Top, p i) < 1 / ((q : ℝ) + 2)) :
+    ∃ u : Fin (q + 1) → V, Function.Injective u ∧ Top = Finset.univ.image u ∧
+      (∀ k l : Fin (q + 1), D.adj (u k) (u l) ↔ l.val = (k.val + 1) % (q + 1)) ∧
       ∑ i : V, ∑ j : V, p i * weightBiasedMarkov D X i j * (1 - weightBiasedMarkov D X i j) ≤
         3 * ∑ i ∈ Finset.univ \ Top, p i := by
   let P := weightBiasedMarkov D X
@@ -3313,61 +3430,68 @@ private lemma fourStep_escape_bound [Fintype V] [DecidableEq V] {D : Digraph V}
   set δ : ℝ := ∑ i ∈ Rest, p i
   have hP1 : P *ᵥ (fun _ => (1 : ℝ)) = fun _ => 1 := weightBiasedMarkov_mulVec_ones hX hO
   have hPnn : IsNonneg P := weightBiasedMarkov_isNonneg hX
-  have hex_walk : ∃ w : Fin 5 → V, (∀ t : Fin 4, D.adj (w t.castSucc) (w t.succ)) ∧
-      ∀ t : Fin 5, w t ∈ Top := by
+  have hq2_pos : (0 : ℝ) < (q : ℝ) + 2 := by positivity
+  have hex_walk : ∃ w : Fin (q + 2) → V,
+      (∀ t : Fin (q + 1), D.adj (w t.castSucc) (w t.succ)) ∧ ∀ t : Fin (q + 2), w t ∈ Top := by
     by_contra hno
     push Not at hno
-    have h1 : (1 : ℝ) ≤ ∑ w : Fin 5 → V, walkProb P p 4 w *
-        ∑ t : Fin 5, if w t ∈ Rest then (1 : ℝ) else 0 := by
-      conv_lhs => rw [← walkProb_sum_eq_one hP1 hPp hp_sum 4]
+    have h1 : (1 : ℝ) ≤ ∑ w : Fin (q + 2) → V, walkProb P p (q + 1) w *
+        ∑ t : Fin (q + 2), if w t ∈ Rest then (1 : ℝ) else 0 := by
+      conv_lhs => rw [← walkProb_sum_eq_one hP1 hPp hp_sum (q + 1)]
       refine Finset.sum_le_sum fun w _ => ?_
-      rcases eq_or_lt_of_le (walkProb_nonneg hPnn hp_pos 4 w) with h0 | hpos
+      rcases eq_or_lt_of_le (walkProb_nonneg hPnn hp_pos (q + 1) w) with h0 | hpos
       · rw [← h0, zero_mul]
-      · obtain ⟨t₀, ht₀⟩ := hno w ((walkProb_pos_iff hX hO hp_pos 4 w).1 hpos)
+      · obtain ⟨t₀, ht₀⟩ := hno w ((walkProb_pos_iff hX hO hp_pos (q + 1) w).1 hpos)
         have ht₀R : w t₀ ∈ Rest := Finset.mem_sdiff.2 ⟨Finset.mem_univ _, ht₀⟩
-        have hge1 : (1 : ℝ) ≤ ∑ t : Fin 5, if w t ∈ Rest then (1 : ℝ) else 0 := by
+        have hge1 : (1 : ℝ) ≤ ∑ t : Fin (q + 2), if w t ∈ Rest then (1 : ℝ) else 0 := by
           have := Finset.single_le_sum
-            (f := fun t : Fin 5 => if w t ∈ Rest then (1 : ℝ) else 0)
+            (f := fun t : Fin (q + 2) => if w t ∈ Rest then (1 : ℝ) else 0)
             (fun t _ => by split_ifs <;> norm_num) (Finset.mem_univ t₀)
           simpa [ht₀R] using this
-        calc walkProb P p 4 w = walkProb P p 4 w * 1 := (mul_one _).symm
-          _ ≤ walkProb P p 4 w * ∑ t : Fin 5, if w t ∈ Rest then (1 : ℝ) else 0 :=
+        calc walkProb P p (q + 1) w = walkProb P p (q + 1) w * 1 := (mul_one _).symm
+          _ ≤ walkProb P p (q + 1) w * ∑ t : Fin (q + 2), if w t ∈ Rest then (1 : ℝ) else 0 :=
               mul_le_mul_of_nonneg_left hge1 (le_of_lt hpos)
-    have h2 : ∑ w : Fin 5 → V, walkProb P p 4 w *
-        ∑ t : Fin 5, (if w t ∈ Rest then (1 : ℝ) else 0) = 5 * δ := by
+    have h2 : ∑ w : Fin (q + 2) → V, walkProb P p (q + 1) w *
+        ∑ t : Fin (q + 2), (if w t ∈ Rest then (1 : ℝ) else 0) = ((q : ℝ) + 2) * δ := by
       simp_rw [Finset.mul_sum]
       rw [Finset.sum_comm]
-      have hterm : ∀ t : Fin 5,
-          ∑ w : Fin 5 → V, walkProb P p 4 w * (if w t ∈ Rest then (1 : ℝ) else 0) = δ := fun t => by
-        rw [walkProb_marginal_at hP1 hPp 4 t (fun u => if u ∈ Rest then (1 : ℝ) else 0)]
+      have hterm : ∀ t : Fin (q + 2),
+          ∑ w : Fin (q + 2) → V, walkProb P p (q + 1) w *
+            (if w t ∈ Rest then (1 : ℝ) else 0) = δ := fun t => by
+        rw [walkProb_marginal_at hP1 hPp (q + 1) t (fun u => if u ∈ Rest then (1 : ℝ) else 0)]
         dsimp only [δ]
         have hfilt : Finset.univ.filter (fun i : V => i ∈ Rest) = Rest := by ext i; simp
         have hrew : ∀ i : V, p i * (if i ∈ Rest then (1 : ℝ) else 0) =
             if i ∈ Rest then p i else 0 := fun i => by split_ifs <;> ring
         simp_rw [hrew, ← Finset.sum_filter, hfilt]
-      simp_rw [hterm]
-      norm_num
+      simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      push_cast; ring
+    have hmul_lt : ((q : ℝ) + 2) * δ < 1 := by
+      have := (lt_div_iff₀ hq2_pos).1 hδ_lt
+      linarith
     linarith
   obtain ⟨w, hw_adj, hw_top⟩ := hex_walk
-  have hcard_lt : Fintype.card {x : V // x ∈ Top} < Fintype.card (Fin 5) := by
+  have hcard_lt : Fintype.card {x : V // x ∈ Top} < Fintype.card (Fin (q + 2)) := by
     rw [Fintype.card_coe, hTop_card, Fintype.card_fin]; omega
   obtain ⟨a, b, hab_ne, hwab⟩ :=
-    Fintype.exists_ne_map_eq_of_card_lt (fun t : Fin 5 => (⟨w t, hw_top t⟩ : {x : V // x ∈ Top})) hcard_lt
+    Fintype.exists_ne_map_eq_of_card_lt (fun t : Fin (q + 2) => (⟨w t, hw_top t⟩ : {x : V // x ∈ Top})) hcard_lt
   have hw_eq : w a = w b := congrArg Subtype.val hwab
-  have hw04 : w 0 = w 4 := by
-    have hgap : ∀ x y : Fin 5, x.val < y.val → w x = w y → x = 0 ∧ y = 4 := fun x y hlt hxy => by
-      have hge4 : 4 ≤ y.val - x.val := by
+  have hw0last : w 0 = w (Fin.last (q + 1)) := by
+    have hgap : ∀ x y : Fin (q + 2), x.val < y.val → w x = w y →
+        x = 0 ∧ y = Fin.last (q + 1) := fun x y hlt hxy => by
+      have hge : q + 1 ≤ y.val - x.val := by
         by_contra hle
         have hr := walk_reachIn_sub hw_adj (le_of_lt hlt)
         rw [hxy] at hr
         exact hQ (y.val - x.val) (by omega) (by omega) ⟨w y, hr⟩
-      exact ⟨Fin.ext (by omega), Fin.ext (by omega)⟩
+      have hy_lt : y.val < q + 2 := y.isLt
+      exact ⟨Fin.ext (by change x.val = 0; omega), Fin.ext (by change y.val = q + 1; omega)⟩
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hab_ne) with hlt | hgt
-    · obtain ⟨ha0, hb4⟩ := hgap a b hlt hw_eq
-      rw [← ha0, ← hb4]; exact hw_eq
-    · obtain ⟨hb0, ha4⟩ := hgap b a hgt hw_eq.symm
-      rw [← hb0, ← ha4]; exact hw_eq.symm
-  let u : Fin 4 → V := fun k => w k.castSucc
+    · obtain ⟨ha0, hblast⟩ := hgap a b hlt hw_eq
+      rw [← ha0, ← hblast]; exact hw_eq
+    · obtain ⟨hb0, halast⟩ := hgap b a hgt hw_eq.symm
+      rw [← hb0, ← halast]; exact hw_eq.symm
+  let u : Fin (q + 1) → V := fun k => w k.castSucc
   have hu_inj : Function.Injective u := by
     intro x y hxy
     by_contra hne
@@ -3385,16 +3509,22 @@ private lemma fourStep_escape_bound [Fintype V] [DecidableEq V] {D : Digraph V}
       intro x hx; rcases Finset.mem_image.1 hx with ⟨k, _, rfl⟩; exact hw_top k.castSucc
     exact (Finset.eq_of_subset_of_card_le hsub (by
       rw [Finset.card_image_of_injective _ hu_inj, Finset.card_univ, Fintype.card_fin, hTop_card])).symm
-  have hu_cyc : ∀ k : Fin 4, D.adj (u k) (u ⟨(k.val + 1) % 4, Nat.mod_lt _ (by omega)⟩) := by
+  have hu_cyc : ∀ k : Fin (q + 1),
+      D.adj (u k) (u ⟨(k.val + 1) % (q + 1), Nat.mod_lt _ (by omega)⟩) := by
     intro k
-    fin_cases k
-    · exact hw_adj 0
-    · exact hw_adj 1
-    · exact hw_adj 2
-    · change D.adj (w 3) (w 0)
-      rw [hw04]; exact hw_adj 3
-  have hu_adj_iff : ∀ k l : Fin 4, D.adj (u k) (u l) ↔ l.val = (k.val + 1) % 4 :=
-    qFree3_fourCycle_adj_iff hQ hu_cyc
+    by_cases hk : k.val < q
+    · have hmod : (k.val + 1) % (q + 1) = k.val + 1 := Nat.mod_eq_of_lt (by omega)
+      have hfin : (⟨(k.val + 1) % (q + 1), Nat.mod_lt _ (by omega)⟩ : Fin (q + 1)).castSucc = k.succ := by
+        ext; simp [hmod]
+      dsimp only [u]; rw [hfin]; exact hw_adj k
+    · have hkq : k.val = q := by omega
+      have hmod : (k.val + 1) % (q + 1) = 0 := by rw [hkq, Nat.mod_self]
+      have hfin0 : (⟨(k.val + 1) % (q + 1), Nat.mod_lt _ (by omega)⟩ : Fin (q + 1)).castSucc = 0 := by
+        ext; simp [hmod]
+      have hfinL : k.succ = Fin.last (q + 1) := by ext; simp [Fin.last, hkq]
+      dsimp only [u]; rw [hfin0, hw0last, ← hfinL]; exact hw_adj k
+  have hu_adj_iff : ∀ k l : Fin (q + 1), D.adj (u k) (u l) ↔ l.val = (k.val + 1) % (q + 1) :=
+    qFree_succCycle_adj_iff hq hQ hu_cyc
   have hE_oneSubP : ∑ i : V, ∑ j : V, p i * P i j * (1 - P i j) ≤ 3 * δ := by
     have hlhs : ∑ i : V, ∑ j : V, p i * P i j * (1 - P i j) =
         ∑ i : V, p i * (1 - ∑ j : V, (P i j) ^ 2) := by
@@ -3424,9 +3554,9 @@ private lemma fourStep_escape_bound [Fintype V] [DecidableEq V] {D : Digraph V}
         intro i hi
         rw [hTop_eq_u] at hi
         rcases Finset.mem_image.1 hi with ⟨k, _, rfl⟩
-        let nxt : V := u ⟨(k.val + 1) % 4, Nat.mod_lt _ (by omega)⟩
+        let nxt : V := u ⟨(k.val + 1) % (q + 1), Nat.mod_lt _ (by omega)⟩
         have hnxt_top : nxt ∈ Top := by
-          rw [hTop_eq_u]; exact Finset.mem_image.2 ⟨⟨(k.val + 1) % 4, _⟩, Finset.mem_univ _, rfl⟩
+          rw [hTop_eq_u]; exact Finset.mem_image.2 ⟨⟨(k.val + 1) % (q + 1), _⟩, Finset.mem_univ _, rfl⟩
         have htop_sum_P : ∑ j ∈ Top, P (u k) j = P (u k) nxt := by
           rw [Finset.sum_eq_single nxt]
           · intro j hjTop hjne
@@ -3480,31 +3610,39 @@ private lemma fourStep_escape_bound [Fintype V] [DecidableEq V] {D : Digraph V}
     linarith
   exact ⟨u, hu_inj, hTop_eq_u, hu_adj_iff, hE_oneSubP⟩
 
-/-- Helper for four-step concentration: stationary contraction bound on `Ec = ∑ p_i |c_i - 1/4|`
-and the resulting `4/3`-centered squared-deviation bound for `b_i = (1 - c_i)⁻¹`. -/
-private lemma fourStep_contraction_bound [Fintype V] [DecidableEq V] {D : Digraph V}
-    {X lam p : V → ℝ} (hX : ∀ i, 0 < X i) (hO : ∀ v, (outNbhd D v).Nonempty)
+/-- Helper for all-`q` `(q + 1)`-step concentration (`3 ≤ q`): stationary contraction bound on
+`Ec = ∑ p_i |c_i - 1/(q+1)|` and the resulting `(q+1)/q`-centered squared-deviation bound for
+`b_i = (1 - c_i)⁻¹`. -/
+private lemma qStep_contraction_bound [Fintype V] [DecidableEq V] {D : Digraph V} {q : ℕ}
+    (hq : 3 ≤ q) {X lam p : V → ℝ} (hX : ∀ i, 0 < X i) (hO : ∀ v, (outNbhd D v).Nonempty)
     (hlam1 : ∀ i, lam i ≤ 1)
-    (hload : ∀ i, lam i * X i + 3 * outMass D X i = 1)
-    (hc_bnds : ∀ i, 0 ≤ lam i * X i ∧ lam i * X i ≤ 1 / 3)
+    (hload : ∀ i, lam i * X i + (q : ℝ) * outMass D X i = 1)
+    (hc_bnds : ∀ i, 0 ≤ lam i * X i ∧ lam i * X i ≤ 1 / (q : ℝ))
     (hp_pos : ∀ i, 0 < p i) (hPp : (weightBiasedMarkov D X)ᵀ *ᵥ p = p)
     {δ : ℝ}
     (hE_oneSubP : ∑ i : V, ∑ j : V, p i * weightBiasedMarkov D X i j *
       (1 - weightBiasedMarkov D X i j) ≤ 3 * δ) :
-    (∑ i : V, p i * |lam i * X i - 1 / 4| ≤
-      (3 / 2 : ℝ) * δ + (1 / 2 : ℝ) * ∑ i : V, p i * (1 - lam i)) ∧
-    (∑ i : V, p i * ((1 - lam i * X i)⁻¹ - 4 / 3) ^ 2 ≤
-      (2 / 3 : ℝ) * δ + (2 / 9 : ℝ) * ∑ i : V, p i * (1 - lam i)) := by
+    let Q : ℝ := (q : ℝ)
+    (∑ i : V, p i * |lam i * X i - 1 / (Q + 1)| ≤
+      (3 / (Q - 1)) * δ + (1 / (Q - 1)) * ∑ i : V, p i * (1 - lam i)) ∧
+    (∑ i : V, p i * ((1 - lam i * X i)⁻¹ - (Q + 1) / Q) ^ 2 ≤
+      (3 * (Q + 1) / (Q ^ 2 * (Q - 1))) * δ +
+      ((Q + 1) / (Q ^ 2 * (Q - 1))) * ∑ i : V, p i * (1 - lam i)) := by
+  intro Q
+  have hQ3 : (3 : ℝ) ≤ Q := by dsimp only [Q]; exact_mod_cast hq
+  have hQ_pos : 0 < Q := by linarith
+  have hQm1_pos : 0 < Q - 1 := by linarith
+  have hQ1_pos : 0 < Q + 1 := by linarith
   let P := weightBiasedMarkov D X
   let c : V → ℝ := fun i => lam i * X i
   let b : V → ℝ := fun i => (1 - c i)⁻¹
   set Elam : ℝ := ∑ i : V, p i * (1 - lam i)
-  set Ec : ℝ := ∑ i : V, p i * |c i - 1 / 4|
+  set Ec : ℝ := ∑ i : V, p i * |c i - 1 / (Q + 1)|
   have hP1 : P *ᵥ (fun _ => (1 : ℝ)) = fun _ => 1 := weightBiasedMarkov_mulVec_ones hX hO
   have hPnn : IsNonneg P := weightBiasedMarkov_isNonneg hX
   have hs_pos : ∀ i, 0 < outMass D X i := fun i => Finset.sum_pos (fun u _ => hX u) (hO i)
-  have hstep_c : ∀ i j : V, P i j * |c j - 1 / 4| ≤
-      P i j * (|c i - 1 / 4| / 3 + (1 - P i j + (1 - lam j)) / 3) := by
+  have hstep_c : ∀ i j : V, P i j * |c j - 1 / (Q + 1)| ≤
+      P i j * (|c i - 1 / (Q + 1)| / Q + (1 - P i j + (1 - lam j)) / Q) := by
     intro i j
     by_cases hadj : D.adj i j
     · have hPij_eq : P i j = X j / outMass D X i := by
@@ -3516,129 +3654,165 @@ private lemma fourStep_contraction_bound [Fintype V] [DecidableEq V] {D : Digrap
         have hi1 := congrFun hP1 i
         simp only [Matrix.mulVec, dotProduct, mul_one] at hi1
         linarith
-      have hcj_eq : c j = lam j * P i j * (1 - c i) / 3 := by
+      have hcj_eq : c j = lam j * P i j * (1 - c i) / Q := by
         have hs0 : outMass D X i ≠ 0 := ne_of_gt (hs_pos i)
-        have h1 : 3 * outMass D X i = 1 - c i := by linarith [hload i]
+        have h1 : Q * outMass D X i = 1 - c i := by linarith [hload i]
         dsimp only [c] at h1 ⊢
-        calc lam j * X j = lam j * (X j / outMass D X i) * (3 * outMass D X i) / 3 := by
-              field_simp [hs0]
-          _ = lam j * P i j * (1 - lam i * X i) / 3 := by rw [← hPij_eq, h1]
-      have hid : c j - 1 / 4 = -(c i - 1 / 4) / 3 - (1 - lam j * P i j) * (1 - c i) / 3 := by
-        rw [hcj_eq]; ring
-      have h1 : |c j - 1 / 4| ≤ |-(c i - 1 / 4) / 3| + |(1 - lam j * P i j) * (1 - c i) / 3| := by
+        calc lam j * X j = lam j * (X j / outMass D X i) * (Q * outMass D X i) / Q := by
+              field_simp [hs0, hQ_pos.ne']
+          _ = lam j * P i j * (1 - lam i * X i) / Q := by rw [← hPij_eq, h1]
+      have hid : c j - 1 / (Q + 1) =
+          -(c i - 1 / (Q + 1)) / Q - (1 - lam j * P i j) * (1 - c i) / Q := by
+        rw [hcj_eq]
+        field_simp [hQ_pos.ne', hQ1_pos.ne']
+        ring
+      have h1 : |c j - 1 / (Q + 1)| ≤
+          |-(c i - 1 / (Q + 1)) / Q| + |(1 - lam j * P i j) * (1 - c i) / Q| := by
         rw [hid, sub_eq_add_neg]
-        simpa only [abs_neg] using abs_add_le (-(c i - 1 / 4) / 3) (-((1 - lam j * P i j) * (1 - c i) / 3))
-      have h2 : |-(c i - 1 / 4) / 3| = |c i - 1 / 4| / 3 := by
-        rw [abs_div, abs_neg]; norm_num
+        simpa only [abs_neg] using
+          abs_add_le (-(c i - 1 / (Q + 1)) / Q) (-((1 - lam j * P i j) * (1 - c i) / Q))
+      have h2 : |-(c i - 1 / (Q + 1)) / Q| = |c i - 1 / (Q + 1)| / Q := by
+        rw [abs_div, abs_neg, abs_of_pos hQ_pos]
       have h1mlP : 0 ≤ 1 - lam j * P i j := by nlinarith [hlam1 j, hPij_nn, hPij_le1]
-      have h1ci_nn : 0 ≤ 1 - c i := by linarith [(hc_bnds i).2]
+      have h1ci_nn : 0 ≤ 1 - c i := by
+        have hQc : c i ≤ 1 / Q := (hc_bnds i).2
+        have h1Q : 1 / Q ≤ 1 := (div_le_one hQ_pos).2 (by linarith)
+        linarith
       have h1ci_le1 : 1 - c i ≤ 1 := by linarith [(hc_bnds i).1]
-      have h3 : |(1 - lam j * P i j) * (1 - c i) / 3| ≤ (1 - P i j + (1 - lam j)) / 3 := by
+      have h3 : |(1 - lam j * P i j) * (1 - c i) / Q| ≤ (1 - P i j + (1 - lam j)) / Q := by
         rw [abs_of_nonneg (by positivity)]
         have hle1 : (1 - lam j * P i j) * (1 - c i) ≤ 1 - lam j * P i j :=
           mul_le_of_le_one_right h1mlP h1ci_le1
         have hle2 : 1 - lam j * P i j ≤ 1 - P i j + (1 - lam j) := by
           nlinarith [hlam1 j, hPij_le1]
-        linarith
+        exact div_le_div_of_nonneg_right (le_trans hle1 hle2) (le_of_lt hQ_pos)
       exact mul_le_mul_of_nonneg_left (by linarith) hPij_nn
     · have hP0 : P i j = 0 := by
         dsimp only [P, weightBiasedMarkov, Matrix.of_apply]
         simp only [hadj, ↓reduceIte]
       rw [hP0, zero_mul, zero_mul]
-  have hEc_le : Ec ≤ (3 / 2 : ℝ) * δ + (1 / 2 : ℝ) * Elam := by
-    have hsum : ∑ i : V, ∑ j : V, p i * (P i j * |c j - 1 / 4|) ≤
-        ∑ i : V, ∑ j : V, p i * (P i j * (|c i - 1 / 4| / 3 + (1 - P i j + (1 - lam j)) / 3)) :=
+  have hEc_le : Ec ≤ (3 / (Q - 1)) * δ + (1 / (Q - 1)) * Elam := by
+    have hsum : ∑ i : V, ∑ j : V, p i * (P i j * |c j - 1 / (Q + 1)|) ≤
+        ∑ i : V, ∑ j : V, p i * (P i j * (|c i - 1 / (Q + 1)| / Q + (1 - P i j + (1 - lam j)) / Q)) :=
       Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ =>
         mul_le_mul_of_nonneg_left (hstep_c i j) (le_of_lt (hp_pos i))
-    have hlhs : ∑ i : V, ∑ j : V, p i * (P i j * |c j - 1 / 4|) = Ec := by
+    have hlhs : ∑ i : V, ∑ j : V, p i * (P i j * |c j - 1 / (Q + 1)|) = Ec := by
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun j _ => ?_
       have hj := congrFun hPp j
       simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply] at hj
-      calc ∑ i : V, p i * (P i j * |c j - 1 / 4|)
-          = (∑ i : V, P i j * p i) * |c j - 1 / 4| := by
+      calc ∑ i : V, p i * (P i j * |c j - 1 / (Q + 1)|)
+          = (∑ i : V, P i j * p i) * |c j - 1 / (Q + 1)| := by
               rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun i _ => by ring
-        _ = p j * |c j - 1 / 4| := by rw [hj]
+        _ = p j * |c j - 1 / (Q + 1)| := by rw [hj]
     have hrhs : ∑ i : V, ∑ j : V,
-        p i * (P i j * (|c i - 1 / 4| / 3 + (1 - P i j + (1 - lam j)) / 3)) =
-        Ec / 3 + (∑ i : V, ∑ j : V, p i * P i j * (1 - P i j)) / 3 + Elam / 3 := by
+        p i * (P i j * (|c i - 1 / (Q + 1)| / Q + (1 - P i j + (1 - lam j)) / Q)) =
+        Ec / Q + (∑ i : V, ∑ j : V, p i * P i j * (1 - P i j)) / Q + Elam / Q := by
       have hrew : ∀ i j : V,
-          p i * (P i j * (|c i - 1 / 4| / 3 + (1 - P i j + (1 - lam j)) / 3)) =
-          (p i * |c i - 1 / 4| / 3) * P i j +
-          (p i * P i j * (1 - P i j)) / 3 +
-          (p i * P i j) * ((1 - lam j) / 3) := fun _ _ => by ring
+          p i * (P i j * (|c i - 1 / (Q + 1)| / Q + (1 - P i j + (1 - lam j)) / Q)) =
+          (p i * |c i - 1 / (Q + 1)| / Q) * P i j +
+          (p i * P i j * (1 - P i j)) / Q +
+          (p i * P i j) * ((1 - lam j) / Q) := fun _ _ => by ring
       simp_rw [hrew, Finset.sum_add_distrib]
-      have hA : ∑ i : V, ∑ j : V, (p i * |c i - 1 / 4| / 3) * P i j = Ec / 3 := by
-        have hr : ∀ i : V, ∑ j : V, (p i * |c i - 1 / 4| / 3) * P i j = p i * |c i - 1 / 4| / 3 := fun i => by
+      have hA : ∑ i : V, ∑ j : V, (p i * |c i - 1 / (Q + 1)| / Q) * P i j = Ec / Q := by
+        have hr : ∀ i : V, ∑ j : V, (p i * |c i - 1 / (Q + 1)| / Q) * P i j =
+            p i * |c i - 1 / (Q + 1)| / Q := fun i => by
           rw [← Finset.mul_sum]
           have hi1 := congrFun hP1 i
           simp only [Matrix.mulVec, dotProduct, mul_one] at hi1
           rw [hi1, mul_one]
         simp_rw [hr, ← Finset.sum_div]; rfl
-      have hB : ∑ i : V, ∑ j : V, (p i * P i j * (1 - P i j)) / 3 =
-          (∑ i : V, ∑ j : V, p i * P i j * (1 - P i j)) / 3 := by
+      have hB : ∑ i : V, ∑ j : V, (p i * P i j * (1 - P i j)) / Q =
+          (∑ i : V, ∑ j : V, p i * P i j * (1 - P i j)) / Q := by
         simp_rw [← Finset.sum_div]
-      have hC : ∑ i : V, ∑ j : V, (p i * P i j) * ((1 - lam j) / 3) = Elam / 3 := by
+      have hC : ∑ i : V, ∑ j : V, (p i * P i j) * ((1 - lam j) / Q) = Elam / Q := by
         rw [Finset.sum_comm]
-        have hr : ∀ j : V, ∑ i : V, (p i * P i j) * ((1 - lam j) / 3) = p j * (1 - lam j) / 3 := fun j => by
+        have hr : ∀ j : V, ∑ i : V, (p i * P i j) * ((1 - lam j) / Q) = p j * (1 - lam j) / Q := fun j => by
           have hj := congrFun hPp j
           simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply] at hj
-          calc ∑ i : V, (p i * P i j) * ((1 - lam j) / 3)
-              = (∑ i : V, P i j * p i) * ((1 - lam j) / 3) := by
+          calc ∑ i : V, (p i * P i j) * ((1 - lam j) / Q)
+              = (∑ i : V, P i j * p i) * ((1 - lam j) / Q) := by
                   rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun i _ => by ring
-            _ = p j * (1 - lam j) / 3 := by rw [hj]; ring
+            _ = p j * (1 - lam j) / Q := by rw [hj]; ring
         simp_rw [hr, ← Finset.sum_div]; rfl
       rw [hA, hB, hC]
     rw [hlhs, hrhs] at hsum
+    have hmulQ : Q * Ec ≤ Ec + (∑ i : V, ∑ j : V, p i * P i j * (1 - P i j)) + Elam := by
+      have h1 := mul_le_mul_of_nonneg_left hsum (le_of_lt hQ_pos)
+      have h2 : Q * (Ec / Q + (∑ i : V, ∑ j : V, p i * P i j * (1 - P i j)) / Q + Elam / Q) =
+          Ec + (∑ i : V, ∑ j : V, p i * P i j * (1 - P i j)) + Elam := by
+        field_simp [hQ_pos.ne']
+      linarith
+    have hQm1_Ec : (Q - 1) * Ec ≤ 3 * δ + Elam := by linarith
+    have hdiv : Ec ≤ (3 * δ + Elam) / (Q - 1) := (le_div_iff₀' hQm1_pos).2 hQm1_Ec
+    have hrhs_eq : (3 * δ + Elam) / (Q - 1) = (3 / (Q - 1)) * δ + (1 / (Q - 1)) * Elam := by ring
     linarith
-  have hb_sq_le : ∀ i : V, (b i - 4 / 3) ^ 2 ≤ (4 / 9 : ℝ) * |c i - 1 / 4| := fun i => by
-    have hci0 := (hc_bnds i).1
-    have hci1 := (hc_bnds i).2
-    have h1ci : 0 < 1 - c i := by linarith
-    have habs : |4 * c i - 1| ≤ (1 - c i) ^ 2 := by
+  have hb_sq_le : ∀ i : V,
+      (b i - (Q + 1) / Q) ^ 2 ≤ ((Q + 1) / Q ^ 2) * |c i - 1 / (Q + 1)| := fun i => by
+    have hci0 : 0 ≤ c i := (hc_bnds i).1
+    have hci1 : c i ≤ 1 / Q := (hc_bnds i).2
+    have hQci_le1 : Q * c i ≤ 1 := by
+      have := (le_div_iff₀ hQ_pos).1 hci1; linarith
+    have h1ci : 0 < 1 - c i := by
+      have : 1 / Q ≤ 1 / 3 := by
+        rw [div_le_div_iff₀ hQ_pos (by norm_num : (0 : ℝ) < 3)]; linarith
+      linarith
+    have habs : |(Q + 1) * c i - 1| ≤ (1 - c i) ^ 2 := by
       rw [abs_le]
       constructor <;> nlinarith
-    have hsq_eq : (b i - 4 / 3) ^ 2 = (4 * c i - 1) ^ 2 / (9 * (1 - c i) ^ 2) := by
+    have hsq_eq : (b i - (Q + 1) / Q) ^ 2 = ((Q + 1) * c i - 1) ^ 2 / (Q ^ 2 * (1 - c i) ^ 2) := by
       dsimp only [b]
       have hne : 1 - c i ≠ 0 := ne_of_gt h1ci
-      field_simp [hne]; ring
-    have h4c : |4 * c i - 1| = 4 * |c i - 1 / 4| := by
-      have h1 : 4 * c i - 1 = 4 * (c i - 1 / 4) := by ring
-      rw [h1, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4)]
+      field_simp [hne, hQ_pos.ne']; ring
+    have hQc : |(Q + 1) * c i - 1| = (Q + 1) * |c i - 1 / (Q + 1)| := by
+      have h1 : (Q + 1) * c i - 1 = (Q + 1) * (c i - 1 / (Q + 1)) := by
+        field_simp [hQ1_pos.ne']
+      rw [h1, abs_mul, abs_of_pos hQ1_pos]
     rw [hsq_eq, div_le_iff₀ (by positivity)]
-    calc (4 * c i - 1) ^ 2 = |4 * c i - 1| * |4 * c i - 1| := by rw [← sq, sq_abs]
-      _ ≤ (1 - c i) ^ 2 * |4 * c i - 1| := mul_le_mul_of_nonneg_right habs (abs_nonneg _)
-      _ = (4 / 9 : ℝ) * |c i - 1 / 4| * (9 * (1 - c i) ^ 2) := by rw [h4c]; ring
+    calc ((Q + 1) * c i - 1) ^ 2
+        = |(Q + 1) * c i - 1| * |(Q + 1) * c i - 1| := by rw [← sq, sq_abs]
+      _ ≤ (1 - c i) ^ 2 * |(Q + 1) * c i - 1| := mul_le_mul_of_nonneg_right habs (abs_nonneg _)
+      _ = ((Q + 1) / Q ^ 2) * |c i - 1 / (Q + 1)| * (Q ^ 2 * (1 - c i) ^ 2) := by
+            rw [hQc]; field_simp [hQ_pos.ne']
   refine ⟨hEc_le, ?_⟩
-  calc ∑ i : V, p i * (b i - 4 / 3) ^ 2
-      ≤ ∑ i : V, p i * ((4 / 9 : ℝ) * |c i - 1 / 4|) :=
+  calc ∑ i : V, p i * (b i - (Q + 1) / Q) ^ 2
+      ≤ ∑ i : V, p i * (((Q + 1) / Q ^ 2) * |c i - 1 / (Q + 1)|) :=
         Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hb_sq_le i) (le_of_lt (hp_pos i))
-    _ = (4 / 9 : ℝ) * Ec := by
+    _ = ((Q + 1) / Q ^ 2) * Ec := by
         rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => by ring
-    _ ≤ (2 / 3 : ℝ) * δ + (2 / 9 : ℝ) * Elam := by linarith
+    _ ≤ ((Q + 1) / Q ^ 2) * ((3 / (Q - 1)) * δ + (1 / (Q - 1)) * Elam) :=
+        mul_le_mul_of_nonneg_left hEc_le (by positivity)
+    _ = (3 * (Q + 1) / (Q ^ 2 * (Q - 1))) * δ + ((Q + 1) / (Q ^ 2 * (Q - 1))) * Elam := by
+        field_simp [hQ_pos.ne', hQm1_pos.ne']
 
-/-- **Universal Four-Step Stationary Concentration Theorem (with Exact `C_4` Rigidity):**
-For EVERY nontrivial strongly connected `QFree(3)` digraph `D`, positive `X > 0`, `0 ≤ λ i ≤ 1`,
-`c i = λ i * X i` satisfying `c i + 3 * outMass D X i = 1`, stationary law `p` of
-`weightBiasedMarkov D X`, `b i = (1 - c i)⁻¹`, and `m i = p i * b i / ∑ j, p j * b j`:
-1. `4 * ∑ i, λ i * m i ^ 2 ≤ 1`;
-2. Equality holds iff `|V| = 4`, `∀ i, λ i = 1`, `∀ i, X i = 1 / 4`, and `D` is isomorphic to
-   the directed 4-cycle `C_4`. -/
-theorem fourStep_stationary_concentration [Fintype V] [DecidableEq V] {D : Digraph V}
-    (hcard : 2 ≤ Fintype.card V) (hSC : D.IsStronglyConnected) (hQ : QFree D 3)
+/-- **Universal All-`q` `(q + 1)`-Step Stationary Concentration Theorem (with Exact `C_{q+1}` Rigidity):**
+For EVERY integer `q ≥ 3`, EVERY nontrivial strongly connected `QFree(q)` digraph `D`, positive
+`X > 0`, `0 ≤ λ i ≤ 1`, `c i = λ i * X i` satisfying `c i + q * outMass D X i = 1`, stationary law
+`p` of `weightBiasedMarkov D X`, `b i = (1 - c i)⁻¹`, and `m i = p i * b i / ∑ j, p j * b j`:
+1. `((q : ℝ) + 1) * ∑ i, λ i * m i ^ 2 ≤ 1`;
+2. Equality holds iff `|V| = q + 1`, `∀ i, λ i = 1`, `∀ i, X i = 1 / ((q : ℝ) + 1)`, and `D` is
+   isomorphic to the directed `(q + 1)`-cycle `C_{q+1}`. -/
+theorem qStep_stationary_concentration [Fintype V] [DecidableEq V] {D : Digraph V} {q : ℕ}
+    (hq : 3 ≤ q) (hcard : 2 ≤ Fintype.card V) (hSC : D.IsStronglyConnected) (hQ : QFree D q)
     {X lam p : V → ℝ} (hX : ∀ i, 0 < X i)
     (hlam0 : ∀ i, 0 ≤ lam i) (hlam1 : ∀ i, lam i ≤ 1)
-    (hload : ∀ i, lam i * X i + 3 * outMass D X i = 1)
+    (hload : ∀ i, lam i * X i + (q : ℝ) * outMass D X i = 1)
     (hp_pos : ∀ i, 0 < p i) (hp_sum : ∑ i : V, p i = 1)
     (hPp : (weightBiasedMarkov D X)ᵀ *ᵥ p = p) :
     let c : V → ℝ := fun i => lam i * X i
     let b : V → ℝ := fun i => (1 - c i)⁻¹
     let m : V → ℝ := fun i => p i * b i / ∑ j : V, p j * b j
-    (4 * ∑ i : V, lam i * (m i) ^ 2 ≤ 1) ∧
-    (4 * ∑ i : V, lam i * (m i) ^ 2 = 1 →
-      Fintype.card V = 4 ∧ (∀ i : V, lam i = 1) ∧ (∀ i : V, X i = 1 / 4) ∧
-      ∃ e : Fin 4 ≃ V, ∀ a b : Fin 4, D.adj (e a) (e b) ↔ b.val = (a.val + 1) % 4) := by
+    (((q : ℝ) + 1) * ∑ i : V, lam i * (m i) ^ 2 ≤ 1) ∧
+    (((q : ℝ) + 1) * ∑ i : V, lam i * (m i) ^ 2 = 1 →
+      Fintype.card V = q + 1 ∧ (∀ i : V, lam i = 1) ∧ (∀ i : V, X i = 1 / ((q : ℝ) + 1)) ∧
+      ∃ e : Fin (q + 1) ≃ V, ∀ a b : Fin (q + 1), D.adj (e a) (e b) ↔ b.val = (a.val + 1) % (q + 1)) := by
   dsimp only
+  set Q : ℝ := (q : ℝ)
+  have hQ3 : (3 : ℝ) ≤ Q := by dsimp only [Q]; exact_mod_cast hq
+  have hQ_pos : 0 < Q := by linarith
+  have hQm1_pos : 0 < Q - 1 := by linarith
+  have hQ1_pos : 0 < Q + 1 := by linarith
+  have hQ2_pos : 0 < Q + 2 := by linarith
   let P := weightBiasedMarkov D X
   let c : V → ℝ := fun i => lam i * X i
   let b : V → ℝ := fun i => (1 - c i)⁻¹
@@ -3648,32 +3822,39 @@ theorem fourStep_stationary_concentration [Fintype V] [DecidableEq V] {D : Digra
   obtain ⟨hO, hI⟩ := strong_card_ge_two_nbhd_nonempty hcard hSC
   have hP1 : P *ᵥ (fun _ => (1 : ℝ)) = fun _ => 1 := weightBiasedMarkov_mulVec_ones hX hO
   have hPnn : IsNonneg P := weightBiasedMarkov_isNonneg hX
-  have hs_pos : ∀ i, 0 < outMass D X i := fun i => Finset.sum_pos (fun u _ => hX u) (hO i)
-  -- Range bounds: `X i ≤ 1/3`, `0 ≤ c i ≤ 1/3`, `1 ≤ b i ≤ 3/2`, `1 ≤ μ`
-  have hX_le : ∀ i, X i ≤ 1 / 3 := fun i => by
+  -- Range bounds: `X i ≤ 1 / Q`, `0 ≤ c i ≤ 1 / Q`, `1 ≤ b i ≤ Q / (Q - 1)`, `1 ≤ μ`
+  have hX_le : ∀ i, X i ≤ 1 / Q := fun i => by
     obtain ⟨k, hk⟩ := hI i
     have hle : X i ≤ outMass D X k :=
       Finset.single_le_sum (fun u _ => le_of_lt (hX u)) (mem_outNbhd.2 (mem_inNbhd.1 hk))
     have hck : 0 ≤ c k := mul_nonneg (hlam0 k) (le_of_lt (hX k))
-    linarith [hload k]
-  have hc_bnds : ∀ i, 0 ≤ c i ∧ c i ≤ 1 / 3 := fun i =>
+    have hQX : Q * X i ≤ 1 := by nlinarith [hload k]
+    exact (le_div_iff₀' hQ_pos).2 hQX
+  have hc_bnds : ∀ i, 0 ≤ c i ∧ c i ≤ 1 / Q := fun i =>
     ⟨mul_nonneg (hlam0 i) (le_of_lt (hX i)),
      le_trans (mul_le_of_le_one_left (le_of_lt (hX i)) (hlam1 i)) (hX_le i)⟩
-  have hb_bnds : ∀ i, 1 ≤ b i ∧ b i ≤ 3 / 2 := fun i => by
-    have h1 : 2 / 3 ≤ 1 - c i := by linarith [(hc_bnds i).2]
+  have hb_bnds : ∀ i, 1 ≤ b i ∧ b i ≤ Q / (Q - 1) := fun i => by
+    have h1 : (Q - 1) / Q ≤ 1 - c i := by
+      have hsub : (Q - 1) / Q = 1 - 1 / Q := by field_simp [hQ_pos.ne']
+      linarith [(hc_bnds i).2]
     have h2 : 1 - c i ≤ 1 := by linarith [(hc_bnds i).1]
-    have hpos : 0 < 1 - c i := by linarith
+    have hpos : 0 < 1 - c i := lt_of_lt_of_le (div_pos hQm1_pos hQ_pos) h1
     refine ⟨(one_le_inv₀ hpos).mpr h2, ?_⟩
-    rw [inv_le_comm₀ hpos (by norm_num : (0 : ℝ) < 3 / 2)]
-    linarith
+    rw [inv_le_comm₀ hpos (div_pos hQ_pos hQm1_pos), inv_div]
+    exact h1
   have hμ_ge1 : 1 ≤ μ := by
     calc (1 : ℝ) = ∑ i : V, p i * 1 := by simp [hp_sum]
       _ ≤ ∑ i : V, p i * b i :=
         Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hb_bnds i).1 (le_of_lt (hp_pos i))
   have hμ_pos : 0 < μ := lt_of_lt_of_le zero_lt_one hμ_ge1
-  obtain ⟨hp_le4, hcard4⟩ := fourStep_stationary_prob_le_quarter hcard hSC hQ hX hp_pos hp_sum hPp
-  -- Variance reformulation: `μ^2 * (1 - 4 * ∑ lam_i m_i^2) = L₀ - Var_p`
-  let L₀ : ℝ := ∑ i : V, p i * (1 - 4 * lam i * p i) * (b i) ^ 2
+  obtain ⟨hp_le_inv, hcard_ge⟩ := qStep_stationary_prob_le_inv_succ hQ hPnn hP1
+    (fun i j hij => (weightBiasedMarkov_pos_iff hX hO i j).1 hij)
+    (fun i => le_of_lt (hp_pos i)) hp_sum hPp
+  have hQ1p_le1 : ∀ v : V, (Q + 1) * p v ≤ 1 := fun v => by
+    have h1 := hp_le_inv v
+    exact (le_div_iff₀' hQ1_pos).1 h1
+  -- Variance reformulation: `μ^2 * (1 - (Q + 1) * ∑ lam_i m_i^2) = L₀ - Var_p`
+  let L₀ : ℝ := ∑ i : V, p i * (1 - (Q + 1) * lam i * p i) * (b i) ^ 2
   let Var_p : ℝ := ∑ i : V, p i * (b i - μ) ^ 2
   have hVar_eq : Var_p = (∑ i : V, p i * (b i) ^ 2) - μ ^ 2 := by
     have hrew : ∀ i : V, p i * (b i - μ) ^ 2 = p i * (b i) ^ 2 - 2 * μ * (p i * b i) + μ ^ 2 * p i :=
@@ -3682,20 +3863,21 @@ theorem fourStep_stationary_concentration [Fintype V] [DecidableEq V] {D : Digra
     simp_rw [hrew, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, hp_sum]
     change (∑ i, p i * (b i) ^ 2) - 2 * μ * μ + μ ^ 2 * 1 = _
     ring
-  have hkey_id : μ ^ 2 * (1 - 4 * ∑ i : V, lam i * (m i) ^ 2) = L₀ - Var_p := by
+  have hkey_id : μ ^ 2 * (1 - (Q + 1) * ∑ i : V, lam i * (m i) ^ 2) = L₀ - Var_p := by
     have hsum_m : μ ^ 2 * ∑ i : V, lam i * (m i) ^ 2 = ∑ i : V, lam i * (p i) ^ 2 * (b i) ^ 2 := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun i _ => ?_
       dsimp only [m]
       have hμ0 : μ ≠ 0 := ne_of_gt hμ_pos
       field_simp [hμ0]
-    have hL₀_eq : L₀ = (∑ i : V, p i * (b i) ^ 2) - 4 * ∑ i : V, lam i * (p i) ^ 2 * (b i) ^ 2 := by
+    have hL₀_eq : L₀ = (∑ i : V, p i * (b i) ^ 2) -
+        (Q + 1) * ∑ i : V, lam i * (p i) ^ 2 * (b i) ^ 2 := by
       dsimp only [L₀]
       rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun i _ => by ring
-    rw [mul_sub, mul_one, ← mul_assoc, mul_comm (μ ^ 2) 4, mul_assoc, hsum_m, hL₀_eq, hVar_eq]
+    rw [mul_sub, mul_one, ← mul_assoc, mul_comm (μ ^ 2) (Q + 1), mul_assoc, hsum_m, hL₀_eq, hVar_eq]
     ring
-  -- Sort `V` in descending order of `p` to extract the top 4 vertices
+  -- Sort `V` in descending order of `p` to extract the top `q + 1` vertices
   set n : ℕ := Fintype.card V
   let e₀ : V ≃ Fin n := Fintype.equivFin V
   let rel : V → V → Prop := fun u v => p v < p u ∨ (p v = p u ∧ e₀ u ≤ e₀ v)
@@ -3737,35 +3919,36 @@ theorem fourStep_stationary_concentration [Fintype V] [DecidableEq V] {D : Digra
       rcases hr with hlt' | ⟨heq', _⟩
       · exact le_of_lt hlt'
       · exact le_of_eq heq'
-  let Top : Finset V := (Finset.univ : Finset (Fin 4)).image (fun k => eOrd ⟨k.val, by omega⟩)
+  let Top : Finset V :=
+    (Finset.univ : Finset (Fin (q + 1))).image (fun k => eOrd ⟨k.val, by omega⟩)
   let Rest : Finset V := Finset.univ \ Top
-  have hTop_card : Top.card = 4 := by
+  have hTop_card : Top.card = q + 1 := by
     dsimp only [Top]
     rw [Finset.card_image_of_injective]
     · simp
     · intro a b hab
       have := eOrd.injective hab
       exact Fin.ext (congrArg (Fin.val : Fin n → ℕ) this)
-  set p4 : ℝ := p (eOrd ⟨3, by omega⟩)
+  set p_last : ℝ := p (eOrd ⟨q, by omega⟩)
   set δ : ℝ := ∑ i ∈ Rest, p i
   set Elam : ℝ := ∑ i : V, p i * (1 - lam i)
   have hδ_nn : 0 ≤ δ := Finset.sum_nonneg fun i _ => le_of_lt (hp_pos i)
   have hElam_nn : 0 ≤ Elam :=
     Finset.sum_nonneg fun i _ => mul_nonneg (le_of_lt (hp_pos i)) (by linarith [hlam1 i])
-  have hTop_ge : ∀ i ∈ Top, p4 ≤ p i := fun i hi => by
+  have hTop_ge : ∀ i ∈ Top, p_last ≤ p i := fun i hi => by
     rcases Finset.mem_image.1 hi with ⟨k, _, rfl⟩
-    exact hp_desc ⟨k.val, by omega⟩ ⟨3, by omega⟩ (show k.val ≤ 3 by omega)
-  have hRest_le : ∀ i ∈ Rest, p i ≤ p4 := fun i hi => by
+    exact hp_desc ⟨k.val, by omega⟩ ⟨q, by omega⟩ (show k.val ≤ q by omega)
+  have hRest_le : ∀ i ∈ Rest, p i ≤ p_last := fun i hi => by
     have hi_not : i ∉ Top := (Finset.mem_sdiff.1 hi).2
     let idx := eOrd.symm i
-    have hge4 : 4 ≤ idx.val := by
+    have hge_q1 : q + 1 ≤ idx.val := by
       by_contra hlt
       have hmem : i ∈ Top := Finset.mem_image.2
         ⟨⟨idx.val, by omega⟩, Finset.mem_univ _, by
           have : (⟨idx.val, by omega⟩ : Fin n) = idx := Fin.eta idx idx.isLt
           rw [this]; exact eOrd.apply_symm_apply i⟩
       exact hi_not hmem
-    have hle := hp_desc ⟨3, by omega⟩ idx (show 3 ≤ idx.val by omega)
+    have hle := hp_desc ⟨q, by omega⟩ idx (show q ≤ idx.val by omega)
     simpa [idx] using hle
   have hTop_sum : ∑ i ∈ Top, p i = 1 - δ := by
     have huniv : Top ∪ Rest = Finset.univ := Finset.union_sdiff_of_subset (Finset.subset_univ Top)
@@ -3773,48 +3956,55 @@ theorem fourStep_stationary_concentration [Fintype V] [DecidableEq V] {D : Digra
     change ∑ i ∈ Top ∪ Rest, p i = (∑ i ∈ Top, p i) + δ at h
     rw [huniv, hp_sum] at h
     linarith
-  -- Lower bounds on `L₀`: `δ ≤ L₀` and `Elam ≤ L₀`
+  -- Universal lower bounds on `L₀`: `δ ≤ L₀` and `Elam ≤ L₀`
   have hL₀_ge_Elam : Elam ≤ L₀ := by
     refine Finset.sum_le_sum fun i _ => ?_
-    have h1 : 1 - lam i ≤ 1 - 4 * lam i * p i := by nlinarith [hlam0 i, hp_le4 i]
+    have h1 : 1 - lam i ≤ 1 - (Q + 1) * lam i * p i := by
+      have : (Q + 1) * lam i * p i = lam i * ((Q + 1) * p i) := by ring
+      nlinarith [hlam0 i, hQ1p_le1 i]
     have h2 : 1 ≤ (b i) ^ 2 := by nlinarith [(hb_bnds i).1]
-    have h3 : 0 ≤ 1 - 4 * lam i * p i := by nlinarith [hlam0 i, hlam1 i, hp_le4 i]
+    have h3 : 0 ≤ 1 - (Q + 1) * lam i * p i := by linarith [hlam1 i]
     calc p i * (1 - lam i)
-        ≤ p i * (1 - 4 * lam i * p i) := mul_le_mul_of_nonneg_left h1 (le_of_lt (hp_pos i))
-      _ = p i * (1 - 4 * lam i * p i) * 1 := (mul_one _).symm
-      _ ≤ p i * (1 - 4 * lam i * p i) * (b i) ^ 2 :=
+        ≤ p i * (1 - (Q + 1) * lam i * p i) := mul_le_mul_of_nonneg_left h1 (le_of_lt (hp_pos i))
+      _ = p i * (1 - (Q + 1) * lam i * p i) * 1 := (mul_one _).symm
+      _ ≤ p i * (1 - (Q + 1) * lam i * p i) * (b i) ^ 2 :=
           mul_le_mul_of_nonneg_left h2 (mul_nonneg (le_of_lt (hp_pos i)) h3)
   have hL₀_ge_δ : δ ≤ L₀ := by
-    have hstep1 : ∑ i : V, p i * (1 - 4 * p i) ≤ L₀ := by
+    have hstep1 : ∑ i : V, p i * (1 - (Q + 1) * p i) ≤ L₀ := by
       refine Finset.sum_le_sum fun i _ => ?_
-      have h1 : 1 - 4 * p i ≤ 1 - 4 * lam i * p i := by nlinarith [hlam1 i, hp_pos i]
-      have h2 : 0 ≤ 1 - 4 * p i := by linarith [hp_le4 i]
+      have h1 : 1 - (Q + 1) * p i ≤ 1 - (Q + 1) * lam i * p i := by
+        have hnn : 0 ≤ (Q + 1) * p i * (1 - lam i) :=
+          mul_nonneg (mul_nonneg (le_of_lt hQ1_pos) (le_of_lt (hp_pos i))) (by linarith [hlam1 i])
+        linarith
+      have h2 : 0 ≤ 1 - (Q + 1) * p i := by linarith [hQ1p_le1 i]
       have h3 : 1 ≤ (b i) ^ 2 := by nlinarith [(hb_bnds i).1]
-      calc p i * (1 - 4 * p i)
-          ≤ p i * (1 - 4 * lam i * p i) := mul_le_mul_of_nonneg_left h1 (le_of_lt (hp_pos i))
-        _ = p i * (1 - 4 * lam i * p i) * 1 := (mul_one _).symm
-        _ ≤ p i * (1 - 4 * lam i * p i) * (b i) ^ 2 :=
+      calc p i * (1 - (Q + 1) * p i)
+          ≤ p i * (1 - (Q + 1) * lam i * p i) := mul_le_mul_of_nonneg_left h1 (le_of_lt (hp_pos i))
+        _ = p i * (1 - (Q + 1) * lam i * p i) * 1 := (mul_one _).symm
+        _ ≤ p i * (1 - (Q + 1) * lam i * p i) * (b i) ^ 2 :=
             mul_le_mul_of_nonneg_left h3 (mul_nonneg (le_of_lt (hp_pos i)) (le_trans h2 h1))
     have huniv : Top ∪ Rest = Finset.univ := Finset.union_sdiff_of_subset (Finset.subset_univ Top)
-    have hsplit : ∑ i : V, p i * (1 - 4 * p i) =
-        (∑ i ∈ Top, p i * (1 - 4 * p i)) + ∑ i ∈ Rest, p i * (1 - 4 * p i) := by
+    have hsplit : ∑ i : V, p i * (1 - (Q + 1) * p i) =
+        (∑ i ∈ Top, p i * (1 - (Q + 1) * p i)) + ∑ i ∈ Rest, p i * (1 - (Q + 1) * p i) := by
       rw [← huniv, Finset.sum_union disjoint_sdiff_self_right]
-    have hTop_lb : 4 * p4 * δ ≤ ∑ i ∈ Top, p i * (1 - 4 * p i) := by
-      calc 4 * p4 * δ = p4 * ((Top.card : ℝ) - 4 * (1 - δ)) := by rw [hTop_card]; norm_num; ring
-        _ = p4 * ∑ i ∈ Top, (1 - 4 * p i) := by
+    have hTop_lb : (Q + 1) * p_last * δ ≤ ∑ i ∈ Top, p i * (1 - (Q + 1) * p i) := by
+      calc (Q + 1) * p_last * δ
+          = p_last * ((Top.card : ℝ) - (Q + 1) * (1 - δ)) := by
+              rw [hTop_card]; push_cast; ring
+        _ = p_last * ∑ i ∈ Top, (1 - (Q + 1) * p i) := by
             rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, mul_one, ← Finset.mul_sum,
               hTop_sum]
-        _ = ∑ i ∈ Top, p4 * (1 - 4 * p i) := Finset.mul_sum _ _ _
-        _ ≤ ∑ i ∈ Top, p i * (1 - 4 * p i) :=
+        _ = ∑ i ∈ Top, p_last * (1 - (Q + 1) * p i) := Finset.mul_sum _ _ _
+        _ ≤ ∑ i ∈ Top, p i * (1 - (Q + 1) * p i) :=
             Finset.sum_le_sum fun i hi =>
-              mul_le_mul_of_nonneg_right (hTop_ge i hi) (by linarith [hp_le4 i])
-    have hRest_lb : (1 - 4 * p4) * δ ≤ ∑ i ∈ Rest, p i * (1 - 4 * p i) := by
-      calc (1 - 4 * p4) * δ = ∑ i ∈ Rest, p i * (1 - 4 * p4) := by
+              mul_le_mul_of_nonneg_right (hTop_ge i hi) (by linarith [hQ1p_le1 i])
+    have hRest_lb : (1 - (Q + 1) * p_last) * δ ≤ ∑ i ∈ Rest, p i * (1 - (Q + 1) * p i) := by
+      calc (1 - (Q + 1) * p_last) * δ = ∑ i ∈ Rest, p i * (1 - (Q + 1) * p_last) := by
             dsimp only [δ]; rw [Finset.mul_sum]
             refine Finset.sum_congr rfl fun i _ => by ring
-        _ ≤ ∑ i ∈ Rest, p i * (1 - 4 * p i) :=
+        _ ≤ ∑ i ∈ Rest, p i * (1 - (Q + 1) * p i) :=
             Finset.sum_le_sum fun i hi =>
-              mul_le_mul_of_nonneg_left (by linarith [hRest_le i hi]) (le_of_lt (hp_pos i))
+              mul_le_mul_of_nonneg_left (by nlinarith [hRest_le i hi]) (le_of_lt (hp_pos i))
     linarith
   -- Helper: Popoviciu / squared-deviation bound `Var_p ≤ ∑ i, p i * (b i - a) ^ 2`
   have hVar_le_sq : ∀ a : ℝ, Var_p ≤ ∑ i : V, p i * (b i - a) ^ 2 := fun a => by
@@ -3828,51 +4018,84 @@ theorem fourStep_stationary_concentration [Fintype V] [DecidableEq V] {D : Digra
         change μ - μ * 1 = 0; ring
       rw [h0]; ring
     nlinarith [sq_nonneg (μ - a)]
-  -- Case split on `1 / 5 ≤ δ` vs `δ < 1 / 5`
-  by_cases hδ_big : 1 / 5 ≤ δ
-  · -- Case 1: `Var_p ≤ 1/16 < 1/5 ≤ δ ≤ L₀` (strict inequality; equality never holds!)
+  -- Case split on `1 / (Q + 2) ≤ δ` vs `δ < 1 / (Q + 2)`
+  by_cases hδ_big : 1 / (Q + 2) ≤ δ
+  · -- Case 1: Popoviciu `Var_p ≤ 1 / (4 * (Q - 1)^2) < 1 / (Q + 2) ≤ δ ≤ L₀` (strict for ALL `q ≥ 3`!)
     have hVar_lt : Var_p < L₀ := by
-      have h16 : Var_p ≤ 1 / 16 := by
-        calc Var_p ≤ ∑ i : V, p i * (b i - 5 / 4) ^ 2 := hVar_le_sq (5 / 4)
-          _ ≤ ∑ i : V, p i * (1 / 16 : ℝ) := Finset.sum_le_sum fun i _ =>
-              mul_le_mul_of_nonneg_left (by nlinarith [(hb_bnds i).1, (hb_bnds i).2]) (le_of_lt (hp_pos i))
-          _ = 1 / 16 := by rw [← Finset.sum_mul, hp_sum, one_mul]
+      let mid : ℝ := (2 * Q - 1) / (2 * (Q - 1))
+      have hpop : Var_p ≤ 1 / (4 * (Q - 1) ^ 2) := by
+        calc Var_p ≤ ∑ i : V, p i * (b i - mid) ^ 2 := hVar_le_sq mid
+          _ ≤ ∑ i : V, p i * (1 / (4 * (Q - 1) ^ 2)) := Finset.sum_le_sum fun i _ => by
+              refine mul_le_mul_of_nonneg_left ?_ (le_of_lt (hp_pos i))
+              have hlo : 1 ≤ b i := (hb_bnds i).1
+              have hhi : b i ≤ Q / (Q - 1) := (hb_bnds i).2
+              have hdiff : (b i - 1) * (Q / (Q - 1) - b i) ≥ 0 :=
+                mul_nonneg (by linarith) (by linarith)
+              have hid : 1 / (4 * (Q - 1) ^ 2) - (b i - mid) ^ 2 =
+                  (b i - 1) * (Q / (Q - 1) - b i) := by
+                dsimp only [mid]; field_simp [hQm1_pos.ne']; ring
+              linarith
+          _ = 1 / (4 * (Q - 1) ^ 2) := by rw [← Finset.sum_mul, hp_sum, one_mul]
+      have hgap : 1 / (4 * (Q - 1) ^ 2) < 1 / (Q + 2) := by
+        rw [div_lt_div_iff₀ (by positivity) hQ2_pos]
+        have : 4 * (Q - 1) ^ 2 - (Q + 2) = (Q - 3) * (4 * Q + 3) + 11 := by ring
+        nlinarith
       linarith
-    have hlt : 4 * ∑ i : V, lam i * (m i) ^ 2 < 1 := by
+    have hlt : (Q + 1) * ∑ i : V, lam i * (m i) ^ 2 < 1 := by
       have hpos : 0 < μ ^ 2 := sq_pos_of_pos hμ_pos
       nlinarith
     exact ⟨le_of_lt hlt, fun heq => by linarith⟩
-  · -- Case 2: `δ < 1 / 5`
-    have hδ_lt : δ < 1 / 5 := lt_of_not_ge hδ_big
+  · -- Case 2: `δ < 1 / (Q + 2)`
+    have hδ_lt : δ < 1 / (Q + 2) := lt_of_not_ge hδ_big
     obtain ⟨u, hu_inj, hTop_eq_u, hu_adj_iff, hE_oneSubP⟩ :=
-      fourStep_escape_bound hQ hX hO hp_pos hp_sum hPp hTop_card hδ_lt
+      qStep_escape_bound (by omega) hQ hX hO hp_pos hp_sum hPp hTop_card hδ_lt
     obtain ⟨hEc_le, hsq_ub⟩ :=
-      fourStep_contraction_bound hX hO hlam1 hload hc_bnds hp_pos hPp hE_oneSubP
-    set Ec : ℝ := ∑ i : V, p i * |c i - 1 / 4|
-    have hVar_ub : Var_p ≤ (2 / 3 : ℝ) * δ + (2 / 9 : ℝ) * Elam :=
-      le_trans (hVar_le_sq (4 / 3)) hsq_ub
+      qStep_contraction_bound hq hX hO hlam1 hload hc_bnds hp_pos hPp hE_oneSubP
+    set Ec : ℝ := ∑ i : V, p i * |c i - 1 / (Q + 1)|
+    have hVar_ub : Var_p ≤ (3 * (Q + 1) / (Q ^ 2 * (Q - 1))) * δ +
+        ((Q + 1) / (Q ^ 2 * (Q - 1))) * Elam :=
+      le_trans (hVar_le_sq ((Q + 1) / Q)) hsq_ub
+    set α : ℝ := 4 * (Q + 1) / (Q ^ 2 * (Q - 1))
+    have hα_lt1 : α < 1 := by
+      dsimp only [α]
+      rw [div_lt_one (by positivity)]
+      have hid : Q ^ 2 * (Q - 1) - 4 * (Q + 1) = (Q - 3) * (Q ^ 2 + 2 * Q + 2) + 2 := by ring
+      nlinarith
+    have hVar_le_α : Var_p ≤ α * max δ Elam := by
+      have hc1 : 0 ≤ 3 * (Q + 1) / (Q ^ 2 * (Q - 1)) := by positivity
+      have hc2 : 0 ≤ (Q + 1) / (Q ^ 2 * (Q - 1)) := by positivity
+      have h1 : (3 * (Q + 1) / (Q ^ 2 * (Q - 1))) * δ ≤
+          (3 * (Q + 1) / (Q ^ 2 * (Q - 1))) * max δ Elam :=
+        mul_le_mul_of_nonneg_left (le_max_left δ Elam) hc1
+      have h2 : ((Q + 1) / (Q ^ 2 * (Q - 1))) * Elam ≤
+          ((Q + 1) / (Q ^ 2 * (Q - 1))) * max δ Elam :=
+        mul_le_mul_of_nonneg_left (le_max_right δ Elam) hc2
+      have hsum_c : (3 * (Q + 1) / (Q ^ 2 * (Q - 1))) * max δ Elam +
+          ((Q + 1) / (Q ^ 2 * (Q - 1))) * max δ Elam = α * max δ Elam := by
+        dsimp only [α]; ring
+      linarith
+    have hmax_nn : 0 ≤ max δ Elam := le_trans hδ_nn (le_max_left _ _)
+    have hmax_le_L₀ : max δ Elam ≤ L₀ := max_le hL₀_ge_δ hL₀_ge_Elam
     have hVar_le_L₀ : Var_p ≤ L₀ := by
-      have hmax : (2 / 3 : ℝ) * δ + (2 / 9 : ℝ) * Elam ≤ max δ Elam := by
-        have h1 : δ ≤ max δ Elam := le_max_left _ _
-        have h2 : Elam ≤ max δ Elam := le_max_right _ _
-        have h3 : 0 ≤ max δ Elam := le_trans hδ_nn h1
-        linarith
-      exact le_trans (le_trans hVar_ub hmax) (max_le hL₀_ge_δ hL₀_ge_Elam)
-    have hmain : 4 * ∑ i : V, lam i * (m i) ^ 2 ≤ 1 := by
-      have h0 : 0 ≤ μ ^ 2 * (1 - 4 * ∑ i : V, lam i * (m i) ^ 2) := by linarith [hkey_id, hVar_le_L₀]
-      have h1 : 0 ≤ 1 - 4 * ∑ i : V, lam i * (m i) ^ 2 :=
+      calc Var_p ≤ α * max δ Elam := hVar_le_α
+        _ ≤ 1 * max δ Elam := mul_le_mul_of_nonneg_right (le_of_lt hα_lt1) hmax_nn
+        _ = max δ Elam := one_mul _
+        _ ≤ L₀ := hmax_le_L₀
+    have hmain : (Q + 1) * ∑ i : V, lam i * (m i) ^ 2 ≤ 1 := by
+      have h0 : 0 ≤ μ ^ 2 * (1 - (Q + 1) * ∑ i : V, lam i * (m i) ^ 2) := by
+        linarith [hkey_id, hVar_le_L₀]
+      have h1 : 0 ≤ 1 - (Q + 1) * ∑ i : V, lam i * (m i) ^ 2 :=
         nonneg_of_mul_nonneg_right h0 (sq_pos_of_pos hμ_pos)
       linarith
     refine ⟨hmain, fun heq => ?_⟩
-    -- Equality forces `Var_p = L₀`, hence `δ = 0` and `Elam = 0`!
+    -- Equality forces `Var_p = L₀`, hence `max δ Elam = 0` (since `α < 1`), so `δ = Elam = Ec = 0`!
     have hVL : Var_p = L₀ := by
       have h0 : L₀ - Var_p = 0 := by rw [← hkey_id, heq, sub_self, mul_zero]
       linarith
     have hmax0 : max δ Elam = 0 := by
-      have h1 : δ ≤ max δ Elam := le_max_left _ _
-      have h2 : Elam ≤ max δ Elam := le_max_right _ _
-      have h3 : 0 ≤ max δ Elam := le_trans hδ_nn h1
-      have h4 : max δ Elam ≤ L₀ := max_le hL₀_ge_δ hL₀_ge_Elam
+      by_contra hne
+      have hpos : 0 < max δ Elam := lt_of_le_of_ne hmax_nn (Ne.symm hne)
+      have hlt : α * max δ Elam < 1 * max δ Elam := mul_lt_mul_of_pos_right hα_lt1 hpos
       linarith
     have hδ0 : δ = 0 := le_antisymm (le_trans (le_max_left _ _) (le_of_eq hmax0)) hδ_nn
     have hElam0 : Elam = 0 := le_antisymm (le_trans (le_max_right _ _) (le_of_eq hmax0)) hElam_nn
@@ -3884,7 +4107,7 @@ theorem fourStep_stationary_concentration [Fintype V] [DecidableEq V] {D : Digra
     have hTop_univ : Top = Finset.univ := by
       have huniv : Top ∪ Rest = Finset.univ := Finset.union_sdiff_of_subset (Finset.subset_univ Top)
       simpa [hRest_emp] using huniv
-    have hcard_eq4 : Fintype.card V = 4 := by
+    have hcard_eq : Fintype.card V = q + 1 := by
       rw [← Finset.card_univ, ← hTop_univ, hTop_card]
     have hlam_all1 : ∀ i : V, lam i = 1 := fun i => by
       have hterm0 := (Finset.sum_eq_zero_iff_of_nonneg (fun j _ =>
@@ -3894,18 +4117,83 @@ theorem fourStep_stationary_concentration [Fintype V] [DecidableEq V] {D : Digra
     have hEc0 : Ec = 0 := by
       have hEc_nn : 0 ≤ Ec :=
         Finset.sum_nonneg fun i _ => mul_nonneg (le_of_lt (hp_pos i)) (abs_nonneg _)
+      have hEc_le' : Ec ≤ (3 / (Q - 1)) * δ + (1 / (Q - 1)) * Elam := hEc_le
+      rw [hδ0, hElam0, mul_zero, mul_zero, add_zero] at hEc_le'
       linarith
-    have hX_all : ∀ i : V, X i = 1 / 4 := fun i => by
+    have hX_all : ∀ i : V, X i = 1 / (Q + 1) := fun i => by
       have hterm0 := (Finset.sum_eq_zero_iff_of_nonneg (fun j _ =>
-        mul_nonneg (le_of_lt (hp_pos j)) (abs_nonneg (c j - 1 / 4)))).1 hEc0 i (Finset.mem_univ i)
-      have h1 : |c i - 1 / 4| = 0 := (mul_eq_zero.1 hterm0).resolve_left (ne_of_gt (hp_pos i))
-      have h2 : c i = 1 / 4 := sub_eq_zero.1 (abs_eq_zero.1 h1)
-      have h3 : lam i * X i = 1 / 4 := h2
+        mul_nonneg (le_of_lt (hp_pos j)) (abs_nonneg (c j - 1 / (Q + 1))))).1 hEc0 i (Finset.mem_univ i)
+      have h1 : |c i - 1 / (Q + 1)| = 0 := (mul_eq_zero.1 hterm0).resolve_left (ne_of_gt (hp_pos i))
+      have h2 : c i = 1 / (Q + 1) := sub_eq_zero.1 (abs_eq_zero.1 h1)
+      have h3 : lam i * X i = 1 / (Q + 1) := h2
       rw [hlam_all1 i, one_mul] at h3
       exact h3
     have hu_bij : Function.Bijective u :=
-      (Fintype.bijective_iff_injective_and_card u).2 ⟨hu_inj, by rw [Fintype.card_fin, hcard_eq4]⟩
-    exact ⟨hcard_eq4, hlam_all1, hX_all, Equiv.ofBijective u hu_bij, hu_adj_iff⟩
+      (Fintype.bijective_iff_injective_and_card u).2 ⟨hu_inj, by rw [Fintype.card_fin, hcard_eq]⟩
+    exact ⟨hcard_eq, hlam_all1, hX_all, Equiv.ofBijective u hu_bij, hu_adj_iff⟩
+
+/-- **Universal Four-Step Stationary Concentration Theorem (`q = 3` Specialization):**
+For EVERY nontrivial strongly connected `QFree(3)` digraph `D`, positive `X > 0`, `0 ≤ λ i ≤ 1`,
+`c i = λ i * X i` satisfying `c i + 3 * outMass D X i = 1`, stationary law `p` of
+`weightBiasedMarkov D X`, `b i = (1 - c i)⁻¹`, and `m i = p i * b i / ∑ j, p j * b j`:
+1. `4 * ∑ i, λ i * m i ^ 2 ≤ 1`;
+2. Equality holds iff `|V| = 4`, `∀ i, λ i = 1`, `∀ i, X i = 1 / 4`, and `D` is isomorphic to
+   the directed 4-cycle `C_4`. -/
+theorem fourStep_stationary_concentration [Fintype V] [DecidableEq V] {D : Digraph V}
+    (hcard : 2 ≤ Fintype.card V) (hSC : D.IsStronglyConnected) (hQ : QFree D 3)
+    {X lam p : V → ℝ} (hX : ∀ i, 0 < X i)
+    (hlam0 : ∀ i, 0 ≤ lam i) (hlam1 : ∀ i, lam i ≤ 1)
+    (hload : ∀ i, lam i * X i + 3 * outMass D X i = 1)
+    (hp_pos : ∀ i, 0 < p i) (hp_sum : ∑ i : V, p i = 1)
+    (hPp : (weightBiasedMarkov D X)ᵀ *ᵥ p = p) :
+    let c : V → ℝ := fun i => lam i * X i
+    let b : V → ℝ := fun i => (1 - c i)⁻¹
+    let m : V → ℝ := fun i => p i * b i / ∑ j : V, p j * b j
+    (4 * ∑ i : V, lam i * (m i) ^ 2 ≤ 1) ∧
+    (4 * ∑ i : V, lam i * (m i) ^ 2 = 1 →
+      Fintype.card V = 4 ∧ (∀ i : V, lam i = 1) ∧ (∀ i : V, X i = 1 / 4) ∧
+      ∃ e : Fin 4 ≃ V, ∀ a b : Fin 4, D.adj (e a) (e b) ↔ b.val = (a.val + 1) % 4) := by
+  have h := qStep_stationary_concentration (q := 3) (by omega) hcard hSC hQ hX hlam0 hlam1
+    (by simpa using hload) hp_pos hp_sum hPp
+  norm_num at h
+  exact h
+
+/-- Specialization of `qStep_stationary_concentration` at `λ ≡ 1` for ALL `q ≥ 3`:
+for every nontrivial strongly connected `QFree(q)` digraph with `(I + q • A) *ᵥ x = 1`, `x > 0`,
+and dual stationary probability `m = dualProb π s`, `((q : ℝ) + 1) * ∑ i, (m i) ^ 2 ≤ 1`. -/
+theorem qStep_dualProb_sq_sum_le_inv_succ [Fintype V] [DecidableEq V] {D : Digraph V} {q : ℕ}
+    (hq : 3 ≤ q) (hcard : 2 ≤ Fintype.card V) (hSC : D.IsStronglyConnected) (hQ : QFree D q)
+    {x π : V → ℝ} (hx : ∀ i, 0 < x i) (hload : loadMatrix D (q : ℝ) *ᵥ x = fun _ => 1)
+    (hπ_pos : ∀ i, 0 < π i) (hπ_sum : ∑ i : V, π i = 1)
+    (hPπ : (weightBiasedMarkov D x)ᵀ *ᵥ π = π) :
+    ((q : ℝ) + 1) * ∑ i : V, (dualProb π (outMass D x) i) ^ 2 ≤ 1 := by
+  have hO := (strong_card_ge_two_nbhd_nonempty hcard hSC).1
+  have hs_pos : ∀ i, 0 < outMass D x i := fun i => Finset.sum_pos (fun u _ => hx u) (hO i)
+  have hq_pos : (0 : ℝ) < (q : ℝ) := by exact_mod_cast (by omega : 0 < q)
+  have hrow : ∀ i, (1 : ℝ) * x i + (q : ℝ) * outMass D x i = 1 := fun i => by
+    have := congrFun hload i; rw [loadMatrix_mulVec] at this; linarith
+  have hconc := (qStep_stationary_concentration hq hcard hSC hQ hx
+    (fun _ => zero_le_one) (fun _ => le_rfl) hrow hπ_pos hπ_sum hPπ).1
+  have hm_eq : ∀ i : V,
+      π i * (1 - (1 : ℝ) * x i)⁻¹ / (∑ j : V, π j * (1 - (1 : ℝ) * x j)⁻¹) =
+        dualProb π (outMass D x) i := fun i => by
+    have h1 : ∀ j : V, π j * (1 - (1 : ℝ) * x j)⁻¹ = dualMeasure π (outMass D x) j / (q : ℝ) := fun j => by
+      have hr : 1 - (1 : ℝ) * x j = (q : ℝ) * outMass D x j := by linarith [hrow j]
+      rw [hr]
+      unfold dualMeasure
+      have hs0 : outMass D x j ≠ 0 := ne_of_gt (hs_pos j)
+      field_simp [hs0, hq_pos.ne']
+    simp_rw [h1, ← Finset.sum_div]
+    unfold dualProb dualLambda
+    have : Nonempty V := Fintype.card_pos_iff.mp (by omega)
+    have hΛ0 : ∑ j : V, dualMeasure π (outMass D x) j ≠ 0 := ne_of_gt (dualLambda_pos hπ_pos hs_pos)
+    field_simp [hΛ0, hq_pos.ne']
+  have heq : ∑ i : V, (1 : ℝ) * (π i * (1 - (1 : ℝ) * x i)⁻¹ /
+      (∑ j : V, π j * (1 - (1 : ℝ) * x j)⁻¹)) ^ 2 =
+      ∑ i : V, (dualProb π (outMass D x) i) ^ 2 :=
+    Finset.sum_congr rfl fun i _ => by rw [one_mul, hm_eq i]
+  dsimp only at hconc
+  rwa [heq] at hconc
 
 /-- Specialization of `fourStep_stationary_concentration` at `λ ≡ 1`:
 for every nontrivial strongly connected `QFree(3)` digraph with `(I + 3 • A) *ᵥ x = 1`, `x > 0`,
@@ -3916,42 +4204,22 @@ theorem fourStep_dualProb_sq_sum_le_quarter [Fintype V] [DecidableEq V] {D : Dig
     (hπ_pos : ∀ i, 0 < π i) (hπ_sum : ∑ i : V, π i = 1)
     (hPπ : (weightBiasedMarkov D x)ᵀ *ᵥ π = π) :
     4 * ∑ i : V, (dualProb π (outMass D x) i) ^ 2 ≤ 1 := by
-  have hO := (strong_card_ge_two_nbhd_nonempty hcard hSC).1
-  have hs_pos : ∀ i, 0 < outMass D x i := fun i => Finset.sum_pos (fun u _ => hx u) (hO i)
-  have hrow : ∀ i, (1 : ℝ) * x i + 3 * outMass D x i = 1 := fun i => by
-    have := congrFun hload i; rw [loadMatrix_mulVec] at this; linarith
-  have hconc := (fourStep_stationary_concentration hcard hSC hQ hx
-    (fun _ => zero_le_one) (fun _ => le_rfl) hrow hπ_pos hπ_sum hPπ).1
-  have hm_eq : ∀ i : V,
-      π i * (1 - (1 : ℝ) * x i)⁻¹ / (∑ j : V, π j * (1 - (1 : ℝ) * x j)⁻¹) =
-        dualProb π (outMass D x) i := fun i => by
-    have h1 : ∀ j : V, π j * (1 - (1 : ℝ) * x j)⁻¹ = dualMeasure π (outMass D x) j / 3 := fun j => by
-      have hr : 1 - (1 : ℝ) * x j = 3 * outMass D x j := by linarith [hrow j]
-      rw [hr]
-      unfold dualMeasure
-      have hs0 : outMass D x j ≠ 0 := ne_of_gt (hs_pos j)
-      field_simp [hs0]
-    simp_rw [h1, ← Finset.sum_div]
-    unfold dualProb dualLambda
-    have : Nonempty V := Fintype.card_pos_iff.mp (by omega)
-    have hΛ0 : ∑ j : V, dualMeasure π (outMass D x) j ≠ 0 := ne_of_gt (dualLambda_pos hπ_pos hs_pos)
-    field_simp [hΛ0]
-  have heq : ∑ i : V, (1 : ℝ) * (π i * (1 - (1 : ℝ) * x i)⁻¹ /
-      (∑ j : V, π j * (1 - (1 : ℝ) * x j)⁻¹)) ^ 2 =
-      ∑ i : V, (dualProb π (outMass D x) i) ^ 2 :=
-    Finset.sum_congr rfl fun i _ => by rw [one_mul, hm_eq i]
-  linarith
+  have h := qStep_dualProb_sq_sum_le_inv_succ (q := 3) (by omega) hcard hSC hQ hx
+    (by simpa using hload) hπ_pos hπ_sum hPπ
+  norm_num at h
+  exact h
 
-/-- **Motzkin–Straus Weighted Triangle-Free Simple-Graph Edge Bound:**
-For ANY finite triangle-free simple graph `G` and ANY probability vector `m ≥ 0` (`∑ m = 1`),
-`∑ i, ∑ j, (if G.Adj i j then m i * m j else 0) ≤ 1 / 2`. -/
-theorem weighted_triangleFree_simpleGraph_sum_le_half [Fintype V] [DecidableEq V]
-    {G : SimpleGraph V} (htf : ∀ a b c : V, G.Adj a b → G.Adj b c → ¬ G.Adj a c)
+/-- **Full Motzkin–Straus Theorem (1965):**
+For ANY finite simple graph `G` with no clique of size `ω + 1` (`G.CliqueFree (ω + 1)`, `ω ≥ 1`)
+and ANY probability vector `m ≥ 0` (`∑ m = 1`),
+`∑ i, ∑ j, (if G.Adj i j then m i * m j else 0) ≤ 1 - 1 / (ω : ℝ)`. -/
+theorem motzkin_straus_cliqueFree [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} {ω : ℕ} (hω : 1 ≤ ω) (hcf : G.CliqueFree (ω + 1))
     {m : V → ℝ} (hm_nn : ∀ i, 0 ≤ m i) (hm_sum : ∑ i : V, m i = 1) :
-    ∑ i : V, ∑ j : V, (if G.Adj i j then m i * m j else 0) ≤ 1 / 2 := by
+    ∑ i : V, ∑ j : V, (if G.Adj i j then m i * m j else 0) ≤ 1 - 1 / (ω : ℝ) := by
   suffices ∀ k : ℕ, ∀ m : V → ℝ, (∀ i, 0 ≤ m i) → (∑ i : V, m i = 1) →
       (Finset.univ.filter fun i : V => 0 < m i).card ≤ k →
-      ∑ i : V, ∑ j : V, (if G.Adj i j then m i * m j else 0) ≤ 1 / 2 by
+      ∑ i : V, ∑ j : V, (if G.Adj i j then m i * m j else 0) ≤ 1 - 1 / (ω : ℝ) by
     exact this (Fintype.card V) m hm_nn hm_sum (Finset.card_le_univ _)
   intro k
   induction k with
@@ -3970,89 +4238,94 @@ theorem weighted_triangleFree_simpleGraph_sum_le_half [Fintype V] [DecidableEq V
   | succ k ih =>
     intro m hm_nn hm_sum hcard
     let supp : Finset V := Finset.univ.filter fun i : V => 0 < m i
-    by_cases hsupp_le2 : supp.card ≤ 2
-    · -- Base case: `|supp| ≤ 2`, so sum is `≤ 2 * m u * m v ≤ 1 / 2`
-      by_cases hle1 : supp.card ≤ 1
-      · have h0 : ∑ i : V, ∑ j : V, (if G.Adj i j then m i * m j else 0) = 0 := by
-          refine Finset.sum_eq_zero fun i _ => Finset.sum_eq_zero fun j _ => ?_
-          split_ifs with hadj
-          · by_cases hi : 0 < m i
-            · by_cases hj : 0 < m j
-              · have hiS : i ∈ supp := Finset.mem_filter.2 ⟨Finset.mem_univ i, hi⟩
-                have hjS : j ∈ supp := Finset.mem_filter.2 ⟨Finset.mem_univ j, hj⟩
-                have hij : i = j := by
-                  by_contra hne
-                  have hsub : ({i, j} : Finset V) ⊆ supp := by
-                    intro w hw; simp only [Finset.mem_insert, Finset.mem_singleton] at hw
-                    rcases hw with rfl | rfl <;> assumption
-                  have h2 : 2 ≤ supp.card := by
-                    have := Finset.card_le_card hsub
-                    rwa [Finset.card_pair hne] at this
-                  omega
-                exact (G.loopless.irrefl i (hij ▸ hadj)).elim
-              · have hm0 : m j = 0 := le_antisymm (le_of_not_gt hj) (hm_nn j)
-                rw [hm0, mul_zero]
-            · have hm0 : m i = 0 := le_antisymm (le_of_not_gt hi) (hm_nn i)
-              rw [hm0, zero_mul]
-          · rfl
+    by_cases hcliq : ∀ u ∈ supp, ∀ v ∈ supp, u ≠ v → G.Adj u v
+    · -- Base case: `supp` is a clique in `G`, so `1 ≤ |supp| ≤ ω` and Cauchy–Schwarz closes!
+      have hsupp_le_ω : supp.card ≤ ω := by
+        by_contra hgt
+        push Not at hgt
+        obtain ⟨t, ht_sub, ht_card⟩ := Finset.exists_subset_card_eq hgt
+        have ht_cliq : G.IsClique (t : Set V) := fun u hu v hv huv =>
+          hcliq u (ht_sub hu) v (ht_sub hv) huv
+        exact hcf t ⟨ht_cliq, ht_card⟩
+      have hsupp_pos : 0 < supp.card := by
+        by_contra h0
+        have hemp : supp = ∅ := Finset.card_eq_zero.mp (by omega)
+        have hall0 : ∀ i : V, m i = 0 := fun i => by
+          have hnot : ¬ (0 < m i) := by
+            intro hp
+            have : i ∈ supp := Finset.mem_filter.2 ⟨Finset.mem_univ i, hp⟩
+            rw [hemp] at this; exact Finset.notMem_empty i this
+          exact le_antisymm (le_of_not_gt hnot) (hm_nn i)
+        simp [hall0] at hm_sum
+      have hsum_supp : ∑ i ∈ supp, m i = 1 := by
+        rw [← hm_sum]
+        refine Finset.sum_subset (Finset.subset_univ supp) fun i _ hi => ?_
+        have hnot : ¬ (0 < m i) := by simpa [supp] using hi
+        exact le_antisymm (le_of_not_gt hnot) (hm_nn i)
+      have hquad_eq : ∑ i : V, ∑ j : V, (if G.Adj i j then m i * m j else 0) =
+          1 - ∑ i ∈ supp, (m i) ^ 2 := by
+        have hrestrict : ∑ i : V, ∑ j : V, (if G.Adj i j then m i * m j else 0) =
+            ∑ i ∈ supp, ∑ j ∈ supp, (if G.Adj i j then m i * m j else 0) := by
+          rw [← Finset.sum_subset (Finset.subset_univ supp)]
+          · refine Finset.sum_congr rfl fun i _ => ?_
+            rw [← Finset.sum_subset (Finset.subset_univ supp)]
+            intro j _ hj
+            have hm0 : m j = 0 := le_antisymm (le_of_not_gt (by simpa [supp] using hj)) (hm_nn j)
+            simp [hm0]
+          · intro i _ hi
+            have hm0 : m i = 0 := le_antisymm (le_of_not_gt (by simpa [supp] using hi)) (hm_nn i)
+            exact Finset.sum_eq_zero fun j _ => by simp [hm0]
+        rw [hrestrict]
+        have hpair : ∑ i ∈ supp, ∑ j ∈ supp, (if G.Adj i j then m i * m j else 0) =
+            ∑ i ∈ supp, ∑ j ∈ supp, (if i = j then (0 : ℝ) else m i * m j) := by
+          refine Finset.sum_congr rfl fun i hi => Finset.sum_congr rfl fun j hj => ?_
+          by_cases hij : i = j
+          · subst hij; simp
+          · simp [hij, hcliq i hi j hj hij]
+        rw [hpair]
+        have htot : (∑ i ∈ supp, m i) ^ 2 =
+            (∑ i ∈ supp, (m i) ^ 2) +
+            ∑ i ∈ supp, ∑ j ∈ supp, (if i = j then (0 : ℝ) else m i * m j) := by
+          have h1 : (∑ i ∈ supp, m i) ^ 2 = ∑ i ∈ supp, ∑ j ∈ supp, m i * m j := by
+            rw [sq, Finset.sum_mul]
+            refine Finset.sum_congr rfl fun i _ => Finset.mul_sum _ _ _
+          have hsplit : ∀ i j : V, m i * m j =
+              (if i = j then (m i) ^ 2 else 0) + (if i = j then (0 : ℝ) else m i * m j) := fun i j => by
+            split_ifs with h
+            · subst h; ring
+            · ring
+          rw [h1, Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => hsplit i j]
+          simp_rw [Finset.sum_add_distrib]
+          congr 1
+          refine Finset.sum_congr rfl fun i hi => ?_
+          rw [Finset.sum_ite_eq supp i]
+          simp [hi]
+        rw [hsum_supp, one_pow] at htot
         linarith
-      · have hcard2 : supp.card = 2 := by omega
-        obtain ⟨u, v, huv, hsupp_eq⟩ := Finset.card_eq_two.1 hcard2
-        have hzero_out : ∀ w : V, w ≠ u → w ≠ v → m w = 0 := fun w hwu hwv => by
-          have hnot : w ∉ supp := by rw [hsupp_eq]; simp [hwu, hwv]
-          have : ¬ (0 < m w) := by simpa [supp] using hnot
-          exact le_antisymm (le_of_not_gt this) (hm_nn w)
-        have hsum_uv : m u + m v = 1 := by
-          have h1 : ∑ i : V, m i = ∑ i ∈ supp, m i := by
-            rw [← Finset.sum_subset (Finset.subset_univ supp)]
-            intro w _ hw
-            have : ¬ (0 < m w) := by simpa [supp] using hw
-            exact le_antisymm (le_of_not_gt this) (hm_nn w)
-          rw [h1, hsupp_eq, Finset.sum_pair huv] at hm_sum
-          exact hm_sum
-        have hle_2uv : ∑ i : V, ∑ j : V, (if G.Adj i j then m i * m j else 0) ≤ 2 * m u * m v := by
-          have houter : ∑ i : V, ∑ j : V, (if G.Adj i j then m i * m j else 0) =
-              ∑ i ∈ supp, ∑ j ∈ supp, (if G.Adj i j then m i * m j else 0) := by
-            rw [← Finset.sum_subset (Finset.subset_univ supp)]
-            · refine Finset.sum_congr rfl fun i _ => ?_
-              rw [← Finset.sum_subset (Finset.subset_univ supp)]
-              intro j _ hj
-              have hm0 : m j = 0 := le_antisymm (le_of_not_gt (by simpa [supp] using hj)) (hm_nn j)
-              simp [hm0]
-            · intro i _ hi
-              have hm0 : m i = 0 := le_antisymm (le_of_not_gt (by simpa [supp] using hi)) (hm_nn i)
-              exact Finset.sum_eq_zero fun j _ => by simp [hm0]
-          rw [houter, hsupp_eq, Finset.sum_pair huv, Finset.sum_pair huv, Finset.sum_pair huv]
-          simp only [G.loopless.irrefl u, G.loopless.irrefl v, ↓reduceIte, zero_add, add_zero]
-          by_cases hadj : G.Adj u v
-          · have hadj' : G.Adj v u := G.symm.symm _ _ hadj
-            simp only [hadj, hadj', ↓reduceIte]; linarith
-          · have hadj' : ¬ G.Adj v u := fun h => hadj (G.symm.symm _ _ h)
-            simp only [hadj, hadj', ↓reduceIte]
-            nlinarith [hm_nn u, hm_nn v]
-        nlinarith [sq_nonneg (m u - m v)]
-    · -- Inductive step: `|supp| ≥ 3`; triangle-freeness yields a nonadjacent pair `u, v ∈ supp`
-      have hcard3 : 3 ≤ supp.card := by omega
-      have hex_nonadj : ∃ u ∈ supp, ∃ v ∈ supp, u ≠ v ∧ ¬ G.Adj u v := by
-        obtain ⟨a, b, c, hab, hac, hbc, ha, hb, hc⟩ :
-            ∃ a b c : V, a ≠ b ∧ a ≠ c ∧ b ≠ c ∧ a ∈ supp ∧ b ∈ supp ∧ c ∈ supp := by
-          obtain ⟨a, ha⟩ := Finset.card_pos.1 (by omega : 0 < supp.card)
-          have h1 : 2 ≤ (supp.erase a).card := by rw [Finset.card_erase_of_mem ha]; omega
-          obtain ⟨b, hb⟩ := Finset.card_pos.1 (by omega : 0 < (supp.erase a).card)
-          have h2 : 1 ≤ ((supp.erase a).erase b).card := by
-            rw [Finset.card_erase_of_mem hb]; omega
-          obtain ⟨c, hc⟩ := Finset.card_pos.1 h2
-          have hba : b ≠ a := (Finset.mem_erase.1 hb).1
-          have hcb : c ≠ b := (Finset.mem_erase.1 hc).1
-          have hca : c ≠ a := (Finset.mem_erase.1 (Finset.mem_erase.1 hc).2).1
-          exact ⟨a, b, c, hba.symm, hca.symm, hcb.symm, ha,
-            (Finset.mem_erase.1 hb).2, (Finset.mem_erase.1 (Finset.mem_erase.1 hc).2).2⟩
-        by_cases h1 : G.Adj a b
-        · by_cases h2 : G.Adj b c
-          · exact ⟨a, ha, c, hc, hac, htf a b c h1 h2⟩
-          · exact ⟨b, hb, c, hc, hbc, h2⟩
-        · exact ⟨a, ha, b, hb, hab, h1⟩
-      obtain ⟨u₀, hu₀, v₀, hv₀, huv₀, hnot₀⟩ := hex_nonadj
+      have hcs : 1 / (supp.card : ℝ) ≤ ∑ i ∈ supp, (m i) ^ 2 := by
+        set c : ℝ := (supp.card : ℝ)
+        have hc_pos : 0 < c := by dsimp only [c]; exact_mod_cast hsupp_pos
+        have hsq_nn : 0 ≤ ∑ i ∈ supp, (m i - 1 / c) ^ 2 :=
+          Finset.sum_nonneg fun i _ => sq_nonneg _
+        have hexp : ∑ i ∈ supp, (m i - 1 / c) ^ 2 = (∑ i ∈ supp, (m i) ^ 2) - 1 / c := by
+          have hrew : ∀ i : V, (m i - 1 / c) ^ 2 = (m i) ^ 2 - (2 / c) * m i + (1 / c) ^ 2 :=
+            fun _ => by ring
+          simp_rw [hrew, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
+            hsum_supp, Finset.sum_const, nsmul_eq_mul]
+          change (∑ i ∈ supp, (m i) ^ 2) - 2 / c * 1 + c * (1 / c) ^ 2 = _
+          field_simp [hc_pos.ne']
+          ring
+        linarith
+      have hinv_le : 1 / (ω : ℝ) ≤ 1 / (supp.card : ℝ) := by
+        have hs_pos : (0 : ℝ) < (supp.card : ℝ) := by exact_mod_cast hsupp_pos
+        have hω_pos : (0 : ℝ) < (ω : ℝ) := by exact_mod_cast (by omega : 0 < ω)
+        rw [div_le_div_iff₀ hω_pos hs_pos]
+        have hle : (supp.card : ℝ) ≤ (ω : ℝ) := by exact_mod_cast hsupp_le_ω
+        linarith
+      linarith
+    · -- Inductive step: `supp` is not a clique, so there exists a nonadjacent pair `u₀, v₀ ∈ supp`
+      push Not at hcliq
+      obtain ⟨u₀, hu₀, v₀, hv₀, huv₀, hnot₀⟩ := hcliq
       let N : V → ℝ := fun w => ∑ x : V, if G.Adj w x then m x else 0
       -- Pick `(u, v)` with `N v ≤ N u`
       obtain ⟨u, v, huS, hvS, huv, hnot, hNu_ge⟩ :
@@ -4166,6 +4439,97 @@ theorem weighted_triangleFree_simpleGraph_sum_le_half [Fintype V] [DecidableEq V
         have hmv_nn : 0 ≤ m v := hm_nn v
         nlinarith
       exact le_trans hQ_inc (ih m' hm'_nn hm'_sum hcard')
+
+/-- **Turán's Edge-Count Theorem (Corollary of Motzkin–Straus):**
+For ANY finite simple graph `G` with no clique of size `ω + 1` (`G.CliqueFree (ω + 1)`, `ω ≥ 1`),
+the ordered-adjacency count and undirected edge count satisfy:
+1. `((Finset.univ.filter fun p : V × V => G.Adj p.1 p.2).card : ℝ) ≤ (1 - 1 / ω) * |V|²`;
+2. `(G.edgeFinset.card : ℝ) ≤ (1 - 1 / ω) * |V|² / 2`. -/
+theorem turan_edge_bound [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} {ω : ℕ} (hω : 1 ≤ ω) (hcf : G.CliqueFree (ω + 1)) :
+    (((Finset.univ : Finset (V × V)).filter fun p => G.Adj p.1 p.2).card : ℝ) ≤
+      (1 - 1 / (ω : ℝ)) * (Fintype.card V : ℝ) ^ 2 ∧
+    (G.edgeFinset.card : ℝ) ≤ (1 - 1 / (ω : ℝ)) * (Fintype.card V : ℝ) ^ 2 / 2 := by
+  have hω_pos : (0 : ℝ) < (ω : ℝ) := by exact_mod_cast (by omega : 0 < ω)
+  have h1m_nn : 0 ≤ 1 - 1 / (ω : ℝ) := by
+    have : 1 / (ω : ℝ) ≤ 1 := (div_le_one hω_pos).2 (by exact_mod_cast hω)
+    linarith
+  -- Double counting: `|{(u, v) | G.Adj u v}| = 2 * |G.edgeFinset|`
+  have hdouble : ((Finset.univ : Finset (V × V)).filter fun p => G.Adj p.1 p.2).card =
+      2 * G.edgeFinset.card := by
+    let Eord : Finset (V × V) := Finset.univ.filter fun p => G.Adj p.1 p.2
+    let φ : V × V → Sym2 V := fun p => s(p.1, p.2)
+    have hmaps : ∀ p ∈ Eord, φ p ∈ G.edgeFinset := fun p hp => by
+      rw [SimpleGraph.mem_edgeFinset]
+      exact (Finset.mem_filter.1 hp).2
+    rw [Finset.card_eq_sum_card_fiberwise hmaps]
+    have hfib2 : ∀ e ∈ G.edgeFinset, (Eord.filter fun p => φ p = e).card = 2 := by
+      intro e he
+      induction e using Sym2.ind with
+      | _ a b =>
+        have hab : G.Adj a b := SimpleGraph.mem_edgeFinset.1 he
+        have hba : G.Adj b a := G.symm.symm _ _ hab
+        have hne : a ≠ b := G.ne_of_adj hab
+        have hpair : Eord.filter (fun p => φ p = s(a, b)) = {(a, b), (b, a)} := by
+          ext ⟨x, y⟩
+          simp only [Eord, φ, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
+            Finset.mem_singleton, Prod.mk.injEq, Sym2.eq_iff]
+          constructor
+          · rintro ⟨_, hxy⟩; exact hxy
+          · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
+            · exact ⟨hab, Or.inl ⟨rfl, rfl⟩⟩
+            · exact ⟨hba, Or.inr ⟨rfl, rfl⟩⟩
+        rw [hpair, Finset.card_pair]
+        intro h; exact hne (Prod.mk.inj h).1
+    rw [Finset.sum_congr rfl hfib2, Finset.sum_const, smul_eq_mul, mul_comm]
+  have hord : (((Finset.univ : Finset (V × V)).filter fun p => G.Adj p.1 p.2).card : ℝ) ≤
+      (1 - 1 / (ω : ℝ)) * (Fintype.card V : ℝ) ^ 2 := by
+    by_cases hn0 : Fintype.card V = 0
+    · have hemp : ((Finset.univ : Finset (V × V)).filter fun p => G.Adj p.1 p.2) = ∅ := by
+        rw [Finset.eq_empty_iff_forall_notMem]
+        intro p _
+        have := Fintype.card_pos_iff.mpr ⟨p.1⟩
+        omega
+      rw [hemp, Finset.card_empty, hn0]; simp
+    · have hn_pos : (0 : ℝ) < (Fintype.card V : ℝ) := by exact_mod_cast (Nat.pos_of_ne_zero hn0)
+      let m : V → ℝ := fun _ => 1 / (Fintype.card V : ℝ)
+      have hm_nn : ∀ i : V, 0 ≤ m i := fun _ => by positivity
+      have hm_sum : ∑ i : V, m i = 1 := by
+        simp only [m, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+        field_simp [hn_pos.ne']
+      have hms := motzkin_straus_cliqueFree hω hcf hm_nn hm_sum
+      have hsum_eq : ∑ i : V, ∑ j : V, (if G.Adj i j then m i * m j else 0) =
+          (((Finset.univ : Finset (V × V)).filter fun p => G.Adj p.1 p.2).card : ℝ) /
+            (Fintype.card V : ℝ) ^ 2 := by
+        rw [← Fintype.sum_prod_type']
+        have hrew : ∀ p : V × V, (if G.Adj p.1 p.2 then m p.1 * m p.2 else 0) =
+            (if G.Adj p.1 p.2 then (1 : ℝ) else 0) / (Fintype.card V : ℝ) ^ 2 := fun p => by
+          dsimp only [m]; split_ifs <;> ring
+        simp_rw [hrew, ← Finset.sum_div, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul,
+          mul_one]
+      rw [hsum_eq, div_le_iff₀ (sq_pos_of_pos hn_pos)] at hms
+      exact hms
+  have hdoubleR : (((Finset.univ : Finset (V × V)).filter fun p => G.Adj p.1 p.2).card : ℝ) =
+      2 * (G.edgeFinset.card : ℝ) := by exact_mod_cast hdouble
+  exact ⟨hord, by linarith⟩
+
+/-- **Motzkin–Straus Weighted Triangle-Free Simple-Graph Edge Bound (`ω = 2` Specialization):**
+For ANY finite triangle-free simple graph `G` and ANY probability vector `m ≥ 0` (`∑ m = 1`),
+`∑ i, ∑ j, (if G.Adj i j then m i * m j else 0) ≤ 1 / 2`. -/
+theorem weighted_triangleFree_simpleGraph_sum_le_half [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} (htf : ∀ a b c : V, G.Adj a b → G.Adj b c → ¬ G.Adj a c)
+    {m : V → ℝ} (hm_nn : ∀ i, 0 ≤ m i) (hm_sum : ∑ i : V, m i = 1) :
+    ∑ i : V, ∑ j : V, (if G.Adj i j then m i * m j else 0) ≤ 1 / 2 := by
+  have hcf : G.CliqueFree 3 := by
+    intro t ht
+    obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.1 ht.2
+    have h1 : G.Adj a b := ht.1 (by simp) (by simp) hab
+    have h2 : G.Adj b c := ht.1 (by simp) (by simp) hbc
+    have h3 : G.Adj a c := ht.1 (by simp) (by simp) hac
+    exact htf a b c h1 h2 h3
+  have h := motzkin_straus_cliqueFree (ω := 2) (by omega) hcf hm_nn hm_sum
+  norm_num at h
+  exact h
 
 /-- Predicate: `D` has no transitive triangle (`a → b → c` excludes `a → c`). -/
 def NoTransitiveTriangle (D : Digraph V) : Prop :=
@@ -4828,8 +5192,8 @@ private lemma sum_twoBlock_split [Fintype V] [DecidableEq V] {V₀ V₁ : Finset
     ∑ v : V, f v = (∑ v ∈ V₀, f v) + ∑ v ∈ V₁, f v := by
   rw [← Finset.sum_union hdisj, hcov]
 
-/-- Helper: out-mass and in-mass of a block-constant vector `w(v) = U/|V₀|` on `V₀`, `V/|V₁|` on `V₁`. -/
-private lemma twoBlock_const_masses [Fintype V] [DecidableEq V] {D : Digraph V}
+/-- Out-mass and in-mass of a block-constant vector `w(v) = U/|V₀|` on `V₀`, `W/|V₁|` on `V₁`. -/
+lemma twoBlock_const_masses [Fintype V] [DecidableEq V] {D : Digraph V}
     {V₀ V₁ : Finset V} {d₀₀ d₁₁ d₀₁ d₁₀ : ℕ}
     (hB : IsBiregularTwoBlock D V₀ V₁ d₀₀ d₁₁ d₀₁ d₁₀) (U W : ℝ) :
     let w : V → ℝ := fun v => if v ∈ V₀ then U / (V₀.card : ℝ) else W / (V₁.card : ℝ)

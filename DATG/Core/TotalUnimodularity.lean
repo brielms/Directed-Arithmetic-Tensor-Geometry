@@ -30,10 +30,11 @@ Geometry (DATG) — zero conjecture-specific graph specializations:
      Ghouila-Houri necessity (`hasEquitableRowSigning_of_isTotallyUnimodular`),
      Hahn–Banach strong LP duality (`lp_packing_covering_duality`), and exact quadruple
      TU packing–covering minimax (`tu_integral_packing_covering`: `τ = τ* = ν* = ν`).
-2. **Laminar Cuts, Cross-Free Dicut TU & Directed-Tree Network-Matrix TU**:
+2. **Laminar Cuts, Cross-Free Dicut TU, Two-Laminar TU & Directed-Tree Network-Matrix TU**:
    - `laminar_cut_matrix_isTotallyUnimodular`, `crossFree_dicut_isTotallyUnimodular`,
-     `crossFree_dicut_minimax`, concrete rooted directed trees (`RootedDirectedTree`), and
-     `networkMatrix_isTotallyUnimodular`.
+     `crossFree_dicut_minimax`, Edmonds's two-laminar matrix TU (`twoLaminar_isTotallyUnimodular`),
+     cross-free root-complementation laminarity (`laminar_of_crossFree_root`), concrete rooted
+     directed trees (`RootedDirectedTree`), and `networkMatrix_isTotallyUnimodular`.
 -/
 
 namespace DATG.Core.TotalUnimodularity
@@ -1547,7 +1548,7 @@ theorem tu_integral_packing_covering {R C : Type*} [Fintype R] [Fintype C]
 end TUIntegrality
 
 
-/-! ## Section 5: Laminar Cut TU, Cross-Free Dicut TU & Network-Matrix TU (`Neon #6 Thm 2.2`) -/
+/-! ## Section 5: Laminar Cut TU, Cross-Free Dicut TU, Two-Laminar TU & Network-Matrix TU -/
 
 section NetworkAndCrossFreeTU
 
@@ -1700,7 +1701,7 @@ theorem laminar_cut_matrix_isTotallyUnimodular {V A : Type*} (ℱ : Finset (Fins
     IsTotallyUnimodular (laminarCutMatrix ℱ arc) :=
   isTotallyUnimodular_of_equitableRowSigning (laminar_cut_matrix_equitableRowSigning ℱ hlam arc)
 
-/-- **Cross-Free Dicut Incidence Matrix TU (`Neon #6 Thm 2.2`):**
+/-- **Cross-Free Dicut Incidence Matrix TU:**
 For any cross-free family `ℱ` of dicut shores (`δ⁻(U) = ∅`, i.e., no arc enters `U`), the
 `{0, 1}` dicut–arc incidence matrix `M U a = 1[tail a ∈ U ∧ head a ∉ U]` satisfies
 `HasEquitableRowSigning` and is therefore `IsTotallyUnimodular`! -/
@@ -1867,7 +1868,7 @@ theorem crossFree_dicut_equitableRowSigning {V A : Type*} [Fintype V]
       split_ifs <;> decide
   · refine ⟨fun _ => 1, fun _ _ => Or.inl rfl, fun a => False.elim (hV ⟨(arc a).1⟩)⟩
 
-/-- **Cross-Free Dicut Network-Matrix TU Theorem (`Neon #6 Thm 2.2`):**
+/-- **Cross-Free Dicut Network-Matrix TU Theorem:**
 The dicut–arc incidence matrix of ANY cross-free family of dicut shores is totally unimodular! -/
 theorem crossFree_dicut_isTotallyUnimodular {V A : Type*} [Fintype V]
     (ℱ : Finset (Finset V)) (hcf : IsCrossFree ℱ) (arc : A → V × V)
@@ -1875,7 +1876,7 @@ theorem crossFree_dicut_isTotallyUnimodular {V A : Type*} [Fintype V]
     IsTotallyUnimodular (dicutMatrix ℱ arc) :=
   isTotallyUnimodular_of_equitableRowSigning (crossFree_dicut_equitableRowSigning ℱ hcf arc hdicut)
 
-/-- **Weighted Integral Minimax on Cross-Free Dicuts (`Neon #6 Thm 2.2`):** -/
+/-- **Weighted Integral Minimax on Cross-Free Dicuts:** -/
 theorem crossFree_dicut_minimax {V A : Type*} [Fintype V] [Fintype A] [DecidableEq V] [DecidableEq A]
     (ℱ : Finset (Finset V)) (hcf : IsCrossFree ℱ) (arc : A → V × V)
     (hdicut : ∀ U ∈ ℱ, ∀ a : A, ¬ ((arc a).1 ∉ U ∧ (arc a).2 ∈ U))
@@ -1997,7 +1998,7 @@ noncomputable def networkMatrix {V A : Type*} [Fintype V]
       ((if (arc a).2 ∈ T.subtree e.1 then 1 else 0) -
        (if (arc a).1 ∈ T.subtree e.1 then 1 else 0))
 
-/-- **Tutte's Network-Matrix Total Unimodularity Theorem (`Neon #6 Thm 2.2`):**
+/-- **Tutte's Network-Matrix Total Unimodularity Theorem:**
 Every directed-tree path-incidence (network) matrix satisfies Ghouila-Houri's
 `HasEquitableRowSigning` and is therefore `IsTotallyUnimodular`! -/
 theorem networkMatrix_equitableRowSigning {V A : Type*} [Fintype V]
@@ -2031,6 +2032,153 @@ theorem networkMatrix_isTotallyUnimodular {V A : Type*} [Fintype V]
     (T : RootedDirectedTree V) (arc : A → V × V) :
     IsTotallyUnimodular (networkMatrix T arc) :=
   isTotallyUnimodular_of_equitableRowSigning (networkMatrix_equitableRowSigning T arc)
+
+/-- **Edmonds's Two-Laminar Matrix Total Unimodularity Theorem (1970):**
+Stacking the `{0, 1}` vertex-indicator matrices of any two laminar families `ℒ₁, ℒ₂` yields a
+totally unimodular integer matrix (via Ghouila-Houri equitable row signing and
+`laminar_alternating_vertex_sum`). -/
+theorem twoLaminar_isTotallyUnimodular {V : Type*} [DecidableEq V]
+    (ℒ₁ ℒ₂ : Finset (Finset V))
+    (h₁ : IsLaminar ℒ₁) (h₂ : IsLaminar ℒ₂) :
+    IsTotallyUnimodular
+      (fun (r : {U : Finset V // U ∈ ℒ₁} ⊕ {U : Finset V // U ∈ ℒ₂}) (v : V) =>
+        match r with
+        | Sum.inl U => if v ∈ U.1 then (1 : ℤ) else 0
+        | Sum.inr U => if v ∈ U.1 then (1 : ℤ) else 0) := by
+  let M : Matrix ({U : Finset V // U ∈ ℒ₁} ⊕ {U : Finset V // U ∈ ℒ₂}) V ℤ :=
+    fun r v => match r with
+      | Sum.inl U => if v ∈ U.1 then 1 else 0
+      | Sum.inr U => if v ∈ U.1 then 1 else 0
+  apply isTotallyUnimodular_of_equitableRowSigning (M := M)
+  intro S _
+  let S₁ : Finset (Finset V) := S.biUnion fun r => match r with | Sum.inl U => {U.1} | Sum.inr _ => ∅
+  let S₂ : Finset (Finset V) := S.biUnion fun r => match r with | Sum.inl _ => ∅ | Sum.inr U => {U.1}
+  have hS₁_lam : IsLaminar S₁ := fun U hU W hW => by
+    have hU' : U ∈ ℒ₁ := by
+      rcases Finset.mem_biUnion.mp hU with ⟨r, _, hr⟩
+      cases r with | inl X => rw [Finset.mem_singleton.mp hr]; exact X.2 | inr _ => simp at hr
+    have hW' : W ∈ ℒ₁ := by
+      rcases Finset.mem_biUnion.mp hW with ⟨r, _, hr⟩
+      cases r with | inl X => rw [Finset.mem_singleton.mp hr]; exact X.2 | inr _ => simp at hr
+    exact h₁ U hU' W hW'
+  have hS₂_lam : IsLaminar S₂ := fun U hU W hW => by
+    have hU' : U ∈ ℒ₂ := by
+      rcases Finset.mem_biUnion.mp hU with ⟨r, _, hr⟩
+      cases r with | inl _ => simp at hr | inr X => rw [Finset.mem_singleton.mp hr]; exact X.2
+    have hW' : W ∈ ℒ₂ := by
+      rcases Finset.mem_biUnion.mp hW with ⟨r, _, hr⟩
+      cases r with | inl _ => simp at hr | inr X => rw [Finset.mem_singleton.mp hr]; exact X.2
+    exact h₂ U hU' W hW'
+  let sgn : ({U : Finset V // U ∈ ℒ₁} ⊕ {U : Finset V // U ∈ ℒ₂}) → ℤ := fun r =>
+    match r with
+    | Sum.inl U => (-1 : ℤ) ^ laminarDepth S₁ U.1
+    | Sum.inr U => -((-1 : ℤ) ^ laminarDepth S₂ U.1)
+  refine ⟨sgn, fun r _ => ?_, fun v => ?_⟩
+  · cases r with
+    | inl U =>
+      rcases neg_one_pow_eq_or ℤ (laminarDepth S₁ U.1) with h | h <;> simp [sgn, h]
+    | inr U =>
+      rcases neg_one_pow_eq_or ℤ (laminarDepth S₂ U.1) with h | h <;> simp [sgn, h]
+  · let T₁ := S.filter fun r => match r with | Sum.inl _ => True | Sum.inr _ => False
+    let T₂ := S.filter fun r => match r with | Sum.inl _ => False | Sum.inr _ => True
+    have hsplit : S = T₁ ∪ T₂ := by
+      ext r; cases r <;> simp [T₁, T₂]
+    have hdisj : Disjoint T₁ T₂ := by
+      rw [Finset.disjoint_left]; intro r hr1 hr2; cases r <;> simp [T₁, T₂] at hr1 hr2
+    have hsum1 : ∑ r ∈ T₁, sgn r * M r v =
+        ∑ U ∈ S₁, (-1 : ℤ) ^ laminarDepth S₁ U * (if v ∈ U then 1 else 0) := by
+      refine Finset.sum_bij (fun r _ => match r with | Sum.inl U => U.1 | Sum.inr U => U.1)
+        (fun r hr => by
+          cases r with
+          | inl U => exact Finset.mem_biUnion.mpr ⟨Sum.inl U, (Finset.mem_filter.mp hr).1, Finset.mem_singleton_self _⟩
+          | inr U => simp [T₁] at hr)
+        (fun r₁ hr₁ r₂ hr₂ heq => by
+          cases r₁ with
+          | inl U₁ => cases r₂ with | inl U₂ => exact congrArg Sum.inl (Subtype.ext heq) | inr _ => simp [T₁] at hr₂
+          | inr _ => simp [T₁] at hr₁)
+        (fun U hU => by
+          rcases Finset.mem_biUnion.mp hU with ⟨r, hrS, hrU⟩
+          cases r with
+          | inl X =>
+            rw [Finset.mem_singleton.mp hrU]
+            exact ⟨Sum.inl X, Finset.mem_filter.mpr ⟨hrS, trivial⟩, rfl⟩
+          | inr _ => simp at hrU)
+        (fun r hr => by cases r with | inl U => rfl | inr _ => simp [T₁] at hr)
+    have hsum2 : ∑ r ∈ T₂, sgn r * M r v =
+        -(∑ U ∈ S₂, (-1 : ℤ) ^ laminarDepth S₂ U * (if v ∈ U then 1 else 0)) := by
+      rw [← Finset.sum_neg_distrib]
+      refine Finset.sum_bij (fun r _ => match r with | Sum.inl U => U.1 | Sum.inr U => U.1)
+        (fun r hr => by
+          cases r with
+          | inl _ => simp [T₂] at hr
+          | inr U => exact Finset.mem_biUnion.mpr ⟨Sum.inr U, (Finset.mem_filter.mp hr).1, Finset.mem_singleton_self _⟩)
+        (fun r₁ hr₁ r₂ hr₂ heq => by
+          cases r₁ with
+          | inl _ => simp [T₂] at hr₁
+          | inr U₁ => cases r₂ with | inl _ => simp [T₂] at hr₂ | inr U₂ => exact congrArg Sum.inr (Subtype.ext heq))
+        (fun U hU => by
+          rcases Finset.mem_biUnion.mp hU with ⟨r, hrS, hrU⟩
+          cases r with
+          | inl _ => simp at hrU
+          | inr X =>
+            rw [Finset.mem_singleton.mp hrU]
+            exact ⟨Sum.inr X, Finset.mem_filter.mpr ⟨hrS, trivial⟩, rfl⟩)
+        (fun r hr => by cases r with | inl _ => simp [T₂] at hr | inr U => dsimp only [sgn, M]; split_ifs <;> ring)
+    rw [hsplit, Finset.sum_union hdisj, hsum1, hsum2]
+    have hl1 : ∑ U ∈ S₁, (-1 : ℤ) ^ laminarDepth S₁ U * (if v ∈ U then 1 else 0) =
+        if (S₁.filter fun U => v ∈ U).card % 2 = 1 then 1 else 0 := by
+      convert laminar_alternating_vertex_sum S₁ hS₁_lam v
+    have hl2 : ∑ U ∈ S₂, (-1 : ℤ) ^ laminarDepth S₂ U * (if v ∈ U then 1 else 0) =
+        if (S₂.filter fun U => v ∈ U).card % 2 = 1 then 1 else 0 := by
+      convert laminar_alternating_vertex_sum S₂ hS₂_lam v
+    rw [hl1, hl2]; split_ifs <;> decide
+
+/-- Convert any cross-free family into a laminar family by complementing every set containing a
+chosen root vertex `v₀`. -/
+lemma laminar_of_crossFree_root {V : Type*} [Fintype V] [DecidableEq V]
+    (v₀ : V) (ℱ : Finset (Finset V)) (hcf : IsCrossFree ℱ) :
+    IsLaminar (ℱ.image fun U => if v₀ ∈ U then Uᶜ else U) := by
+  intro X hX Y hY
+  rcases Finset.mem_image.mp hX with ⟨U, hU, rfl⟩
+  rcases Finset.mem_image.mp hY with ⟨W, hW, rfl⟩
+  have hrel := hcf U hU W hW
+  by_cases hu : v₀ ∈ U <;> by_cases hw : v₀ ∈ W
+  · simp only [hu, hw, ite_true]
+    rcases hrel with hsub | hsub | hdisj | huniv
+    · exact Or.inr (Or.inl (Finset.compl_subset_compl.mpr hsub))
+    · exact Or.inl (Finset.compl_subset_compl.mpr hsub)
+    · exfalso; exact Finset.disjoint_left.mp hdisj hu hw
+    · right; right; rw [Finset.disjoint_left]; intro x hx1 hx2
+      have : x ∈ U ∪ W := by simpa [Finset.mem_union] using (Finset.ext_iff.mp huniv x).mpr (Finset.mem_univ x)
+      rcases Finset.mem_union.mp this with h | h
+      · exact (Finset.mem_compl.mp hx1) h
+      · exact (Finset.mem_compl.mp hx2) h
+  · simp only [hu, hw, ite_true, ite_false]
+    rcases hrel with hsub | hsub | hdisj | huniv
+    · exfalso; exact hw (hsub hu)
+    · right; right; rw [Finset.disjoint_left]; intro x hx1 hx2
+      exact (Finset.mem_compl.mp hx1) (hsub hx2)
+    · exact Or.inr (Or.inl fun x hx => Finset.mem_compl.mpr (Finset.disjoint_right.mp hdisj hx))
+    · exact Or.inl fun x hx => by
+        have h' : x ∈ U ∪ W := by simpa [Finset.mem_union] using (Finset.ext_iff.mp huniv x).mpr (Finset.mem_univ x)
+        exact (Finset.mem_union.mp h').resolve_left (Finset.mem_compl.mp hx)
+  · simp only [hu, hw, ite_true, ite_false]
+    rcases hrel with hsub | hsub | hdisj | huniv
+    · right; right; rw [Finset.disjoint_left]; intro x hx1 hx2
+      exact (Finset.mem_compl.mp hx2) (hsub hx1)
+    · exfalso; exact hu (hsub hw)
+    · exact Or.inl fun x hx => Finset.mem_compl.mpr (Finset.disjoint_left.mp hdisj hx)
+    · exact Or.inr (Or.inl fun x hx => by
+        have h' : x ∈ U ∪ W := by simpa [Finset.mem_union] using (Finset.ext_iff.mp huniv x).mpr (Finset.mem_univ x)
+        exact (Finset.mem_union.mp h').resolve_right (Finset.mem_compl.mp hx))
+  · simp only [hu, hw, ite_false]
+    rcases hrel with hsub | hsub | hdisj | huniv
+    · exact Or.inl hsub
+    · exact Or.inr (Or.inl hsub)
+    · exact Or.inr (Or.inr hdisj)
+    · exfalso
+      have : v₀ ∈ U ∪ W := by simpa [Finset.mem_union] using (Finset.ext_iff.mp huniv v₀).mpr (Finset.mem_univ v₀)
+      exact (Finset.mem_union.mp this).elim hu hw
 
 end NetworkAndCrossFreeTU
 

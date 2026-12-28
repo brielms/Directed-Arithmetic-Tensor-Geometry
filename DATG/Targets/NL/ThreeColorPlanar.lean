@@ -39,132 +39,39 @@ section MapBridge
 
 variable {D : Type*} [Fintype D] [DecidableEq D]
 
-/-- The finite simple oriented digraph induced by a simple oriented combinatorial map `M`. -/
-def toDigraph (M : OrientedCombMap D) (hS : M.IsSimpleMap) : Digraph M.Vertex where
-  adj u v := ∃ e : M.FwdDarts, M.src e = u ∧ M.tgt e = v
-  loopless v h := by
-    obtain ⟨e, hs, ht⟩ := h
-    exact hS.1 e.1 (hs.trans ht.symm)
+/-- The finite simple oriented digraph induced by a simple oriented combinatorial map `M`
+(delegated to `DATG.Core.PlanarDuality.OrientedCombMap.toDigraph`). -/
+abbrev toDigraph (M : OrientedCombMap D) (hS : M.IsSimpleMap) : Digraph M.Vertex :=
+  OrientedCombMap.toDigraph M hS
 
 /-- Every simple oriented combinatorial map induces an oriented (digon-free) digraph. -/
 lemma toDigraph_isOriented (M : OrientedCombMap D) (hS : M.IsSimpleMap) :
-    (toDigraph M hS).IsOriented := by
-  intro u v ⟨e₁, hs₁, ht₁⟩ ⟨e₂, hs₂, ht₂⟩
-  have h1 : M.vertOf e₁.1 = M.vertOf (M.α e₂.1) := hs₁.trans ht₂.symm
-  have h2 : M.vertOf (M.α e₁.1) = M.vertOf (M.α (M.α e₂.1)) := by
-    rw [M.α_invol]; exact ht₁.trans hs₂.symm
-  have heq : e₁.1 = M.α e₂.1 := hS.2 e₁.1 (M.α e₂.1) h1 h2
-  have hd : M.dir e₁.1 = !M.dir e₂.1 := by rw [heq, M.dir_α]
-  rw [e₁.2, e₂.2] at hd
-  exact Bool.noConfusion hd
+    (toDigraph M hS).IsOriented :=
+  OrientedCombMap.toDigraph_isOriented M hS
 
 /-- Component restriction preserves `vertOf` equality. -/
 private lemma compSub_vertOf_eq_iff (M : CombMap D) (c : M.Comp)
     (x y : {d : D // M.compOf d = c}) :
-    (M.compSub c).vertOf x = (M.compSub c).vertOf y ↔ M.vertOf x.1 = M.vertOf y.1 := by
-  simp only [CombMap.vertOf, orbitOf_eq_iff]
-  exact CombMap.restrictSub_sameCycle_iff M.σ (M.compSub c).σ (fun _ => rfl) x y
+    (M.compSub c).vertOf x = (M.compSub c).vertOf y ↔ M.vertOf x.1 = M.vertOf y.1 :=
+  M.compSub_vertOf_eq_iff c x y
 
 /-- Component restriction preserves simplicity. -/
 private lemma isSimpleMap_compSub {M : CombMap D} (hS : M.IsSimpleMap) (c : M.Comp) :
-    (M.compSub c).IsSimpleMap := by
-  refine ⟨fun x h => hS.1 x.1 ((compSub_vertOf_eq_iff M c x ((M.compSub c).α x)).mp h),
-    fun x y h1 h2 => Subtype.ext (hS.2 x.1 y.1
-      ((compSub_vertOf_eq_iff M c x y).mp h1)
-      ((compSub_vertOf_eq_iff M c ((M.compSub c).α x) ((M.compSub c).α y)).mp h2))⟩
-
-/-- A fixed point of `M.σ` gives a vertex of degree `1`. -/
-private lemma σ_fix_of_vertexDeg_le_one {M : CombMap D} {v : M.Vertex}
-    (hv : M.vertexDeg v ≤ 1) {d : D} (hd : M.vertOf d = v) : M.σ d = d := by
-  have hmem1 : d ∈ Finset.univ.filter fun x => orbitOf M.σ x = v :=
-    Finset.mem_filter.mpr ⟨Finset.mem_univ d, hd⟩
-  have hmem2 : M.σ d ∈ Finset.univ.filter fun x => orbitOf M.σ x = v :=
-    Finset.mem_filter.mpr ⟨Finset.mem_univ _, (orbitOf_apply M.σ d).trans hd⟩
-  exact Finset.card_le_one.mp hv _ hmem2 _ hmem1
+    (M.compSub c).IsSimpleMap :=
+  M.isSimpleMap_compSub hS c
 
 /-- **Global Simple Planar Edge Bound (`E ≤ 3 * V`):**
-Every finite simple planar combinatorial map (connected or disconnected, allowing degree-`1`
-vertices) satisfies `M.numEdges ≤ 3 * M.numVertices`. -/
+Delegated to `DATG.Core.PlanarDuality.CombMap.simple_planar_numEdges_le_three_mul`. -/
 theorem simple_planar_numEdges_le_three_mul.{u} :
     ∀ {D : Type u} [Fintype D] [DecidableEq D] (M : CombMap D),
-      M.IsPlanarMap → M.IsSimpleMap → M.numEdges ≤ 3 * M.numVertices := by
-  suffices h : ∀ (n : ℕ) {D : Type u} [Fintype D] [DecidableEq D] (M : CombMap D),
-      Fintype.card D = n → M.IsPlanarMap → M.IsSimpleMap → M.numEdges ≤ 3 * M.numVertices from
-    fun {D} _ _ M => h (Fintype.card D) M rfl
-  intro n
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    intro D _ _ M hn hP hS
-    by_cases hE : IsEmpty D
-    · have h0 : M.numEdges = 0 := by
-        have := M.two_mul_numEdges_eq_card
-        have hc : Fintype.card D = 0 := Fintype.card_eq_zero
-        omega
-      omega
-    · rw [not_isEmpty_iff] at hE
-      by_cases hconn : M.numComps = 1
-      · by_cases hmin : ∀ v : M.Vertex, 2 ≤ M.vertexDeg v
-        · have hb := M.simple_planar_edge_bound hconn hP (M.simple_faceDeg_ge_three hS hmin)
-          omega
-        · push Not at hmin
-          obtain ⟨v, hv⟩ := hmin
-          obtain ⟨d₀, hd₀⟩ := orbitOf_surjective M.σ v
-          have hσ0 : M.σ d₀ = d₀ := σ_fix_of_vertexDeg_le_one (by omega : M.vertexDeg v ≤ 1) hd₀
-          have hne_d0 : d₀ ≠ M.α d₀ := (M.α_ne d₀).symm
-          have hσ1_ne : M.σ (M.α d₀) ≠ d₀ := by
-            intro h
-            have heq : M.vertOf (M.α d₀) = M.vertOf d₀ := by
-              rw [← M.vertOf_σ (M.α d₀), h]
-            exact hS.1 d₀ heq.symm
-          let M' := M.deleteEdge d₀
-          have hcard_lt : Fintype.card {d : D // d ≠ d₀ ∧ d ≠ M.α d₀} < n := by
-            have := M.deleteEdge_card d₀; omega
-          have hih := ih _ hcard_lt M' rfl (M.isPlanarMap_deleteEdge hP d₀)
-            (M.isSimpleMap_deleteEdge hS d₀)
-          have hE' : M'.numEdges + 1 = M.numEdges := M.deleteEdge_numEdges d₀
-          have hdrop := numOrbits_spliceOutPair M.σ hne_d0
-          have hVdrop : M'.numVertices + 1 ≤ M.numVertices := by
-            have hdrop' : (M.numVertices : ℤ) - (M'.numVertices : ℤ) =
-                if M.σ d₀ = d₀ ∧ M.σ (M.α d₀) = M.α d₀ then 2
-                else if (M.σ d₀ = d₀ ∧ M.σ (M.α d₀) ≠ M.α d₀) ∨
-                        (M.σ d₀ ≠ d₀ ∧ M.σ (M.α d₀) = M.α d₀) ∨
-                        (M.σ d₀ = M.α d₀ ∧ M.σ (M.α d₀) = d₀) then 1
-                else 0 := hdrop
-            by_cases hfix1 : M.σ (M.α d₀) = M.α d₀
-            · rw [ite_eq_left ⟨hσ0, hfix1⟩] at hdrop'; omega
-            · rw [ite_eq_right (fun h => hfix1 h.2), ite_eq_left (Or.inl ⟨hσ0, hfix1⟩)] at hdrop'; omega
-          omega
-      · have hpos_c : 1 ≤ M.numComps := by
-          obtain ⟨d₀⟩ := hE
-          exact Fintype.card_pos_iff.mpr ⟨M.compOf d₀⟩
-        have hge2 : 2 ≤ M.numComps := by omega
-        have hVsum : ∑ c : M.Comp, (M.compSub c).numVertices = M.numVertices :=
-          M.sum_compSub_numOrbits M.σ (fun c => (M.compSub c).σ) (fun _ _ => rfl) M.compOf_σ
-        have hEsum : ∑ c : M.Comp, (M.compSub c).numEdges = M.numEdges :=
-          M.sum_compSub_numOrbits M.α (fun c => (M.compSub c).α) (fun _ _ => rfl) M.compOf_α
-        rw [← hEsum, ← hVsum, Finset.mul_sum]
-        refine Finset.sum_le_sum fun c _ => ?_
-        have hother : ∃ c' : M.Comp, c' ≠ c := by
-          by_contra hall; push Not at hall
-          have hsub : Subsingleton M.Comp := ⟨fun a b => (hall a).trans (hall b).symm⟩
-          have : M.numComps ≤ 1 := Fintype.card_le_one_iff_subsingleton.mpr hsub
-          omega
-        obtain ⟨c', hc'ne⟩ := hother
-        obtain ⟨d', hd'⟩ := M.compOf_surjective c'
-        have hlt : Fintype.card {d : D // M.compOf d = c} < n := by
-          rw [← hn]
-          have h1 : Fintype.card {d : D // M.compOf d = c} < Fintype.card D :=
-            Fintype.card_lt_of_injective_of_notMem (f := Subtype.val) Subtype.val_injective (b := d')
-              fun ⟨x, hx⟩ => hc'ne (hd'.symm.trans ((congrArg M.compOf hx).symm.trans x.2))
-          exact h1
-        exact ih _ hlt (M.compSub c) rfl (M.isPlanarMap_compSub hP c) (isSimpleMap_compSub hS c)
+      M.IsPlanarMap → M.IsSimpleMap → M.numEdges ≤ 3 * M.numVertices :=
+  CombMap.simple_planar_numEdges_le_three_mul
 
-/-- Component restriction of an `OrientedCombMap`. -/
-def compSubOriented (M : OrientedCombMap D) (c : M.Comp) :
-    OrientedCombMap {d : D // M.compOf d = c} where
-  toCombMap := M.toCombMap.compSub c
-  dir x := M.dir x.1
-  dir_α x := M.dir_α x.1
+/-- Component restriction of an `OrientedCombMap`
+(delegated to `DATG.Core.PlanarDuality.OrientedCombMap.compSubOriented`). -/
+abbrev compSubOriented (M : OrientedCombMap D) (c : M.Comp) :
+    OrientedCombMap {d : D // M.compOf d = c} :=
+  OrientedCombMap.compSubOriented M c
 
 /-- Iterative edge filtering preserving planarity, simplicity, orientation, and vertex identity. -/
 private lemma exists_submap_of_edgePred.{u} :

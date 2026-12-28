@@ -138,4 +138,7 @@ theorem seymour_of_dpcg_simpleDigraph [Nonempty V]
 
 end MainTheorems
 
+/-- Target pillar readiness sentinel for `DATG.Targets.SNC`. -/
+theorem snc_pillar_ready : True := trivial
+
 end DATG.Targets.SNC

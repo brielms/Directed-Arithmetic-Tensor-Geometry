@@ -25,10 +25,16 @@ General sovereign `DATG.Core` engine (zero conjecture-specific specialization):
    `Φ_w(G \ H) ≤ Φ_w(H)` (`weighted_residual_le_of_saturated`), proved via the weighted tournament
    injection base case (`weighted_residual_le_of_tournament`) and downward submodular-Hall induction
    via `weightLift` and Mathlib's finite Hall marriage theorem.
-4. **All-`q` Weighted Seacrest–DATG `SubsetDeficit` & Shell-Contraction Reduction:**
-   For every `q ≥ 2` and `w : V → ℕ`, an order-minimal then arc-minimal `QFree(q)` counterexample
-   to weighted `q`-step shell expansion satisfies `w(S^{+q} \ S^+) < (q - 1) · w(S^+ \ S)` for
-   every nonempty proper `S ⊆ V` (`allQ_weighted_subsetDeficit`, `allQ_weighted_shell_contraction`).
+4. **All-`q` Weighted (`ℝ≥0` & `ℕ`) Seacrest–DATG `SubsetDeficit` & Shell-Contraction Reduction:**
+   For every `q ≥ 2` and nonnegative real weight `w : V → ℝ` (with `w : V → ℕ` as a direct
+   specialization), an order-minimal then arc-minimal `QFree(q)` counterexample to weighted
+   `q`-step shell expansion satisfies `w(S^{+q} \ S^+) < (q - 1) · w(S^+ \ S)` for every nonempty
+   proper `S ⊆ V` (`allQ_real_weighted_subsetDeficit`, `allQ_real_weighted_shell_contraction`,
+   `allQ_weighted_subsetDeficit`, `allQ_weighted_shell_contraction`).
+5. **Partial Twin-Cloning & Target-Shell Cloning Lift (`QFree(q)`):**
+   Partial independent-twin blow-up `partialClone`, preservation of `QFree(q)` and acyclic first
+   layers, general minimum-out-degree cloning lift (`target_shell_cloning_lift`), and its exact
+   threshold corollary (`target_shell_cloning_threshold`).
 -/
 
 open Finset
@@ -1572,13 +1578,28 @@ lemma posReachImage_union (G : Digraph V) (k : ℕ) (X Y : Finset V) :
     · exact ⟨x, Or.inl hxX, m, hm1, hmk, hw⟩
     · exact ⟨x, Or.inr hxY, m, hm1, hmk, hw⟩
 
-/-- Weighted `SNC(q)` counterexample: every vertex has `w(B_q^+(v) \ B_1^+(v)) < (q - 1) · w(N_G^+(v))`. -/
+/-- Real-weighted out-expansion `b_w(X) = ∑_{y ∈ X^+ \ X} w(y)` for real weights `w : V → ℝ`. -/
+noncomputable def realWeightedExpansion (G : Digraph V) (w : V → ℝ) (X : Finset V) : ℝ :=
+  ∑ y ∈ outBoundary G X, w y
+
+/-- Weighted `q`-step shell-contraction counterexample (`ℕ` weights):
+every vertex has `w(B_q^+(v) \ B_1^+(v)) < (q - 1) · w(N_G^+(v))`. -/
 def WeightedQCounterexample (G : Digraph V) (q : ℕ) (w : V → ℕ) : Prop :=
   ∀ v : V, ∑ y ∈ qOutShell G q v, w y < (q - 1) * ∑ y ∈ G.outN {v}, w y
 
-/-- Arc-minimality among `QFree(q)` counterexamples on `(V, w)`. -/
+/-- Real-weighted `q`-step shell-contraction counterexample (`w : V → ℝ`):
+every vertex has `w(B_q^+(v) \ B_1^+(v)) < (q - 1) · w(N_G^+(v))`. -/
+def RealWeightedQCounterexample (G : Digraph V) (q : ℕ) (w : V → ℝ) : Prop :=
+  ∀ v : V, ∑ y ∈ qOutShell G q v, w y < ((q - 1 : ℕ) : ℝ) * ∑ y ∈ G.outN {v}, w y
+
+/-- Arc-minimality among `QFree(q)` counterexamples on `(V, w)` (`ℕ` weights). -/
 def ArcMinimalQ (G : Digraph V) (q : ℕ) (w : V → ℕ) : Prop :=
   ∀ G' : Digraph V, QFree G' q → WeightedQCounterexample G' q w →
+    (arcSet G).card ≤ (arcSet G').card
+
+/-- Arc-minimality among `QFree(q)` counterexamples on `(V, w)` (`ℝ` weights). -/
+def RealArcMinimalQ (G : Digraph V) (q : ℕ) (w : V → ℝ) : Prop :=
+  ∀ G' : Digraph V, QFree G' q → RealWeightedQCounterexample G' q w →
     (arcSet G).card ≤ (arcSet G').card
 
 /-- Every nonempty proper subset has nonempty out-boundary (`G` is strongly connected). -/
@@ -1586,10 +1607,10 @@ def NonemptyBoundary (G : Digraph V) : Prop :=
   ∀ S : Finset V, S.Nonempty → S ≠ Finset.univ → (outBoundary G S).Nonempty
 
 omit [Fintype V] in
-/-- Generalized weighted greedy subset augmentation (Seacrest–OAI, lifted to arbitrary factor `c`
-and arbitrary nonnegative weights `w : V → ℕ`). -/
-theorem strict_weighted_deficit_of_augmentation (E : Finset V) (hE : E.Nonempty)
-    (w : V → ℕ) (c : ℕ) (g : Finset V → ℕ) (hempty : g ∅ = 0)
+/-- Generalized real-weighted greedy subset augmentation (Seacrest, lifted to arbitrary factor `c`
+and arbitrary real weights `w : V → ℝ`). -/
+theorem strict_real_weighted_deficit_of_augmentation (E : Finset V) (hE : E.Nonempty)
+    (w : V → ℝ) (c : ℝ) (g : Finset V → ℝ) (hempty : g ∅ = 0)
     (step : ∀ T : Finset V, T ⊆ E → T ≠ E →
       ∃ Q : Finset V, Q.Nonempty ∧ Q ⊆ E \ T ∧ g (T ∪ Q) < g T + c * ∑ x ∈ Q, w x) :
     g E < c * ∑ x ∈ E, w x := by
@@ -1601,7 +1622,7 @@ theorem strict_weighted_deficit_of_augmentation (E : Finset V) (hE : E.Nonempty)
   have hgle : g T ≤ c * ∑ x ∈ T, w x := by
     rcases hinv with rfl | hlt
     · simp [hempty]
-    · exact Nat.le_of_lt hlt
+    · exact le_of_lt hlt
   have heq : T = E := by
     by_contra hne
     obtain ⟨Q, hQne, hQsub, hstep⟩ := step T hTE hne
@@ -1611,8 +1632,8 @@ theorem strict_weighted_deficit_of_augmentation (E : Finset V) (hE : E.Nonempty)
     have hsum_TQ : ∑ x ∈ T ∪ Q, w x = (∑ x ∈ T, w x) + ∑ x ∈ Q, w x :=
       Finset.sum_union hdisj
     have hstrict : g (T ∪ Q) < c * ∑ x ∈ T ∪ Q, w x := by
-      rw [hsum_TQ, Nat.mul_add]
-      omega
+      rw [hsum_TQ, mul_add]
+      linarith
     have hnew : T ∪ Q ∈ feasible :=
       Finset.mem_filter.2 ⟨Finset.mem_powerset.2 hTQ_sub, Or.inr hstrict⟩
     have hle_card := hmax (T ∪ Q) hnew
@@ -1624,7 +1645,22 @@ theorem strict_weighted_deficit_of_augmentation (E : Finset V) (hE : E.Nonempty)
   · simpa only [heq] using hlt
 
 omit [Fintype V] in
-private lemma sum_add_loss_le_sum_add_gain (w : V → ℕ)
+/-- Generalized integer-weighted greedy subset augmentation (specialization of
+`strict_real_weighted_deficit_of_augmentation`). -/
+theorem strict_weighted_deficit_of_augmentation (E : Finset V) (hE : E.Nonempty)
+    (w : V → ℕ) (c : ℕ) (g : Finset V → ℕ) (hempty : g ∅ = 0)
+    (step : ∀ T : Finset V, T ⊆ E → T ≠ E →
+      ∃ Q : Finset V, Q.Nonempty ∧ Q ⊆ E \ T ∧ g (T ∪ Q) < g T + c * ∑ x ∈ Q, w x) :
+    g E < c * ∑ x ∈ E, w x := by
+  have hreal := strict_real_weighted_deficit_of_augmentation E hE
+    (fun x => (w x : ℝ)) (c : ℝ) (fun T => (g T : ℝ)) (by exact_mod_cast hempty)
+    (fun T hTE hne => by
+      obtain ⟨Q, hQne, hQsub, hlt⟩ := step T hTE hne
+      exact ⟨Q, hQne, hQsub, by exact_mod_cast hlt⟩)
+  exact_mod_cast hreal
+
+omit [Fintype V] in
+private lemma real_sum_add_loss_le_sum_add_gain {w : V → ℝ} (hw : ∀ x : V, 0 ≤ w x)
     (old new loss gain : Finset V) (hloss : loss ⊆ old)
     (hdisj : Disjoint loss new) (hgain : new \ old ⊆ gain) :
     (∑ x ∈ new, w x) + (∑ x ∈ loss, w x) ≤ (∑ x ∈ old, w x) + (∑ x ∈ gain, w x) := by
@@ -1635,17 +1671,18 @@ private lemma sum_add_loss_le_sum_add_gain (w : V → ℕ)
         Finset.disjoint_left.1 hdisj hxl hx⟩)
     · exact Finset.mem_union_right _ (hgain (Finset.mem_sdiff.2 ⟨hx, hxo⟩))
   have h1 : ∑ x ∈ new, w x ≤ ∑ x ∈ (old \ loss) ∪ gain, w x :=
-    Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => Nat.zero_le _)
+    Finset.sum_le_sum_of_subset_of_nonneg hsub (fun x _ _ => hw x)
   have h2 : ∑ x ∈ (old \ loss) ∪ gain, w x ≤ (∑ x ∈ old \ loss, w x) + (∑ x ∈ gain, w x) := by
     have hui := Finset.sum_union_inter (s₁ := old \ loss) (s₂ := gain) (f := w)
-    omega
+    have hnn : 0 ≤ ∑ x ∈ (old \ loss) ∩ gain, w x := Finset.sum_nonneg fun x _ => hw x
+    linarith
   have hpart : (∑ x ∈ old \ loss, w x) + (∑ x ∈ loss, w x) = ∑ x ∈ old, w x := by
     rw [← Finset.sum_union Finset.sdiff_disjoint, Finset.sdiff_union_of_subset hloss]
-  omega
+  linarith
 
 omit [Fintype V] in
-private lemma weighted_image_sdiff_union_balance (F : Finset V → Finset V)
-    (hF_union : ∀ A B, F (A ∪ B) = F A ∪ F B) (w : V → ℕ)
+private lemma real_weighted_image_sdiff_union_balance (F : Finset V → Finset V)
+    (hF_union : ∀ A B, F (A ∪ B) = F A ∪ F B) (w : V → ℝ)
     (I T Q : Finset V) (hdisj : Disjoint Q (I ∪ T)) :
     (∑ x ∈ F (T ∪ Q) \ (I ∪ (T ∪ Q)), w x) + (∑ x ∈ Q ∩ F T, w x) =
       (∑ x ∈ F T \ (I ∪ T), w x) + (∑ x ∈ F Q \ (I ∪ T ∪ Q ∪ F T), w x) := by
@@ -1673,24 +1710,30 @@ private lemma weighted_image_sdiff_union_balance (F : Finset V → Finset V)
   rw [hinter] at hpart
   rw [hsplit, Finset.sum_union hpieces]
   dsimp only [A, C] at hpart ⊢
-  omega
+  linarith
 
-/-- All-`q` weighted deficit potential for Seacrest–DATG augmentation. -/
+/-- All-`q` integer-weighted deficit potential for Seacrest–DATG augmentation. -/
 noncomputable def weightedDeficitPotential (G : Digraph V) (q : ℕ) (w : V → ℕ)
     (S T : Finset V) : ℕ :=
   ∑ x ∈ posReachImage G (q - 1) T \ ((G.outN S ∩ S) ∪ T), w x
 
-/-- **All-`q` Weighted Arc-Deletion Augmentation Step:**
-For EVERY `q ≥ 2`, `QFree(q)` arc-minimal weighted counterexample `G`, and `T ⊊ E = N_G^+(S) \ S`,
+/-- All-`q` real-weighted deficit potential for Seacrest–DATG augmentation. -/
+noncomputable def realWeightedDeficitPotential (G : Digraph V) (q : ℕ) (w : V → ℝ)
+    (S T : Finset V) : ℝ :=
+  ∑ x ∈ posReachImage G (q - 1) T \ ((G.outN S ∩ S) ∪ T), w x
+
+/-- **All-`q` Real-Weighted Arc-Deletion Augmentation Step (`w : V → ℝ≥0`):**
+For EVERY `q ≥ 2`, `QFree(q)` arc-minimal real-weighted counterexample `G`, and `T ⊊ E = N_G^+(S) \ S`,
 deleting arcs `(S → E \ T)` yields nonempty `Q ⊆ E \ T` with
 `g_{q, w}(T ∪ Q) < g_{q, w}(T) + (q - 1) · w(Q)`. -/
-theorem allQ_weighted_deletion_step {G : Digraph V} {q : ℕ} {w : V → ℕ}
-    (hq : 2 ≤ q) (hG : QFree G q) (hbad : WeightedQCounterexample G q w)
-    (hmin : ArcMinimalQ G q w) (S T : Finset V)
+theorem allQ_real_weighted_deletion_step {G : Digraph V} {q : ℕ} {w : V → ℝ}
+    (hq : 2 ≤ q) (hG : QFree G q) (hw : ∀ x : V, 0 ≤ w x)
+    (hbad : RealWeightedQCounterexample G q w)
+    (hmin : RealArcMinimalQ G q w) (S T : Finset V)
     (hT : T ⊆ outBoundary G S) (hproper : T ≠ outBoundary G S) :
     ∃ Q : Finset V, Q.Nonempty ∧ Q ⊆ outBoundary G S \ T ∧
-      weightedDeficitPotential G q w S (T ∪ Q) <
-        weightedDeficitPotential G q w S T + (q - 1) * ∑ x ∈ Q, w x := by
+      realWeightedDeficitPotential G q w S (T ∪ Q) <
+        realWeightedDeficitPotential G q w S T + ((q - 1 : ℕ) : ℝ) * ∑ x ∈ Q, w x := by
   let I : Finset V := G.outN S ∩ S
   let E : Finset V := outBoundary G S
   let G' : Digraph V :=
@@ -1712,14 +1755,13 @@ theorem allQ_weighted_deletion_step {G : Digraph V} {q : ℕ} {w : V → ℕ}
     refine Finset.ssubset_iff_subset_ne.2 ⟨arcSet_mono hG'_sub, fun heq => ?_⟩
     have hab' : (a, b) ∈ arcSet G' := heq.symm ▸ mem_arcSet.2 hab
     exact (mem_arcSet.1 hab').2 ⟨haS, hb⟩
-  have hnotBad : ¬ WeightedQCounterexample G' q w := fun hc =>
+  have hnotBad : ¬ RealWeightedQCounterexample G' q w := fun hc =>
     (Nat.not_le_of_lt harc_lt) (hmin G' hG'_qfree hc)
-  have hgood : ∃ v : V, (q - 1) * ∑ y ∈ G'.outN {v}, w y ≤ ∑ y ∈ qOutShell G' q v, w y := by
+  have hgood : ∃ v : V, ((q - 1 : ℕ) : ℝ) * ∑ y ∈ G'.outN {v}, w y ≤ ∑ y ∈ qOutShell G' q v, w y := by
     by_contra hall
     push Not at hall
     exact hnotBad hall
   obtain ⟨v, hvGood⟩ := hgood
-  -- `v` must lose an out-neighbor in `G'`, hence `v ∈ S`
   have hlost : ∃ q₀ : V, G.adj v q₀ ∧ ¬ G'.adj v q₀ := by
     by_contra hn
     push Not at hn
@@ -1740,10 +1782,10 @@ theorem allQ_weighted_deletion_step {G : Digraph V} {q : ℕ} {w : V → ℕ}
         · exact self_mem_closedOutPt G' y
         · exact mem_closedOutPt.2 (Or.inr (hn y hvy))
     have hshell_le : ∑ y ∈ qOutShell G' q v, w y ≤ ∑ y ∈ qOutShell G q v, w y :=
-      Finset.sum_le_sum_of_subset_of_nonneg hshell_sub (fun _ _ _ => Nat.zero_le _)
+      Finset.sum_le_sum_of_subset_of_nonneg hshell_sub (fun x _ _ => hw x)
     have hvBad := hbad v
     rw [hout_eq] at hvGood
-    omega
+    linarith
   obtain ⟨q₀, hvq₀, hnvq₀⟩ := hlost
   have hcut : v ∈ S ∧ q₀ ∈ E \ T := by
     by_contra hn
@@ -1798,7 +1840,6 @@ theorem allQ_weighted_deletion_step {G : Digraph V} {q : ℕ} {w : V → ℕ}
       · exact Finset.mem_union_right _ hxT
       · exact (hux.2 ⟨huS, Finset.mem_sdiff.2
           ⟨mem_outBoundary.2 ⟨hxS, ⟨u, huS, hux.1⟩⟩, hxT⟩⟩).elim
-  -- Every positive walk of length `1 ≤ m ≤ q` in `G'` starting in `S` ends in `I ∪ T ∪ F_{q-1}(T)`
   have hwalk_cover : ∀ m : ℕ, 1 ≤ m → m ≤ q → ∀ u ∈ S, ∀ x : V,
       ReachIn G' m u x → x ∈ (I ∪ T) ∪ posReachImage G (q - 1) T := by
     intro m
@@ -1880,37 +1921,73 @@ theorem allQ_weighted_deletion_step {G : Digraph V} {q : ℕ} {w : V → ℕ}
     rcases Finset.mem_union.1 (hwalk_cover m hm1 hmq v hvS x hwalk') with hxIT | hxImg
     · exact hxNot (Finset.mem_union_left _ (Finset.mem_union_left _ hxIT))
     · exact hxNot (Finset.mem_union_right _ hxImg)
-  have hshell_bal := sum_add_loss_le_sum_add_gain w (qOutShell G q v) (qOutShell G' q v)
+  have hshell_bal := real_sum_add_loss_le_sum_add_gain hw (qOutShell G q v) (qOutShell G' q v)
     C B hloss hloss_disj hgain
-  have hpot_bal : weightedDeficitPotential G q w S (T ∪ Q) + (∑ x ∈ B, w x) =
-      weightedDeficitPotential G q w S T + (∑ x ∈ C, w x) :=
-    weighted_image_sdiff_union_balance (posReachImage G (q - 1)) (posReachImage_union G (q - 1))
+  have hpot_bal : realWeightedDeficitPotential G q w S (T ∪ Q) + (∑ x ∈ B, w x) =
+      realWeightedDeficitPotential G q w S T + (∑ x ∈ C, w x) :=
+    real_weighted_image_sdiff_union_balance (posReachImage G (q - 1)) (posReachImage_union G (q - 1))
       w I T Q hQdisj
   have hvBad := hbad v
-  have hmul_out : (q - 1) * (∑ x ∈ G'.outN {v}, w x) + (q - 1) * (∑ x ∈ Q, w x) =
-      (q - 1) * (∑ x ∈ G.outN {v}, w x) := by
-    rw [← Nat.mul_add, hout_sum]
+  have hmul_out : ((q - 1 : ℕ) : ℝ) * (∑ x ∈ G'.outN {v}, w x) + ((q - 1 : ℕ) : ℝ) * (∑ x ∈ Q, w x) =
+      ((q - 1 : ℕ) : ℝ) * (∑ x ∈ G.outN {v}, w x) := by
+    rw [← mul_add, hout_sum]
   refine ⟨Q, hQne, hQsub, ?_⟩
-  omega
+  linarith
 
-/-- **All-`q` Weighted Seacrest–DATG `SubsetDeficit` Theorem:**
-For every `q ≥ 2`, `QFree(q)` arc-minimal weighted counterexample `G` with `NonemptyBoundary`,
+private lemma realWeightedExpansion_natCast (G : Digraph V) (w : V → ℕ) (S : Finset V) :
+    realWeightedExpansion G (fun x => (w x : ℝ)) S = (weightedExpansion G w S : ℝ) := by
+  simp [realWeightedExpansion, weightedExpansion]
+
+private lemma realWeightedDeficitPotential_natCast (G : Digraph V) (q : ℕ) (w : V → ℕ) (S T : Finset V) :
+    realWeightedDeficitPotential G q (fun x => (w x : ℝ)) S T =
+      (weightedDeficitPotential G q w S T : ℝ) := by
+  simp [realWeightedDeficitPotential, weightedDeficitPotential]
+
+/-- **All-`q` Integer-Weighted Arc-Deletion Augmentation Step** (specialization of
+`allQ_real_weighted_deletion_step`). -/
+theorem allQ_weighted_deletion_step {G : Digraph V} {q : ℕ} {w : V → ℕ}
+    (hq : 2 ≤ q) (hG : QFree G q) (hbad : WeightedQCounterexample G q w)
+    (hmin : ArcMinimalQ G q w) (S T : Finset V)
+    (hT : T ⊆ outBoundary G S) (hproper : T ≠ outBoundary G S) :
+    ∃ Q : Finset V, Q.Nonempty ∧ Q ⊆ outBoundary G S \ T ∧
+      weightedDeficitPotential G q w S (T ∪ Q) <
+        weightedDeficitPotential G q w S T + (q - 1) * ∑ x ∈ Q, w x := by
+  have hbadR : RealWeightedQCounterexample G q (fun x => (w x : ℝ)) := fun v => by
+    dsimp only
+    rw [← Nat.cast_sum, ← Nat.cast_sum, ← Nat.cast_mul]
+    exact Nat.cast_lt.mpr (hbad v)
+  have hminR : RealArcMinimalQ G q (fun x => (w x : ℝ)) := fun G' hq' hb' =>
+    hmin G' hq' (fun v => by
+      have hv := hb' v
+      dsimp only at hv
+      rw [← Nat.cast_sum, ← Nat.cast_sum, ← Nat.cast_mul] at hv
+      exact Nat.cast_lt.mp hv)
+  obtain ⟨Q, hQne, hQsub, hlt⟩ := allQ_real_weighted_deletion_step hq hG
+    (fun x => Nat.cast_nonneg (w x)) hbadR hminR S T hT hproper
+  refine ⟨Q, hQne, hQsub, ?_⟩
+  rw [realWeightedDeficitPotential_natCast, realWeightedDeficitPotential_natCast,
+    ← Nat.cast_sum, ← Nat.cast_mul, ← Nat.cast_add] at hlt
+  exact Nat.cast_lt.mp hlt
+
+/-- **All-`q` Real-Weighted Seacrest–DATG `SubsetDeficit` Theorem (`w : V → ℝ≥0`):**
+For every `q ≥ 2`, `QFree(q)` arc-minimal real-weighted counterexample `G` with `NonemptyBoundary`,
 and every nonempty proper subset `S ⊆ V`:
 `w(S^{+q} \ S^+) < (q - 1) · w(S^+ \ S)`. -/
-theorem allQ_weighted_subsetDeficit {G : Digraph V} {q : ℕ} {w : V → ℕ}
-    (hq : 2 ≤ q) (hG : QFree G q) (hbad : WeightedQCounterexample G q w)
-    (hmin : ArcMinimalQ G q w) (hbnd : NonemptyBoundary G) :
+theorem allQ_real_weighted_subsetDeficit {G : Digraph V} {q : ℕ} {w : V → ℝ}
+    (hq : 2 ≤ q) (hG : QFree G q) (hw : ∀ x : V, 0 ≤ w x)
+    (hbad : RealWeightedQCounterexample G q w)
+    (hmin : RealArcMinimalQ G q w) (hbnd : NonemptyBoundary G) :
     ∀ S : Finset V, S.Nonempty → S ≠ Finset.univ →
-      ∑ y ∈ reachBall G q S \ closedOut G S, w y < (q - 1) * weightedExpansion G w S := by
+      ∑ y ∈ reachBall G q S \ closedOut G S, w y <
+        ((q - 1 : ℕ) : ℝ) * realWeightedExpansion G w S := by
   intro S hSne hSprop
   let E := outBoundary G S
   have hEne : E.Nonempty := hbnd S hSne hSprop
-  have haug : weightedDeficitPotential G q w S E < (q - 1) * ∑ x ∈ E, w x :=
-    strict_weighted_deficit_of_augmentation E hEne w (q - 1)
-      (weightedDeficitPotential G q w S)
-      (by simp [weightedDeficitPotential, posReachImage_empty])
-      (fun T hT hTne => allQ_weighted_deletion_step hq hG hbad hmin S T hT hTne)
-  -- `S^{+q} \ S^+ ⊆ posReachImage G (q - 1) E \ ((G.outN S ∩ S) ∪ E)`
+  have haug : realWeightedDeficitPotential G q w S E < ((q - 1 : ℕ) : ℝ) * ∑ x ∈ E, w x :=
+    strict_real_weighted_deficit_of_augmentation E hEne w ((q - 1 : ℕ) : ℝ)
+      (realWeightedDeficitPotential G q w S)
+      (by simp [realWeightedDeficitPotential, posReachImage_empty])
+      (fun T hT hTne => allQ_real_weighted_deletion_step hq hG hw hbad hmin S T hT hTne)
   have hsub : reachBall G q S \ closedOut G S ⊆
       posReachImage G (q - 1) E \ ((G.outN S ∩ S) ∪ E) := by
     intro y hy
@@ -1918,8 +1995,7 @@ theorem allQ_weighted_subsetDeficit {G : Digraph V} {q : ℕ} {w : V → ℕ}
     have hyNotS : y ∉ S := fun hyS => hyNotCl (subset_closedOut G S hyS)
     have hyNotOut : y ∉ G.outN S := fun hyO => hyNotCl (Finset.mem_union_right _ hyO)
     refine Finset.mem_sdiff.2 ⟨?_, ?_⟩
-    · -- Walk of length `m ≤ q` from `S` to `y ∉ S^+`: take last vertex in `S`
-      rcases mem_reachBall.1 hyBall with ⟨x₀, hx₀S, m, hmq, hwalk⟩
+    · rcases mem_reachBall.1 hyBall with ⟨x₀, hx₀S, m, hmq, hwalk⟩
       have hex_exit : ∀ k : ℕ, ∀ u : V, u ∈ S → ReachIn G k u y →
           ∃ e ∈ E, ∃ r : ℕ, 1 ≤ r ∧ r ≤ k - 1 ∧ ReachIn G r e y := by
         intro k
@@ -1947,7 +2023,30 @@ theorem allQ_weighted_subsetDeficit {G : Digraph V} {q : ℕ} {w : V → ℕ}
       · have hyE' : y ∈ G.outN S \ S := by rwa [← outBoundary_eq_outN_sdiff]
         exact hyNotOut (Finset.mem_sdiff.1 hyE').1
   exact lt_of_le_of_lt
-    (Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => Nat.zero_le _)) haug
+    (Finset.sum_le_sum_of_subset_of_nonneg hsub (fun x _ _ => hw x)) haug
+
+/-- **All-`q` Integer-Weighted Seacrest–DATG `SubsetDeficit` Theorem** (specialization of
+`allQ_real_weighted_subsetDeficit`). -/
+theorem allQ_weighted_subsetDeficit {G : Digraph V} {q : ℕ} {w : V → ℕ}
+    (hq : 2 ≤ q) (hG : QFree G q) (hbad : WeightedQCounterexample G q w)
+    (hmin : ArcMinimalQ G q w) (hbnd : NonemptyBoundary G) :
+    ∀ S : Finset V, S.Nonempty → S ≠ Finset.univ →
+      ∑ y ∈ reachBall G q S \ closedOut G S, w y < (q - 1) * weightedExpansion G w S := by
+  intro S hSne hSprop
+  have hbadR : RealWeightedQCounterexample G q (fun x => (w x : ℝ)) := fun v => by
+    dsimp only
+    rw [← Nat.cast_sum, ← Nat.cast_sum, ← Nat.cast_mul]
+    exact Nat.cast_lt.mpr (hbad v)
+  have hminR : RealArcMinimalQ G q (fun x => (w x : ℝ)) := fun G' hq' hb' =>
+    hmin G' hq' (fun v => by
+      have hv := hb' v
+      dsimp only at hv
+      rw [← Nat.cast_sum, ← Nat.cast_sum, ← Nat.cast_mul] at hv
+      exact Nat.cast_lt.mp hv)
+  have hlt := allQ_real_weighted_subsetDeficit hq hG (fun x => Nat.cast_nonneg (w x)) hbadR hminR
+    hbnd S hSne hSprop
+  rw [realWeightedExpansion_natCast, ← Nat.cast_sum, ← Nat.cast_mul] at hlt
+  exact Nat.cast_lt.mp hlt
 
 /-! ### Reindexing & Order-Minimal / Arc-Minimal Reduction -/
 
@@ -1972,10 +2071,10 @@ private lemma qFree_comap {W : Type*} {G : Digraph W} (e : V ≃ W) {q : ℕ} (h
   intro m hm1 hmq ⟨v, hcyc⟩
   exact hG m hm1 hmq ⟨e v, (reachIn_comap e).1 hcyc⟩
 
-private lemma weightedQCounterexample_comap {W : Type*} [Fintype W] [DecidableEq W]
-    {G : Digraph W} (e : V ≃ W) {q : ℕ} {w : W → ℕ}
-    (hbad : WeightedQCounterexample G q w) :
-    WeightedQCounterexample (G.comap e) q (w ∘ e) := by
+private lemma realWeightedQCounterexample_comap {W : Type*} [Fintype W] [DecidableEq W]
+    {G : Digraph W} (e : V ≃ W) {q : ℕ} {w : W → ℝ}
+    (hbad : RealWeightedQCounterexample G q w) :
+    RealWeightedQCounterexample (G.comap e) q (w ∘ e) := by
   intro v
   have hout : ∑ y ∈ (G.comap e).outN {v}, w (e y) = ∑ y ∈ G.outN {e v}, w y := by
     refine Finset.sum_bij (fun y _ => e y) ?_ ?_ ?_ (fun _ _ => rfl)
@@ -2041,9 +2140,9 @@ private lemma qFree_induce {G : Digraph V} {q : ℕ} (hG : QFree G q) (S : Finse
   intro m hm1 hmq ⟨v, hcyc⟩
   exact hG m hm1 hmq ⟨v.1, hlift m v v hcyc⟩
 
-private lemma weightedQCounterexample_induce_of_outClosed {G : Digraph V} {q : ℕ} {w : V → ℕ}
-    (hbad : WeightedQCounterexample G q w) {S : Finset V} (hclosed : G.outN S ⊆ S) :
-    WeightedQCounterexample (G.induce S) q (fun x => w x.1) := by
+private lemma realWeightedQCounterexample_induce_of_outClosed {G : Digraph V} {q : ℕ} {w : V → ℝ}
+    (hbad : RealWeightedQCounterexample G q w) {S : Finset V} (hclosed : G.outN S ⊆ S) :
+    RealWeightedQCounterexample (G.induce S) q (fun x => w x.1) := by
   have hreach_mem : ∀ k : ℕ, ∀ u : V, u ∈ S → ∀ y : V, ReachIn G k u y → y ∈ S := by
     intro k
     induction k with
@@ -2092,30 +2191,30 @@ private lemma weightedQCounterexample_induce_of_outClosed {G : Digraph V} {q : �
       · exact mem_closedOutPt.2 (Or.inr hadj)
   simpa only [hout, hshell] using hbad v.1
 
-/-- **All-`q` Minimal Weighted Shell-Contraction Reduction Theorem:**
-If ANY nonempty `QFree(q)` weighted counterexample to `SNC(q)` (`q ≥ 2`) exists, then there is a
-strongly connected (positive-indegree) `QFree(q)` digraph `G` on `Fin n` (`0 < n`) and weight `w`
-such that EVERY nonempty proper subset `S ⊆ Fin n` satisfies
-`w(S^{+q} \ S^+) < (q - 1) · w(S^+ \ S)`. -/
-theorem allQ_weighted_shell_contraction [Nonempty V] {G₀ : Digraph V} {q : ℕ} {w₀ : V → ℕ}
-    (hq : 2 ≤ q) (hG₀ : QFree G₀ q) (hbad₀ : WeightedQCounterexample G₀ q w₀) :
-    ∃ (n : ℕ) (_ : 0 < n) (G : Digraph (Fin n)) (w : Fin n → ℕ),
+private theorem allQ_real_weighted_shell_contraction_pullback [Nonempty V] {G₀ : Digraph V}
+    {q : ℕ} {w₀ : V → ℝ}
+    (hq : 2 ≤ q) (hG₀ : QFree G₀ q) (hw₀ : ∀ v : V, 0 ≤ w₀ v)
+    (hbad₀ : RealWeightedQCounterexample G₀ q w₀) :
+    ∃ (n : ℕ) (_ : 0 < n) (G : Digraph (Fin n)) (ι : Fin n → V),
       QFree G q ∧ (∀ v : Fin n, ∃ u : Fin n, G.adj u v) ∧
       ∀ S : Finset (Fin n), S.Nonempty → S ≠ Finset.univ →
-        ∑ y ∈ reachBall G q S \ closedOut G S, w y < (q - 1) * weightedExpansion G w S := by
-  let P : ℕ → Prop := fun n => 0 < n ∧ ∃ (G : Digraph (Fin n)) (w : Fin n → ℕ),
-    QFree G q ∧ WeightedQCounterexample G q w
+        ∑ y ∈ reachBall G q S \ closedOut G S, w₀ (ι y) <
+          ((q - 1 : ℕ) : ℝ) * realWeightedExpansion G (w₀ ∘ ι) S := by
+  let P : ℕ → Prop := fun n => 0 < n ∧ ∃ (G : Digraph (Fin n)) (ι : Fin n → V),
+    QFree G q ∧ RealWeightedQCounterexample G q (w₀ ∘ ι)
   have hex : ∃ n, P n := by
     let e := (Fintype.equivFin V).symm
-    exact ⟨Fintype.card V, Fintype.card_pos, G₀.comap e, w₀ ∘ e,
-      qFree_comap e hG₀, weightedQCounterexample_comap e hbad₀⟩
+    exact ⟨Fintype.card V, Fintype.card_pos, G₀.comap e, e,
+      qFree_comap e hG₀, realWeightedQCounterexample_comap e hbad₀⟩
   let n := Nat.find hex
-  obtain ⟨hn, G₁, w, hG₁q, hG₁bad⟩ := Nat.find_spec hex
+  obtain ⟨hn, G₁, ι, hG₁q, hG₁bad⟩ := Nat.find_spec hex
+  let w : Fin n → ℝ := w₀ ∘ ι
+  have hw : ∀ v : Fin n, 0 ≤ w v := fun v => hw₀ (ι v)
   have harcs : ∃ a : ℕ, ∃ G : Digraph (Fin n),
-      QFree G q ∧ WeightedQCounterexample G q w ∧ (arcSet G).card = a :=
+      QFree G q ∧ RealWeightedQCounterexample G q w ∧ (arcSet G).card = a :=
     ⟨(arcSet G₁).card, G₁, hG₁q, hG₁bad, rfl⟩
   obtain ⟨G, hGq, hGbad, hGcard⟩ := Nat.find_spec harcs
-  have hmin : ArcMinimalQ G q w := fun G' hq' hb' => by
+  have hmin : RealArcMinimalQ G q w := fun G' hq' hb' => by
     rw [hGcard]
     exact Nat.find_min' harcs ⟨G', hq', hb', rfl⟩
   have hbnd : NonemptyBoundary G := by
@@ -2137,9 +2236,9 @@ theorem allQ_weighted_shell_contraction [Nonempty V] {G₀ : Digraph V} {q : ℕ
       have := (Finset.card_lt_iff_ne_univ S).2 hSprop
       simpa only [Fintype.card_fin] using this
     let eS := (Fintype.equivFin {x : Fin n // x ∈ S}).symm
-    have hPk : P k := ⟨hk_pos, (G.induce S).comap eS, (fun x => w x.1) ∘ eS,
+    have hPk : P k := ⟨hk_pos, (G.induce S).comap eS, fun i => ι (eS i).1,
       qFree_comap eS (qFree_induce hGq S),
-      weightedQCounterexample_comap eS (weightedQCounterexample_induce_of_outClosed hGbad hclosed)⟩
+      realWeightedQCounterexample_comap eS (realWeightedQCounterexample_induce_of_outClosed hGbad hclosed)⟩
     exact (Nat.not_le_of_gt hk_lt) (Nat.find_min' hex hPk)
   have hind : ∀ v : Fin n, ∃ u : Fin n, G.adj u v := by
     intro v
@@ -2149,7 +2248,8 @@ theorem allQ_weighted_shell_contraction [Nonempty V] {G₀ : Digraph V} {q : ℕ
         rw [Finset.not_nonempty_iff_eq_empty.1 hE]; simp
       have hb := hGbad v
       rw [h0, mul_zero] at hb
-      omega
+      have hnn : 0 ≤ ∑ y ∈ qOutShell G q v, w y := Finset.sum_nonneg fun y _ => hw y
+      linarith
     obtain ⟨z, hz⟩ := hout_ne
     rcases G.mem_outN.1 hz with ⟨a, ha, haz⟩
     have hav : a = v := Finset.mem_singleton.1 ha
@@ -2165,7 +2265,50 @@ theorem allQ_weighted_shell_contraction [Nonempty V] {G₀ : Digraph V} {q : ℕ
       by_contra hne'
       exact hxnot (Finset.mem_erase.2 ⟨hne', Finset.mem_univ x⟩)
     exact ⟨u, hxv ▸ hux⟩
-  exact ⟨n, hn, G, w, hGq, hind, allQ_weighted_subsetDeficit hq hGq hGbad hmin hbnd⟩
+  exact ⟨n, hn, G, ι, hGq, hind, allQ_real_weighted_subsetDeficit hq hGq hw hGbad hmin hbnd⟩
+
+/-- **All-`q` Minimal Real-Weighted Shell-Contraction Reduction Theorem (`w : V → ℝ≥0`):**
+If ANY nonempty `QFree(q)` digraph (`q ≥ 2`) with nonnegative real vertex weights `w₀ : V → ℝ`
+fails `q`-step weighted shell expansion at every vertex, then there is a strongly connected
+(positive-indegree) `QFree(q)` digraph `G` on `Fin n` (`0 < n`) and nonnegative real weight
+`w : Fin n → ℝ` such that EVERY nonempty proper subset `S ⊆ Fin n` satisfies
+`w(S^{+q} \ S^+) < (q - 1) · w(S^+ \ S)`. -/
+theorem allQ_real_weighted_shell_contraction [Nonempty V] {G₀ : Digraph V} {q : ℕ} {w₀ : V → ℝ}
+    (hq : 2 ≤ q) (hG₀ : QFree G₀ q) (hw₀ : ∀ v : V, 0 ≤ w₀ v)
+    (hbad₀ : RealWeightedQCounterexample G₀ q w₀) :
+    ∃ (n : ℕ) (_ : 0 < n) (G : Digraph (Fin n)) (w : Fin n → ℝ),
+      (∀ v : Fin n, 0 ≤ w v) ∧ QFree G q ∧ (∀ v : Fin n, ∃ u : Fin n, G.adj u v) ∧
+      ∀ S : Finset (Fin n), S.Nonempty → S ≠ Finset.univ →
+        ∑ y ∈ reachBall G q S \ closedOut G S, w y <
+          ((q - 1 : ℕ) : ℝ) * realWeightedExpansion G w S := by
+  obtain ⟨n, hn, G, ι, hGq, hind, hsub⟩ :=
+    allQ_real_weighted_shell_contraction_pullback hq hG₀ hw₀ hbad₀
+  exact ⟨n, hn, G, w₀ ∘ ι, fun v => hw₀ (ι v), hGq, hind, hsub⟩
+
+/-- **All-`q` Minimal Integer-Weighted Shell-Contraction Reduction Theorem:**
+If ANY nonempty `QFree(q)` digraph (`q ≥ 2`) with `ℕ` vertex weights fails `q`-step weighted shell
+expansion at every vertex, then there is a strongly connected (positive-indegree) `QFree(q)`
+digraph `G` on `Fin n` (`0 < n`) and weight `w : Fin n → ℕ` such that EVERY nonempty proper subset
+`S ⊆ Fin n` satisfies `w(S^{+q} \ S^+) < (q - 1) · w(S^+ \ S)`.
+Direct specialization of `allQ_real_weighted_shell_contraction`. -/
+theorem allQ_weighted_shell_contraction [Nonempty V] {G₀ : Digraph V} {q : ℕ} {w₀ : V → ℕ}
+    (hq : 2 ≤ q) (hG₀ : QFree G₀ q) (hbad₀ : WeightedQCounterexample G₀ q w₀) :
+    ∃ (n : ℕ) (_ : 0 < n) (G : Digraph (Fin n)) (w : Fin n → ℕ),
+      QFree G q ∧ (∀ v : Fin n, ∃ u : Fin n, G.adj u v) ∧
+      ∀ S : Finset (Fin n), S.Nonempty → S ≠ Finset.univ →
+        ∑ y ∈ reachBall G q S \ closedOut G S, w y < (q - 1) * weightedExpansion G w S := by
+  have hbadR : RealWeightedQCounterexample G₀ q (fun v => (w₀ v : ℝ)) := fun v => by
+    dsimp only
+    rw [← Nat.cast_sum, ← Nat.cast_sum, ← Nat.cast_mul]
+    exact Nat.cast_lt.mpr (hbad₀ v)
+  obtain ⟨n, hn, G, ι, hGq, hind, hsub⟩ :=
+    allQ_real_weighted_shell_contraction_pullback hq hG₀ (fun v => Nat.cast_nonneg (w₀ v)) hbadR
+  refine ⟨n, hn, G, w₀ ∘ ι, hGq, hind, fun S hSne hSprop => ?_⟩
+  have hlt := hsub S hSne hSprop
+  change ∑ y ∈ reachBall G q S \ closedOut G S, ((w₀ ∘ ι) y : ℝ) <
+      ((q - 1 : ℕ) : ℝ) * realWeightedExpansion G (fun x => ((w₀ ∘ ι) x : ℝ)) S at hlt
+  rw [realWeightedExpansion_natCast, ← Nat.cast_sum, ← Nat.cast_mul] at hlt
+  exact Nat.cast_lt.mp hlt
 
 /-- **Integer-Weighted Oriented Second-Neighborhood Expansion:**
 Every finite nonempty oriented digraph `G` and vertex weight `w : V → ℕ` admits a vertex `v`
@@ -2230,5 +2373,294 @@ theorem exists_real_weighted_secondOutN_ge_outN [Nonempty V] {G : Digraph V}
   linarith
 
 end AllQReduction
+
+/-! ## Section 5: Partial Twin-Cloning & Target-Shell Cloning Lift -/
+
+section PartialCloning
+
+variable {V : Type*}
+
+/-- Exact `k`-step directed walk staying entirely inside `S : Finset V`. -/
+def ReachInOn (G : Digraph V) (S : Finset V) : ℕ → V → V → Prop
+  | 0, u, v => u ∈ S ∧ u = v
+  | k + 1, u, v => u ∈ S ∧ ∃ w : V, G.adj u w ∧ ReachInOn G S k w v
+
+/-- Acyclicity of the induced subdigraph `G[S]`: no positive-length closed walk inside `S`. -/
+def IsAcyclicOn (G : Digraph V) (S : Finset V) : Prop :=
+  ∀ v ∈ S, ∀ k : ℕ, 1 ≤ k → ¬ ReachInOn G S k v v
+
+lemma reachInOn_mono {G : Digraph V} {S₁ S₂ : Finset V} (h : S₁ ⊆ S₂) {k : ℕ} {u w : V}
+    (hw : ReachInOn G S₁ k u w) : ReachInOn G S₂ k u w := by
+  induction k generalizing u with
+  | zero => exact ⟨h hw.1, hw.2⟩
+  | succ k ih =>
+    rcases hw with ⟨hu, z, huz, hzw⟩
+    exact ⟨h hu, z, huz, ih hzw⟩
+
+lemma isAcyclicOn_subset {G : Digraph V} {S₁ S₂ : Finset V} (h : S₁ ⊆ S₂)
+    (hAc : IsAcyclicOn G S₂) : IsAcyclicOn G S₁ :=
+  fun v hv k hk hw => hAc v (h hv) k hk (reachInOn_mono h hw)
+
+/-- Every finite nonempty acyclic subset `S` contains a sink `y ∈ S` (`∀ z ∈ S, ¬ y → z`). -/
+lemma exists_sink_of_acyclicOn {G : Digraph V} {S : Finset V}
+    (hne : S.Nonempty) (hAc : IsAcyclicOn G S) :
+    ∃ y ∈ S, ∀ z ∈ S, ¬ G.adj y z := by
+  classical
+  by_contra hno
+  push Not at hno
+  have hex : ∀ v : ↥S, ∃ w : ↥S, G.adj v.1 w.1 := by
+    intro v
+    obtain ⟨w, hwS, hadj⟩ := hno v.1 v.2
+    exact ⟨⟨w, hwS⟩, hadj⟩
+  choose f hf using hex
+  obtain ⟨v0, hv0⟩ := hne
+  let orbit : ℕ → ↥S := fun k => f^[k] ⟨v0, hv0⟩
+  have horbit_walk : ∀ m k : ℕ, ReachInOn G S m (orbit k).1 (orbit (k + m)).1 := by
+    intro m
+    induction m with
+    | zero => intro k; exact ⟨(orbit k).2, rfl⟩
+    | succ m ih =>
+      intro k
+      have hstep : orbit (k + 1) = f (orbit k) := by
+        dsimp only [orbit]; rw [Function.iterate_succ_apply']
+      have hadj : G.adj (orbit k).1 (orbit (k + 1)).1 := by
+        rw [hstep]; exact hf (orbit k)
+      have hrest : ReachInOn G S m (orbit (k + 1)).1 (orbit (k + (m + 1))).1 := by
+        rw [show k + (m + 1) = (k + 1) + m by omega]
+        exact ih (k + 1)
+      exact ⟨(orbit k).2, (orbit (k + 1)).1, hadj, hrest⟩
+  have hcard : S.card < (Finset.univ : Finset (Fin (S.card + 1))).card := by simp
+  obtain ⟨i, _, j, _, hij, heq⟩ :=
+    Finset.exists_ne_map_eq_of_card_lt_of_maps_to hcard (fun k _ => (orbit k.val).2)
+  have hlt_or : i.val < j.val ∨ j.val < i.val := by
+    rcases lt_trichotomy i.val j.val with h | h | h
+    · exact Or.inl h
+    · exact False.elim (hij (Fin.ext h))
+    · exact Or.inr h
+  rcases hlt_or with hlt | hlt
+  · have hw := horbit_walk (j.val - i.val) i.val
+    rw [Nat.add_sub_cancel' (le_of_lt hlt), ← heq] at hw
+    exact hAc (orbit i.val).1 (orbit i.val).2 (j.val - i.val) (by omega) hw
+  · have hw := horbit_walk (i.val - j.val) j.val
+    rw [Nat.add_sub_cancel' (le_of_lt hlt), heq] at hw
+    exact hAc (orbit j.val).1 (orbit j.val).2 (i.val - j.val) (by omega) hw
+
+/-- Vertex type of the partial twin blow-up replacing each vertex in `S` by `c + 1` independent
+twins and each vertex outside `S` by a singleton. -/
+abbrev CloneVert (V : Type*) [DecidableEq V] (S : Finset V) (c : ℕ) :=
+  Σ v : V, Fin (if v ∈ S then c + 1 else 1)
+
+/-- Partial twin blow-up `G^(c)` on `S`: complete joins `I_u ⇒ I_v` iff `u →_G v`, edgeless fibers. -/
+def partialClone [DecidableEq V] (G : Digraph V) (S : Finset V) (c : ℕ) :
+    Digraph (CloneVert V S c) where
+  adj x y := G.adj x.1 y.1
+  loopless x := G.loopless x.1
+
+lemma partialClone_card [Fintype V] [DecidableEq V] (S : Finset V) (c : ℕ) :
+    Fintype.card (CloneVert V S c) = Fintype.card V + c * S.card := by
+  rw [Fintype.card_sigma]
+  simp only [Fintype.card_fin]
+  have h1 : ∀ v : V, (if v ∈ S then c + 1 else 1) = 1 + (if v ∈ S then c else 0) := by
+    intro v; split_ifs <;> omega
+  simp_rw [h1, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one,
+    Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, smul_eq_mul]
+  have hfilt : Finset.univ.filter (· ∈ S) = S := by ext v; simp
+  rw [hfilt, mul_comm]
+
+lemma partialClone_qFree [DecidableEq V] {G : Digraph V} {S : Finset V} {c q : ℕ}
+    (hQ : QFree G q) : QFree (partialClone G S c) q := by
+  have hproj : ∀ {k : ℕ} {x y : CloneVert V S c},
+      ReachIn (partialClone G S c) k x y → ReachIn G k x.1 y.1 := by
+    intro k
+    induction k with
+    | zero => intro x y h; exact congrArg Sigma.fst h
+    | succ k ih => rintro x y ⟨z, hxz, hzy⟩; exact ⟨z.1, hxz, ih hzy⟩
+  intro m hm1 hmq ⟨x, hcyc⟩
+  exact hQ m hm1 hmq ⟨x.1, hproj hcyc⟩
+
+lemma partialClone_acyclic_first_layers [Fintype V] [DecidableEq V]
+    {G : Digraph V} {S : Finset V} {c : ℕ}
+    (hAc : ∀ v : V, IsAcyclicOn G (G.outN {v})) :
+    ∀ x : CloneVert V S c,
+      IsAcyclicOn (partialClone G S c) ((partialClone G S c).outN {x}) := by
+  intro x
+  have hmem : ∀ {y : CloneVert V S c}, y ∈ (partialClone G S c).outN {x} → y.1 ∈ G.outN {x.1} := by
+    intro y hy
+    rcases ((partialClone G S c).mem_outN).1 hy with ⟨a, ha, hay⟩
+    rw [Finset.mem_singleton.1 ha] at hay
+    exact (G.mem_outN).2 ⟨x.1, Finset.mem_singleton_self x.1, hay⟩
+  have hproj : ∀ {k : ℕ} {u w : CloneVert V S c},
+      ReachInOn (partialClone G S c) ((partialClone G S c).outN {x}) k u w →
+      ReachInOn G (G.outN {x.1}) k u.1 w.1 := by
+    intro k
+    induction k with
+    | zero => intro u w h; exact ⟨hmem h.1, congrArg Sigma.fst h.2⟩
+    | succ k ih => rintro u w ⟨hu, z, huz, hzw⟩; exact ⟨hmem hu, z.1, huz, ih hzw⟩
+  intro y hy k hk hw
+  exact hAc x.1 y.1 (hmem hy) k hk (hproj hw)
+
+lemma partialClone_outDeg [Fintype V] [DecidableEq V]
+    (G : Digraph V) (S : Finset V) (c : ℕ) (x : CloneVert V S c) :
+    ((partialClone G S c).outN {x}).card = (G.outN {x.1}).card + c * (G.outN {x.1} ∩ S).card := by
+  have hcard : ((partialClone G S c).outN {x}).card =
+      ∑ v ∈ G.outN {x.1}, (if v ∈ S then c + 1 else 1) := by
+    have heq : (partialClone G S c).outN {x} =
+        (G.outN {x.1}).sigma (fun v => (Finset.univ : Finset (Fin (if v ∈ S then c + 1 else 1)))) := by
+      ext y
+      simp only [Digraph.mem_outN, Finset.mem_singleton, exists_eq_left,
+        Finset.mem_sigma, Finset.mem_univ, and_true]
+      rfl
+    rw [heq, Finset.card_sigma]
+    simp
+  rw [hcard]
+  have h1 : ∀ v : V, (if v ∈ S then c + 1 else 1) = 1 + (if v ∈ S then c else 0) := by
+    intro v; split_ifs <;> omega
+  simp_rw [h1, Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, mul_one,
+    Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, smul_eq_mul]
+  have hfilt : (G.outN {x.1}).filter (· ∈ S) = G.outN {x.1} ∩ S := by ext v; simp
+  rw [hfilt, mul_comm]
+
+/-- **General Target-Shell Cloning Lift Theorem:**
+Given a `QFree(q)` digraph `D` with acyclic first layers (`∀ v, IsAcyclicOn D (D.outN {v})`),
+a vertex subset `U : Finset V`, a low-degree final layer `F : Finset V`, and a clone target
+`S : Finset ↥U` containing every `D[U]`-out-neighbor of every vertex in `F`, if:
+- every `u ∈ U \ F` satisfies `d - t ≤ |N_D^+(u) ∩ U|`,
+- every `u ∈ F` satisfies `d - 2 * t ≤ |N_D^+(u) ∩ U|`,
+then cloning `S` into `c + 1` independent twins inside `G = D.induce U` yields a `QFree(q)`
+acyclic-first-layer digraph `Gc = partialClone G S c` of exact order `|U| + c * |S|` lifting
+minimum out-degree to at least `min (d - t) ((c + 1) * (d - 2 * t))`. -/
+theorem target_shell_cloning_lift [Fintype V] [DecidableEq V]
+    {q d t c : ℕ} (D : Digraph V)
+    (hQ : QFree D q)
+    (hAc_all : ∀ v : V, IsAcyclicOn D (D.outN {v}))
+    (U F : Finset V) (S : Finset ↥U)
+    (hint : ∀ u ∈ U, u ∉ F → d - t ≤ (D.outN {u} ∩ U).card)
+    (hfin : ∀ u ∈ U, u ∈ F → d - 2 * t ≤ (D.outN {u} ∩ U).card)
+    (htarget : ∀ u : ↥U, u.1 ∈ F → (D.induce U).outN {u} ⊆ S) :
+    let G : Digraph ↥U := D.induce U
+    let Gc : Digraph (CloneVert ↥U S c) := partialClone G S c
+    QFree Gc q ∧
+    (∀ v : CloneVert ↥U S c, IsAcyclicOn Gc (Gc.outN {v})) ∧
+    Fintype.card (CloneVert ↥U S c) = U.card + c * S.card ∧
+    (∀ v : CloneVert ↥U S c, min (d - t) ((c + 1) * (d - 2 * t)) ≤ (Gc.outN {v}).card) := by
+  intro G Gc
+  have hG_qFree : QFree G q := qFree_induce hQ U
+  have hG_ac : ∀ u : ↥U, IsAcyclicOn G (G.outN {u}) := by
+    intro u
+    have hmem : ∀ {v : ↥U}, v ∈ G.outN {u} → v.1 ∈ D.outN {u.1} := by
+      intro v hv
+      rcases (G.mem_outN).1 hv with ⟨a, ha, hav⟩
+      rw [Finset.mem_singleton.1 ha] at hav
+      exact (D.mem_outN).2 ⟨u.1, Finset.mem_singleton_self u.1, hav⟩
+    have hproj : ∀ {k : ℕ} {v w : ↥U},
+        ReachInOn G (G.outN {u}) k v w → ReachInOn D (D.outN {u.1}) k v.1 w.1 := by
+      intro k
+      induction k with
+      | zero => intro v w h; exact ⟨hmem h.1, congrArg Subtype.val h.2⟩
+      | succ k ih => rintro v w ⟨hv, z, hvz, hzw⟩; exact ⟨hmem hv, z.1, hvz, ih hzw⟩
+    intro v hv k hk hw
+    exact hAc_all u.1 v.1 (hmem hv) k hk (hproj hw)
+  have hG_outDeg : ∀ u : ↥U, (G.outN {u}).card = (D.outN {u.1} ∩ U).card := by
+    intro u
+    refine Finset.card_nbij Subtype.val ?_ ?_ ?_
+    · intro w hw
+      simp only [Finset.mem_coe, Finset.mem_inter, Digraph.mem_outN, Finset.mem_singleton,
+        exists_eq_left] at hw ⊢
+      exact ⟨hw, w.2⟩
+    · intro w₁ _ w₂ _ h; exact Subtype.ext h
+    · intro w hw
+      simp only [Finset.mem_coe, Finset.mem_inter, Digraph.mem_outN, Finset.mem_singleton,
+        exists_eq_left] at hw
+      exact ⟨⟨w, hw.2⟩,
+        (by
+          simp only [Finset.mem_coe, Digraph.mem_outN, Finset.mem_singleton, exists_eq_left]
+          exact hw.1),
+        rfl⟩
+  have hGc_card : Fintype.card (CloneVert ↥U S c) = U.card + c * S.card := by
+    rw [partialClone_card, Fintype.card_coe]
+  have hGc_deg : ∀ v : CloneVert ↥U S c, min (d - t) ((c + 1) * (d - 2 * t)) ≤ (Gc.outN {v}).card := by
+    intro v
+    rw [partialClone_outDeg, hG_outDeg]
+    by_cases hvF : v.1.1 ∈ F
+    · have hsubS : G.outN {v.1} ⊆ S := htarget v.1 hvF
+      have hinter : (G.outN {v.1} ∩ S).card = (D.outN {v.1.1} ∩ U).card := by
+        rw [Finset.inter_eq_left.mpr hsubS, hG_outDeg v.1]
+      rw [hinter]
+      have h1 : d - 2 * t ≤ (D.outN {v.1.1} ∩ U).card := hfin v.1.1 v.1.2 hvF
+      have hmul : (c + 1) * (d - 2 * t) ≤
+          (D.outN {v.1.1} ∩ U).card + c * (D.outN {v.1.1} ∩ U).card := by
+        have : (D.outN {v.1.1} ∩ U).card + c * (D.outN {v.1.1} ∩ U).card =
+            (c + 1) * (D.outN {v.1.1} ∩ U).card := by ring
+        rw [this]
+        exact Nat.mul_le_mul_left (c + 1) h1
+      exact (min_le_right _ _).trans hmul
+    · have h1 : d - t ≤ (D.outN {v.1.1} ∩ U).card := hint v.1.1 v.1.2 hvF
+      exact (min_le_left _ _).trans (h1.trans (Nat.le_add_right _ _))
+  exact ⟨partialClone_qFree hG_qFree, partialClone_acyclic_first_layers hG_ac, hGc_card, hGc_deg⟩
+
+/-- **Target-Shell Cloning Threshold Corollary:**
+Given any order constant `aq > 0` satisfying `|V(H)| ≥ aq * q * δ^+(H) + 1` on `QFree(q)`
+acyclic-first-layer digraphs, whenever `c : ℕ` satisfies `t ≤ (c / (2c + 1)) d` and
+`t ≤ ((aq q - ⌈q/2⌉ - 2c) / (aq q + c)) d`, no collision gap `r < ⌈q/2⌉` can occur. -/
+theorem target_shell_cloning_threshold {q d t c r n_Gc : ℕ} {aq : ℝ}
+    (hd : 2 * t < d)
+    (haq_pos : 0 < aq * (q : ℝ) + (c : ℝ))
+    (ht1 : (t : ℝ) ≤ (c : ℝ) / (2 * (c : ℝ) + 1) * (d : ℝ))
+    (ht2 : (t : ℝ) ≤ (aq * (q : ℝ) - (((q + 1) / 2 : ℕ) : ℝ) - 2 * (c : ℝ)) /
+        (aq * (q : ℝ) + (c : ℝ)) * (d : ℝ))
+    (hcard_le : n_Gc ≤ (r + 1 + 2 * c) * d + c * t - 1)
+    (horder : aq * (q : ℝ) * (min (d - t) ((c + 1) * (d - 2 * t)) : ℕ) + 1 ≤ (n_Gc : ℝ)) :
+    (q + 1) / 2 ≤ r := by
+  have h2c1 : (0 : ℝ) < 2 * (c : ℝ) + 1 := by positivity
+  have hmin_eq : min (d - t) ((c + 1) * (d - 2 * t)) = d - t := by
+    apply min_eq_left
+    have hreal : ((d : ℝ) - (t : ℝ)) ≤ ((c : ℝ) + 1) * ((d : ℝ) - 2 * (t : ℝ)) := by
+      have h1 : (t : ℝ) * (2 * (c : ℝ) + 1) ≤ (c : ℝ) * (d : ℝ) := by
+        have hdpos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast (show 0 < d by omega)
+        have := (le_div_iff₀ h2c1).mp (by
+          calc (t : ℝ) / (d : ℝ) ≤ (c : ℝ) / (2 * (c : ℝ) + 1) := by
+                rw [div_le_iff₀ hdpos]; exact ht1)
+        rw [div_mul_eq_mul_div, div_le_iff₀ hdpos] at this
+        linarith
+      linarith
+    have hcast1 : (((d - t : ℕ) : ℝ)) = (d : ℝ) - (t : ℝ) := by
+      rw [Nat.cast_sub (by omega)]
+    have hcast2 : ((((c + 1) * (d - 2 * t) : ℕ) : ℝ)) = ((c : ℝ) + 1) * ((d : ℝ) - 2 * (t : ℝ)) := by
+      rw [Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.cast_sub (by omega), Nat.cast_mul]
+      norm_num
+    exact_mod_cast (by linarith only [hreal, hcast1, hcast2] :
+      ((d - t : ℕ) : ℝ) ≤ (((c + 1) * (d - 2 * t) : ℕ) : ℝ))
+  rw [hmin_eq] at horder
+  have hcast_dt : ((d - t : ℕ) : ℝ) = (d : ℝ) - (t : ℝ) := by rw [Nat.cast_sub (by omega)]
+  rw [hcast_dt] at horder
+  have hpos_rhs : 1 ≤ (r + 1 + 2 * c) * d + c * t := by
+    have : 1 ≤ d := by omega
+    nlinarith
+  have hcard_real : (n_Gc : ℝ) ≤ (((r : ℝ) + 1 + 2 * (c : ℝ)) * (d : ℝ) + (c : ℝ) * (t : ℝ)) - 1 := by
+    have hle : (n_Gc : ℝ) ≤ (((r + 1 + 2 * c) * d + c * t - 1 : ℕ) : ℝ) := by
+      exact_mod_cast hcard_le
+    rw [Nat.cast_sub hpos_rhs] at hle
+    push_cast at hle
+    linarith
+  by_contra hlt
+  push Not at hlt
+  have hr1_le : (r : ℝ) + 1 ≤ (((q + 1) / 2 : ℕ) : ℝ) := by
+    have : r + 1 ≤ (q + 1) / 2 := by omega
+    exact_mod_cast this
+  have hd_nonneg : (0 : ℝ) ≤ (d : ℝ) := by positivity
+  have hbound : (((r : ℝ) + 1 + 2 * (c : ℝ)) * (d : ℝ) + (c : ℝ) * (t : ℝ)) ≤
+      (((((q + 1) / 2 : ℕ) : ℝ) + 2 * (c : ℝ)) * (d : ℝ) + (c : ℝ) * (t : ℝ)) := by
+    nlinarith
+  have hht2_mul : (t : ℝ) * (aq * (q : ℝ) + (c : ℝ)) ≤
+      (aq * (q : ℝ) - (((q + 1) / 2 : ℕ) : ℝ) - 2 * (c : ℝ)) * (d : ℝ) := by
+    have hmul := mul_le_mul_of_nonneg_right ht2 (le_of_lt haq_pos)
+    have hsimp : (aq * (q : ℝ) - (((q + 1) / 2 : ℕ) : ℝ) - 2 * (c : ℝ)) /
+        (aq * (q : ℝ) + (c : ℝ)) * (d : ℝ) * (aq * (q : ℝ) + (c : ℝ)) =
+        (aq * (q : ℝ) - (((q + 1) / 2 : ℕ) : ℝ) - 2 * (c : ℝ)) * (d : ℝ) := by
+      field_simp [ne_of_gt haq_pos]
+    linarith only [hmul, hsimp]
+  linarith only [horder, hcard_real, hbound, hht2_mul]
+
+end PartialCloning
 
 end DATG.Core.GaloisResidual

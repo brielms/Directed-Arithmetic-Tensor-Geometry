@@ -49,6 +49,11 @@ engine built over `DATG.Core.Coverage.Digraph`, bridging directly to `DATG.Core.
      `flagSOS_linear_lower_bound`) with explicit closed-form `C / n` error constant.
    - Simplex representation `densitySimplex` and weak duality bridge (`dpcg_flagSOS_weak_duality`,
      `dpcg_flagSOS_row_lower_bound`) to `DATG.Core.DPCG`.
+   - Balanced lexicographic blow-up `lexBlowup`, exact blow-up invariance of with-replacement
+     induced densities (`homIndDensity`, `lexBlowup_homIndDensity_eq`), quantitative `O(1/t)`
+     convergence (`abs_indDensity_lexBlowup_sub_homIndDensity_le`), zero-error asymptotic lower
+     bound (`flagSOS_homIndDensity_ge_gamma`), and generic error-free blow-up elimination
+     (`flagSOS_error_free_of_blowup`, `flagSOS_error_free_of_blowup_pred`).
 
 4. **Canonical General Benchmark Applications:**
    - Exact finite **Goodman Identity** (`goodman_exact_identity`) and **Goodman's Theorem (1959)**
@@ -4862,6 +4867,417 @@ theorem tournament_cyc3_density_le {V : Type*} [Fintype V] (G : Digraph V)
   nlinarith
 
 end CanonicalBenchmarks
+
+/-! ## Section 6: Lexicographic Blow-Up, Density Invariance, & Error-Free Flag-SOS Elimination -/
+
+section BlowupElimination
+
+open scoped Classical
+
+/-- Balanced lexicographic blow-up `G[t]`: replaces every vertex by an independent set of size `t`. -/
+def lexBlowup {V : Type*} (G : Digraph V) (t : ℕ) : Digraph (V × Fin t) where
+  adj x y := G.adj x.1 y.1
+  loopless x := G.loopless x.1
+
+lemma lexBlowup_card {V : Type*} [Fintype V] (t : ℕ) :
+    Fintype.card (V × Fin t) = t * Fintype.card V := by
+  rw [Fintype.card_prod, Fintype.card_fin, mul_comm]
+
+lemma lexBlowup_degOut {V : Type*} [Fintype V] (G : Digraph V) (t : ℕ) (x : V × Fin t) :
+    degOut (lexBlowup G t) x = t * degOut G x.1 := by
+  unfold degOut
+  have hbij : (Finset.univ.filter fun y : V × Fin t => (lexBlowup G t).adj x y).card =
+      ((Finset.univ.filter fun u : V => G.adj x.1 u) ×ˢ (Finset.univ : Finset (Fin t))).card := by
+    refine Finset.card_bij (fun y _ => y) ?_ (fun _ _ _ _ h => h) ?_
+    · intro y hy
+      rw [Finset.mem_filter] at hy
+      exact Finset.mem_product.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy.2⟩, Finset.mem_univ _⟩
+    · intro y hy
+      rw [Finset.mem_product, Finset.mem_filter] at hy
+      exact ⟨y, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy.1.2⟩, rfl⟩
+  rw [hbij, Finset.card_product, Finset.card_univ, Fintype.card_fin, mul_comm]
+
+lemma lexBlowup_degIn {V : Type*} [Fintype V] (G : Digraph V) (t : ℕ) (x : V × Fin t) :
+    degIn (lexBlowup G t) x = t * degIn G x.1 := by
+  unfold degIn
+  have hbij : (Finset.univ.filter fun y : V × Fin t => (lexBlowup G t).adj y x).card =
+      ((Finset.univ.filter fun u : V => G.adj u x.1) ×ˢ (Finset.univ : Finset (Fin t))).card := by
+    refine Finset.card_bij (fun y _ => y) ?_ (fun _ _ _ _ h => h) ?_
+    · intro y hy
+      rw [Finset.mem_filter] at hy
+      exact Finset.mem_product.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy.2⟩, Finset.mem_univ _⟩
+    · intro y hy
+      rw [Finset.mem_product, Finset.mem_filter] at hy
+      exact ⟨y, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy.1.2⟩, rfl⟩
+  rw [hbij, Finset.card_product, Finset.card_univ, Fintype.card_fin, mul_comm]
+
+/-- Count of maps `φ : Fin m → V` preserving and reflecting all directed adjacencies of `H` in `G`. -/
+noncomputable def homIndCount {m : ℕ} {V : Type*} [Fintype V]
+    (H : Digraph (Fin m)) (G : Digraph V) : ℕ := by
+  classical
+  exact (Finset.univ.filter fun φ : Fin m → V => ∀ i j : Fin m, H.adj i j ↔ G.adj (φ i) (φ j)).card
+
+/-- With-replacement induced density `homIndCount H G / |V| ^ m` (the `t → ∞` blow-up limit). -/
+noncomputable def homIndDensity {m : ℕ} {V : Type*} [Fintype V]
+    (H : Digraph (Fin m)) (G : Digraph V) : ℚ :=
+  (homIndCount H G : ℚ) / ((Fintype.card V : ℚ) ^ m)
+
+lemma homIndCount_lexBlowup {m : ℕ} {V : Type*} [Fintype V]
+    (H : Digraph (Fin m)) (G : Digraph V) (t : ℕ) :
+    homIndCount H (lexBlowup G t) = homIndCount H G * t ^ m := by
+  classical
+  unfold homIndCount
+  let e : (Fin m → V × Fin t) ≃ (Fin m → V) × (Fin m → Fin t) := Equiv.arrowProdEquivProdArrow _ _ _
+  have hbij :
+      (Finset.univ.filter fun f : Fin m → V × Fin t =>
+        ∀ i j : Fin m, H.adj i j ↔ (lexBlowup G t).adj (f i) (f j)).card =
+      ((Finset.univ.filter fun φ : Fin m → V =>
+        ∀ i j : Fin m, H.adj i j ↔ G.adj (φ i) (φ j)) ×ˢ
+        (Finset.univ : Finset (Fin m → Fin t))).card := by
+    refine Finset.card_bij (fun f _ => e f) ?_ ?_ ?_
+    · intro f hf
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf
+      simp only [Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and, and_true]
+      exact hf
+    · intro f₁ _ f₂ _ h
+      exact e.injective h
+    · intro p hp
+      simp only [Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and, and_true] at hp
+      refine ⟨e.symm p, ?_, e.apply_symm_apply p⟩
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      exact hp
+  rw [hbij, Finset.card_product, Finset.card_univ, Fintype.card_fun, Fintype.card_fin,
+    Fintype.card_fin]
+
+/-- **Exact Blow-Up Flag-Density Invariance:** `homIndDensity H (lexBlowup G t) = homIndDensity H G`
+for every `t ≥ 1`. -/
+theorem lexBlowup_homIndDensity_eq {m : ℕ} {V : Type*} [Fintype V]
+    (H : Digraph (Fin m)) (G : Digraph V) {t : ℕ} (ht : 1 ≤ t) :
+    homIndDensity H (lexBlowup G t) = homIndDensity H G := by
+  unfold homIndDensity
+  rw [homIndCount_lexBlowup, lexBlowup_card, Nat.cast_mul, Nat.cast_mul, Nat.cast_pow, mul_pow]
+  have ht0 : (t : ℚ) ^ m ≠ 0 := pow_ne_zero m (Nat.cast_ne_zero.mpr (by omega))
+  rw [mul_comm ((t : ℚ) ^ m) ((Fintype.card V : ℚ) ^ m), mul_div_mul_right _ _ ht0]
+
+private lemma pow_le_descFactorial_add_sq_mul_pow (N m : ℕ) :
+    N ^ m ≤ N.descFactorial m + m ^ 2 * N ^ (m - 1) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    cases m with
+    | zero =>
+      simp only [Nat.reduceAdd, pow_one, Nat.descFactorial_one, one_pow, Nat.sub_self, pow_zero,
+        mul_one]
+      omega
+    | succ k =>
+      set m := k + 1
+      have hdesc_le : N.descFactorial m ≤ N ^ m := by
+        have hcard : Fintype.card (Fin m ↪ Fin N) ≤ Fintype.card (Fin m → Fin N) :=
+          Fintype.card_le_of_injective DFunLike.coe DFunLike.coe_injective
+        simpa [card_fin_embedding, Fintype.card_fun, Fintype.card_fin] using hcard
+      by_cases hmN : m ≤ N
+      · have h1 : N ^ (m + 1) = N * N ^ m := by rw [pow_succ, mul_comm]
+        have h2 : N * N ^ m ≤ N * (N.descFactorial m + m ^ 2 * N ^ (m - 1)) :=
+          Nat.mul_le_mul_left N ih
+        have h3 : N * N.descFactorial m = (N - m) * N.descFactorial m + m * N.descFactorial m := by
+          rw [← add_mul, Nat.sub_add_cancel hmN]
+        have h4 : N * (m ^ 2 * N ^ (m - 1)) = m ^ 2 * N ^ m := by
+          have hpow : N * N ^ (m - 1) = N ^ m := by
+            conv_rhs => rw [show m = (m - 1) + 1 by omega, pow_succ, mul_comm]
+          calc N * (m ^ 2 * N ^ (m - 1)) = m ^ 2 * (N * N ^ (m - 1)) := by ring
+            _ = m ^ 2 * N ^ m := by rw [hpow]
+        have h5 : m * N.descFactorial m ≤ m * N ^ m := Nat.mul_le_mul_left m hdesc_le
+        have h6 : (m + 1) ^ 2 * N ^ m = m ^ 2 * N ^ m + 2 * m * N ^ m + N ^ m := by ring
+        rw [h1, Nat.descFactorial_succ, Nat.add_sub_cancel]
+        rw [mul_add, h3, h4] at h2
+        nlinarith
+      · have hNlt : N ≤ m := by omega
+        have h1 : N ^ (m + 1) = N * N ^ m := by rw [pow_succ, mul_comm]
+        have h2 : N * N ^ m ≤ (m + 1) ^ 2 * N ^ m :=
+          Nat.mul_le_mul_right _ (by nlinarith)
+        rw [h1, Nat.add_sub_cancel]
+        omega
+
+/-- **Quantitative Blow-Up Density Convergence (`O(1 / (t * |V|))`):**
+For every `m`-vertex pattern `H`, digraph `G`, and blow-up factor `t ≥ 1` with `m ≤ t * |V|`,
+`|indDensity H (lexBlowup G t) - homIndDensity H G| ≤ m^2 / (t * |V|)`. -/
+theorem abs_indDensity_lexBlowup_sub_homIndDensity_le {m : ℕ} {V : Type*} [Fintype V]
+    (H : Digraph (Fin m)) (G : Digraph V) {t : ℕ} (ht : 1 ≤ t) (hm : m ≤ t * Fintype.card V) :
+    |indDensity H (lexBlowup G t) - homIndDensity H G| ≤
+      ((m : ℚ) ^ 2) / ((t * Fintype.card V : ℕ) : ℚ) := by
+  classical
+  set N : ℕ := t * Fintype.card V
+  have hcard : Fintype.card (V × Fin t) = N := lexBlowup_card t
+  by_cases hN0 : N = 0
+  · have hm0 : m = 0 := by omega
+    subst hm0
+    have hE : embCount H (lexBlowup G t) = 1 := by
+      unfold embCount indEmbs
+      have : (Finset.univ.filter fun f : Fin 0 ↪ V × Fin t => IsInducedEmb H (lexBlowup G t) f) =
+          Finset.univ := by
+        ext f; simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
+        exact ⟨f.injective, fun i => Fin.elim0 i⟩
+      rw [this, Finset.card_univ, card_fin_embedding, Nat.descFactorial_zero]
+    have hH : homIndCount H G = 1 := by
+      unfold homIndCount
+      have : (Finset.univ.filter fun φ : Fin 0 → V => ∀ i j : Fin 0, H.adj i j ↔ G.adj (φ i) (φ j)) =
+          Finset.univ := by
+        ext φ; simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
+        exact fun i => Fin.elim0 i
+      rw [this, Finset.card_univ, Fintype.card_fun, Fintype.card_fin, pow_zero]
+    simp [indDensity, homIndDensity, hE, hH]
+  have hNpos : 0 < N := Nat.pos_of_ne_zero hN0
+  let A : Finset (Fin m → V × Fin t) :=
+    Finset.univ.filter fun f => ∀ i j : Fin m, H.adj i j ↔ (lexBlowup G t).adj (f i) (f j)
+  let I : Finset (Fin m → V × Fin t) :=
+    Finset.univ.filter fun f => Function.Injective f
+  have hA_card : A.card = homIndCount H G * t ^ m := by
+    simpa [A, homIndCount] using homIndCount_lexBlowup H G t
+  have hI_card : I.card = N.descFactorial m := by
+    have hbij : I.card = Fintype.card (Fin m ↪ V × Fin t) := by
+      rw [← Finset.card_univ]
+      refine Finset.card_bij (fun f hf => ⟨f, (Finset.mem_filter.mp hf).2⟩)
+        (fun _ _ => Finset.mem_univ _)
+        (fun _ _ _ _ h => congrArg DFunLike.coe h)
+        (fun g _ => ⟨g, Finset.mem_filter.mpr ⟨Finset.mem_univ _, g.injective⟩, rfl⟩)
+    rw [hbij, card_fin_embedding, hcard]
+  have hAI_card : (A ∩ I).card = embCount H (lexBlowup G t) := by
+    unfold embCount indEmbs
+    refine Finset.card_bij (fun f hf => ⟨f, (Finset.mem_filter.mp (Finset.mem_inter.mp hf).2).2⟩) ?_ ?_ ?_
+    · intro f hf
+      rw [Finset.mem_filter]
+      refine ⟨Finset.mem_univ _, (Finset.mem_filter.mp (Finset.mem_inter.mp hf).2).2,
+        (Finset.mem_filter.mp (Finset.mem_inter.mp hf).1).2⟩
+    · intro _ _ _ _ h; exact congrArg DFunLike.coe h
+    · intro g hg
+      have hg' := (Finset.mem_filter.mp hg).2
+      exact ⟨g, Finset.mem_inter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hg'.2⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, hg'.1⟩⟩, rfl⟩
+  have hE_le_C : embCount H (lexBlowup G t) ≤ homIndCount H G * t ^ m := by
+    rw [← hAI_card, ← hA_card]
+    exact Finset.card_le_card Finset.inter_subset_left
+  have hE_le_D : embCount H (lexBlowup G t) ≤ N.descFactorial m := by
+    rw [← hcard]; exact embCount_le_descFactorial H (lexBlowup G t)
+  have hD_le_P : N.descFactorial m ≤ N ^ m := by
+    rw [← hI_card]
+    have := Finset.card_le_univ I
+    simpa [Fintype.card_fun, Fintype.card_fin, hcard] using this
+  have hC_sub_E : homIndCount H G * t ^ m - embCount H (lexBlowup G t) ≤
+      N ^ m - N.descFactorial m := by
+    have h1 : A.card - (A ∩ I).card = (A \ I).card := by
+      have := Finset.card_sdiff_add_card_inter A I; omega
+    have h2 : (Finset.univ : Finset (Fin m → V × Fin t)).card - I.card = (Finset.univ \ I).card := by
+      have := Finset.card_sdiff_add_card_inter (Finset.univ : Finset (Fin m → V × Fin t)) I
+      have hinter : (Finset.univ : Finset (Fin m → V × Fin t)) ∩ I = I := Finset.univ_inter I
+      rw [hinter] at this; omega
+    have h3 : (A \ I).card ≤ (Finset.univ \ I).card :=
+      Finset.card_le_card (Finset.sdiff_subset_sdiff (Finset.subset_univ A) Finset.Subset.rfl)
+    have huniv : (Finset.univ : Finset (Fin m → V × Fin t)).card = N ^ m := by
+      rw [Finset.card_univ, Fintype.card_fun, Fintype.card_fin, hcard]
+    rw [← hA_card, ← hAI_card, h1, ← huniv, ← hI_card, h2]
+    exact h3
+  have hDpos : (0 : ℚ) < (N.descFactorial m : ℚ) := by exact_mod_cast descFactorial_pos_of_le hm
+  have hNposQ : (0 : ℚ) < (N : ℚ) := by exact_mod_cast hNpos
+  have hPpos : (0 : ℚ) < (N : ℚ) ^ m := pow_pos hNposQ m
+  have hhom_eq : homIndDensity H G = ((homIndCount H G * t ^ m : ℕ) : ℚ) / ((N : ℚ) ^ m) := by
+    rw [← lexBlowup_homIndDensity_eq H G ht, homIndDensity, homIndCount_lexBlowup, hcard]
+  have hind_eq : indDensity H (lexBlowup G t) =
+      (embCount H (lexBlowup G t) : ℚ) / (N.descFactorial m : ℚ) := by
+    rw [indDensity, hcard]
+  have hPsubD : ((N : ℚ) ^ m - (N.descFactorial m : ℚ)) / ((N : ℚ) ^ m) ≤
+      ((m : ℚ) ^ 2) / (N : ℚ) := by
+    have hnat := pow_le_descFactorial_add_sq_mul_pow N m
+    have hQ : (N : ℚ) ^ m ≤ (N.descFactorial m : ℚ) + (m : ℚ) ^ 2 * (N : ℚ) ^ (m - 1) := by
+      exact_mod_cast hnat
+    cases m with
+    | zero =>
+      simp only [pow_zero, Nat.descFactorial_zero, Nat.cast_one, sub_self, zero_div, Nat.cast_zero,
+        ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, le_refl]
+    | succ m' =>
+      rw [div_le_div_iff₀ hPpos hNposQ]
+      have hpow_split : (N : ℚ) ^ (m' + 1) = (N : ℚ) ^ m' * (N : ℚ) := pow_succ (N : ℚ) m'
+      have h1 : (N : ℚ) ^ (m' + 1) - (N.descFactorial (m' + 1) : ℚ) ≤
+          ((m' + 1 : ℕ) : ℚ) ^ 2 * (N : ℚ) ^ m' := by
+        simpa using sub_le_iff_le_add'.mpr hQ
+      have h2 := mul_le_mul_of_nonneg_right h1 hNposQ.le
+      rw [mul_assoc, ← hpow_split] at h2
+      simpa using h2
+  have hE_le_CQ : (embCount H (lexBlowup G t) : ℚ) ≤ ((homIndCount H G * t ^ m : ℕ) : ℚ) := by
+    exact_mod_cast hE_le_C
+  have hE_le_DQ : (embCount H (lexBlowup G t) : ℚ) ≤ (N.descFactorial m : ℚ) := by
+    exact_mod_cast hE_le_D
+  have hD_le_PQ : (N.descFactorial m : ℚ) ≤ (N : ℚ) ^ m := by exact_mod_cast hD_le_P
+  have hCsubEQ : ((homIndCount H G * t ^ m : ℕ) : ℚ) - (embCount H (lexBlowup G t) : ℚ) ≤
+      (N : ℚ) ^ m - (N.descFactorial m : ℚ) := by
+    have h1 : ((homIndCount H G * t ^ m - embCount H (lexBlowup G t) : ℕ) : ℚ) ≤
+        ((N ^ m - N.descFactorial m : ℕ) : ℚ) := by exact_mod_cast hC_sub_E
+    rw [Nat.cast_sub hE_le_C, Nat.cast_sub hD_le_P, Nat.cast_pow] at h1
+    exact h1
+  rw [hind_eq, hhom_eq, abs_le]
+  constructor
+  · have hlow : ((homIndCount H G * t ^ m : ℕ) : ℚ) / (N : ℚ) ^ m -
+        (embCount H (lexBlowup G t) : ℚ) / (N.descFactorial m : ℚ) ≤
+        ((N : ℚ) ^ m - (N.descFactorial m : ℚ)) / (N : ℚ) ^ m := by
+      have hdiv : (embCount H (lexBlowup G t) : ℚ) / (N : ℚ) ^ m ≤
+          (embCount H (lexBlowup G t) : ℚ) / (N.descFactorial m : ℚ) :=
+        div_le_div_of_nonneg_left (Nat.cast_nonneg _) hDpos hD_le_PQ
+      have hsub : ((homIndCount H G * t ^ m : ℕ) : ℚ) / (N : ℚ) ^ m -
+          (embCount H (lexBlowup G t) : ℚ) / (N : ℚ) ^ m ≤
+          ((N : ℚ) ^ m - (N.descFactorial m : ℚ)) / (N : ℚ) ^ m := by
+        rw [← sub_div]
+        exact div_le_div_of_nonneg_right hCsubEQ hPpos.le
+      linarith
+    linarith
+  · have hup : (embCount H (lexBlowup G t) : ℚ) / (N.descFactorial m : ℚ) -
+        ((homIndCount H G * t ^ m : ℕ) : ℚ) / (N : ℚ) ^ m ≤
+        ((N : ℚ) ^ m - (N.descFactorial m : ℚ)) / (N : ℚ) ^ m := by
+      have hdiv : (embCount H (lexBlowup G t) : ℚ) / (N : ℚ) ^ m ≤
+          ((homIndCount H G * t ^ m : ℕ) : ℚ) / (N : ℚ) ^ m :=
+        div_le_div_of_nonneg_right hE_le_CQ hPpos.le
+      have hdiff : (embCount H (lexBlowup G t) : ℚ) / (N.descFactorial m : ℚ) -
+          (embCount H (lexBlowup G t) : ℚ) / (N : ℚ) ^ m ≤
+          ((N : ℚ) ^ m - (N.descFactorial m : ℚ)) / (N : ℚ) ^ m := by
+        have hEq : (embCount H (lexBlowup G t) : ℚ) / (N.descFactorial m : ℚ) -
+            (embCount H (lexBlowup G t) : ℚ) / (N : ℚ) ^ m =
+            ((embCount H (lexBlowup G t) : ℚ) / (N.descFactorial m : ℚ)) *
+              (((N : ℚ) ^ m - (N.descFactorial m : ℚ)) / (N : ℚ) ^ m) := by
+          field_simp [hDpos.ne', hPpos.ne']
+        rw [hEq]
+        have hle1 : (embCount H (lexBlowup G t) : ℚ) / (N.descFactorial m : ℚ) ≤ 1 :=
+          (div_le_one hDpos).mpr hE_le_DQ
+        have hnn : 0 ≤ ((N : ℚ) ^ m - (N.descFactorial m : ℚ)) / (N : ℚ) ^ m :=
+          div_nonneg (sub_nonneg.mpr hD_le_PQ) hPpos.le
+        nlinarith
+      linarith
+    exact hup.trans hPsubD
+
+/-- **Error-Free Flag-SOS Blow-Up Elimination:**
+If a `FlagSOSCert ℚ M` has `0 < cert.gamma`, its theory is preserved by `lexBlowup`, and on
+every `lexBlowup G t` with `t ≥ t₀` the target density sum is `≤ 0`, then no finite nonempty
+digraph `G` can exist (eliminating ALL `O(1 / n)` finite error). -/
+theorem flagSOS_error_free_of_blowup {M : ℕ} (cert : FlagSOSCert ℚ M)
+    (hγ : 0 < cert.gamma)
+    {V : Type*} [Fintype V] [Nonempty V] (G : Digraph V)
+    (hblow : ∀ t : ℕ, 1 ≤ t → SatisfiesTheory cert.theory (lexBlowup G t))
+    (hupper : ∃ t₀ : ℕ, 1 ≤ t₀ ∧ ∀ t : ℕ, t₀ ≤ t →
+      ∑ H : FinDigraph M, cert.target H * indDensity H.toDigraph (lexBlowup G t) ≤ 0) :
+    False := by
+  obtain ⟨t₀, ht₀, hub⟩ := hupper
+  obtain ⟨K_nat, hK⟩ := exists_nat_gt (cert.explicitErrorConst / cert.gamma)
+  let t' : ℕ := max t₀ (max M (K_nat + 1))
+  have ht'1 : 1 ≤ t' := ht₀.trans (le_max_left _ _)
+  have ht'_ge0 : t₀ ≤ t' := le_max_left _ _
+  have ht'_M : M ≤ Fintype.card (V × Fin t') := by
+    rw [lexBlowup_card]
+    calc M ≤ t' := (le_max_left _ _).trans (le_max_right _ _)
+      _ = t' * 1 := (mul_one t').symm
+      _ ≤ t' * Fintype.card V := Nat.mul_le_mul_left t' Fintype.card_pos
+  have hlb' := flagSOS_linear_lower_bound cert (lexBlowup G t') (hblow t' ht'1) ht'_M
+  simp only [Rat.cast_id] at hlb'
+  have hle0' := hub t' ht'_ge0
+  have hn'_pos : (0 : ℚ) < (Fintype.card (V × Fin t') : ℚ) := by
+    exact_mod_cast (show 0 < Fintype.card (V × Fin t') by
+      rw [lexBlowup_card]; exact Nat.mul_pos (by omega) Fintype.card_pos)
+  have hdiv_lt : cert.explicitErrorConst / cert.gamma < (Fintype.card (V × Fin t') : ℚ) := by
+    have h1 : K_nat + 1 ≤ t' := (le_max_right _ _).trans (le_max_right _ _)
+    have h2 : t' ≤ Fintype.card (V × Fin t') := by
+      rw [lexBlowup_card]
+      calc t' = t' * 1 := (mul_one t').symm
+        _ ≤ t' * Fintype.card V := Nat.mul_le_mul_left t' Fintype.card_pos
+    have h3 : (K_nat : ℚ) < (Fintype.card (V × Fin t') : ℚ) := by
+      exact_mod_cast (by omega : K_nat < _)
+    linarith only [hK, h3]
+  have hC_lt_gn : cert.explicitErrorConst < cert.gamma * (Fintype.card (V × Fin t') : ℚ) := by
+    have := (div_lt_iff₀ hγ).mp hdiv_lt
+    linarith only [this]
+  have herr_lt : cert.explicitErrorConst / (Fintype.card (V × Fin t') : ℚ) < cert.gamma :=
+    (div_lt_iff₀ hn'_pos).mpr hC_lt_gn
+  linarith only [hlb', hle0', herr_lt]
+
+/-- **Generic Blow-Up-Invariant Predicate Flag-SOS Elimination:**
+For any blow-up-invariant digraph predicate `P` implying `SatisfiesTheory cert.theory`,
+any `FlagSOSCert ℚ M` with `0 < cert.gamma` eliminates every finite nonempty `P`-digraph `G`
+whose blow-ups satisfy `∑ H, cert.target H * indDensity H (lexBlowup G t) ≤ 0` for `t ≥ t₀`. -/
+theorem flagSOS_error_free_of_blowup_pred.{u} {M : ℕ} (cert : FlagSOSCert ℚ M)
+    (hγ : 0 < cert.gamma)
+    (P : ∀ {W : Type u}, Digraph W → Prop)
+    (hP_theory : ∀ {W : Type u} [Fintype W] (H : Digraph W), P H → SatisfiesTheory cert.theory H)
+    (hP_blowup : ∀ {W : Type u} (H : Digraph W) (t : ℕ), 1 ≤ t → P H → P (lexBlowup H t))
+    {V : Type u} [Fintype V] [Nonempty V] (G : Digraph V) (hPG : P G)
+    (hupper : ∃ t₀ : ℕ, 1 ≤ t₀ ∧ ∀ t : ℕ, t₀ ≤ t →
+      ∑ H : FinDigraph M, cert.target H * indDensity H.toDigraph (lexBlowup G t) ≤ 0) :
+    False :=
+  flagSOS_error_free_of_blowup cert hγ G
+    (fun t ht => hP_theory (lexBlowup G t) (hP_blowup G t ht hPG)) hupper
+
+/-- **Zero-Error Asymptotic Flag-SOS Lower Bound on Blow-Up-Closed Digraphs:**
+For any `FlagSOSCert ℚ M` and any finite nonempty digraph `G` whose blow-ups `lexBlowup G t`
+(`t ≥ 1`) satisfy `cert.theory`, the with-replacement target density satisfies
+`cert.gamma ≤ ∑ H : FinDigraph M, cert.target H * homIndDensity H.toDigraph G` with ZERO error. -/
+theorem flagSOS_homIndDensity_ge_gamma {M : ℕ} (cert : FlagSOSCert ℚ M)
+    {V : Type*} [Fintype V] [Nonempty V] (G : Digraph V)
+    (hblow : ∀ t : ℕ, 1 ≤ t → SatisfiesTheory cert.theory (lexBlowup G t)) :
+    cert.gamma ≤ ∑ H : FinDigraph M, cert.target H * homIndDensity H.toDigraph G := by
+  by_contra hlt
+  push Not at hlt
+  set δ : ℚ := cert.gamma - ∑ H : FinDigraph M, cert.target H * homIndDensity H.toDigraph G
+  have hδ : 0 < δ := sub_pos.mpr hlt
+  set L : ℚ := ∑ H : FinDigraph M, |cert.target H|
+  have hL : 0 ≤ L := Finset.sum_nonneg fun _ _ => abs_nonneg _
+  set Ctot : ℚ := cert.explicitErrorConst + L * (M : ℚ) ^ 2
+  obtain ⟨K_nat, hK⟩ := exists_nat_gt (Ctot / δ)
+  let t : ℕ := max 1 (max M (K_nat + 1))
+  have ht1 : 1 ≤ t := le_max_left _ _
+  have htM : M ≤ t * Fintype.card V := by
+    calc M ≤ t := (le_max_left _ _).trans (le_max_right _ _)
+      _ = t * 1 := (mul_one t).symm
+      _ ≤ t * Fintype.card V := Nat.mul_le_mul_left t Fintype.card_pos
+  have hNpos : (0 : ℚ) < ((t * Fintype.card V : ℕ) : ℚ) := by
+    exact_mod_cast Nat.mul_pos (by omega) Fintype.card_pos
+  have hlb := flagSOS_linear_lower_bound cert (lexBlowup G t) (hblow t ht1)
+    (by rw [lexBlowup_card]; exact htM)
+  simp only [Rat.cast_id, lexBlowup_card] at hlb
+  have hdiff : ∑ H : FinDigraph M, cert.target H * indDensity H.toDigraph (lexBlowup G t) -
+      ∑ H : FinDigraph M, cert.target H * homIndDensity H.toDigraph G ≤
+      L * (M : ℚ) ^ 2 / ((t * Fintype.card V : ℕ) : ℚ) := by
+    rw [← Finset.sum_sub_distrib]
+    calc ∑ H : FinDigraph M,
+          (cert.target H * indDensity H.toDigraph (lexBlowup G t) -
+            cert.target H * homIndDensity H.toDigraph G)
+        ≤ ∑ H : FinDigraph M,
+          |cert.target H| * (((M : ℚ) ^ 2) / ((t * Fintype.card V : ℕ) : ℚ)) := by
+          refine Finset.sum_le_sum fun H _ => ?_
+          rw [← mul_sub]
+          calc cert.target H * (indDensity H.toDigraph (lexBlowup G t) - homIndDensity H.toDigraph G)
+              ≤ |cert.target H * (indDensity H.toDigraph (lexBlowup G t) - homIndDensity H.toDigraph G)| :=
+                le_abs_self _
+            _ = |cert.target H| * |indDensity H.toDigraph (lexBlowup G t) - homIndDensity H.toDigraph G| :=
+                abs_mul _ _
+            _ ≤ |cert.target H| * (((M : ℚ) ^ 2) / ((t * Fintype.card V : ℕ) : ℚ)) :=
+                mul_le_mul_of_nonneg_left
+                  (abs_indDensity_lexBlowup_sub_homIndDensity_le H.toDigraph G ht1 htM)
+                  (abs_nonneg _)
+      _ = L * (M : ℚ) ^ 2 / ((t * Fintype.card V : ℕ) : ℚ) := by
+          rw [← Finset.sum_mul, mul_div_assoc]
+  have hNt_gt : Ctot / δ < ((t * Fintype.card V : ℕ) : ℚ) := by
+    have h1 : K_nat + 1 ≤ t := (le_max_right _ _).trans (le_max_right _ _)
+    have h2 : t ≤ t * Fintype.card V := by
+      calc t = t * 1 := (mul_one t).symm
+        _ ≤ t * Fintype.card V := Nat.mul_le_mul_left t Fintype.card_pos
+    have h3 : (K_nat : ℚ) < ((t * Fintype.card V : ℕ) : ℚ) := by
+      exact_mod_cast (by omega : K_nat < _)
+    linarith only [hK, h3]
+  have hCtot_lt : Ctot / ((t * Fintype.card V : ℕ) : ℚ) < δ := by
+    rw [div_lt_iff₀ hNpos]
+    have := (div_lt_iff₀ hδ).mp hNt_gt
+    linarith only [this]
+  have hsplit : Ctot / ((t * Fintype.card V : ℕ) : ℚ) =
+      cert.explicitErrorConst / ((t * Fintype.card V : ℕ) : ℚ) +
+        L * (M : ℚ) ^ 2 / ((t * Fintype.card V : ℕ) : ℚ) := by
+    dsimp only [Ctot]; rw [add_div]
+  linarith only [hlb, hdiff, hCtot_lt, hsplit]
+
+end BlowupElimination
 
 end DATG.Core.FlagSOS
 

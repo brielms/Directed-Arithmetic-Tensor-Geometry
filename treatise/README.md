@@ -1,21 +1,21 @@
 # Universal DATG Treatise (`Directed Arithmetic Tensor Geometry`)
 
 - `datg.tex` — Master LaTeX entry point (`amsart`, TikZ, `pdflatex`- and `tectonic`-compatible)
-- `sections/` — Modular chapter/part `.tex` files (`Parts I–IX` + appendices & `129` references; synchronized with the **27-engine sovereign DATG v3.3** formal architecture)
-- `datg.pdf` — Compiled PDF snapshot (`311` pp., `0` TeX errors, `0` overfulls, `0` undefined references/citations, `0` multiply-defined labels)
+- `sections/` — Modular chapter/part `.tex` files (`Parts I–IX` + appendices & `129` references; synchronized with the **28-engine sovereign DATG v3.4** formal architecture)
+- `datg.pdf` — Compiled PDF snapshot (`312` pp., `0` TeX errors, `0` overfulls, `0` undefined references/citations, `0` multiply-defined labels)
 
-### Formal & Manuscript Sync (DATG v3.3)
+### Formal & Manuscript Sync (DATG v3.4)
 
-- **Sovereign `DATG` Lean 4.35 library:** `52` Lean files (`49` proof modules + `3` root aggregators), `177,977` total LoC (`177,715` proof LoC), **`3,256` kernel-verified theorems** (`3,710` build jobs, `0` warnings under `-DwarningAsError=true`, `bad = 0`, strictly `[propext, Classical.choice, Quot.sound]`):
-  - `DATG.Core` (**27 purified maximum-generality engines + `TracialSOSSextic` + `Bridges`**): `112,716` proof LoC, `2,742` module theorems (`+1` root sentinel = `2,743`)
-  - `DATG.Targets.*` (6 populated pillars: `CH`, `ES`, `Woodall`, `NL`, `Tuza`, `SNC`): `63,553` proof LoC, `511` theorems
-  - `DATG.Capstone`: `1,446` LoC, `2` theorems (`datg_core_master_showcase` [`136` live conjuncts] + `datg_pillars_loaded`)
+- **Sovereign `DATG` Lean 4.35 library:** `58` Lean files (`55` proof modules + `3` root aggregators), `210,463` total LoC (`210,188` proof LoC), **`3,594` kernel-verified theorems** (`3,716` build jobs, `0` warnings under `-DwarningAsError=true`, `0` `ring_nf`, `bad = 0`, strictly `[propext, Classical.choice, Quot.sound]`):
+  - `DATG.Core` (**28 purified maximum-generality engines + `TracialSOSSextic` + `Bridges`**): `132,689` proof LoC, `2,901` module theorems (`+1` root sentinel = `2,902`; zero conjecture names or codenames)
+  - `DATG.Targets.*` (6 populated pillars: `CH`, `ES`, `Woodall`, `NL`, `Tuza`, `SNC`): `75,869` proof LoC, `690` theorems
+  - `DATG.Capstone`: `1,630` LoC, `2` theorems (`datg_core_master_showcase` [`158` live conjuncts] + `7`-part `datg_pillars_loaded`)
 - **All 5 standalone submission-ready manuscripts (`papers/`):**
-  - `papers/tuza/planar_c3_tu_tuza_and_neumann_lara.pdf` (`21` pp.)
-  - `papers/erdos_szekely/strong_prime_renormalization_erdos_szekely.pdf` (`20` pp., 100% Lean-4.35-certified)
+  - `papers/tuza/planar_c3_tu_tuza_and_neumann_lara.pdf` (`21` pp., algebraic planar 5-coloring, `IndependentSets`, `Paper1Complete`, Petersen $\frac75$)
+  - `papers/erdos_szekely/strong_prime_renormalization_erdos_szekely.pdf` (`20` pp., literal 100% Lean-4.35-certified across 10 modules, `37,596` LoC, `699` thms)
   - `papers/snc/galois_residuals_and_weighted_snc.pdf` (`18` pp., 100% Lean-4.35-certified)
-  - `papers/allq_ch/allq_caccetta_haggkvist_flag_svd_signed_inverse.pdf` (`24` pp., 10 Lean modules + exact-integer certificates)
-  - `papers/woodall/exact_woodall_k3_matroids_and_planar_duality.pdf` (`19` pp., Lean-4.35-certified + Rank-5 exact certificates)
+  - `papers/allq_ch/allq_caccetta_haggkvist_flag_svd_signed_inverse.pdf` (`24` pp., pure-kernel certified across 12 Lean modules incl. `FlagSOSCertData`+`FlagSOSCerts`)
+  - `papers/woodall/exact_woodall_k3_matroids_and_planar_duality.pdf` (`19` pp., Lean-4.35-certified across 7 modules incl. `Rank4And5` + Rank-5 exact certificates)
 
 ### Local Build
 ```bash

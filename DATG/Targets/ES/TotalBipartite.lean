@@ -514,133 +514,31 @@ section TBChain
 
 variable {V : Type*}
 
-/-- Transport of Richardson's bipartite kernel-perfection (digons allowed!) from `Coverage`
-    to `HoleRotation.Digraph`. -/
+/-- Transport of Richardson's bipartite kernel-perfection (digons allowed!) from
+    `DATG.Core.HoleRotation`. -/
 theorem isKernelPerfect_of_bipartite [Fintype V] [DecidableEq V]
     (D : HoleRotation.Digraph V) {A B : Finset V}
     (hA : D.IsIndep A) (hB : D.IsIndep B) :
-    D.IsKernelPerfect (A ∪ B) := by
-  have hKP_cov : (hrToCov D).IsKP (A ∪ B) :=
-    (hrToCov D).isKP_of_bipartite
-      ((hrToCov_isIndep_iff D A).mpr hA) ((hrToCov_isIndep_iff D B).mpr hB)
-  intro U hU
-  obtain ⟨K, hKU, hKI, hKC⟩ := hKP_cov U hU
-  refine ⟨K, hKU, (hrToCov_isIndep_iff D K).mp hKI, fun u hu => ?_⟩
-  have hmem := hKC hu
-  rw [Coverage.Digraph.mem_closedIn] at hmem
-  exact D.mem_closedInOn.mpr ⟨hu, hmem⟩
+    D.IsKernelPerfect (A ∪ B) :=
+  D.isKernelPerfect_of_bipartite hA hB
 
 /-- **Zero-Entering Hereditary-KP Gluing Lemma (Digons Allowed!):**
-    If `P` and `L` are both hereditarily kernel-perfect and there are ZERO arcs from `P` into `L`
-    (even when digons exist elsewhere!), then `P ∪ L` is hereditarily kernel-perfect. -/
+    Delegated to `DATG.Core.HoleRotation.Digraph.isKernelPerfect_union_of_no_arcs_into`. -/
 theorem isKernelPerfect_union_of_no_arcs_into [DecidableEq V]
     (D : HoleRotation.Digraph V) {P L : Finset V}
     (hP : D.IsKernelPerfect P) (hL : D.IsKernelPerfect L)
     (hno : ∀ u ∈ P, ∀ v ∈ L, ¬ D.adj u v) :
-    D.IsKernelPerfect (P ∪ L) := by
-  intro W hW
-  let W₁ : Finset V := W ∩ P
-  let W₂ : Finset V := W \ P
-  have hW₁_P : W₁ ⊆ P := Finset.inter_subset_right
-  have hW₂_L : W₂ ⊆ L := fun v hv => by
-    rcases Finset.mem_sdiff.mp hv with ⟨hvW, hvNotP⟩
-    exact (Finset.mem_union.mp (hW hvW)).resolve_left hvNotP
-  obtain ⟨K₁, hK₁_W₁, hK₁_ind, hK₁_abs⟩ := hP W₁ hW₁_P
-  let W₂' : Finset V := W₂.filter (fun v => ∀ u ∈ K₁, ¬ D.adj v u)
-  obtain ⟨K₂, hK₂_W₂', hK₂_ind, hK₂_abs⟩ := hL W₂' ((Finset.filter_subset _ W₂).trans hW₂_L)
-  have hK₁_W : K₁ ⊆ W := hK₁_W₁.trans Finset.inter_subset_left
-  have hK₁_P : K₁ ⊆ P := hK₁_W₁.trans hW₁_P
-  have hK₂_W₂ : K₂ ⊆ W₂ := hK₂_W₂'.trans (Finset.filter_subset _ W₂)
-  have hK₂_W : K₂ ⊆ W := hK₂_W₂.trans Finset.sdiff_subset
-  have hK₂_L : K₂ ⊆ L := hK₂_W₂.trans hW₂_L
-  refine ⟨K₁ ∪ K₂, Finset.union_subset hK₁_W hK₂_W, ?_, ?_⟩
-  · intro u hu v hv hadj
-    rcases Finset.mem_union.mp hu with hu1 | hu2 <;> rcases Finset.mem_union.mp hv with hv1 | hv2
-    · exact hK₁_ind u hu1 v hv1 hadj
-    · exact hno u (hK₁_P hu1) v (hK₂_L hv2) hadj
-    · exact (Finset.mem_filter.mp (hK₂_W₂' hu2)).2 v hv1 hadj
-    · exact hK₂_ind u hu2 v hv2 hadj
-  · intro w hw
-    by_cases hwP : w ∈ P
-    · have hw1 : w ∈ W₁ := Finset.mem_inter.mpr ⟨hw, hwP⟩
-      exact D.closedInOn_mono Finset.inter_subset_left Finset.subset_union_left (hK₁_abs hw1)
-    · have hw2 : w ∈ W₂ := Finset.mem_sdiff.mpr ⟨hw, hwP⟩
-      by_cases hex : ∃ u ∈ K₁, D.adj w u
-      · rcases hex with ⟨u, huK₁, hwu⟩
-        exact D.mem_closedInOn.mpr ⟨hw, Or.inr ⟨u, Finset.mem_union_left K₂ huK₁, hwu⟩⟩
-      · push Not at hex
-        have hw2' : w ∈ W₂' := Finset.mem_filter.mpr ⟨hw2, hex⟩
-        exact D.closedInOn_mono ((Finset.filter_subset _ W₂).trans Finset.sdiff_subset)
-          Finset.subset_union_right (hK₂_abs hw2')
+    D.IsKernelPerfect (P ∪ L) :=
+  D.isKernelPerfect_union_of_no_arcs_into hP hL hno
 
 /-- **`2k`-Degenerate Proper `(2k + 1)`-Coloring of the Total Underlying Graph `U(D[T])`
     (Digons Allowed, Unbounded `Δ⁺`!):**
-    If every vertex `v ∈ T` has `D.inDegOn T v ≤ k`, then `T` has a proper `(2k + 1)`-coloring
-    into true independent sets (forbidding arcs in BOTH directions between same-colored vertices). -/
+    Delegated to `DATG.Core.HoleRotation.Digraph.exists_proper_coloring_of_inDegOn_le`. -/
 theorem exists_proper_coloring_of_inDegOn_le [DecidableEq V]
     (D : HoleRotation.Digraph V) (T : Finset V) (k : ℕ)
     (hΔ : ∀ v ∈ T, D.inDegOn T v ≤ k) :
-    ∃ col : V → Fin (2 * k + 1), ∀ u ∈ T, ∀ v ∈ T, D.adj u v → col u ≠ col v := by
-  induction hn : T.card using Nat.strong_induction_on generalizing T with
-  | h n ih =>
-    by_cases hT : T.Nonempty
-    · -- Average undirected degree is `≤ 2k`, so some `v₀ ∈ T` has `totDegOn T v₀ ≤ 2k`.
-      have hsum_le : ∑ v ∈ T, D.totDegOn T v ≤ 2 * k * T.card := by
-        have h1 : ∑ v ∈ T, D.totDegOn T v ≤ ∑ v ∈ T, (D.outDegOn T v + D.inDegOn T v) := by
-          refine Finset.sum_le_sum fun v _ => ?_
-          unfold HoleRotation.Digraph.totDegOn HoleRotation.Digraph.outDegOn
-            HoleRotation.Digraph.inDegOn
-          rw [D.undirNbrsOn_eq_union T v]
-          convert Finset.card_union_le (D.outNbrsOn T v) (D.inNbrsOn T v)
-        rw [Finset.sum_add_distrib, D.sum_outDegOn_eq_sum_inDegOn T] at h1
-        have h2 : ∑ v ∈ T, D.inDegOn T v ≤ ∑ _v ∈ T, k := Finset.sum_le_sum fun v hv => hΔ v hv
-        rw [Finset.sum_const, smul_eq_mul] at h2
-        nlinarith
-      have hex_v0 : ∃ v₀ ∈ T, D.totDegOn T v₀ ≤ 2 * k := by
-        by_contra hnone
-        push Not at hnone
-        have hge : ∑ _v ∈ T, (2 * k + 1) ≤ ∑ v ∈ T, D.totDegOn T v :=
-          Finset.sum_le_sum fun v hv => hnone v hv
-        rw [Finset.sum_const, smul_eq_mul] at hge
-        have hpos : 0 < T.card := Finset.card_pos.mpr hT
-        nlinarith
-      rcases hex_v0 with ⟨v₀, hv₀, hdeg_v0⟩
-      let T' : Finset V := T.erase v₀
-      have hT'_lt : T'.card < n := by
-        rw [← hn]
-        exact Finset.card_erase_lt_of_mem hv₀
-      have hΔ' : ∀ v ∈ T', D.inDegOn T' v ≤ k := fun v hv =>
-        (D.inDegOn_mono (Finset.erase_subset v₀ T) v).trans (hΔ v (Finset.erase_subset v₀ T hv))
-      obtain ⟨col', hcol'⟩ := ih T'.card hT'_lt T' hΔ' rfl
-      let used : Finset (Fin (2 * k + 1)) := (D.undirNbrsOn T v₀).image col'
-      have hused_lt : used.card < (Finset.univ : Finset (Fin (2 * k + 1))).card := by
-        calc
-          used.card ≤ (D.undirNbrsOn T v₀).card := Finset.card_image_le
-          _ = D.totDegOn T v₀ := rfl
-          _ ≤ 2 * k := hdeg_v0
-          _ < 2 * k + 1 := by omega
-          _ = (Finset.univ : Finset (Fin (2 * k + 1))).card := by simp
-      obtain ⟨c₀, -, hc₀_not⟩ := Finset.exists_mem_notMem_of_card_lt_card hused_lt
-      let col : V → Fin (2 * k + 1) := Function.update col' v₀ c₀
-      refine ⟨col, fun u hu v hv hadj => ?_⟩
-      by_cases hu0 : u = v₀
-      · subst hu0
-        have hv_ne : v ≠ u := fun h => D.loopless u (h ▸ hadj)
-        simp only [col, Function.update_self, Function.update_of_ne hv_ne]
-        intro heq
-        apply hc₀_not
-        exact Finset.mem_image.mpr ⟨v, D.mem_undirNbrsOn.mpr ⟨hv, Or.inl hadj⟩, heq.symm⟩
-      · by_cases hv0 : v = v₀
-        · subst hv0
-          simp only [col, Function.update_self, Function.update_of_ne hu0]
-          intro heq
-          apply hc₀_not
-          exact Finset.mem_image.mpr ⟨u, D.mem_undirNbrsOn.mpr ⟨hu, Or.inr hadj⟩, heq⟩
-        · simp only [col, Function.update_of_ne hu0, Function.update_of_ne hv0]
-          exact hcol' u (Finset.mem_erase.mpr ⟨hu0, hu⟩) v (Finset.mem_erase.mpr ⟨hv0, hv⟩) hadj
-    · rw [Finset.not_nonempty_iff_eq_empty] at hT
-      subst hT
-      exact ⟨fun _ => ⟨0, by omega⟩, fun _ hu => False.elim (Finset.notMem_empty _ hu)⟩
+    ∃ col : V → Fin (2 * k + 1), ∀ u ∈ T, ∀ v ∈ T, D.adj u v → col u ≠ col v :=
+  D.exists_proper_coloring_of_inDegOn_le T k hΔ
 
 /-- Recursive prefix `⋃_{s < r} L_s(π)` of the Total-Bipartite Zero-Entering Chain `TB_{2k+1}`
     (`Neon #19 (2.1)`). -/

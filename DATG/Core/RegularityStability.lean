@@ -9,6 +9,7 @@ import DATG.Core.MeasuredStability
 import Mathlib.Combinatorics.SimpleGraph.Basic
 import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Combinatorics.SimpleGraph.Regularity.Equitabilise
+import Mathlib.Data.Matrix.Basic
 
 /-!
 # DATG.Core.RegularityStability — Multi-Channel Directed Regularity, All-`q` Cycle Removal, & Quantitative Stability-to-Exactness
@@ -62,6 +63,12 @@ quantitative regularity–stability–exactness pipeline bridged directly to `DA
      (`uniform_block_density_to_exact_interval_core` and
      `uniform_block_density_contradicts_excess`) invoking
      `MeasuredStability.twoWeight_interval_cleanup_of_edit_distance` directly.
+
+5. **Labelled Directed Cut-Norm & All-`q` `FlagSOS` Removal Bridges:**
+   - `directed_cycle_removal_of_flagSOS` and `directed_qfree_removal_of_flagSOS`: all-`q`
+     `FlagSOS` induced-density directed cycle and `QFree(q)` removal lemmas.
+   - `dirCutNorm` (`‖A - H‖_□`) for arbitrary finite real matrices `Matrix V V ℝ`, with
+     nonnegativity, symmetry, triangle inequality, subadditivity, and scaling invariance.
 -/
 
 open Finset
@@ -3449,6 +3456,104 @@ theorem directed_cycle3_removal_of_flagSOS {δ : ℝ} (hδ : 0 < δ) :
         ((qFree_two_iff_isOriented G').2 (isOriented_mono hsub hOr)) 2 le_rfl le_rfl
     · exact hzero3
 
+/-- **All-`q` `FlagSOS`-Bridged Directed `q`-Cycle Removal Lemma:**
+For every `q ≥ 3` and `δ > 0`, there exists `η > 0` such that EVERY digraph `G` on `V` whose
+sum of `FlagSOS.indDensityR H.toDigraph G` over all `H : FinDigraph q` containing the canonical
+directed `q`-cycle is `< η` can be made free of simple directed `q`-cycles by deleting at most
+`δ * |V|²` arcs. -/
+theorem directed_cycle_removal_of_flagSOS {q : ℕ} (hq : 3 ≤ q) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ η : ℝ, 0 < η ∧
+      ∀ {V : Type*} [Fintype V] [DecidableEq V] (G : Digraph V),
+        (∑ H ∈ (Finset.univ : Finset (FinDigraph q)).filter
+            (fun H => ∀ i : Fin q, H.adj i (cycNext i) = true),
+          indDensityR H.toDigraph G) < η →
+        ∃ G' : Digraph V,
+          Subdigraph G' G ∧
+          ((arcSet G \ arcSet G').card : ℝ) ≤ δ * (Fintype.card V : ℝ) ^ 2 ∧
+          simpleDirCycleCount G' q = 0 := by
+  obtain ⟨η, hη, hrem⟩ := directed_cycle_removal_lemma hq hδ
+  refine ⟨η, hη, ?_⟩
+  intro V _ _ G hdens
+  by_cases hnq : Fintype.card V < q
+  · refine ⟨G, subdigraph_refl G, by simp; positivity, ?_⟩
+    unfold simpleDirCycleCount
+    rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    intro f _ _
+    have := Fintype.card_le_of_injective f f.injective
+    simp at this; omega
+  · push Not at hnq
+    have hdesc_le : (((Fintype.card V).descFactorial q : ℕ) : ℝ) ≤ (Fintype.card V : ℝ) ^ q := by
+      have hnat : ∀ m : ℕ, (Fintype.card V).descFactorial m ≤ (Fintype.card V) ^ m := fun m => by
+        induction m with
+        | zero => simp
+        | succ m ih =>
+          rw [Nat.descFactorial_succ, pow_succ']
+          exact Nat.mul_le_mul (Nat.sub_le _ _) ih
+      exact_mod_cast hnat q
+    have hdesc_pos : (0 : ℝ) < (((Fintype.card V).descFactorial q : ℕ) : ℝ) := by
+      exact_mod_cast descFactorial_pos_of_le hnq
+    have hfew : (simpleDirCycleCount G q : ℝ) < η * (Fintype.card V : ℝ) ^ q := by
+      rw [← simpleDirCycle_density_eq_sum_flagSOS_indDensityR G] at hdens
+      have h1 : (simpleDirCycleCount G q : ℝ) <
+          η * (((Fintype.card V).descFactorial q : ℕ) : ℝ) := (div_lt_iff₀ hdesc_pos).1 hdens
+      have h2 : η * (((Fintype.card V).descFactorial q : ℕ) : ℝ) ≤ η * (Fintype.card V : ℝ) ^ q :=
+        mul_le_mul_of_nonneg_left hdesc_le (le_of_lt hη)
+      linarith
+    exact hrem G hfew
+
+/-- **All-`q` `FlagSOS`-Bridged Directed `QFree(q)` Removal Lemma:**
+For every `q ≥ 3` and `δ > 0`, there exists `η > 0` such that EVERY digraph `G` on `V` whose
+sum of `FlagSOS.indDensityR H.toDigraph G` over all `H : FinDigraph m` containing `C_m` is `< η`
+for every `2 ≤ m ≤ q` can be made `QFree q` by deleting at most `δ * |V|²` arcs. -/
+theorem directed_qfree_removal_of_flagSOS {q : ℕ} (hq : 3 ≤ q) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ η : ℝ, 0 < η ∧
+      ∀ {V : Type*} [Fintype V] [DecidableEq V] (G : Digraph V),
+        (∀ m : ℕ, 2 ≤ m → m ≤ q →
+          (∑ H ∈ (Finset.univ : Finset (FinDigraph m)).filter
+              (fun H => ∀ i : Fin m, H.adj i (cycNext i) = true),
+            indDensityR H.toDigraph G) < η) →
+        ∃ G' : Digraph V,
+          Subdigraph G' G ∧
+          ((arcSet G \ arcSet G').card : ℝ) ≤ δ * (Fintype.card V : ℝ) ^ 2 ∧
+          QFree G' q := by
+  obtain ⟨η, hη, hrem⟩ := directed_qfree_removal_lemma hq hδ
+  refine ⟨η, hη, ?_⟩
+  intro V _ _ G hdens
+  by_cases hn0 : Fintype.card V = 0
+  · refine ⟨G, subdigraph_refl G, by simp; positivity, ?_⟩
+    intro m hm1 _ ⟨v, _⟩
+    have := Fintype.card_pos_iff.mpr ⟨v⟩
+    omega
+  · refine hrem G fun m hm2 hmq => ?_
+    by_cases hnm : Fintype.card V < m
+    · have hzero : simpleDirCycleCount G m = 0 := by
+        unfold simpleDirCycleCount
+        rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+        intro f _ _
+        have := Fintype.card_le_of_injective f f.injective
+        simp at this; omega
+      rw [hzero, Nat.cast_zero]
+      have hn_pos : (0 : ℝ) < (Fintype.card V : ℝ) := by exact_mod_cast (Nat.pos_of_ne_zero hn0)
+      positivity
+    · push Not at hnm
+      have hdesc_le : (((Fintype.card V).descFactorial m : ℕ) : ℝ) ≤ (Fintype.card V : ℝ) ^ m := by
+        have hnat : ∀ k : ℕ, (Fintype.card V).descFactorial k ≤ (Fintype.card V) ^ k := fun k => by
+          induction k with
+          | zero => simp
+          | succ k ih =>
+            rw [Nat.descFactorial_succ, pow_succ']
+            exact Nat.mul_le_mul (Nat.sub_le _ _) ih
+        exact_mod_cast hnat m
+      have hdesc_pos : (0 : ℝ) < (((Fintype.card V).descFactorial m : ℕ) : ℝ) := by
+        exact_mod_cast descFactorial_pos_of_le hnm
+      have hd := hdens m hm2 hmq
+      rw [← simpleDirCycle_density_eq_sum_flagSOS_indDensityR G] at hd
+      have h1 : (simpleDirCycleCount G m : ℝ) <
+          η * (((Fintype.card V).descFactorial m : ℕ) : ℝ) := (div_lt_iff₀ hdesc_pos).1 hd
+      have h2 : η * (((Fintype.card V).descFactorial m : ℕ) : ℝ) ≤ η * (Fintype.card V : ℝ) ^ m :=
+        mul_le_mul_of_nonneg_left hdesc_le (le_of_lt hη)
+      linarith
+
 end DirectedCycleCountingAndRemoval
 
 /-! ## Section 3: Classical Extremal Stability Benchmarks (Andrásfai–Erdős–Sós, Erdős–Simonovits, & Tournaments) -/
@@ -4687,6 +4792,177 @@ theorem uniform_block_density_contradicts_excess {q d : ℕ} (hq : 3 ≤ q) (hd 
   exact hproper_inner Vi hVi_ne hVi_proper
 
 end RegularityStabilityExactnessPipeline
+
+/-! ## Section 5: Labelled Directed Cut-Norm for Finite Real Matrices -/
+
+section DirectedCutNorm
+
+variable {V : Type*}
+
+/-- Labelled directed cut-norm of the difference of two real matrices:
+`‖A - H‖_□ = |V|⁻² * max_{S, T ⊆ V} |∑_{i ∈ S, j ∈ T} (A i j - H i j)|`. -/
+noncomputable def dirCutNorm [Fintype V] (A H : Matrix V V ℝ) : ℝ :=
+  if Fintype.card V = 0 then 0 else
+  ((Finset.univ : Finset (Finset V × Finset V)).sup'
+    ⟨(∅, ∅), Finset.mem_univ _⟩
+    (fun ST => |∑ i ∈ ST.1, ∑ j ∈ ST.2, (A i j - H i j)|)) / ((Fintype.card V : ℝ) ^ 2)
+
+lemma dirCutNorm_nonneg [Fintype V] (A H : Matrix V V ℝ) : 0 ≤ dirCutNorm A H := by
+  unfold dirCutNorm
+  split_ifs
+  · exact le_rfl
+  · refine div_nonneg ?_ (sq_nonneg _)
+    exact le_trans (abs_nonneg _)
+      (Finset.le_sup' (fun ST : Finset V × Finset V => |∑ i ∈ ST.1, ∑ j ∈ ST.2, (A i j - H i j)|)
+        (Finset.mem_univ (∅, ∅)))
+
+lemma dirCutNorm_self [Fintype V] (A : Matrix V V ℝ) : dirCutNorm A A = 0 := by
+  unfold dirCutNorm
+  split_ifs with h0
+  · rfl
+  · have hsup : ((Finset.univ : Finset (Finset V × Finset V)).sup'
+        ⟨(∅, ∅), Finset.mem_univ _⟩
+        (fun ST => |∑ i ∈ ST.1, ∑ j ∈ ST.2, (A i j - A i j)|)) = 0 := by
+      apply le_antisymm
+      · refine Finset.sup'_le _ _ fun ST _ => ?_
+        simp
+      · exact le_trans (by simp)
+          (Finset.le_sup' (fun ST : Finset V × Finset V => |∑ i ∈ ST.1, ∑ j ∈ ST.2, (A i j - A i j)|)
+            (Finset.mem_univ (∅, ∅)))
+    rw [hsup, zero_div]
+
+lemma dirCutNorm_symm [Fintype V] (A H : Matrix V V ℝ) : dirCutNorm A H = dirCutNorm H A := by
+  unfold dirCutNorm
+  split_ifs with h0
+  · rfl
+  · congr 1
+    have hpt : ∀ ST : Finset V × Finset V,
+        |∑ i ∈ ST.1, ∑ j ∈ ST.2, (A i j - H i j)| =
+        |∑ i ∈ ST.1, ∑ j ∈ ST.2, (H i j - A i j)| := fun ST => by
+      have hneg : ∑ i ∈ ST.1, ∑ j ∈ ST.2, (A i j - H i j) =
+          -(∑ i ∈ ST.1, ∑ j ∈ ST.2, (H i j - A i j)) := by
+        rw [← Finset.sum_neg_distrib]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [← Finset.sum_neg_distrib]
+        refine Finset.sum_congr rfl fun j _ => by ring
+      rw [hneg, abs_neg]
+    apply le_antisymm
+    · refine Finset.sup'_le _ _ fun ST _ => ?_
+      rw [hpt ST]
+      exact Finset.le_sup' (fun X : Finset V × Finset V => |∑ i ∈ X.1, ∑ j ∈ X.2, (H i j - A i j)|)
+        (Finset.mem_univ ST)
+    · refine Finset.sup'_le _ _ fun ST _ => ?_
+      rw [← hpt ST]
+      exact Finset.le_sup' (fun X : Finset V × Finset V => |∑ i ∈ X.1, ∑ j ∈ X.2, (A i j - H i j)|)
+        (Finset.mem_univ ST)
+
+lemma abs_sum_sub_le_dirCutNorm [Fintype V] (hn : 1 ≤ Fintype.card V)
+    (A H : Matrix V V ℝ) (S T : Finset V) :
+    |∑ i ∈ S, ∑ j ∈ T, (A i j - H i j)| ≤ ((Fintype.card V : ℝ) ^ 2) * dirCutNorm A H := by
+  unfold dirCutNorm
+  have hne : Fintype.card V ≠ 0 := by omega
+  simp only [hne, ↓reduceIte]
+  have hn2 : (0 : ℝ) < (Fintype.card V : ℝ) ^ 2 := by
+    have : (0 : ℝ) < (Fintype.card V : ℝ) := by exact_mod_cast (by omega : 0 < Fintype.card V)
+    positivity
+  rw [mul_div_cancel₀ _ hn2.ne']
+  exact Finset.le_sup' (fun ST : Finset V × Finset V => |∑ i ∈ ST.1, ∑ j ∈ ST.2, (A i j - H i j)|)
+    (Finset.mem_univ (S, T))
+
+/-- Triangle inequality for the directed cut-norm: `‖A - C‖_□ ≤ ‖A - B‖_□ + ‖B - C‖_□`. -/
+theorem dirCutNorm_triangle [Fintype V] (A B C : Matrix V V ℝ) :
+    dirCutNorm A C ≤ dirCutNorm A B + dirCutNorm B C := by
+  unfold dirCutNorm
+  split_ifs with h0
+  · linarith
+  · have hn2 : (0 : ℝ) < (Fintype.card V : ℝ) ^ 2 := by
+      have : (0 : ℝ) < (Fintype.card V : ℝ) := by exact_mod_cast (Nat.pos_of_ne_zero h0)
+      positivity
+    rw [← add_div, div_le_div_iff_of_pos_right hn2]
+    refine Finset.sup'_le _ _ fun ST _ => ?_
+    have hsplit : ∑ i ∈ ST.1, ∑ j ∈ ST.2, (A i j - C i j) =
+        (∑ i ∈ ST.1, ∑ j ∈ ST.2, (A i j - B i j)) +
+        (∑ i ∈ ST.1, ∑ j ∈ ST.2, (B i j - C i j)) := by
+      rw [← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun j _ => by ring
+    rw [hsplit]
+    exact (abs_add_le _ _).trans
+      (add_le_add
+        (Finset.le_sup' (fun X : Finset V × Finset V => |∑ i ∈ X.1, ∑ j ∈ X.2, (A i j - B i j)|)
+          (Finset.mem_univ ST))
+        (Finset.le_sup' (fun X : Finset V × Finset V => |∑ i ∈ X.1, ∑ j ∈ X.2, (B i j - C i j)|)
+          (Finset.mem_univ ST)))
+
+/-- Subadditivity of the directed cut-norm:
+`‖(A₁ + A₂) - (H₁ + H₂)‖_□ ≤ ‖A₁ - H₁‖_□ + ‖A₂ - H₂‖_□`. -/
+theorem dirCutNorm_add_le [Fintype V] (A₁ A₂ H₁ H₂ : Matrix V V ℝ) :
+    dirCutNorm (A₁ + A₂) (H₁ + H₂) ≤ dirCutNorm A₁ H₁ + dirCutNorm A₂ H₂ := by
+  unfold dirCutNorm
+  split_ifs with h0
+  · linarith
+  · have hn2 : (0 : ℝ) < (Fintype.card V : ℝ) ^ 2 := by
+      have : (0 : ℝ) < (Fintype.card V : ℝ) := by exact_mod_cast (Nat.pos_of_ne_zero h0)
+      positivity
+    rw [← add_div, div_le_div_iff_of_pos_right hn2]
+    refine Finset.sup'_le _ _ fun ST _ => ?_
+    have hsplit : ∑ i ∈ ST.1, ∑ j ∈ ST.2, ((A₁ + A₂) i j - (H₁ + H₂) i j) =
+        (∑ i ∈ ST.1, ∑ j ∈ ST.2, (A₁ i j - H₁ i j)) +
+        (∑ i ∈ ST.1, ∑ j ∈ ST.2, (A₂ i j - H₂ i j)) := by
+      rw [← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun j _ => by simp only [Matrix.add_apply]; ring
+    rw [hsplit]
+    exact (abs_add_le _ _).trans
+      (add_le_add
+        (Finset.le_sup' (fun X : Finset V × Finset V => |∑ i ∈ X.1, ∑ j ∈ X.2, (A₁ i j - H₁ i j)|)
+          (Finset.mem_univ ST))
+        (Finset.le_sup' (fun X : Finset V × Finset V => |∑ i ∈ X.1, ∑ j ∈ X.2, (A₂ i j - H₂ i j)|)
+          (Finset.mem_univ ST)))
+
+/-- Absolute homogeneity of the directed cut-norm: `‖c • A - c • H‖_□ = |c| * ‖A - H‖_□`. -/
+theorem dirCutNorm_smul [Fintype V] (c : ℝ) (A H : Matrix V V ℝ) :
+    dirCutNorm (c • A) (c • H) = |c| * dirCutNorm A H := by
+  unfold dirCutNorm
+  split_ifs with h0
+  · simp
+  · rw [mul_div_assoc']
+    congr 1
+    apply le_antisymm
+    · refine Finset.sup'_le _ _ fun ST _ => ?_
+      have hfac : ∑ i ∈ ST.1, ∑ j ∈ ST.2, ((c • A) i j - (c • H) i j) =
+          c * ∑ i ∈ ST.1, ∑ j ∈ ST.2, (A i j - H i j) := by
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun j _ => by simp only [Matrix.smul_apply, smul_eq_mul]; ring
+      rw [hfac, abs_mul]
+      exact mul_le_mul_of_nonneg_left
+        (Finset.le_sup' (fun X : Finset V × Finset V => |∑ i ∈ X.1, ∑ j ∈ X.2, (A i j - H i j)|)
+          (Finset.mem_univ ST))
+        (abs_nonneg c)
+    · rcases eq_or_lt_of_le (abs_nonneg c) with hc0 | hcpos
+      · rw [← hc0, zero_mul]
+        exact le_trans (abs_nonneg _)
+          (Finset.le_sup' (fun X : Finset V × Finset V => |∑ i ∈ X.1, ∑ j ∈ X.2, ((c • A) i j - (c • H) i j)|)
+            (Finset.mem_univ (∅, ∅)))
+      · rw [← le_div_iff₀' hcpos]
+        refine Finset.sup'_le _ _ fun ST _ => ?_
+        rw [le_div_iff₀' hcpos]
+        have hfac : |c| * |∑ i ∈ ST.1, ∑ j ∈ ST.2, (A i j - H i j)| =
+            |∑ i ∈ ST.1, ∑ j ∈ ST.2, ((c • A) i j - (c • H) i j)| := by
+          rw [← abs_mul, Finset.mul_sum]
+          congr 1
+          refine Finset.sum_congr rfl fun i _ => ?_
+          rw [Finset.mul_sum]
+          refine Finset.sum_congr rfl fun j _ => by simp only [Matrix.smul_apply, smul_eq_mul]; ring
+        rw [hfac]
+        exact Finset.le_sup' (fun X : Finset V × Finset V => |∑ i ∈ X.1, ∑ j ∈ X.2, ((c • A) i j - (c • H) i j)|)
+          (Finset.mem_univ ST)
+
+end DirectedCutNorm
 
 end DATG.Core.RegularityStability
 

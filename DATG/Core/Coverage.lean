@@ -15,6 +15,7 @@ import Mathlib.Data.Fintype.Sum
 import Mathlib.Order.Lattice.Nat
 import Mathlib.Logic.Relation
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -32,36 +33,32 @@ bilinear energy polarization, and strong-prime renormalization for finite loople
      half-self-credit renormalization `HasHalfCovGe`, and independent-set relaxations
      `HasIndCovGe` / `HasIndHalfCovGe`.
    - **Chvátal–Lovász Quasi-Kernel Existence Theorem (1974)** (`chvatal_lovasz_exists_qk`).
-   - **Universal Independent-Set Coverage Floor** (`universal_ind_cov_floor`, Neon #5 Thm 2.1(3)):
+   - **Universal Independent-Set Coverage Floor** (`universal_ind_cov_floor`):
      `HasIndCovGe D (1 / 2 + 1 / (2 * n))` and `HasIndHalfCovGe D (1 / 2)` via bilinear energy
      polarization cancellation.
 
 2. **Bilinear Energy Polarization Closures, Landau's King Theorem, & General KP Machinery:**
    - Half-asymmetric quasi-transitive (`IsHAQT`) digraphs, encompassing tournaments, semicomplete
      digraphs (with digons), and quasi-transitive digraphs.
-   - **Greedy-King Polarization Closure** (`haqt_greedy_king_cov`, `haqt_greedy_king_halfCov`,
-     Neon #5 Thm 3.1).
+   - **Greedy-King Polarization Closure** (`haqt_greedy_king_cov`, `haqt_greedy_king_halfCov`).
    - **Landau's King Theorem (1953)** (`landau_absorbing_king_theorem`, `landau_king_theorem`)
-     as a direct corollary, including the closed-neighborhood size floor `(n + 1) / 2`.
-   - General **Target Lemma** (`target_lemma`, Astra #114 §1) and **Bipartite Kernel-Perfection**
+     and the **Weighted Anchor Identity & Weighted Tournament Absorbing King Theorem**
+     (`weighted_anchor_identity`, `tournament_weighted_absorbing_king`).
+   - General **Target Lemma** (`target_lemma`) and **Bipartite Kernel-Perfection**
      (`isKP_of_bipartite`, Richardson's theorem with digons allowed).
 
 3. **Strong-Prime Renormalization, Lexicographic Substitution, Blow-Up Sandwich,
-   Localized Trimming, Quadruple Universal Equivalence, & Hereditary Renormalization:**
-   - **Complementary-Kernel Lift** (Neon #5 Thm 2.4(1)), **Hereditary Renormalization Bridge**
-     (`hereditary_renormalization_bridge`, Neon #9 Thm 1.1(1)), and general **Hereditary-KP**
+   Localized Trimming, Quadruple Universal Equivalence, Strong-Prime Extension, & Hereditary Renormalization:**
+   - **Complementary-Kernel Lift**, **Hereditary Renormalization Bridge**
+     (`hereditary_renormalization_bridge`), and general **Hereditary-KP**
      bound (`hereditary_kp_hasHalfCovGe`).
    - Round-digraph predicate `IsRound`, sink-core reduction, out-closed/strong-component
-     condensation closure, and lexicographic substitution closure of `HasHalfCovGe D (1 / 2)`
-     (Neon #5 Thm 2.3(1–3)).
-   - Rotational regular tournament `rotTournament k` and the **Blow-Up Renormalization Sandwich**
-     (Neon #5 Thm 2.2).
-   - **Localized Trimming** (Astra #114 §2) and the universal equivalence
+     condensation closure, and lexicographic substitution closure of `HasHalfCovGe D (1 / 2)`.
+   - Rotational regular tournament `rotTournament k` and the **Blow-Up Renormalization Sandwich**.
+   - **Localized Trimming** and the universal equivalence
      `2 * q_2 ≤ n ↔ HasCovGe (1 / 2)` on sink-free digraphs.
-   - **Quadruple Universal Strong-Prime Equivalence** (Neon #5 Thm 2.3(4)).
-
-(Target-specific `ES-QK` graph-family closures — semicomplete `r`-partite, chromatic / 4-colorable /
-2-KP closures, and round-digraph coverage proofs — live in `DATG.Targets.ES.RenormalizationClosures`.)
+   - **Quadruple Universal Strong-Prime Equivalence** (`quadruple_universal_strong_prime_equivalence`)
+     and the **Strong-Prime `(2n + 6)` Extension Lemma** (`primeExt`, `prime_extension_lemma`).
 -/
 
 open Finset
@@ -88,6 +85,10 @@ lemma ext {V : Type*} {D₁ D₂ : Digraph V} (h : ∀ u v : V, D₁.adj u v ↔
   congr 1
   funext u v
   exact propext (h u v)
+
+/-- An oriented digraph has no pair of opposite arcs (no digons). -/
+def IsOriented {V : Type*} (D : Digraph V) : Prop :=
+  ∀ u v : V, D.adj u v → ¬ D.adj v u
 
 /-- Opposite digraph obtained by reversing all arcs. -/
 def op {V : Type*} (D : Digraph V) : Digraph V where
@@ -1222,7 +1223,7 @@ private lemma greedy_peel_full_aux (U : Finset V) (f : V → ℝ) (hf : ∀ v : 
               · exact Or.inl (hvS hvv)
               · exact Or.inr ⟨z, hvS hz, hadj'⟩
 
-/-- **Universal Independent-Set Coverage Floor (Neon #5 Thm 2.1(3)):**
+/-- **Universal Independent-Set Coverage Floor:**
 Every finite nonempty loopless digraph of order `n` satisfies both
 `HasIndCovGe D (1 / 2 + 1 / (2 * n))` and `HasIndHalfCovGe D (1 / 2)`. -/
 theorem universal_ind_cov_floor [Nonempty V] :
@@ -1368,7 +1369,7 @@ private lemma haqt_asymOut_in_twoBall (hHAQT : D.IsHAQT) (W : Finset V) (f : V �
   · rw [deltaFull, deltaFull]
     linarith
 
-/-- **Greedy-King Polarization Coverage Closure (Neon #5 Thm 3.1, Full-Ball Form):**
+/-- **Greedy-King Polarization Coverage Closure (Full-Ball Form):**
 Every nonempty half-asymmetric quasi-transitive digraph of order `n` satisfies
 `HasCovGe D (1 / 2 + 1 / (2 * n))`. -/
 theorem haqt_greedy_king_cov [Nonempty V] (hHAQT : D.IsHAQT) :
@@ -1385,7 +1386,7 @@ theorem haqt_greedy_king_cov [Nonempty V] (hHAQT : D.IsHAQT) :
   have h1 := hcov Finset.univ_nonempty
   simpa [closedInOn] using h1
 
-/-- **Greedy-King Polarization Renormalization Closure (Neon #5 Thm 3.1, Half-Credit Form):**
+/-- **Greedy-King Polarization Renormalization Closure (Half-Credit Form):**
 Every half-asymmetric quasi-transitive digraph satisfies `HasHalfCovGe D (1 / 2)`. -/
 theorem haqt_greedy_king_halfCov (hHAQT : D.IsHAQT) :
     D.HasHalfCovGe (1 / 2 : ℝ) := by
@@ -1447,9 +1448,148 @@ theorem landau_king_theorem [Nonempty V] (hT : D.IsTournament) :
   rw [hcl, Finset.card_insert_of_notMem hk_not] at hcard
   exact hcard
 
+/-- **Weighted Anchor-`v` Identity (exact, all finite loopless digraphs):**
+`∑ v, f(v) * (f(B_D(v)) - f(O_D(v) \ B_D(v))) = ∑ v, f(v)^2 + ∑ v, ∑ u, 1[u ↔ v] * f(v) * f(u)`. -/
+theorem weighted_anchor_identity (f : V → ℝ) :
+    ∑ v : V, f v * ((∑ u ∈ D.closedIn {v}, f u) - ∑ u ∈ D.outN {v} \ D.closedIn {v}, f u) =
+      (∑ v : V, (f v) ^ 2) +
+      ∑ v : V, ∑ u : V, if D.adj u v ∧ D.adj v u then f v * f u else 0 := by
+  have hbase := D.sum_mul_deltaFull_eq_sq_add_digons Finset.univ f
+  have hterm : ∀ v : V,
+      2 * (f v * D.deltaFull Finset.univ f v) =
+        f v * ((∑ u ∈ D.closedIn {v}, f u) - ∑ u ∈ D.outN {v} \ D.closedIn {v}, f u) := by
+    intro v
+    have hcl : D.closedIn {v} = D.closedInPtOn Finset.univ v := by
+      ext u
+      simp [mem_closedIn, closedInPtOn]
+    have hout : D.outN {v} \ D.closedIn {v} = D.asymOutOn Finset.univ v := by
+      ext u
+      simp only [Finset.mem_sdiff, mem_outN, mem_closedIn,
+        Finset.mem_singleton, exists_eq_left, asymOutOn, Finset.mem_filter,
+        Finset.mem_univ, true_and, not_or]
+      exact ⟨fun ⟨h1, _, h2⟩ => ⟨h1, h2⟩,
+        fun ⟨h1, h2⟩ => ⟨h1, fun h => D.loopless v (h ▸ h1), h2⟩⟩
+    rw [hout, hcl]
+    have hcl_sum := D.closedInPtOn_sum_eq Finset.univ f (Finset.mem_univ v)
+    rw [hcl_sum]
+    dsimp only [deltaFull, inOn]
+    ring
+  calc ∑ v : V, f v * ((∑ u ∈ D.closedIn {v}, f u) - ∑ u ∈ D.outN {v} \ D.closedIn {v}, f u)
+      = ∑ v : V, 2 * (f v * D.deltaFull Finset.univ f v) :=
+        Finset.sum_congr rfl fun v _ => (hterm v).symm
+    _ = 2 * ∑ v : V, f v * D.deltaFull Finset.univ f v := (Finset.mul_sum _ _ _).symm
+    _ = (∑ v : V, (f v) ^ 2) +
+        ∑ v : V, ∑ u : V, if D.adj u v ∧ D.adj v u then f v * f u else 0 := by
+        rw [hbase]; ring
+
+/-- **Weighted Tournament Absorbing King Theorem:**
+For every finite nonempty tournament `D` and every probability distribution `f` on `V`,
+there exists an absorbing king `q` (`D.IsKing q`) satisfying
+`(1 / 2) + (1 / 2) * ∑ v, (f v)^2 ≤ ∑ u ∈ D.closedIn {q}, f u` (and strictly `> 1 / 2`). -/
+theorem tournament_weighted_absorbing_king [Nonempty V] (hT : D.IsTournament)
+    (f : V → ℝ) (hf_nn : ∀ v : V, 0 ≤ f v) (hf_sum : ∑ v : V, f v = 1) :
+    ∃ q : V,
+      D.IsKing q ∧
+      (1 / 2 : ℝ) + (1 / 2 : ℝ) * (∑ v : V, (f v) ^ 2) ≤ ∑ u ∈ D.closedIn {q}, f u ∧
+      (1 / 2 : ℝ) < ∑ u ∈ D.closedIn {q}, f u := by
+  obtain ⟨q, _, hq_max⟩ := exists_lex_max Finset.univ Finset.univ_nonempty
+    (fun v => ∑ u ∈ D.closedIn {v}, f u) (fun v => (D.inN {v}).card)
+  have hking : D.IsKing q := by
+    refine ⟨D.isIndep_singleton q, ?_⟩
+    ext y
+    refine ⟨fun _ => Finset.mem_univ y, fun _ => ?_⟩
+    by_contra hy_not
+    have hy_not_cl : y ∉ D.closedIn {q} := fun h => hy_not (D.subset_closedIn _ h)
+    have hy_ne_q : y ≠ q := fun h => hy_not_cl (by simp [h])
+    have hnot_yq : ¬ D.adj y q := fun h =>
+      hy_not_cl ((D.mem_closedIn).mpr (Or.inr ⟨q, Finset.mem_singleton_self q, h⟩))
+    have hqy : D.adj q y := (hT y q hy_ne_q).elim (fun h => False.elim (hnot_yq h.1)) (fun h => h.1)
+    have hsub_in : D.inN {q} ⊆ D.inN {y} := by
+      intro x hx
+      rcases (D.mem_inN).mp hx with ⟨z, hz, hxz⟩
+      rw [Finset.mem_singleton.mp hz] at hxz
+      have hxy_ne : x ≠ y := fun h => hy_not_cl (h ▸ (D.mem_closedIn).mpr
+        (Or.inr ⟨q, Finset.mem_singleton_self q, hxz⟩))
+      have hnot_yx : ¬ D.adj y x := fun hyx => hy_not ((D.mem_closedIn).mpr
+        (Or.inr ⟨x, (D.mem_closedIn).mpr
+          (Or.inr ⟨q, Finset.mem_singleton_self q, hxz⟩), hyx⟩))
+      exact (D.mem_inN).mpr
+        ⟨y, Finset.mem_singleton_self y,
+          (hT y x hxy_ne.symm).elim (fun h => False.elim (hnot_yx h.1)) (fun h => h.1)⟩
+    have hq_in_y : q ∈ D.inN {y} := (D.mem_inN).mpr ⟨y, Finset.mem_singleton_self y, hqy⟩
+    have hq_not_in_q : q ∉ D.inN {q} := by simp [D.loopless q]
+    have hdeg_lt : (D.inN {q}).card < (D.inN {y}).card :=
+      Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
+        ⟨hsub_in, fun h => hq_not_in_q (h ▸ hq_in_y)⟩)
+    have hcl_sub : D.closedIn {q} ⊆ D.closedIn {y} := fun x hx => by
+      rcases (D.mem_closedIn).mp hx with hx_eq | ⟨z, hz, hxz⟩
+      · rw [Finset.mem_singleton.mp hx_eq]
+        exact (D.mem_closedIn).mpr (Or.inr ⟨y, Finset.mem_singleton_self y, hqy⟩)
+      · rw [Finset.mem_singleton.mp hz] at hxz
+        exact D.inN_subset_closedIn {y}
+          (hsub_in ((D.mem_inN).mpr ⟨q, Finset.mem_singleton_self q, hxz⟩))
+    have hf_le : ∑ u ∈ D.closedIn {q}, f u ≤ ∑ u ∈ D.closedIn {y}, f u :=
+      Finset.sum_le_sum_of_subset_of_nonneg hcl_sub fun u _ _ => hf_nn u
+    rcases hq_max y (Finset.mem_univ y) with hlt | ⟨_, hgle⟩
+    · linarith
+    · omega
+  have hpart : ∀ v : V,
+      ∑ u ∈ D.outN {v} \ D.closedIn {v}, f u = 1 - ∑ u ∈ D.closedIn {v}, f u := by
+    intro v
+    have hunion : D.closedIn {v} ∪ (D.outN {v} \ D.closedIn {v}) = Finset.univ := by
+      ext u
+      simp only [Finset.mem_union, Finset.mem_sdiff, Finset.mem_univ, iff_true]
+      by_cases hu : u ∈ D.closedIn {v}
+      · exact Or.inl hu
+      · right
+        refine ⟨?_, hu⟩
+        have huv : u ≠ v := fun h => hu (by simp [h])
+        have hnot : ¬ D.adj u v := fun h =>
+          hu ((D.mem_closedIn).mpr (Or.inr ⟨v, Finset.mem_singleton_self v, h⟩))
+        exact (D.mem_outN).mpr
+          ⟨v, Finset.mem_singleton_self v,
+            (hT u v huv).elim (fun h => False.elim (hnot h.1)) (fun h => h.1)⟩
+    have hdisj_co : Disjoint (D.closedIn {v}) (D.outN {v} \ D.closedIn {v}) :=
+      Finset.disjoint_left.mpr fun _ h1 h2 => (Finset.mem_sdiff.mp h2).2 h1
+    have hsum := Finset.sum_union hdisj_co (f := f)
+    rw [hunion, hf_sum] at hsum
+    linarith
+  have hid := D.weighted_anchor_identity f
+  have hdig0 : ∑ v : V, ∑ u : V, (if D.adj u v ∧ D.adj v u then f v * f u else 0) = 0 :=
+    Finset.sum_eq_zero fun v _ => Finset.sum_eq_zero fun u _ => by
+      have : ¬ (D.adj u v ∧ D.adj v u) := fun ⟨h1, h2⟩ =>
+        (hT u v (fun h => D.loopless u (h ▸ h1))).elim (fun h => h.2 h2) (fun h => h.2 h1)
+      simp [this]
+  rw [hdig0, add_zero] at hid
+  have hbound : ∑ v : V, (f v) ^ 2 ≤ 2 * (∑ u ∈ D.closedIn {q}, f u) - 1 := by
+    have hstep : ∀ v : V,
+        f v * ((∑ u ∈ D.closedIn {v}, f u) - ∑ u ∈ D.outN {v} \ D.closedIn {v}, f u) ≤
+          f v * (2 * (∑ u ∈ D.closedIn {q}, f u) - 1) := by
+      intro v
+      rw [hpart v]
+      have hmax_v : ∑ u ∈ D.closedIn {v}, f u ≤ ∑ u ∈ D.closedIn {q}, f u := by
+        rcases hq_max v (Finset.mem_univ v) with hlt | ⟨heq, _⟩
+        · exact le_of_lt hlt
+        · exact le_of_eq heq
+      exact mul_le_mul_of_nonneg_left (by linarith) (hf_nn v)
+    calc ∑ v : V, (f v) ^ 2
+        = ∑ v : V, f v * ((∑ u ∈ D.closedIn {v}, f u) - ∑ u ∈ D.outN {v} \ D.closedIn {v}, f u) := hid.symm
+      _ ≤ ∑ v : V, f v * (2 * (∑ u ∈ D.closedIn {q}, f u) - 1) :=
+          Finset.sum_le_sum fun v _ => hstep v
+      _ = (∑ v : V, f v) * (2 * (∑ u ∈ D.closedIn {q}, f u) - 1) := (Finset.sum_mul _ _ _).symm
+      _ = 2 * (∑ u ∈ D.closedIn {q}, f u) - 1 := by rw [hf_sum, one_mul]
+  have hsq_pos : 0 < ∑ v : V, (f v) ^ 2 := by
+    have hex_pos : ∃ v : V, 0 < f v := by
+      by_contra hnone; push Not at hnone
+      have h0 : ∑ v : V, f v = 0 := Finset.sum_eq_zero fun v _ => le_antisymm (hnone v) (hf_nn v)
+      linarith
+    rcases hex_pos with ⟨v₀, hv₀⟩
+    exact Finset.sum_pos' (fun v _ => sq_nonneg (f v)) ⟨v₀, Finset.mem_univ v₀, by positivity⟩
+  exact ⟨q, hking, by linarith, by linarith⟩
+
 /-! ### Target Lemma, Bipartite Kernel-Perfection, & Chromatic / KP-Cover Closures -/
 
-/-- **Target Lemma (Astra #114 §1):**
+/-- **Target Lemma:**
 For any kernel-perfect subset `T`, there exists a quasi-kernel `Q` covering `T` directly
 (`T ⊆ B(Q)`) and avoiding `I(T) \ T`. -/
 theorem target_lemma {T : Finset V} (hKP : D.IsKP T) :
@@ -1561,7 +1701,7 @@ section LiftAndBridge
 
 variable {V : Type*} [Fintype V] [DecidableEq V] (D : Digraph V)
 
-/-- **Complementary-Kernel Lift (Neon #5 Thm 2.4(1)):**
+/-- **Complementary-Kernel Lift:**
 Given any independent set `Q`, let `W = V \ B(Q)` and let `Q'` be a quasi-kernel of `D[W]`.
 Then `Q̃ = Q' ∪ (Q \ I(Q'))` is a quasi-kernel of `D` whose closed in-neighborhood contains the
 disjoint union `Q ⊔ B_{D[W]}(Q')`, and whose half-credit dominates `h_{D[W]}(Q') + ½ f(Q)`. -/
@@ -1823,7 +1963,7 @@ lemma le_one_of_hasCovGe [Nonempty V] {θ : ℝ} (h : D.HasCovGe θ) : θ ≤ 1 
   rw [hsum1] at hcov hle
   nlinarith
 
-/-- **Universal Hereditary Renormalization Bridge (Neon #9 Thm 1.1(1)):**
+/-- **Universal Hereditary Renormalization Bridge:**
 If `0 ≤ η` and every nonempty induced subdigraph `D[W]` satisfies `HasCovGe (D[W]) η`, then
 `D` satisfies `HasHalfCovGe D (η / (1 + η))`. -/
 theorem hereditary_renormalization_bridge {η : ℝ} (hη : 0 ≤ η)
@@ -2026,7 +2166,7 @@ theorem hereditary_renormalization_bridge {η : ℝ} (hη : 0 ≤ η)
   refine ⟨Q, (D.isQuasiKernel_iff_on_univ).2 hQ, ?_⟩
   simpa [halfWeight] using hcov
 
-/-- **Exact Integral Hereditary-KP Chromatic Bound for `HasHalfCovGe` (Neon #9 Thm 1.1(3)):**
+/-- **Exact Integral Hereditary-KP Chromatic Bound for `HasHalfCovGe`:**
 If `V` is covered by `m ≥ 1` kernel-perfect sets, then
 `HasHalfCovGe D ((1 - (1 / 2) ^ m) / m)` (giving `1 / 2` for `m = 1`, `3 / 8` for `m = 2`, etc.). -/
 theorem hereditary_kp_hasHalfCovGe {m : ℕ} (hm : 1 ≤ m) (T : Fin m → Finset V)
@@ -2522,7 +2662,7 @@ section StructuralClosures
 
 variable {V : Type*} [Fintype V] [DecidableEq V] (D : Digraph V)
 
-/-- **Sink-Core Reduction (Neon #5 Thm 2.3(1), Full-Ball Form):**
+/-- **Sink-Core Reduction (Full-Ball Form):**
 Deleting the closed in-neighborhood `B(Z)` of the sink set `Z` never lowers full-ball coverage
 (up to `1`). -/
 theorem sink_core_reduction_cov {θ : ℝ} (hθ : θ ≤ 1)
@@ -2575,7 +2715,7 @@ theorem sink_core_reduction_cov {θ : ℝ} (hθ : θ ≤ 1)
   rw [hpart]
   nlinarith
 
-/-- **Sink-Core Reduction (Neon #5 Thm 2.3(1), Half-Credit Form):**
+/-- **Sink-Core Reduction (Half-Credit Form):**
 If `θ ≤ 1 / 2` and `D - B(Z)` satisfies `HasHalfCovGe θ`, then `D` satisfies `HasHalfCovGe θ`. -/
 theorem sink_core_reduction_halfCov {θ : ℝ} (hθ : θ ≤ 1 / 2)
     (hcore : (D.induce (Finset.univ \ D.closedIn D.sinks)).HasHalfCovGe θ) :
@@ -2635,7 +2775,7 @@ theorem sink_core_reduction_halfCov {θ : ℝ} (hθ : θ ≤ 1 / 2)
   rw [halfWeight, hsum_Q, hpart]
   nlinarith
 
-/-- **Out-Closed / Strong-Component Condensation Closure (Neon #5 Thm 2.3(2), Full-Ball Form):**
+/-- **Out-Closed / Strong-Component Condensation Closure (Full-Ball Form):**
 If `C` is out-closed, `θ ≤ 1`, `D[C]` satisfies `HasCovGe θ`, and every subset `X ⊆ V \ C`
 satisfies `HasCovGe (D[X]) θ`, then `D` satisfies `HasCovGe θ`. -/
 theorem outClosed_condensation_cov {C : Finset V} (hC : D.IsOutClosed C) {θ : ℝ} (hθ : θ ≤ 1)
@@ -2722,7 +2862,7 @@ theorem outClosed_condensation_cov {C : Finset V} (hC : D.IsOutClosed C) {θ : �
   rw [hpart]
   nlinarith
 
-/-- **Out-Closed / Strong-Component Condensation Closure (Neon #5 Thm 2.3(2), Half-Credit Form):**
+/-- **Out-Closed / Strong-Component Condensation Closure (Half-Credit Form):**
 If `C` is out-closed, `θ ≤ 1`, `D[C]` satisfies `HasHalfCovGe θ`, and every `X ⊆ V \ C` satisfies
 `HasHalfCovGe (D[X]) θ`, then `D` satisfies `HasHalfCovGe θ`. -/
 theorem outClosed_condensation_halfCov {C : Finset V} (hC : D.IsOutClosed C) {θ : ℝ} (hθ : θ ≤ 1)
@@ -2835,7 +2975,7 @@ end StructuralClosures
 
 section LexicographicClosure
 
-/-- **Lexicographic Substitution Closure of `HasHalfCovGe` (Neon #5 Thm 2.3(3)):**
+/-- **Lexicographic Substitution Closure of `HasHalfCovGe`:**
 If `B` satisfies `HasHalfCovGe B θ` and every nonempty fiber `H i` satisfies
 `HasHalfCovGe (H i) (1 / 2)`, then the lexicographic substitution `B[H]` satisfies
 `HasHalfCovGe (B.lex H) θ` (in particular, `HasHalfCovGe (1 / 2)` is closed under arbitrary
@@ -2938,7 +3078,7 @@ theorem lex_hasHalfCovGe {ι : Type*} [Fintype ι] [DecidableEq ι] (B : Digraph
   rw [halfWeight] at hBcov
   linarith
 
-/-- **Lexicographic Substitution Closure at `1 / 2` (Neon #5 Thm 2.3(3)):**
+/-- **Lexicographic Substitution Closure at `1 / 2`:**
 If `B` and all nonempty fibers `H i` satisfy `HasHalfCovGe (1 / 2)`, so does `B[H]`. -/
 theorem lex_hasHalfCovGe_half {ι : Type*} [Fintype ι] [DecidableEq ι] (B : Digraph ι)
     {α : ι → Type*} [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] [∀ i, Nonempty (α i)]
@@ -2949,7 +3089,7 @@ theorem lex_hasHalfCovGe_half {ι : Type*} [Fintype ι] [DecidableEq ι] (B : Di
 
 end LexicographicClosure
 
-/-! ### Rotational Regular Tournament & Blow-Up Renormalization Sandwich (Neon #5 Thm 2.2) -/
+/-! ### Rotational Regular Tournament & Blow-Up Renormalization Sandwich -/
 
 section BlowUpRenormalization
 
@@ -3080,7 +3220,7 @@ lemma prodLex_sinkFree_of_right {V W : Type*} [Fintype V] [DecidableEq V]
   obtain ⟨y, hy⟩ := hH x
   exact ⟨⟨i, y⟩, Or.inr ⟨rfl, hy⟩⟩
 
-/-- Lower direction of Blow-Up Renormalization (Neon #5 Thm 2.2):
+/-- Lower direction of Blow-Up Renormalization:
 `B.HasHalfCovGe θ → (B.prodLex (rotTournament k)).HasCovGe θ`. -/
 theorem blowup_rotTournament_lower {V : Type*} [Fintype V] [DecidableEq V]
     (B : Digraph V) (k : ℕ) {θ : ℝ} (hB : B.HasHalfCovGe θ) :
@@ -3108,7 +3248,7 @@ theorem blowup_rotTournament_lower {V : Type*} [Fintype V] [DecidableEq V]
   rw [hcomap]
   exact ((B.lex (fun _ : V => rotTournament k)).comap_hasCovGe e).2 hcov_lex
 
-/-- Upper direction of Blow-Up Renormalization (Neon #5 Thm 2.2):
+/-- Upper direction of Blow-Up Renormalization:
 `(B.prodLex (rotTournament k)).HasCovGe θ → B.HasHalfCovGe (θ - 1 / (4 * k + 2))`. -/
 theorem blowup_rotTournament_upper {V : Type*} [Fintype V] [DecidableEq V]
     (B : Digraph V) (k : ℕ) {θ : ℝ} (hD : (B.prodLex (rotTournament k)).HasCovGe θ) :
@@ -3273,7 +3413,7 @@ theorem blowup_rotTournament_upper {V : Type*} [Fintype V] [DecidableEq V]
     nlinarith
   exact hdiv
 
-/-- **Blow-Up Renormalization Sandwich Theorem (Neon #5 Thm 2.2):**
+/-- **Blow-Up Renormalization Sandwich Theorem:**
 For every nonempty finite loopless digraph `B` and every `k : ℕ`,
 `γ_cov^(1/2)(B) ≤ γ_cov(B[T_{2k+1}^{rot}]) ≤ γ_cov^(1/2)(B) + 1 / (4k + 2)`. -/
 theorem blowup_rotTournament_sandwich {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
@@ -3331,7 +3471,7 @@ section LocalizedTrimming
 
 variable {V : Type*} [Fintype V] [DecidableEq V] (D : Digraph V)
 
-/-- **Localized Trimming Theorem (Astra #114 §2):**
+/-- **Localized Trimming Theorem:**
 Every finite loopless digraph admits a deficiency-maximizing independent set `S`, its exterior
 undirected neighborhood `C = undirN(S)`, remainder `H = V \ (S ∪ C)`, and a saturating matching
 `m : C ↪ S` partitioning `C = G ⊔ L` (where `G = {c ∈ C | m(c) → c}`) and free set
@@ -3802,7 +3942,7 @@ theorem localized_trimming :
   dsimp only [J_hit] at hZ_bound
   omega
 
-/-- **Coverage-to-Cardinality Bridge on Sink-Free Digraphs (Astra #114 §2 / Neon #5 Thm 5.1):**
+/-- **Coverage-to-Cardinality Bridge on Sink-Free Digraphs:**
 If a finite loopless sink-free digraph satisfies `HasCovGe D (1 / 2)`, then `2 * D.q2 ≤ |V|`. -/
 theorem sinkFree_q2_le_half_of_hasCovGe_half (hSF : D.SinkFree)
     (hcov : D.HasCovGe (1 / 2 : ℝ)) :
@@ -3875,7 +4015,7 @@ private lemma addSources_sinkFree {V : Type*} (D : Digraph V) (c : V → ℕ) (h
   | inr s =>
     exact ⟨Sum.inl s.1, rfl⟩
 
-/-- **Reverse Equivalence (Astra #114 §4):**
+/-- **Reverse Equivalence:**
 If every finite sink-free digraph satisfies `2 * q_2 ≤ n`, then every finite sink-free digraph
 satisfies `HasCovGe (1 / 2)`. -/
 theorem sinkFree_hasCovGe_half_of_forall_q2
@@ -4004,7 +4144,7 @@ theorem sinkFree_hasCovGe_half_of_forall_q2
     (div_lt_iff₀ hε).1 hK
   linarith
 
-/-- **Localized Trimming Universal Equivalence (Astra #114 §§2, 4):**
+/-- **Localized Trimming Universal Equivalence:**
 `2 * q_2(D) ≤ n` holds for all finite sink-free digraphs if and only if `HasCovGe D (1 / 2)` holds
 for all finite sink-free digraphs. -/
 theorem sinkFree_hasCovGe_half_iff_q2_le_half :
@@ -4140,27 +4280,27 @@ private lemma hasHalfCovGe_half_of_properNontrivialModule {V : Type} [Fintype V]
   rw [hcomap] at hlex_half
   exact (D.comap_hasHalfCovGe e).1 hlex_half
 
-/-- **Quadruple Universal Strong-Prime Equivalence (Neon #5 Thm 2.3(4)):**
+/-- **Quadruple Universal Strong-Prime Equivalence:**
 The following four universal assertions over all finite loopless digraphs are equivalent:
-1. **(ES):** `2 * q_2(D) ≤ |V(D)|` for every finite sink-free digraph `D`;
+1. **(SF-Q2):** `2 * q_2(D) ≤ |V(D)|` for every finite sink-free digraph `D`;
 2. **(COV-SC):** `HasCovGe D (1 / 2)` for every finite **strongly connected** digraph `D`;
 3. **(HS-ALL):** `HasHalfCovGe D (1 / 2)` for every finite digraph `D` (sinks allowed);
 4. **(HS-SP):** `HasHalfCovGe D (1 / 2)` for every finite **strongly connected prime** digraph `D`. -/
 theorem quadruple_universal_strong_prime_equivalence :
-    let ES := ∀ (n : ℕ) (D : Digraph (Fin n)), D.SinkFree → 2 * D.q2 ≤ n
+    let SF_Q2 := ∀ (n : ℕ) (D : Digraph (Fin n)), D.SinkFree → 2 * D.q2 ≤ n
     let COV_SC := ∀ (n : ℕ) (D : Digraph (Fin n)), D.IsStronglyConnected → D.HasCovGe (1 / 2 : ℝ)
     let HS_ALL := ∀ (n : ℕ) (D : Digraph (Fin n)), D.HasHalfCovGe (1 / 2 : ℝ)
     let HS_SP := ∀ (n : ℕ) (D : Digraph (Fin n)),
       D.IsStronglyConnected → D.IsPrime → D.HasHalfCovGe (1 / 2 : ℝ)
-    (ES ↔ COV_SC) ∧ (COV_SC ↔ HS_ALL) ∧ (HS_ALL ↔ HS_SP) := by
-  intro ES COV_SC HS_ALL HS_SP
-  have hES_to_HS : ES → HS_ALL := by
-    intro hES n D
+    (SF_Q2 ↔ COV_SC) ∧ (COV_SC ↔ HS_ALL) ∧ (HS_ALL ↔ HS_SP) := by
+  intro SF_Q2 COV_SC HS_ALL HS_SP
+  have hSF_to_HS : SF_Q2 → HS_ALL := by
+    intro hSF n D
     apply hasHalfCovGe_of_forall_blowup_cov D
     intro k hk
     let G := D.prodLex (rotTournament k)
     have hGSF : G.SinkFree := prodLex_sinkFree_of_right D (rotTournament_sinkFree hk)
-    exact sinkFree_hasCovGe_half_of_forall_q2 hES G hGSF
+    exact sinkFree_hasCovGe_half_of_forall_q2 hSF G hGSF
   have hHS_to_SP : HS_ALL → HS_SP := fun h n D _ _ => h n D
   have hSP_to_HS : HS_SP → HS_ALL := by
     intro hSP n
@@ -4196,7 +4336,7 @@ theorem quadruple_universal_strong_prime_equivalence :
           exact ((D.induce X).comap_hasHalfCovGe eX).1 (ih X.card hXlt ((D.induce X).comap eX))
         exact D.outClosed_condensation_halfCov hCout (by norm_num) hC_half hR_half
   have hHS_to_COV : HS_ALL → COV_SC := fun h n D _ => D.hasCovGe_of_hasHalfCovGe (h n D)
-  have hCOV_to_ES : COV_SC → ES := by
+  have hCOV_to_SF : COV_SC → SF_Q2 := by
     intro hCOV
     have hCOV_all : ∀ (n : ℕ) (D : Digraph (Fin n)), D.HasCovGe (1 / 2 : ℝ) := by
       intro n
@@ -4227,11 +4367,538 @@ theorem quadruple_universal_strong_prime_equivalence :
           exact D.outClosed_condensation_cov hCout (by norm_num) hC_cov hR_cov
     intro n D hSF
     simpa using D.sinkFree_q2_le_half_of_hasCovGe_half hSF (hCOV_all n D)
-  exact ⟨⟨fun h => hHS_to_COV (hES_to_HS h), hCOV_to_ES⟩,
-    ⟨fun h => hES_to_HS (hCOV_to_ES h), hHS_to_COV⟩,
+  exact ⟨⟨fun h => hHS_to_COV (hSF_to_HS h), hCOV_to_SF⟩,
+    ⟨fun h => hSF_to_HS (hCOV_to_SF h), hHS_to_COV⟩,
     ⟨hHS_to_SP, hSP_to_HS⟩⟩
 
 end QuadrupleEquivalence
+
+/-! ### Strong-Prime `(2n + 6)` Extension Gadget -/
+
+section PrimeExtension
+
+/-- Vertex type of the `2n + 6` strong-prime extension `D*`:
+- `Sum.inl (Sum.inl v)` = old vertex `v ∈ V`,
+- `Sum.inl (Sum.inr ())` = twin `p` of `x₀`,
+- `Sum.inr (Sum.inl 0..3)` = gadget `{a, b, c, e}`,
+- `Sum.inr (Sum.inr i)` = private predecessor `s_i` for `i ∈ V ⊕ Unit`. -/
+abbrev PrimeExtV (V : Type*) := (V ⊕ Unit) ⊕ Fin 4 ⊕ (V ⊕ Unit)
+
+private def primeCoreProj {V : Type*} (x₀ : V) : V ⊕ Unit → V
+  | Sum.inl v => v
+  | Sum.inr () => x₀
+
+/-- The `2n + 6` strong-prime extension digraph `D*` of `D` anchored at `x₀ ∈ V`. -/
+def primeExt {V : Type*} (D : Digraph V) (x₀ : V) : Digraph (PrimeExtV V) where
+  adj x y := match x, y with
+    | Sum.inl i, Sum.inl j => D.adj (primeCoreProj x₀ i) (primeCoreProj x₀ j)
+    | Sum.inl i, Sum.inr (Sum.inl k) => i = Sum.inr () ∧ k = 0
+    | Sum.inr (Sum.inl k₁), Sum.inr (Sum.inl k₂) =>
+        (k₁ = 0 ∧ (k₂ = 1 ∨ k₂ = 2 ∨ k₂ = 3)) ∨ (k₁ = 1 ∧ k₂ = 2) ∨ (k₁ = 2 ∧ k₂ = 3)
+    | Sum.inr (Sum.inl k), Sum.inr (Sum.inr _) => k = 3
+    | Sum.inr (Sum.inr i), Sum.inl j => i = j
+    | _, _ => False
+  loopless x := by
+    cases x with
+    | inl i => exact D.loopless (primeCoreProj x₀ i)
+    | inr r =>
+      cases r with
+      | inl k => fin_cases k <;> simp
+      | inr i => exact id
+
+lemma primeExt_card {V : Type*} [Fintype V] :
+    Fintype.card (PrimeExtV V) = 2 * Fintype.card V + 6 := by
+  simp only [PrimeExtV, Fintype.card_sum, Fintype.card_unit, Fintype.card_fin]
+  omega
+
+lemma primeExt_isOriented {V : Type*} (D : Digraph V) (x₀ : V)
+    (hori : D.IsOriented) : (primeExt D x₀).IsOriented := by
+  intro x y hxy hyx
+  rcases x with i | (k₁ | i) <;> rcases y with j | (k₂ | j)
+  · exact hori _ _ hxy hyx
+  · exact hyx
+  · exact hxy
+  · exact hxy
+  · fin_cases k₁ <;> fin_cases k₂ <;> simp [primeExt] at hxy hyx
+  · exact hyx
+  · exact hyx
+  · exact hxy
+  · exact hxy
+
+lemma primeExt_isStronglyConnected {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Digraph V) (x₀ : V) (hcard2 : 2 ≤ Fintype.card V)
+    (hstrong : D.IsStronglyConnected) :
+    (primeExt D x₀).IsStronglyConnected := by
+  let D' := primeExt D x₀
+  let p : PrimeExtV V := Sum.inl (Sum.inr ())
+  let a : PrimeExtV V := Sum.inr (Sum.inl 0)
+  let b : PrimeExtV V := Sum.inr (Sum.inl 1)
+  let c : PrimeExtV V := Sum.inr (Sum.inl 2)
+  let e : PrimeExtV V := Sum.inr (Sum.inl 3)
+  have hex_pred : ∃ y₂ : V, D.adj y₂ x₀ := by
+    have hex_ne : ∃ z : V, z ≠ x₀ := by
+      by_contra hnone; push Not at hnone
+      have hsub : (Finset.univ : Finset V) ⊆ {x₀} := fun z _ => Finset.mem_singleton.mpr (hnone z)
+      have := Finset.card_le_card hsub; rw [Finset.card_univ, Finset.card_singleton] at this; omega
+    rcases hex_ne with ⟨z, hzx⟩
+    have hr := hstrong z x₀
+    cases hr with
+    | refl => exact False.elim (hzx rfl)
+    | tail _ hyx => exact ⟨_, hyx⟩
+  rcases hex_pred with ⟨y₂, hy₂⟩
+  have hlift : ∀ u v : V, D.Reaches u v →
+      D'.Reaches (Sum.inl (Sum.inl u)) (Sum.inl (Sum.inl v)) := by
+    intro u v h
+    induction h with
+    | refl => exact Relation.ReflTransGen.refl
+    | tail _ huv ih => exact Relation.ReflTransGen.tail ih huv
+  have hp_to_all : ∀ x : PrimeExtV V, D'.Reaches p x := by
+    have hpa : D'.Reaches p a := Relation.ReflTransGen.single ⟨rfl, rfl⟩
+    have hae : D'.Reaches a e := Relation.ReflTransGen.single (Or.inl ⟨rfl, Or.inr (Or.inr rfl)⟩)
+    have hpe : D'.Reaches p e := hpa.trans hae
+    intro x
+    rcases x with i | (k | i)
+    · exact (hpe.trans (Relation.ReflTransGen.single (b := Sum.inr (Sum.inr i)) rfl)).trans
+        (Relation.ReflTransGen.single rfl)
+    · fin_cases k
+      · exact hpa
+      · exact hpa.trans (Relation.ReflTransGen.single (Or.inl ⟨rfl, Or.inl rfl⟩))
+      · exact hpa.trans (Relation.ReflTransGen.single (Or.inl ⟨rfl, Or.inr (Or.inl rfl)⟩))
+      · exact hpe
+    · exact hpe.trans (Relation.ReflTransGen.single rfl)
+  have hall_to_p : ∀ x : PrimeExtV V, D'.Reaches x p := by
+    have hcore_to_p : ∀ i : V ⊕ Unit, D'.Reaches (Sum.inl i) p := by
+      intro i
+      cases i with
+      | inr u => cases u; exact Relation.ReflTransGen.refl
+      | inl v =>
+        exact (hlift v y₂ (hstrong v y₂)).trans (Relation.ReflTransGen.single hy₂)
+    have he_to_p : D'.Reaches e p :=
+      (Relation.ReflTransGen.single (r := D'.adj) (a := e) (b := Sum.inr (Sum.inr (Sum.inr ()))) rfl).trans
+        (Relation.ReflTransGen.single (r := D'.adj) (a := Sum.inr (Sum.inr (Sum.inr ()))) (b := p) rfl)
+    intro x
+    rcases x with i | (k | i)
+    · exact hcore_to_p i
+    · fin_cases k
+      · exact (Relation.ReflTransGen.single (b := e) (Or.inl ⟨rfl, Or.inr (Or.inr rfl)⟩)).trans he_to_p
+      · exact (Relation.ReflTransGen.single (b := c) (Or.inr (Or.inl ⟨rfl, rfl⟩))).trans
+          ((Relation.ReflTransGen.single (b := e) (Or.inr (Or.inr ⟨rfl, rfl⟩))).trans he_to_p)
+      · exact (Relation.ReflTransGen.single (b := e) (Or.inr (Or.inr ⟨rfl, rfl⟩))).trans he_to_p
+      · exact he_to_p
+    · exact (Relation.ReflTransGen.single (r := D'.adj) (a := Sum.inr (Sum.inr i)) (b := Sum.inl i) rfl).trans
+        (hcore_to_p i)
+  intro u v
+  exact (hall_to_p u).trans (hp_to_all v)
+
+lemma primeExt_isPrime {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Digraph V) (x₀ : V) (hcard2 : 2 ≤ Fintype.card V)
+    (hstrong : D.IsStronglyConnected) :
+    (primeExt D x₀).IsPrime := by
+  let D' := primeExt D x₀
+  have hstr' : D'.IsStronglyConnected := primeExt_isStronglyConnected D x₀ hcard2 hstrong
+  intro M ⟨hMod, hM2, hMlt⟩
+  have hex_win : ∃ w : PrimeExtV V, w ∉ M ∧ ∀ x ∈ M, D'.adj w x := by
+    obtain ⟨u, huM⟩ := Finset.card_pos.mp (by omega : 0 < M.card)
+    have hex_out : ∃ z : PrimeExtV V, z ∉ M := by
+      by_contra hnone; push Not at hnone
+      have hEq : M = Finset.univ := Finset.eq_univ_iff_forall.mpr hnone
+      rw [hEq, Finset.card_univ] at hMlt; omega
+    rcases hex_out with ⟨z, hzNotM⟩
+    have hr := hstr' z u
+    have hstep : ∀ a b : PrimeExtV V, D'.Reaches a b → a ∉ M → b ∈ M →
+        ∃ w ∉ M, ∃ m ∈ M, D'.adj w m := by
+      intro a b hab
+      induction hab using Relation.ReflTransGen.head_induction_on with
+      | refl => intro ha hb; exact False.elim (ha hb)
+      | @head x y hxy _ ih =>
+        intro hx hb
+        by_cases hy : y ∈ M
+        · exact ⟨x, hx, y, hy, hxy⟩
+        · exact ih hy hb
+    obtain ⟨w, hwNotM, m, hmM, hwm⟩ := hstep z u hr hzNotM huM
+    exact ⟨w, hwNotM, fun x hxM => (hMod m hmM x hxM w hwNotM).2.mp hwm⟩
+  rcases hex_win with ⟨w_in, hw_in_notM, hw_in_all⟩
+  have hex_other : ∀ x ∈ M, ∃ y ∈ M, y ≠ x := fun x hx => by
+    obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp (by omega : 1 < M.card)
+    by_cases hax : a = x
+    · exact ⟨b, hb, fun h => hab (hax.trans h.symm)⟩
+    · exact ⟨a, ha, hax⟩
+  let a : PrimeExtV V := Sum.inr (Sum.inl 0)
+  let b : PrimeExtV V := Sum.inr (Sum.inl 1)
+  let c : PrimeExtV V := Sum.inr (Sum.inl 2)
+  let e : PrimeExtV V := Sum.inr (Sum.inl 3)
+  let p : PrimeExtV V := Sum.inl (Sum.inr ())
+  have hno_s : ∀ i : V ⊕ Unit, Sum.inr (Sum.inr i) ∉ M := by
+    intro i hsiM
+    have hwin_eq : w_in = e := by
+      have h := hw_in_all (Sum.inr (Sum.inr i)) hsiM
+      rcases w_in with j | (k | j)
+      · exact False.elim h
+      · dsimp only [D', primeExt] at h; subst h; rfl
+      · exact False.elim h
+    have hall_s : ∀ x ∈ M, ∃ j : V ⊕ Unit, x = Sum.inr (Sum.inr j) := by
+      intro x hxM
+      have h := hw_in_all x hxM; rw [hwin_eq] at h
+      rcases x with j | (k | j)
+      · exact False.elim h
+      · fin_cases k <;> simp [D', primeExt, e] at h
+      · exact ⟨j, rfl⟩
+    obtain ⟨v, hvM, hvs⟩ := hex_other _ hsiM
+    obtain ⟨j, rfl⟩ := hall_s v hvM
+    have hij : i ≠ j := fun h => hvs (congrArg (fun t => Sum.inr (Sum.inr t)) h.symm)
+    have hi_notM : Sum.inl i ∉ M := fun h => by rcases hall_s _ h with ⟨_, hc⟩; cases hc
+    have hsj_i : D'.adj (Sum.inr (Sum.inr j)) (Sum.inl i) :=
+      (hMod (Sum.inr (Sum.inr i)) hsiM (Sum.inr (Sum.inr j)) hvM (Sum.inl i) hi_notM).1.mp rfl
+    exact hij hsj_i.symm
+  have hno_e : e ∉ M := by
+    intro heM
+    obtain ⟨v, hvM, hve⟩ := hex_other e heM
+    have hsp_notM : Sum.inr (Sum.inr (Sum.inr ())) ∉ M := hno_s (Sum.inr ())
+    have hv_sp : D'.adj v (Sum.inr (Sum.inr (Sum.inr ()))) :=
+      (hMod e heM v hvM _ hsp_notM).1.mp rfl
+    rcases v with j | (k | j)
+    · exact hv_sp
+    · dsimp only [D', primeExt] at hv_sp; subst hv_sp; exact hve rfl
+    · exact hv_sp
+  have hno_a : a ∉ M := by
+    intro haM
+    have hwin_eq : w_in = p := by
+      have h := hw_in_all a haM
+      rcases w_in with j | (k | j)
+      · dsimp only [D', primeExt, a] at h; rw [h.1]
+      · fin_cases k <;> simp [D', primeExt, a] at h
+      · exact False.elim h
+    obtain ⟨v, hvM, hva⟩ := hex_other a haM
+    have hpv : D'.adj p v := hwin_eq ▸ hw_in_all v hvM
+    have hve : D'.adj v e := (hMod a haM v hvM e hno_e).1.mp (Or.inl ⟨rfl, Or.inr (Or.inr rfl)⟩)
+    rcases v with j | (k | j)
+    · simp [D', primeExt, e] at hve
+    · dsimp only [D', primeExt, p] at hpv; rw [hpv.2] at hva; exact hva rfl
+    · exact hpv
+  have hno_b : b ∉ M := by
+    intro hbM
+    obtain ⟨v, hvM, hvb⟩ := hex_other b hbM
+    have hav : D'.adj a v := (hMod b hbM v hvM a hno_a).2.mp (Or.inl ⟨rfl, Or.inl rfl⟩)
+    have hvc : v = c := by
+      rcases v with j | (k | j)
+      · exact False.elim hav
+      · fin_cases k
+        · exact False.elim (by simp [D', primeExt, a] at hav)
+        · exact False.elim (hvb rfl)
+        · rfl
+        · exact False.elim (hno_e hvM)
+      · exact False.elim (by simp [D', primeExt, a] at hav)
+    have hbe : D'.adj b e := (hMod c (hvc ▸ hvM) b hbM e hno_e).1.mp (Or.inr (Or.inr ⟨rfl, rfl⟩))
+    simp [D', primeExt, b, e] at hbe
+  have hno_c : c ∉ M := by
+    intro hcM
+    obtain ⟨v, hvM, hvc⟩ := hex_other c hcM
+    have hve : D'.adj v e := (hMod c hcM v hvM e hno_e).1.mp (Or.inr (Or.inr ⟨rfl, rfl⟩))
+    rcases v with j | (k | j)
+    · simp [D', primeExt, e] at hve
+    · fin_cases k
+      · exact hno_a hvM
+      · exact False.elim (by simp [D', primeExt, e] at hve)
+      · exact hvc rfl
+      · exact hno_e hvM
+    · exact hve
+  obtain ⟨u, huM⟩ := Finset.card_pos.mp (by omega : 0 < M.card)
+  have hu_core : ∃ i : V ⊕ Unit, u = Sum.inl i := by
+    rcases u with i | (k | i)
+    · exact ⟨i, rfl⟩
+    · fin_cases k
+      · exact False.elim (hno_a huM)
+      · exact False.elim (hno_b huM)
+      · exact False.elim (hno_c huM)
+      · exact False.elim (hno_e huM)
+    · exact False.elim (hno_s i huM)
+  rcases hu_core with ⟨i, rfl⟩
+  obtain ⟨v, hvM, hvu⟩ := hex_other (Sum.inl i) huM
+  have hsi_v : D'.adj (Sum.inr (Sum.inr i)) v :=
+    (hMod (Sum.inl i) huM v hvM (Sum.inr (Sum.inr i)) (hno_s i)).2.mp rfl
+  rcases v with j | (k | j)
+  · dsimp only [D', primeExt] at hsi_v; exact hvu (congrArg Sum.inl hsi_v.symm)
+  · exact hsi_v
+  · exact hsi_v
+
+/-- **Strong-Prime `(2n + 6)` Extension Lemma:**
+For EVERY strongly connected digraph `D` (`|V| ≥ 2`), `x₀ ∈ V`, nonnegative `f : V → ℝ`, and `λ ≥ 0`,
+extending `f` by zero onto `primeExt D x₀` (`2n + 6` vertices, strongly connected, prime, and
+oriented whenever `D` is oriented) preserves the exact maximum of `f(I(Q)) + λ * f(Q)` over
+quasi-kernels. -/
+theorem prime_extension_lemma {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Digraph V) (x₀ : V) (hcard2 : 2 ≤ Fintype.card V)
+    (hstrong : D.IsStronglyConnected)
+    (f : V → ℝ) (hf : ∀ v : V, 0 ≤ f v) (lam : ℝ) (hlam : 0 ≤ lam) :
+    let D' := primeExt D x₀
+    let f' : PrimeExtV V → ℝ := fun x => match x with
+      | Sum.inl (Sum.inl v) => f v
+      | _ => 0
+    Fintype.card (PrimeExtV V) = 2 * Fintype.card V + 6 ∧
+    D'.IsStronglyConnected ∧
+    D'.IsPrime ∧
+    (D.IsOriented → D'.IsOriented) ∧
+    (∀ Q' : Finset (PrimeExtV V), D'.IsQuasiKernel Q' →
+      ∃ Q : Finset V, D.IsQuasiKernel Q ∧
+        (∑ x ∈ D'.inN Q', f' x) + lam * (∑ x ∈ Q', f' x) ≤
+        (∑ v ∈ D.inN Q, f v) + lam * (∑ v ∈ Q, f v)) ∧
+    (∀ Q : Finset V, D.IsQuasiKernel Q →
+      ∃ Q' : Finset (PrimeExtV V), D'.IsQuasiKernel Q' ∧
+        (∑ v ∈ D.inN Q, f v) + lam * (∑ v ∈ Q, f v) =
+        (∑ x ∈ D'.inN Q', f' x) + lam * (∑ x ∈ Q', f' x)) := by
+  intro D' f'
+  let a : PrimeExtV V := Sum.inr (Sum.inl 0)
+  let b : PrimeExtV V := Sum.inr (Sum.inl 1)
+  let c : PrimeExtV V := Sum.inr (Sum.inl 2)
+  let e : PrimeExtV V := Sum.inr (Sum.inl 3)
+  let p : PrimeExtV V := Sum.inl (Sum.inr ())
+  have hsum_f' : ∀ S : Finset (PrimeExtV V),
+      ∑ x ∈ S, f' x = ∑ v ∈ Finset.univ.filter (fun v : V => Sum.inl (Sum.inl v) ∈ S), f v := by
+    intro S
+    let oldS : Finset (PrimeExtV V) :=
+      (Finset.univ.filter (fun v : V => Sum.inl (Sum.inl v) ∈ S)).image (fun v => Sum.inl (Sum.inl v))
+    have hsub : oldS ⊆ S := fun x hx => by
+      rcases Finset.mem_image.mp hx with ⟨v, hv, rfl⟩; exact (Finset.mem_filter.mp hv).2
+    have hzero : ∀ x ∈ S, x ∉ oldS → f' x = 0 := by
+      intro x hxS hxNot
+      rcases x with (v | u) | (k | i)
+      · exact False.elim (hxNot (Finset.mem_image.mpr ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, hxS⟩, rfl⟩))
+      · rfl
+      · rfl
+      · rfl
+    rw [← Finset.sum_subset hsub hzero]
+    rw [Finset.sum_image (fun u _ v _ h => Sum.inl_injective (Sum.inl_injective h))]
+  refine ⟨primeExt_card, primeExt_isStronglyConnected D x₀ hcard2 hstrong,
+    primeExt_isPrime D x₀ hcard2 hstrong, primeExt_isOriented D x₀, ?_, ?_⟩
+  · intro Q' hQ'
+    have ha_notQ' : a ∉ Q' := by
+      intro haQ'
+      have hb_notQ' : b ∉ Q' := fun hbQ' => hQ'.1 a haQ' b hbQ' (Or.inl ⟨rfl, Or.inl rfl⟩)
+      have hc_notQ' : c ∉ Q' := fun hcQ' => hQ'.1 a haQ' c hcQ' (Or.inl ⟨rfl, Or.inr (Or.inl rfl)⟩)
+      have he_notQ' : e ∉ Q' := fun heQ' => hQ'.1 a haQ' e heQ' (Or.inl ⟨rfl, Or.inr (Or.inr rfl)⟩)
+      have hb2 : b ∈ D'.closedIn (D'.closedIn Q') := by rw [hQ'.2]; exact Finset.mem_univ b
+      have hb_out : ∀ y, D'.adj b y → y = c := fun y hby => by
+        rcases y with j | (k | j)
+        · exact False.elim hby
+        · fin_cases k <;> simp [D', primeExt, b, c] at hby ⊢
+        · simp [D', primeExt, b] at hby
+      have hc_out : ∀ y, D'.adj c y → y = e := fun y hcy => by
+        rcases y with j | (k | j)
+        · exact False.elim hcy
+        · fin_cases k <;> simp [D', primeExt, c, e] at hcy ⊢
+        · simp [D', primeExt, c] at hcy
+      rcases (D'.mem_closedIn).1 hb2 with h1 | ⟨y, hy, hby⟩
+      · rcases (D'.mem_closedIn).1 h1 with hbq | ⟨y, hyq, hby⟩
+        · exact hb_notQ' hbq
+        · rw [hb_out y hby] at hyq; exact hc_notQ' hyq
+      · rw [hb_out y hby] at hy
+        rcases (D'.mem_closedIn).1 hy with hcq | ⟨z, hzq, hcz⟩
+        · exact hc_notQ' hcq
+        · rw [hc_out z hcz] at hzq; exact he_notQ' hzq
+    let Q : Finset V := Finset.univ.filter (fun v : V => Sum.inl (Sum.inl v) ∈ Q' ∨ (v = x₀ ∧ p ∈ Q'))
+    have hQ_ind : D.IsIndep Q := by
+      intro u hu v hv huv
+      rcases (Finset.mem_filter.mp hu).2 with hu' | ⟨rfl, hp'⟩ <;>
+      rcases (Finset.mem_filter.mp hv).2 with hv' | ⟨rfl, hp''⟩
+      · exact hQ'.1 _ hu' _ hv' huv
+      · exact hQ'.1 _ hu' p hp'' huv
+      · exact hQ'.1 p hp' _ hv' huv
+      · exact D.loopless _ huv
+    have hQ_qk : D.IsQuasiKernel Q := by
+      refine ⟨hQ_ind, Finset.eq_univ_iff_forall.mpr fun v => ?_⟩
+      have hv2 : Sum.inl (Sum.inl v) ∈ D'.closedIn (D'.closedIn Q') := by rw [hQ'.2]; exact Finset.mem_univ _
+      have hold_out : ∀ (u : V) (y : PrimeExtV V), D'.adj (Sum.inl (Sum.inl u)) y →
+          ∃ j : V ⊕ Unit, y = Sum.inl j ∧ D.adj u (primeCoreProj x₀ j) := by
+        intro u y huy
+        rcases y with j | (k | j)
+        · exact ⟨j, rfl, huy⟩
+        · exact False.elim (by cases huy.1)
+        · exact False.elim huy
+      have hcore_out : ∀ (i : V ⊕ Unit) (y : PrimeExtV V), y ∈ Q' → D'.adj (Sum.inl i) y →
+          ∃ w ∈ Q, D.adj (primeCoreProj x₀ i) w := by
+        intro i y hyQ' hiy
+        rcases y with j | (k | j)
+        · refine ⟨primeCoreProj x₀ j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, hiy⟩
+          cases j with
+          | inl w => exact Or.inl hyQ'
+          | inr u => cases u; exact Or.inr ⟨rfl, hyQ'⟩
+        · exfalso; dsimp only [D', primeExt] at hiy; rw [hiy.2] at hyQ'; exact ha_notQ' hyQ'
+        · exact False.elim hiy
+      have hcore_memQ : ∀ i : V ⊕ Unit, Sum.inl i ∈ Q' → primeCoreProj x₀ i ∈ Q := fun i hi => by
+        refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+        cases i with
+        | inl w => exact Or.inl hi
+        | inr u => cases u; exact Or.inr ⟨rfl, hi⟩
+      rcases (D'.mem_closedIn).1 hv2 with h1 | ⟨y, hy, hvy⟩
+      · rcases (D'.mem_closedIn).1 h1 with hvQ' | ⟨y, hyQ', hvy⟩
+        · exact D.subset_closedIn _ (D.subset_closedIn _ (hcore_memQ (Sum.inl v) hvQ'))
+        · obtain ⟨w, hwQ, hvw⟩ := hcore_out (Sum.inl v) y hyQ' hvy
+          exact D.subset_closedIn _ ((D.mem_closedIn).2 (Or.inr ⟨w, hwQ, hvw⟩))
+      · obtain ⟨j, rfl, hvj⟩ := hold_out v y hvy
+        rcases (D'.mem_closedIn).1 hy with hjQ' | ⟨z, hzQ', hjz⟩
+        · exact D.subset_closedIn _ ((D.mem_closedIn).2 (Or.inr ⟨primeCoreProj x₀ j, hcore_memQ j hjQ', hvj⟩))
+        · obtain ⟨w, hwQ, hjw⟩ := hcore_out j z hzQ' hjz
+          exact (D.mem_closedIn).2 (Or.inr ⟨primeCoreProj x₀ j,
+            (D.mem_closedIn).2 (Or.inr ⟨w, hwQ, hjw⟩), hvj⟩)
+    refine ⟨Q, hQ_qk, ?_⟩
+    rw [hsum_f' (D'.inN Q'), hsum_f' Q']
+    have hin_sub : Finset.univ.filter (fun v : V => Sum.inl (Sum.inl v) ∈ D'.inN Q') ⊆ D.inN Q := by
+      intro v hv
+      rcases (D'.mem_inN).1 (Finset.mem_filter.mp hv).2 with ⟨y, hyQ', hvy⟩
+      rcases y with j | (k | j)
+      · refine (D.mem_inN).2 ⟨primeCoreProj x₀ j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, hvy⟩
+        cases j with
+        | inl w => exact Or.inl hyQ'
+        | inr u => cases u; exact Or.inr ⟨rfl, hyQ'⟩
+      · exact False.elim (by cases hvy.1)
+      · exact False.elim hvy
+    have hq_sub : Finset.univ.filter (fun v : V => Sum.inl (Sum.inl v) ∈ Q') ⊆ Q := fun v hv =>
+      Finset.mem_filter.mpr ⟨Finset.mem_univ v, Or.inl (Finset.mem_filter.mp hv).2⟩
+    have h1 : ∑ v ∈ Finset.univ.filter (fun v : V => Sum.inl (Sum.inl v) ∈ D'.inN Q'), f v ≤
+        ∑ v ∈ D.inN Q, f v := Finset.sum_le_sum_of_subset_of_nonneg hin_sub fun v _ _ => hf v
+    have h2 : ∑ v ∈ Finset.univ.filter (fun v : V => Sum.inl (Sum.inl v) ∈ Q'), f v ≤
+        ∑ v ∈ Q, f v := Finset.sum_le_sum_of_subset_of_nonneg hq_sub fun v _ _ => hf v
+    nlinarith
+  · intro Q hQ
+    let Q_core : Finset (PrimeExtV V) :=
+      Finset.univ.filter (fun x => match x with
+        | Sum.inl (Sum.inl v) => v ∈ Q
+        | Sum.inl (Sum.inr ()) => x₀ ∈ Q
+        | _ => False)
+    let Ext : Finset (PrimeExtV V) :=
+      Finset.univ.filter (fun x => match x with
+        | Sum.inr (Sum.inl _) => True
+        | Sum.inr (Sum.inr i) => Sum.inl i ∉ Q_core
+        | _ => False)
+    obtain ⟨Q_ext_sub, hQ_ext_qk⟩ := (D'.induce Ext).chvatal_lovasz_exists_qk
+    let Q_ext : Finset (PrimeExtV V) := Q_ext_sub.image Subtype.val
+    have hQ_ext_sub_Ext : Q_ext ⊆ Ext := fun x hx => by rcases Finset.mem_image.mp hx with ⟨y, _, rfl⟩; exact y.2
+    have hQ_ext_ind : D'.IsIndep Q_ext := by
+      intro u hu v hv huv
+      rcases Finset.mem_image.mp hu with ⟨u', hu', rfl⟩
+      rcases Finset.mem_image.mp hv with ⟨v', hv', rfl⟩
+      exact hQ_ext_qk.1 u' hu' v' hv' huv
+    have hQ_ext_abs : ∀ x (hx : x ∈ Ext), x ∈ D'.closedInOn Ext (D'.closedInOn Ext Q_ext) := by
+      intro x hx
+      have hmem : (⟨x, hx⟩ : {z // z ∈ Ext}) ∈ (D'.induce Ext).closedIn ((D'.induce Ext).closedIn Q_ext_sub) := by
+        rw [hQ_ext_qk.2]; exact Finset.mem_univ _
+      rcases ((D'.induce Ext).mem_closedIn).1 hmem with h1 | ⟨y, hy, hxy⟩
+      · rcases ((D'.induce Ext).mem_closedIn).1 h1 with hxQ | ⟨y, hyQ, hxy⟩
+        · exact (D'.mem_closedInOn).2 ⟨Or.inl ((D'.mem_closedInOn).2 ⟨Or.inl (Finset.mem_image_of_mem _ hxQ), hx⟩), hx⟩
+        · exact (D'.mem_closedInOn).2 ⟨Or.inl ((D'.mem_closedInOn).2 ⟨Or.inr ⟨y.1, Finset.mem_image_of_mem _ hyQ, hxy⟩, hx⟩), hx⟩
+      · rcases ((D'.induce Ext).mem_closedIn).1 hy with hyQ | ⟨z, hzQ, hyz⟩
+        · exact (D'.mem_closedInOn).2 ⟨Or.inr ⟨y.1, (D'.mem_closedInOn).2 ⟨Or.inl (Finset.mem_image_of_mem _ hyQ), y.2⟩, hxy⟩, hx⟩
+        · exact (D'.mem_closedInOn).2 ⟨Or.inr ⟨y.1, (D'.mem_closedInOn).2 ⟨Or.inr ⟨z.1, Finset.mem_image_of_mem _ hzQ, hyz⟩, y.2⟩, hxy⟩, hx⟩
+    have ha_not_ext : a ∉ Q_ext := by
+      intro haQ
+      have hb_not : b ∉ Q_ext := fun hbQ => hQ_ext_ind a haQ b hbQ (Or.inl ⟨rfl, Or.inl rfl⟩)
+      have hc_not : c ∉ Q_ext := fun hcQ => hQ_ext_ind a haQ c hcQ (Or.inl ⟨rfl, Or.inr (Or.inl rfl)⟩)
+      have he_not : e ∉ Q_ext := fun heQ => hQ_ext_ind a haQ e heQ (Or.inl ⟨rfl, Or.inr (Or.inr rfl)⟩)
+      have hbExt : b ∈ Ext := Finset.mem_filter.mpr ⟨Finset.mem_univ _, trivial⟩
+      have hb_out : ∀ y, D'.adj b y → y = c := fun y hby => by
+        rcases y with j | (k | j)
+        · exact False.elim hby
+        · fin_cases k <;> simp [D', primeExt, b, c] at hby ⊢
+        · simp [D', primeExt, b] at hby
+      have hc_out : ∀ y, D'.adj c y → y = e := fun y hcy => by
+        rcases y with j | (k | j)
+        · exact False.elim hcy
+        · fin_cases k <;> simp [D', primeExt, c, e] at hcy ⊢
+        · simp [D', primeExt, c] at hcy
+      rcases ((D'.mem_closedInOn).1 (hQ_ext_abs b hbExt)).1 with h1 | ⟨y, hy, hby⟩
+      · rcases ((D'.mem_closedInOn).1 h1).1 with hbq | ⟨y, hyq, hby⟩
+        · exact hb_not hbq
+        · rw [hb_out y hby] at hyq; exact hc_not hyq
+      · rw [hb_out y hby] at hy
+        rcases ((D'.mem_closedInOn).1 hy).1 with hcq | ⟨z, hzq, hcz⟩
+        · exact hc_not hcq
+        · rw [hc_out z hcz] at hzq; exact he_not hzq
+    let Q' : Finset (PrimeExtV V) := Q_core ∪ Q_ext
+    have hQ'_ind : D'.IsIndep Q' := by
+      intro x hx y hy hxy
+      rcases Finset.mem_union.mp hx with hx1 | hx2 <;> rcases Finset.mem_union.mp hy with hy1 | hy2
+      · rcases x with (u | ⟨⟩) | (k | i) <;> rcases y with (v | ⟨⟩) | (k' | j) <;>
+          simp only [Q_core, Finset.mem_filter, Finset.mem_univ, true_and] at hx1 hy1
+        · exact hQ.1 u hx1 v hy1 hxy
+        · exact hQ.1 u hx1 x₀ hy1 hxy
+        · exact hQ.1 x₀ hx1 v hy1 hxy
+        · exact hQ.1 x₀ hx1 x₀ hy1 hxy
+      · rcases x with i | (k | i)
+        · have hyExt : y ∈ Ext := hQ_ext_sub_Ext hy2
+          rcases y with j | (k | j)
+          · exact (Finset.mem_filter.mp hyExt).2
+          · dsimp only [D', primeExt] at hxy; rw [hxy.2] at hy2; exact ha_not_ext hy2
+          · exact hxy
+        · exact (Finset.mem_filter.mp hx1).2
+        · exact (Finset.mem_filter.mp hx1).2
+      · have hxExt : x ∈ Ext := hQ_ext_sub_Ext hx2
+        rcases x with i | (k | i)
+        · exact (Finset.mem_filter.mp hxExt).2
+        · rcases y with j | (k' | j)
+          · exact hxy
+          · exact (Finset.mem_filter.mp hy1).2
+          · exact (Finset.mem_filter.mp hy1).2
+        · rcases y with j | (k' | j)
+          · dsimp only [D', primeExt] at hxy; rw [← hxy] at hy1
+            exact (Finset.mem_filter.mp hxExt).2 hy1
+          · exact hxy
+          · exact hxy
+      · exact hQ_ext_ind x hx2 y hy2 hxy
+    have hQ'_qk : D'.IsQuasiKernel Q' := by
+      refine ⟨hQ'_ind, Finset.eq_univ_iff_forall.mpr fun x => ?_⟩
+      rcases x with i | (k | i)
+      · have hproj2 : primeCoreProj x₀ i ∈ D.closedIn (D.closedIn Q) := by rw [hQ.2]; exact Finset.mem_univ _
+        have hlift_mem : ∀ w ∈ Q, Sum.inl (Sum.inl w) ∈ Q' := fun w hw =>
+          Finset.mem_union_left Q_ext (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hw⟩)
+        rcases (D.mem_closedIn).1 hproj2 with h1 | ⟨y, hy, hiy⟩
+        · rcases (D.mem_closedIn).1 h1 with hiQ | ⟨y, hyQ, hiy⟩
+          · have hiQ' : Sum.inl i ∈ Q' := Finset.mem_union_left Q_ext (by
+              cases i with
+              | inl v => exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hiQ⟩
+              | inr u => cases u; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hiQ⟩)
+            exact D'.subset_closedIn _ (D'.subset_closedIn _ hiQ')
+          · exact D'.subset_closedIn _ ((D'.mem_closedIn).2 (Or.inr ⟨Sum.inl (Sum.inl y), hlift_mem y hyQ, hiy⟩))
+        · rcases (D.mem_closedIn).1 hy with hyQ | ⟨z, hzQ, hyz⟩
+          · exact D'.subset_closedIn _ ((D'.mem_closedIn).2 (Or.inr ⟨Sum.inl (Sum.inl y), hlift_mem y hyQ, hiy⟩))
+          · exact (D'.mem_closedIn).2 (Or.inr ⟨Sum.inl (Sum.inl y),
+              (D'.mem_closedIn).2 (Or.inr ⟨Sum.inl (Sum.inl z), hlift_mem z hzQ, hyz⟩), hiy⟩)
+      · have hkExt : Sum.inr (Sum.inl k) ∈ Ext := Finset.mem_filter.mpr ⟨Finset.mem_univ _, trivial⟩
+        have h2 := hQ_ext_abs _ hkExt
+        exact D'.closedIn_mono (Finset.inter_subset_left.trans (D'.closedIn_mono Finset.subset_union_right))
+          (Finset.inter_subset_left h2)
+      · by_cases hiQ : Sum.inl i ∈ Q_core
+        · exact D'.subset_closedIn _ ((D'.mem_closedIn).2 (Or.inr ⟨Sum.inl i, Finset.mem_union_left Q_ext hiQ, rfl⟩))
+        · have hsExt : Sum.inr (Sum.inr i) ∈ Ext := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hiQ⟩
+          have h2 := hQ_ext_abs _ hsExt
+          exact D'.closedIn_mono (Finset.inter_subset_left.trans (D'.closedIn_mono Finset.subset_union_right))
+            (Finset.inter_subset_left h2)
+    refine ⟨Q', hQ'_qk, ?_⟩
+    rw [hsum_f' (D'.inN Q'), hsum_f' Q']
+    have hq_eq : Finset.univ.filter (fun v : V => Sum.inl (Sum.inl v) ∈ Q') = Q := by
+      ext v; simp only [Q', Q_core, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
+      constructor
+      · rintro (hv | hv2)
+        · exact hv
+        · exact False.elim (Finset.mem_filter.mp (hQ_ext_sub_Ext hv2)).2
+      · exact Or.inl
+    have hin_eq : Finset.univ.filter (fun v : V => Sum.inl (Sum.inl v) ∈ D'.inN Q') = D.inN Q := by
+      ext v; simp only [Finset.mem_filter, Finset.mem_univ, true_and, D'.mem_inN, D.mem_inN]
+      constructor
+      · rintro ⟨y, hyQ', hvy⟩
+        rcases y with j | (k | j)
+        · refine ⟨primeCoreProj x₀ j, ?_, hvy⟩
+          rcases Finset.mem_union.mp hyQ' with hy1 | hy2
+          · cases j with
+            | inl w => exact (Finset.mem_filter.mp hy1).2
+            | inr u => cases u; exact (Finset.mem_filter.mp hy1).2
+          · exact False.elim (Finset.mem_filter.mp (hQ_ext_sub_Ext hy2)).2
+        · exact False.elim (by cases hvy.1)
+        · exact False.elim hvy
+      · rintro ⟨w, hwQ, hvw⟩
+        exact ⟨Sum.inl (Sum.inl w), Finset.mem_union_left Q_ext (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hwQ⟩), hvw⟩
+    rw [hq_eq, hin_eq]
+
+end PrimeExtension
 
 end Renormalization
 

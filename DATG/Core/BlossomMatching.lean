@@ -57,6 +57,10 @@ specializations:
      `bMatching_blossom_weak_duality`.
    - Tutte's vertex-splitting gadget (`tutteGraph`), exact weighted/unweighted bijection, and
      Tutte's Capacitated `b`-Factor Theorem (`hasBFactor_iff_tutte`).
+6. **Petersen's Theorem (1891):**
+   - Cut characterization of bridgeless graphs (`isBridgeless_iff_cutEdges_card_ne_one`).
+   - Every finite bridgeless 3-regular simple graph has a perfect matching
+     (`bridgeless_cubic_hasPerfectMatching`).
 -/
 
 namespace DATG.Core.BlossomMatching
@@ -6066,7 +6070,8 @@ theorem fracMatchingNumberW_le_three_halves_matchingNumberW (G : SimpleGraph V)
           · exact ⟨2 * j.1, by omega, by simp [idx], by omega⟩
           · refine ⟨2 * j.1 + 1, by omega, ?_, by omega⟩
             congr 1; dsimp only [idx]
-            rw [Nat.mod_add_mod]; ring_nf
+            rw [Nat.mod_add_mod]
+            exact congrArg (· % m) (by omega)
         obtain ⟨t₁, ht1, hp1, hj1⟩ := hstep j₁ v hv1
         obtain ⟨t₂, ht2, hp2, hj2⟩ := hstep j₂ v hv2
         have hmod := congrArg Fin.val ((List.nodup_iff_injective_getElem.mp hnd)
@@ -11131,5 +11136,161 @@ theorem hasBFactor_iff_tutte (G : SimpleGraph V) (b : V → ℕ) (u : Sym2 V →
   ⟨hasBFactor_implies_tutte G b u, tutte_implies_hasBFactor G b u⟩
 
 end CapacitatedBMatchings
+
+/-! ## Section 6: Petersen's Theorem (1891) -/
+
+section PetersenTheorem
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+
+/-- Cut characterization of bridgelessness: a finite simple graph has no bridge edge if and only
+if no vertex subset has a cut of size exactly `1`. -/
+theorem isBridgeless_iff_cutEdges_card_ne_one (G : SimpleGraph V) :
+    (∀ e ∈ G.edgeSet, ¬G.IsBridge e) ↔ ∀ S : Finset V, (cutEdges G S).card ≠ 1 := by
+  constructor
+  · intro hnob S hcard
+    obtain ⟨e, heq⟩ := Finset.card_eq_one.mp hcard
+    have he_mem : e ∈ cutEdges G S := by rw [heq]; exact Finset.mem_singleton_self e
+    obtain ⟨heG, u, huS, v, hvS, rfl⟩ := mem_cutEdges.mp he_mem
+    have heSet : s(u, v) ∈ G.edgeSet := SimpleGraph.mem_edgeFinset.mp heG
+    apply hnob s(u, v) heSet
+    rw [SimpleGraph.isBridge_iff]
+    intro hreach
+    obtain ⟨w⟩ := hreach
+    have hstay : ∀ {x y : V} (p : (G.deleteEdges {s(u, v)}).Walk x y), x ∈ S → y ∈ S := by
+      intro x y p
+      induction p with
+      | nil => exact id
+      | @cons a b c hab _ ih =>
+        intro haS
+        apply ih
+        by_contra hbS
+        have hdel : G.Adj a b ∧ s(a, b) ≠ s(u, v) := by
+          simpa [SimpleGraph.deleteEdges_adj] using hab
+        have hcut : s(a, b) ∈ cutEdges G S :=
+          mem_cutEdges.mpr ⟨mem_edgeFinset_adj.mpr hdel.1, a, haS, b, hbS, rfl⟩
+        rw [heq, Finset.mem_singleton] at hcut
+        exact hdel.2 hcut
+    exact hvS (hstay w huS)
+  · intro hne e heSet hbr
+    induction e using Sym2.ind with | h u v =>
+    have hadj : G.Adj u v := heSet
+    let H : SimpleGraph V := G.deleteEdges {s(u, v)}
+    let S : Finset V := compVerts H (H.connectedComponentMk u)
+    have huS : u ∈ S := mem_compVerts.mpr rfl
+    have hvS : v ∉ S := by
+      intro hv
+      have hreach : H.Reachable u v :=
+        (SimpleGraph.ConnectedComponent.exact (mem_compVerts.mp hv)).symm
+      exact (SimpleGraph.isBridge_iff.mp hbr) hreach
+    have hcut_eq : cutEdges G S = {s(u, v)} := by
+      ext f
+      simp only [Finset.mem_singleton]
+      constructor
+      · intro hf
+        obtain ⟨hfG, a, haS, b, hbS, rfl⟩ := mem_cutEdges.mp hf
+        by_contra hneq
+        have hadjH : H.Adj a b := by
+          simp only [H, SimpleGraph.deleteEdges_adj, Set.mem_singleton_iff]
+          exact ⟨mem_edgeFinset_adj.mp hfG, hneq⟩
+        have hsame : H.connectedComponentMk a = H.connectedComponentMk b := adj_same_comp hadjH
+        exact hbS (mem_compVerts.mpr (hsame.symm.trans (mem_compVerts.mp haS)))
+      · rintro rfl
+        exact mem_cutEdges.mpr ⟨mem_edgeFinset_adj.mpr hadj, u, huS, v, hvS, rfl⟩
+    exact hne S (by rw [hcut_eq, Finset.card_singleton])
+
+/-- **Petersen's Theorem (1891):** Every finite bridgeless 3-regular simple graph has a perfect
+matching. -/
+theorem bridgeless_cubic_hasPerfectMatching (G : SimpleGraph V)
+    (hreg : ∀ v : V, G.degree v = 3)
+    (hnob : ∀ e ∈ G.edgeSet, ¬G.IsBridge e) :
+    HasPerfectMatching G := by
+  have hcut_ne_one := (isBridgeless_iff_cutEdges_card_ne_one G).mp hnob
+  rw [hasPerfectMatching_iff_tutte]
+  intro U
+  let H := deleteVerts G U
+  let OddC : Finset H.ConnectedComponent :=
+    Finset.univ.filter (fun C : H.ConnectedComponent => Odd (compVerts H C).card)
+  let lift : H.ConnectedComponent → Finset V :=
+    fun C => (compVerts H C).map ⟨Subtype.val, Subtype.val_injective⟩
+  have hlift_card : ∀ C, (lift C).card = (compVerts H C).card := fun C =>
+    Finset.card_map _
+  have hlift_disj_U : ∀ C, Disjoint (lift C) U := by
+    intro C
+    rw [Finset.disjoint_left]
+    intro v hv
+    obtain ⟨x, _, rfl⟩ := Finset.mem_map.mp hv
+    exact x.2
+  have hlift_disj : ∀ {C₁ C₂}, C₁ ≠ C₂ → Disjoint (lift C₁) (lift C₂) := by
+    intro C₁ C₂ hne
+    rw [Finset.disjoint_left]
+    intro v h1 h2
+    obtain ⟨x₁, hx₁, rfl⟩ := Finset.mem_map.mp h1
+    obtain ⟨x₂, hx₂, heq⟩ := Finset.mem_map.mp h2
+    have hx : x₁ = x₂ := Subtype.ext heq.symm
+    subst hx
+    exact Finset.disjoint_left.mp (compVerts_disjoint hne) hx₁ hx₂
+  have hcut_to_U : ∀ C, ∀ e ∈ cutEdges G (lift C),
+      ∃ a ∈ lift C, ∃ u ∈ U, e = s(a, u) := by
+    intro C e he
+    obtain ⟨heG, a, haC, b, hbC, rfl⟩ := mem_cutEdges.mp he
+    refine ⟨a, haC, b, ?_, rfl⟩
+    by_contra hbU
+    obtain ⟨xa, hxa, rfl⟩ := Finset.mem_map.mp haC
+    have hadjH : H.Adj xa ⟨b, hbU⟩ := (deleteVerts_adj G U xa ⟨b, hbU⟩).mpr (mem_edgeFinset_adj.mp heG)
+    have hxb : (⟨b, hbU⟩ : {v : V // v ∉ U}) ∈ compVerts H C :=
+      mem_compVerts.mpr ((adj_same_comp hadjH).symm.trans (mem_compVerts.mp hxa))
+    exact hbC (Finset.mem_map.mpr ⟨⟨b, hbU⟩, hxb, rfl⟩)
+  have hcut_sub : ∀ C, cutEdges G (lift C) ⊆ cutEdges G U := by
+    intro C e he
+    obtain ⟨a, haC, u, huU, rfl⟩ := hcut_to_U C e he
+    have haU : a ∉ U := Finset.disjoint_left.mp (hlift_disj_U C) haC
+    exact mem_cutEdges.mpr ⟨(mem_cutEdges.mp he).1, u, huU, a, haU, Sym2.eq_swap⟩
+  have hcut_disj : (OddC : Set H.ConnectedComponent).PairwiseDisjoint
+      (fun C => cutEdges G (lift C)) := by
+    intro C₁ _ C₂ _ hne
+    change Disjoint _ _
+    rw [Finset.disjoint_left]
+    intro e h1 h2
+    obtain ⟨a₁, ha₁, u₁, hu₁, he₁⟩ := hcut_to_U C₁ e h1
+    obtain ⟨a₂, ha₂, u₂, hu₂, he₂⟩ := hcut_to_U C₂ e h2
+    rcases Sym2.eq_iff.mp (he₁.symm.trans he₂) with ⟨rfl, _⟩ | ⟨rfl, _⟩
+    · exact Finset.disjoint_left.mp (hlift_disj hne) ha₁ ha₂
+    · exact Finset.disjoint_left.mp (hlift_disj_U C₁) ha₁ hu₂
+  have hge3 : ∀ C ∈ OddC, 3 ≤ (cutEdges G (lift C)).card := by
+    intro C hC
+    have hodd : Odd (lift C).card := by
+      rw [hlift_card]; exact (Finset.mem_filter.mp hC).2
+    have hhand := sum_incident_eq_two_inner_add_cut G (lift C) (fun _ => (1 : ℕ))
+    simp only [Finset.sum_const, smul_eq_mul, mul_one] at hhand
+    have hlhs : ∑ v ∈ lift C, (incidentEdges G v).card = 3 * (lift C).card := by
+      calc ∑ v ∈ lift C, (incidentEdges G v).card
+          = ∑ _v ∈ lift C, 3 := Finset.sum_congr rfl fun v _ => by
+              rw [incidentEdges, card_filter_eq_degree_of_edgeSet rfl v, hreg v]
+        _ = 3 * (lift C).card := by simp [mul_comm]
+    rw [hlhs] at hhand
+    have hne1 := hcut_ne_one (lift C)
+    obtain ⟨k, hk⟩ := hodd
+    omega
+  have hsum_le : 3 * oddComponents H ≤ (cutEdges G U).card := by
+    calc 3 * oddComponents H
+        = ∑ _C ∈ OddC, 3 := by simp [oddComponents, OddC, mul_comm]
+      _ ≤ ∑ C ∈ OddC, (cutEdges G (lift C)).card := Finset.sum_le_sum hge3
+      _ = (OddC.biUnion (fun C => cutEdges G (lift C))).card :=
+          (Finset.card_biUnion hcut_disj).symm
+      _ ≤ (cutEdges G U).card := Finset.card_le_card (Finset.biUnion_subset.mpr fun C _ => hcut_sub C)
+  have hcutU_le : (cutEdges G U).card ≤ 3 * U.card := by
+    have hhand := sum_incident_eq_two_inner_add_cut G U (fun _ => (1 : ℕ))
+    simp only [Finset.sum_const, smul_eq_mul, mul_one] at hhand
+    have hlhs : ∑ v ∈ U, (incidentEdges G v).card = 3 * U.card := by
+      calc ∑ v ∈ U, (incidentEdges G v).card
+          = ∑ _v ∈ U, 3 := Finset.sum_congr rfl fun v _ => by
+              rw [incidentEdges, card_filter_eq_degree_of_edgeSet rfl v, hreg v]
+        _ = 3 * U.card := by simp [mul_comm]
+    omega
+  change oddComponents H ≤ U.card
+  omega
+
+end PetersenTheorem
 
 end DATG.Core.BlossomMatching

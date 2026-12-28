@@ -486,9 +486,9 @@ By Lemma~\ref{lem:greedy-aug}, $g(E) < (q - 1)\,w(E) = (q - 1)\,b_w(S)$.
 \emph{Step 3 (Final inclusion).} For any $y \in S^{+q} \setminus S^+$, take a $G$-walk of length $m \le q$ from $S$ to $y$, and let $e \in E = \partial_G^+ S$ be the first vertex after its last visit to $S$. Since $y \notin S^+$, the suffix from $e$ to $y$ has length $r \in \{1, \dots, q - 1\}$, placing $y \in F_{q-1}(E) \setminus (I \cup E)$. Thus $S^{+q} \setminus S^+ \subseteq F_{q-1}(E) \setminus (I \cup E)$, and therefore $w(S^{+q} \setminus S^+) \le g(E) < (q - 1)\,b_w(S)$.
 \end{proof}
 
-\subsection{Zero-blowup proof of integer- and real-weighted SNC}
+\subsection{Zero-blowup proof of weighted SNC}
 
-Combining Theorems~\ref{thm:weighted-set-exp} and~\ref{thm:allq-seacrest} at $q = 2$ directly proves integer-weighted, real-weighted, and unweighted SNC without transitive-tournament blowups or linear algebra.
+Combining Theorems~\ref{thm:weighted-set-exp} and~\ref{thm:allq-seacrest} at $q = 2$ proves integer-weighted, real-weighted, and unweighted SNC without blowups or linear algebra.
 
 \begin{theorem}[Integer Vertex-Weighted Seymour's Second Neighborhood Theorem]\label{thm:weighted-snc}
 For every finite nonempty oriented graph $G = (V, A)$ and every vertex weight $w : V \to \N$, there exists $v \in V$ such that $w(N_G^{++}(v)) \ge w(N_G^+(v))$.
@@ -663,7 +663,7 @@ Let $D = (V, A)$ be any finite loopless digraph, let $Q \in \QK_2(D)$ be any abs
 \end{theorem}
 
 \begin{proof}
-Because $Q$ is independent in $D$, $Q$ and $I_D(Q)$ are disjoint, so $\partial_{D^\op}^+ Q = I_D(Q)$ and $f(B_D(Q)) = f(Q) + f(I_D(Q))$. Since $Q \in \QK_2(D)$, we have $(Q^+)^+ = B_D(B_D(Q)) = V$, whence $\partial_{D^\op}^+(Q^+) = V \setminus B_D(Q)$. Using the partition $V = Q \sqcup I_D(Q) \sqcup (V \setminus B_D(Q))$ gives
+Since $Q$ is independent in $D$, the sets $Q$ and $I_D(Q)$ are disjoint, giving $\partial_{D^\op}^+ Q = I_D(Q)$ and $f(B_D(Q)) = f(Q) + f(I_D(Q))$. Since $Q \in \QK_2(D)$, we have $(Q^+)^+ = B_D(B_D(Q)) = V$, whence $\partial_{D^\op}^+(Q^+) = V \setminus B_D(Q)$. Decomposing $V = Q \sqcup I_D(Q) \sqcup (V \setminus B_D(Q))$ gives
 \begin{align*}
   h_f(Q) - \frac{1}{2}f(V)
   &= \Bigl(f(I_D(Q)) + \frac{1}{2}f(Q)\Bigr) - \frac{1}{2}\Bigl(f(Q) + f(I_D(Q)) + f(V \setminus B_D(Q))\Bigr) \\
@@ -728,8 +728,8 @@ Every theorem in Sections~\ref{sec:galois-allq}--\ref{sec:allq-seacrest} and The
 
 Specifically, the formalization comprises:
 \begin{itemize}
-  \item \texttt{DATG.Core.GaloisResidual} ($2{,}172$ lines, $64$ non-private theorems and lemmas---$20$ headline \texttt{theorem}s and $44$ supporting \texttt{lemma}s, plus $17$ private helpers): Sections~\ref{sec:galois-allq}--\ref{sec:allq-seacrest} in full generality, including Mathlib's finite Hall marriage theorem (\texttt{Finset.all\us card\us le\us biUnion\us card\us iff\us existsInjective'}) applied to \texttt{weightLift}.
-  \item \texttt{DATG.Targets.SNC} ($141$ lines, $5$ theorems): target specialization at $q = 2$ yielding integer-weighted, real-weighted, and unweighted SNC, plus compatibility bridges to \texttt{DATG.Core.\allowbreak DPCG.\allowbreak SimpleDigraph}.
+  \item \texttt{DATG.Core.\allowbreak GaloisResidual} ($2{,}666$ lines, $85$ kernel-verified theorems, including the $\R_{\ge 0}$ lift \texttt{allQ\us\allowbreak real\us\allowbreak weighted\us\allowbreak shell\us\allowbreak contraction} and partial twin cloning): Sections~\ref{sec:galois-allq}--\ref{sec:allq-seacrest} in full generality, including Mathlib's finite Hall marriage theorem (\texttt{Finset.all\us\allowbreak card\us\allowbreak le\us\allowbreak biUnion\us\allowbreak card\us\allowbreak iff\us\allowbreak existsInjective'}) applied to \texttt{weightLift}.
+  \item \texttt{DATG.Targets.SNC} ($144$ lines, $6$ theorems): target specialization at $q = 2$ yielding integer-weighted, real-weighted, and unweighted SNC, plus compatibility bridges to \texttt{DATG.Core.\allowbreak DPCG.\allowbreak SimpleDigraph}.
   \item \texttt{DATG.Targets.ES} (\texttt{SignInversionBridge} section): the exact real-weighted Erd\H{o}s--Sz\'ekely sign-inversion theorem \texttt{halfWeight\us ge\us half\us iff\us boundary\us contraction}.
 \end{itemize}
 Table~\ref{tab:lean-index} indexes the correspondence between the mathematical results of this paper and their Lean~4.35 theorem identifiers. All finite computational witnesses in Sections~\ref{sec:q3-wall}--\ref{sec:esqk-sign} are independently verified in exact integer and \texttt{fractions.Fraction} arithmetic (zero floating-point literals, zero raw \texttt{/} operators, pure Python standard library).
@@ -743,16 +743,16 @@ Table~\ref{tab:lean-index} indexes the correspondence between the mathematical r
 \toprule
 Lean module & Kernel-verified theorem identifier & Paper result \\
 \midrule
-\texttt{DATG.Core.\allowbreak GaloisResidual} ($2{,}172$ LoC, $64$ public thms/lems) & \texttt{weighted\us closure\us boundary\us submodular}, \texttt{weightedExpansion\us submodular}, \texttt{weightedReachBoundary\us submodular} & Pointwise weighted submodularity of $b_w$ and $b_{w,1..k}$ (Thm.~\ref{thm:closure-submod}) \\
+\texttt{DATG.Core.\allowbreak GaloisResidual} ($2{,}666$ LoC, $85$ thms) & \texttt{weighted\us closure\us boundary\us submodular}, \texttt{weightedExpansion\us submodular}, \texttt{weightedReachBoundary\us submodular} & Pointwise weighted submodularity of $b_w$ and $b_{w,1..k}$ (Thm.~\ref{thm:closure-submod}) \\
  & \texttt{galoisResidualK\us expandK\us qfree}, \texttt{galoisResidual\us expand\us mem\us extQ} & All-$q$ $\QFree(q)$ preservation ($k+1 \le q$) \& $\Ext_q(G)$ endomorphism (Thm.~\ref{thm:allq-galois}) \\
  & \texttt{isSaturated\us iff\us isWeightedSaturated\us ones} & Local vs.\ global saturation at $w \equiv \one$ (Def.~\ref{def:weighted-sat}) \\
  & \texttt{weighted\us residual\us le\us of\us tournament} & Weighted tournament pair-energy base case (Lem.~\ref{lem:weighted-tourn}) \\
  & \texttt{weighted\us residual\us le\us of\us saturated} & Full weighted saturation-contraction $\Phi_w(G \setminus H) \le \Phi_w(H)$, arbitrary $w : V \to \N$ incl.\ zeros (Thm.~\ref{thm:weighted-sat-contraction}) \\
  & \texttt{exists\us weighted\us expanding\us subset\us of\us posIndeg}, \texttt{exists\us weighted\us expanding\us subset} & Weighted set-expansion via positive perturbation $w' = (|V|+1)w + 1$ (Thm.~\ref{thm:weighted-set-exp}) \\
  & \texttt{strict\us weighted\us deficit\us of\us augmentation} & Generalized weighted greedy augmentation (Lem.~\ref{lem:greedy-aug}) \\
- & \texttt{allQ\us weighted\us deletion\us step}, \texttt{allQ\us weighted\us subsetDeficit}, \texttt{allQ\us weighted\us shell\us contraction} & All-$q$ weighted Seacrest arc-deletion \& shell contraction (Thm.~\ref{thm:allq-seacrest}) \\
+ & \texttt{allQ\us weighted\us deletion\us step}, \texttt{allQ\us weighted\us subsetDeficit}, \texttt{allQ\us weighted\us shell\us contraction}, \texttt{allQ\us real\us weighted\us shell\us contraction} & All-$q$ integer- and real-weighted Seacrest arc-deletion \& shell contraction (Thm.~\ref{thm:allq-seacrest}) \\
 \midrule
-\texttt{DATG.Targets.\allowbreak SNC} ($141$ LoC, $5$ thms) & \texttt{weighted\us seymour\us second\us neighborhood\us theorem} & Integer vertex-weighted SNC (Thm.~\ref{thm:weighted-snc}) \\
+\texttt{DATG.Targets.\allowbreak SNC} ($144$ LoC, $6$ thms) & \texttt{weighted\us seymour\us second\us neighborhood\us theorem} & Integer vertex-weighted SNC (Thm.~\ref{thm:weighted-snc}) \\
  & \texttt{real\us weighted\us seymour\us second\us neighborhood\us theorem} & Nonnegative real vertex-weighted SNC (Thm.~\ref{thm:real-weighted-snc}) \\
  & \texttt{seymour\us second\us neighborhood\us theorem}, \texttt{weighted\us seymour\us of\us dpcg\us simpleDigraph}, \texttt{seymour\us of\us dpcg\us simpleDigraph} & Unweighted SNC \& \texttt{DPCG.SimpleDigraph} bridges \\
 \midrule

@@ -5,20 +5,41 @@ Released under Apache 2.0 license.
 import DATG.Core.DPCG
 import DATG.Core.HoleRotation
 import DATG.Core.Coverage
+import DATG.Core.CutFlow
+import DATG.Core.DirectedTreewidth
+import DATG.Core.PlanarDuality
+import DATG.Core.MatroidIntersection
+import DATG.Core.CombinatorialNullstellensatz
+import DATG.Core.DirectedConnectivity
+import DATG.Core.LayeredGirth
+import DATG.Core.AdditiveStructure
+import DATG.Core.GaloisResidual
 
 /-!
-# DATG.Core.Bridges — Canonical Digraph Representation Bijections & Minimax–Coverage Bridges
+# DATG.Core.Bridges — Grand Canonical Representation Bridges & Multi-Engine Corollaries
 
-Pure representation-equivalence layer unifying `DATG.Core.DPCG.SimpleDigraph`,
-`DATG.Core.HoleRotation.Digraph`, and `DATG.Core.Coverage.Digraph`:
+Pure representation-equivalence and multi-engine unification layer across `DATG.Core`:
 
-1. **Canonical Bijections:** `dpcgEquivHR`, `dpcgEquivCov`, `hrEquivCov`.
+1. **Canonical Digraph Bijections:** `dpcgEquivHR`, `dpcgEquivCov`, `hrEquivCov`.
 2. **Exact Invariant Preservation:** `IsSinkFree`/`SinkFree`, `IsIndep`, `inN`/`closedIn`/`iterClosedIn`,
    `IsQuasiKernel`, `Reachable`, `IsStronglyConnected`, `IsModule`/`IsPrime`, `IsAcyclic`, and
    `HasFracAcyclicCover ↔ DPCG.vecChiF ≤ θ`.
 3. **Pure Minimax–Coverage Equalities:** `hasCovGe_iff_le_dpcg_gammaCov`,
    `cov_gammaCov_eq_dpcg_gammaCov`, `hasHalfCovGe_iff_le_dpcg_gammaCovHalf`, and
    `cov_gammaHalfCov_eq_dpcg_gammaCovHalf`.
+4. **Grand Canonical Unification Across All Core Graph/Digraph Representations:**
+   - `Coverage.Digraph ↔ CutFlow.MultiDigraph` (`covToMulti`, `multiToCov`) and
+     `Coverage.Digraph ↔ DirectedConnectivity.CapDigraph` (`covToCap`, `capToCov`).
+   - Underlying `SimpleGraph` unification across `HoleRotation`, `Coverage`, `DPCG`, `CutFlow`,
+     and `PlanarDuality.CombMap.toSimpleGraph`.
+   - `PlanarDuality.OrientedCombMap` → `CutFlow.MultiDigraph`, `HoleRotation.Digraph`,
+     `Coverage.Digraph`, and `DPCG.SimpleDigraph`.
+   - `AdditiveStructure.IsVertexTransitive ↔ LayeredGirth.IsVertexTransitive`.
+   - `DirectedConnectivity.dirGirth = LayeredGirth.dirGirth` and exact `GaloisResidual.QFree`
+     characterizations.
+5. **Flagship Four-Engine Corollary — Alon–Tarsi (1992) Planar Bipartite 3-List-Colorability:**
+   `planar_bipartite_three_list_colorable`, fusing `PlanarDuality` × `CutFlow` ×
+   `MatroidIntersection` × `CombinatorialNullstellensatz`.
 -/
 
 namespace DATG.Core.Bridges
@@ -291,8 +312,8 @@ theorem dpcgToHR_hasFracAcyclicCover_iff_vecChiF_le [Fintype V] [DecidableEq V] 
     (D : DPCG.SimpleDigraph V) [Fintype (DPCG.AcyclicSet D)] {θ : ℝ} (hθ : 0 < θ) :
     (dpcgToHR D).HasFracAcyclicCover θ ↔ DPCG.vecChiF D ≤ θ := by
   rw [DPCG.vecChiF_eq_inv_vPrimal]
-  have hv_pos : 0 < DPCG.vPrimal (DPCG.nlMatrix D) :=
-    DPCG.vPrimal_pos_of_row_pos (DPCG.nlMatrix_row_pos D)
+  have hv_pos : 0 < DPCG.vPrimal (DPCG.acyclicCoverMatrix D) :=
+    DPCG.vPrimal_pos_of_row_pos (DPCG.acyclicCoverMatrix_row_pos D)
   constructor
   · rintro ⟨_, x, hx_nonneg, hx_acyc, hx_sum, hx_cov⟩
     let S_sum : ℝ := ∑ U : DPCG.AcyclicSet D, x U.1
@@ -308,7 +329,7 @@ theorem dpcgToHR_hasFracAcyclicCover_iff_vecChiF_le [Fintype V] [DecidableEq V] 
         rw [hsum_val]
         exact Finset.sum_le_univ_sum_of_nonneg hx_nonneg
       exact hsub.trans hx_sum
-    have hcov_sub : ∀ v : V, 1 ≤ ∑ U : DPCG.AcyclicSet D, DPCG.nlMatrix D v U * x U.1 := by
+    have hcov_sub : ∀ v : V, 1 ≤ ∑ U : DPCG.AcyclicSet D, DPCG.acyclicCoverMatrix D v U * x U.1 := by
       intro v
       have h1 : (1 : ℝ) ≤ ∑ U ∈ Finset.univ.filter (fun U : Finset V => v ∈ U), x U := by
         convert hx_cov v using 2
@@ -324,15 +345,15 @@ theorem dpcgToHR_hasFracAcyclicCover_iff_vecChiF_le [Fintype V] [DecidableEq V] 
             ⟨Finset.mem_univ U, (Finset.mem_filter.mp hU).2, lt_of_not_ge hgt⟩)
         exact le_antisymm hle0 (hx_nonneg U)
       have h3 : ∑ U ∈ Finset.univ.filter (fun U : Finset V => v ∈ U ∧ 0 < x U), x U ≤
-          ∑ U : DPCG.AcyclicSet D, DPCG.nlMatrix D v U * x U.1 := by
+          ∑ U : DPCG.AcyclicSet D, DPCG.acyclicCoverMatrix D v U * x U.1 := by
         have hrewrite :
-            ∑ U : DPCG.AcyclicSet D, DPCG.nlMatrix D v U * x U.1 =
+            ∑ U : DPCG.AcyclicSet D, DPCG.acyclicCoverMatrix D v U * x U.1 =
               ∑ U ∈ (Finset.univ.filter (fun U : DPCG.AcyclicSet D => v ∈ U.1)).image Subtype.val,
                 x U := by
           rw [Finset.sum_image (fun a _ b _ hab => Subtype.ext hab)]
           rw [Finset.sum_filter]
           refine Finset.sum_congr rfl fun U _ => ?_
-          unfold DPCG.nlMatrix
+          unfold DPCG.acyclicCoverMatrix
           split_ifs <;> ring
         rw [hrewrite]
         refine Finset.sum_le_sum_of_subset_of_nonneg (fun U hU => ?_) (fun U _ _ => hx_nonneg U)
@@ -345,9 +366,9 @@ theorem dpcgToHR_hasFracAcyclicCover_iff_vecChiF_le [Fintype V] [DecidableEq V] 
     have hS_pos : 0 < S_sum := by
       let v0 : V := Classical.arbitrary V
       have h1 := hcov_sub v0
-      have h2 : ∑ U : DPCG.AcyclicSet D, DPCG.nlMatrix D v0 U * x U.1 ≤ S_sum := by
+      have h2 : ∑ U : DPCG.AcyclicSet D, DPCG.acyclicCoverMatrix D v0 U * x U.1 ≤ S_sum := by
         refine Finset.sum_le_sum fun U _ => ?_
-        unfold DPCG.nlMatrix
+        unfold DPCG.acyclicCoverMatrix
         split_ifs
         · simp
         · simp [hx_nonneg U.1]
@@ -358,25 +379,25 @@ theorem dpcgToHR_hasFracAcyclicCover_iff_vecChiF_le [Fintype V] [DecidableEq V] 
         sum_eq_one := by
           rw [← Finset.sum_div]
           exact div_self (ne_of_gt hS_pos) }
-    have hrow : 1 / S_sum ≤ DPCG.rowMin (DPCG.nlMatrix D) p := by
+    have hrow : 1 / S_sum ≤ DPCG.rowMin (DPCG.acyclicCoverMatrix D) p := by
       rw [DPCG.le_rowMin_iff]
       intro v
-      have hmv : DPCG.matVec (DPCG.nlMatrix D) p v =
-          (∑ U : DPCG.AcyclicSet D, DPCG.nlMatrix D v U * x U.1) / S_sum := by
+      have hmv : DPCG.matVec (DPCG.acyclicCoverMatrix D) p v =
+          (∑ U : DPCG.AcyclicSet D, DPCG.acyclicCoverMatrix D v U * x U.1) / S_sum := by
         simp only [DPCG.matVec, Finset.sum_div]
         refine Finset.sum_congr rfl fun U _ => by
-          change DPCG.nlMatrix D v U * (x U.1 / S_sum) = DPCG.nlMatrix D v U * x U.1 / S_sum
+          change DPCG.acyclicCoverMatrix D v U * (x U.1 / S_sum) = DPCG.acyclicCoverMatrix D v U * x U.1 / S_sum
           ring
       rw [hmv]
       exact div_le_div_of_nonneg_right (hcov_sub v) (le_of_lt hS_pos)
-    have hvp : 1 / θ ≤ DPCG.vPrimal (DPCG.nlMatrix D) :=
+    have hvp : 1 / θ ≤ DPCG.vPrimal (DPCG.acyclicCoverMatrix D) :=
       (one_div_le_one_div_of_le hS_pos hS_le).trans (hrow.trans (DPCG.rowMin_le_vPrimal _ p))
-    have hinv : (DPCG.vPrimal (DPCG.nlMatrix D))⁻¹ ≤ (1 / θ)⁻¹ :=
+    have hinv : (DPCG.vPrimal (DPCG.acyclicCoverMatrix D))⁻¹ ≤ (1 / θ)⁻¹ :=
       inv_anti₀ (one_div_pos.mpr hθ) hvp
     simpa [one_div] using hinv
   · intro hchi
-    obtain ⟨p, hp⟩ := DPCG.exists_rowMin_eq_vPrimal (DPCG.nlMatrix D)
-    have hv_ge : 1 / θ ≤ DPCG.vPrimal (DPCG.nlMatrix D) := by
+    obtain ⟨p, hp⟩ := DPCG.exists_rowMin_eq_vPrimal (DPCG.acyclicCoverMatrix D)
+    have hv_ge : 1 / θ ≤ DPCG.vPrimal (DPCG.acyclicCoverMatrix D) := by
       have hinv := inv_anti₀ (inv_pos.mpr hv_pos) hchi
       simpa [one_div] using hinv
     let x : Finset V → ℝ := fun U =>
@@ -412,16 +433,16 @@ theorem dpcgToHR_hasFracAcyclicCover_iff_vecChiF_le [Fintype V] [DecidableEq V] 
         · rfl
       rw [hsum_eq, p.sum_eq_one, mul_one]
     · intro v
-      have hmv_ge : 1 / θ ≤ DPCG.matVec (DPCG.nlMatrix D) p v := by
-        calc 1 / θ ≤ DPCG.vPrimal (DPCG.nlMatrix D) := hv_ge
-          _ = DPCG.rowMin (DPCG.nlMatrix D) p := hp.symm
-          _ ≤ DPCG.matVec (DPCG.nlMatrix D) p v := DPCG.rowMin_le _ _ _
-      have hmul : 1 ≤ θ * DPCG.matVec (DPCG.nlMatrix D) p v := by
+      have hmv_ge : 1 / θ ≤ DPCG.matVec (DPCG.acyclicCoverMatrix D) p v := by
+        calc 1 / θ ≤ DPCG.vPrimal (DPCG.acyclicCoverMatrix D) := hv_ge
+          _ = DPCG.rowMin (DPCG.acyclicCoverMatrix D) p := hp.symm
+          _ ≤ DPCG.matVec (DPCG.acyclicCoverMatrix D) p v := DPCG.rowMin_le _ _ _
+      have hmul : 1 ≤ θ * DPCG.matVec (DPCG.acyclicCoverMatrix D) p v := by
         have := mul_le_mul_of_nonneg_left hmv_ge (le_of_lt hθ)
         rwa [mul_one_div_cancel (ne_of_gt hθ)] at this
-      have hsum_v : θ * DPCG.matVec (DPCG.nlMatrix D) p v =
+      have hsum_v : θ * DPCG.matVec (DPCG.acyclicCoverMatrix D) p v =
           ∑ U ∈ Finset.univ.filter (fun U : Finset V => v ∈ U), x U := by
-        unfold DPCG.matVec DPCG.nlMatrix
+        unfold DPCG.matVec DPCG.acyclicCoverMatrix
         rw [Finset.mul_sum]
         have hsub : ∑ U : DPCG.AcyclicSet D, θ * ((if v ∈ U.1 then (1 : ℝ) else 0) * p U) =
             ∑ U ∈ (Finset.univ.filter (fun U : DPCG.AcyclicSet D => v ∈ U.1)).image Subtype.val,
@@ -596,5 +617,1077 @@ theorem cov_gammaHalfCov_eq_dpcg_gammaCovHalf [Nonempty V] (D : DPCG.SimpleDigra
 
 
 end CrossEngine
+
+/-! ## Section 4: Multigraph, Capacity, Underlying-Graph, Planar-Map, VT & Girth Bridges -/
+
+section MultiAndCapBridges
+
+variable {V A : Type*}
+
+/-- Arc subtype of a simple loopless `Coverage.Digraph`. -/
+abbrev CovArc (D : Coverage.Digraph V) : Type _ :=
+  {e : V × V // D.adj e.1 e.2}
+
+/-- Canonical simple-multidigraph embedding `Coverage.Digraph → CutFlow.MultiDigraph`. -/
+def covToMulti (D : Coverage.Digraph V) : CutFlow.MultiDigraph V (CovArc D) where
+  src e := e.1.1
+  tgt e := e.1.2
+  loopless e h := D.loopless e.1.1 (h ▸ e.2)
+
+/-- Underlying simple digraph projection `CutFlow.MultiDigraph → Coverage.Digraph`. -/
+def multiToCov (H : CutFlow.MultiDigraph V A) : Coverage.Digraph V where
+  adj u v := ∃ a : A, H.src a = u ∧ H.tgt a = v
+  loopless v := by
+    rintro ⟨a, hs, ht⟩
+    exact H.loopless a (hs.trans ht.symm)
+
+@[simp] theorem multiToCov_adj_iff (H : CutFlow.MultiDigraph V A) (u v : V) :
+    (multiToCov H).adj u v ↔ ∃ a : A, H.src a = u ∧ H.tgt a = v := Iff.rfl
+
+@[simp] theorem covToMulti_adj_iff (D : Coverage.Digraph V) (u v : V) :
+    (∃ e : CovArc D, (covToMulti D).src e = u ∧ (covToMulti D).tgt e = v) ↔ D.adj u v := by
+  constructor
+  · rintro ⟨⟨⟨u', v'⟩, h⟩, rfl, rfl⟩; exact h
+  · intro h; exact ⟨⟨(u, v), h⟩, rfl, rfl⟩
+
+/-- Exact round-trip: `multiToCov (covToMulti D) = D`. -/
+@[simp] theorem multiToCov_covToMulti (D : Coverage.Digraph V) :
+    multiToCov (covToMulti D) = D := by
+  ext u v
+  exact covToMulti_adj_iff D u v
+
+/-- `covToMulti D` has no parallel arcs. -/
+theorem covToMulti_no_parallel (D : Coverage.Digraph V) {e₁ e₂ : CovArc D}
+    (hs : (covToMulti D).src e₁ = (covToMulti D).src e₂)
+    (ht : (covToMulti D).tgt e₁ = (covToMulti D).tgt e₂) : e₁ = e₂ :=
+  Subtype.ext (Prod.ext hs ht)
+
+/-- Reversal commutes with `multiToCov`. -/
+@[simp] theorem multiToCov_rev (H : CutFlow.MultiDigraph V A) :
+    multiToCov H.rev = (multiToCov H).op := by
+  ext u v
+  constructor <;> rintro ⟨a, h1, h2⟩ <;> exact ⟨a, h2, h1⟩
+
+/-- Canonical unit-capacity embedding `Coverage.Digraph → DirectedConnectivity.CapDigraph`. -/
+noncomputable def covToCap (D : Coverage.Digraph V) : DirectedConnectivity.CapDigraph V where
+  cap u v := if D.adj u v then 1 else 0
+  loopless v := by simp [D.loopless v]
+
+/-- Positive-capacity support projection `DirectedConnectivity.CapDigraph → Coverage.Digraph`. -/
+def capToCov (G : DirectedConnectivity.CapDigraph V) : Coverage.Digraph V where
+  adj u v := 0 < G.cap u v
+  loopless v h := by simp [G.loopless v] at h
+
+@[simp] theorem covToCap_cap_eq_one_iff (D : Coverage.Digraph V) (u v : V) :
+    (covToCap D).cap u v = 1 ↔ D.adj u v := by
+  simp [covToCap]
+
+theorem covToCap_cap_le_one (D : Coverage.Digraph V) (u v : V) :
+    (covToCap D).cap u v ≤ 1 := by
+  dsimp only [covToCap]
+  split_ifs <;> omega
+
+/-- Exact round-trip: `capToCov (covToCap D) = D`. -/
+@[simp] theorem capToCov_covToCap (D : Coverage.Digraph V) :
+    capToCov (covToCap D) = D := by
+  ext u v
+  simp only [capToCov, covToCap]
+  split_ifs with h <;> simp [h]
+
+/-- Reversal commutes with `covToCap`. -/
+@[simp] theorem covToCap_rev (D : Coverage.Digraph V) :
+    (covToCap D).rev = covToCap D.op := by
+  ext u v
+  rfl
+
+/-- Exact cut-capacity equality between `covToCap` and `CutFlow.outArcs` of `covToMulti`. -/
+theorem covToCap_cutCap_eq_outArcs_card [Fintype V] [DecidableEq V]
+    (D : Coverage.Digraph V) (S : Finset V) :
+    DirectedConnectivity.cutCap (covToCap D) S = (CutFlow.outArcs (covToMulti D) S).card := by
+  dsimp only [DirectedConnectivity.cutCap, DirectedConnectivity.crossCap, covToCap]
+  rw [← Finset.sum_product']
+  have hsum : ∑ p ∈ S ×ˢ Sᶜ, (if D.adj p.1 p.2 then (1 : ℕ) else 0) =
+      ((S ×ˢ Sᶜ).filter fun p => D.adj p.1 p.2).card := by
+    rw [Finset.sum_boole, Nat.cast_id]
+  rw [hsum]
+  refine Finset.card_bij (fun p hp => ⟨p, (Finset.mem_filter.mp hp).2⟩) ?_ ?_ ?_
+  · intro p hp
+    rcases Finset.mem_filter.mp hp with ⟨hpS, _⟩
+    rcases Finset.mem_product.mp hpS with ⟨h1, h2⟩
+    exact CutFlow.mem_outArcs.mpr ⟨h1, Finset.mem_compl.mp h2⟩
+  · intro _ _ _ _ h
+    exact congrArg Subtype.val h
+  · intro e he
+    rcases CutFlow.mem_outArcs.mp he with ⟨h1, h2⟩
+    refine ⟨e.1, Finset.mem_filter.mpr
+      ⟨Finset.mem_product.mpr ⟨h1, Finset.mem_compl.mpr h2⟩, e.2⟩, rfl⟩
+
+end MultiAndCapBridges
+
+section UnderlyingGraphBridges
+
+variable {V A : Type*}
+
+/-- Underlying simple graph of a `Coverage.Digraph`. -/
+def covUnderlying (D : Coverage.Digraph V) : SimpleGraph V where
+  Adj u v := D.adj u v ∨ D.adj v u
+  symm := ⟨fun _ _ h => h.symm⟩
+  loopless := ⟨fun v h => h.elim (D.loopless v) (D.loopless v)⟩
+
+/-- Underlying simple graph of a `DPCG.SimpleDigraph`. -/
+def dpcgUnderlying (D : DPCG.SimpleDigraph V) : SimpleGraph V where
+  Adj u v := D.adj u v ∨ D.adj v u
+  symm := ⟨fun _ _ h => h.symm⟩
+  loopless := ⟨fun v h => h.elim (D.loopless v) (D.loopless v)⟩
+
+/-- Underlying simple graph of a `CutFlow.MultiDigraph`. -/
+def multiUnderlying (H : CutFlow.MultiDigraph V A) : SimpleGraph V where
+  Adj u v := ∃ a : A, (H.src a = u ∧ H.tgt a = v) ∨ (H.src a = v ∧ H.tgt a = u)
+  symm := ⟨fun _ _ ⟨a, h⟩ => ⟨a, h.symm⟩⟩
+  loopless := ⟨fun v ⟨a, h⟩ => by
+    rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> exact H.loopless a (h1.trans h2.symm)⟩
+
+@[simp] theorem covUnderlying_hrToCov (D : HoleRotation.Digraph V) :
+    covUnderlying (hrToCov D) = DirectedTreewidth.digraphUnderlying D := rfl
+
+@[simp] theorem dpcgUnderlying_eq_hr (D : DPCG.SimpleDigraph V) :
+    dpcgUnderlying D = DirectedTreewidth.digraphUnderlying (dpcgToHR D) := rfl
+
+@[simp] theorem dpcgUnderlying_eq_cov (D : DPCG.SimpleDigraph V) :
+    dpcgUnderlying D = covUnderlying (dpcgToCov D) := rfl
+
+theorem multiUnderlying_eq_covUnderlying (H : CutFlow.MultiDigraph V A) :
+    multiUnderlying H = covUnderlying (multiToCov H) := by
+  ext u v
+  simp only [multiUnderlying, covUnderlying, multiToCov_adj_iff]
+  constructor
+  · rintro ⟨a, h | h⟩
+    · exact Or.inl ⟨a, h⟩
+    · exact Or.inr ⟨a, h⟩
+  · rintro (⟨a, h⟩ | ⟨a, h⟩)
+    · exact ⟨a, Or.inl h⟩
+    · exact ⟨a, Or.inr h⟩
+
+@[simp] theorem multiUnderlying_covToMulti (D : Coverage.Digraph V) :
+    multiUnderlying (covToMulti D) = covUnderlying D := by
+  rw [multiUnderlying_eq_covUnderlying, multiToCov_covToMulti]
+
+/-- Reachability in `multiUnderlying H` coincides with `CutFlow.UndirReach H Finset.univ`. -/
+theorem multiUnderlying_reachable_iff_undirReach [Fintype A]
+    (H : CutFlow.MultiDigraph V A) (u v : V) :
+    (multiUnderlying H).Reachable u v ↔ CutFlow.UndirReach H Finset.univ u v := by
+  constructor
+  · rintro ⟨w⟩
+    induction w with
+    | nil => exact CutFlow.undirReach_refl H Finset.univ _
+    | @cons x y z hxy _ ih =>
+      rcases hxy with ⟨a, ha⟩
+      exact (Relation.ReflTransGen.single ⟨a, Finset.mem_univ a, ha⟩).trans ih
+  · intro h
+    induction h with
+    | refl => exact SimpleGraph.Reachable.refl u
+    | tail _ hstep ih =>
+      rcases hstep with ⟨a, _, ha⟩
+      exact ih.trans (SimpleGraph.Adj.reachable ⟨a, ha⟩)
+
+end UnderlyingGraphBridges
+
+section PlanarMapBridges
+
+variable {D : Type*} [Fintype D] [DecidableEq D]
+
+/-- Simple oriented combinatorial map viewed as a `CutFlow.MultiDigraph`. -/
+def orientedCombMapToMultiDigraph (M : PlanarDuality.OrientedCombMap D) (hS : M.IsSimpleMap) :
+    CutFlow.MultiDigraph M.Vertex M.FwdDarts :=
+  M.orientedToMultiDigraph (fun e => hS.1 e.1)
+
+/-- Simple oriented combinatorial map viewed as a `HoleRotation.Digraph`. -/
+def orientedCombMapToHR (M : PlanarDuality.OrientedCombMap D) (hS : M.IsSimpleMap) :
+    HoleRotation.Digraph M.Vertex :=
+  M.toDigraph hS
+
+/-- Simple oriented combinatorial map viewed as a `Coverage.Digraph`. -/
+def orientedCombMapToCov (M : PlanarDuality.OrientedCombMap D) (hS : M.IsSimpleMap) :
+    Coverage.Digraph M.Vertex :=
+  hrToCov (M.toDigraph hS)
+
+/-- Simple oriented combinatorial map viewed as a `DPCG.SimpleDigraph`. -/
+def orientedCombMapToDPCG (M : PlanarDuality.OrientedCombMap D) (hS : M.IsSimpleMap) :
+    DPCG.SimpleDigraph M.Vertex :=
+  hrToDPCG (M.toDigraph hS)
+
+/-- Exact consistency between `orientedCombMapToMultiDigraph` and `orientedCombMapToCov`. -/
+@[simp] theorem orientedCombMap_multiToCov_eq
+    (M : PlanarDuality.OrientedCombMap D) (hS : M.IsSimpleMap) :
+    multiToCov (orientedCombMapToMultiDigraph M hS) = orientedCombMapToCov M hS := rfl
+
+/-- Every simple oriented combinatorial map yields an oriented (digon-free) `Coverage.Digraph`. -/
+theorem orientedCombMapToCov_isOriented
+    (M : PlanarDuality.OrientedCombMap D) (hS : M.IsSimpleMap) :
+    (orientedCombMapToCov M hS).IsOriented :=
+  M.toDigraph_isOriented hS
+
+/-- The underlying simple graph of `M.toDigraph hS` equals `M.toSimpleGraph`. -/
+theorem orientedCombMap_underlying_eq_toSimpleGraph
+    (M : PlanarDuality.OrientedCombMap D) (hS : M.IsSimpleMap) :
+    DirectedTreewidth.digraphUnderlying (M.toDigraph hS) = M.toSimpleGraph := by
+  ext u v
+  rw [M.toCombMap.toSimpleGraph_adj_iff_of_simple hS]
+  constructor
+  · rintro (⟨e, hs, ht⟩ | ⟨e, hs, ht⟩)
+    · exact ⟨e.1, hs, ht⟩
+    · exact ⟨M.α e.1, ht, by rwa [M.α_invol]⟩
+  · rintro ⟨d, h1, h2⟩
+    by_cases hd : M.dir d = true
+    · exact Or.inl ⟨⟨d, hd⟩, h1, h2⟩
+    · have hαd : M.dir (M.α d) = true := by
+        rw [M.dir_α]; cases h : M.dir d <;> simp_all
+      exact Or.inr ⟨⟨M.α d, hαd⟩, h2, by unfold PlanarDuality.OrientedCombMap.tgt; rwa [M.α_invol]⟩
+
+/-- The underlying simple graph of `orientedCombMapToMultiDigraph` equals `M.toSimpleGraph`. -/
+theorem orientedCombMap_multiUnderlying_eq_toSimpleGraph
+    (M : PlanarDuality.OrientedCombMap D) (hS : M.IsSimpleMap) :
+    multiUnderlying (orientedCombMapToMultiDigraph M hS) = M.toSimpleGraph := by
+  rw [multiUnderlying_eq_covUnderlying, orientedCombMap_multiToCov_eq,
+    orientedCombMapToCov, covUnderlying_hrToCov]
+  exact orientedCombMap_underlying_eq_toSimpleGraph M hS
+
+end PlanarMapBridges
+
+section VertexTransitivityBridges
+
+variable {V : Type*}
+
+/-- Canonical bijection between `AdditiveStructure.digraphAutSubgroup G` and
+`LayeredGirth.DigraphIso G G`. -/
+def digraphAutEquivIso (G : Coverage.Digraph V) :
+    AdditiveStructure.digraphAutSubgroup G ≃ LayeredGirth.DigraphIso G G where
+  toFun σ := ⟨σ.1, σ.2⟩
+  invFun φ := ⟨φ.toEquiv, φ.map_adj⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- Exact equivalence between `AdditiveStructure.IsVertexTransitive` and
+`LayeredGirth.IsVertexTransitive`. -/
+theorem additive_isVertexTransitive_iff_layered (G : Coverage.Digraph V) :
+    AdditiveStructure.IsVertexTransitive G ↔ LayeredGirth.IsVertexTransitive G := by
+  constructor
+  · intro h u v
+    obtain ⟨σ, hσ⟩ := h u v
+    exact ⟨digraphAutEquivIso G σ, hσ⟩
+  · intro h u v
+    obtain ⟨φ, hφ⟩ := h u v
+    exact ⟨(digraphAutEquivIso G).symm φ, hφ⟩
+
+end VertexTransitivityBridges
+
+section GirthAndQFreeBridges
+
+variable {V : Type*}
+
+private lemma isDirWalk_reachIn_of_cons (D : Coverage.Digraph V) :
+    ∀ (a : V) (t : List V), DirectedConnectivity.IsDirWalk D (a :: t) →
+      GaloisResidual.ReachIn D t.length a ((a :: t).getLast (List.cons_ne_nil a t))
+  | a, [], _ => rfl
+  | a, b :: rest, hw => by
+    have ih := isDirWalk_reachIn_of_cons D b rest hw.2
+    rw [List.getLast_cons (List.cons_ne_nil b rest)]
+    exact ⟨b, hw.1, ih⟩
+
+private lemma hasCycleOfLen_of_isDirCycle {D : Coverage.Digraph V} {c : List V}
+    (hc : DirectedConnectivity.IsDirCycle D c) :
+    1 ≤ c.length ∧ GaloisResidual.HasCycleOfLen D c.length := by
+  rcases hc with ⟨hne, _, hwalk, hclose⟩
+  cases c with
+  | nil => exact (hne rfl).elim
+  | cons a t =>
+    refine ⟨by simp, a, ?_⟩
+    have hreach := isDirWalk_reachIn_of_cons D a t hwalk
+    have hstep : GaloisResidual.ReachIn D 1 ((a :: t).getLast (List.cons_ne_nil a t)) a :=
+      ⟨a, hclose, rfl⟩
+    simpa [List.length_cons] using GaloisResidual.reachIn_trans hreach hstep
+
+private lemma reachIn_iff_exists_walkFun (D : Coverage.Digraph V) (k : ℕ) (u v : V) :
+    GaloisResidual.ReachIn D k u v ↔
+      ∃ f : ℕ → V, f 0 = u ∧ f k = v ∧ ∀ i < k, D.adj (f i) (f (i + 1)) := by
+  induction k generalizing u with
+  | zero =>
+    constructor
+    · intro h; change u = v at h; exact ⟨fun _ => u, rfl, h, fun _ hi => by omega⟩
+    · rintro ⟨f, hf0, hfk, _⟩; exact hf0.symm.trans hfk
+  | succ k ih =>
+    constructor
+    · rintro ⟨w, huw, hwk⟩
+      obtain ⟨g, hg0, hgk, hgstep⟩ := (ih w).mp hwk
+      refine ⟨fun i => match i with | 0 => u | j + 1 => g j, rfl, hgk, fun i hi => ?_⟩
+      cases i with
+      | zero => simpa [hg0] using huw
+      | succ j => exact hgstep j (by omega)
+    · rintro ⟨f, hf0, hfk, hfstep⟩
+      refine ⟨f 1, hf0 ▸ hfstep 0 (Nat.succ_pos k), (ih (f 1)).mpr ?_⟩
+      exact ⟨fun j => f (j + 1), rfl, hfk, fun j hj => hfstep (j + 1) (by omega)⟩
+
+private lemma exists_isDirCycle_of_min_hasCycleOfLen {D : Coverage.Digraph V} {m : ℕ}
+    (hm1 : 1 ≤ m) (hcyc : GaloisResidual.HasCycleOfLen D m)
+    (hmin : ∀ k : ℕ, 1 ≤ k → k < m → ¬ GaloisResidual.HasCycleOfLen D k) :
+    ∃ c : List V, DirectedConnectivity.IsDirCycle D c ∧ c.length = m := by
+  rcases hcyc with ⟨v₀, hreach⟩
+  obtain ⟨f, hf0, hfm, hfstep⟩ := (reachIn_iff_exists_walkFun D m v₀ v₀).mp hreach
+  let c : List V := List.ofFn (fun i : Fin m => f i.val)
+  have hclen : c.length = m := List.length_ofFn
+  have hcne : c ≠ [] := by intro h; rw [h] at hclen; simp at hclen; omega
+  have hnodup : c.Nodup := by
+    rw [List.nodup_iff_injective_getElem]
+    intro ⟨i, hi⟩ ⟨j, hj⟩ heq
+    have hi' : i < m := by omega
+    have hj' : j < m := by omega
+    have hfeq : f i = f j := by simpa [c] using heq
+    by_contra hne
+    have hcontra : ∀ a b, a < b → b < m → f a = f b → False := fun a b hab hbm hfab => by
+      have hshort : GaloisResidual.HasCycleOfLen D (b - a) := by
+        refine ⟨f a, (reachIn_iff_exists_walkFun D (b - a) (f a) (f a)).mpr ?_⟩
+        refine ⟨fun t => f (a + t), by simp, ?_, fun t ht => ?_⟩
+        · dsimp only; rw [show a + (b - a) = b by omega, hfab]
+        · simpa [Nat.add_assoc] using hfstep (a + t) (by omega)
+      exact hmin (b - a) (by omega) (by omega) hshort
+    rcases lt_or_gt_of_ne (fun h => hne (Fin.ext h)) with hlt | hgt
+    · exact hcontra i j hlt hj' hfeq
+    · exact hcontra j i hgt hi' hfeq.symm
+  have hwalk : DirectedConnectivity.IsDirWalk D c := by
+    suffices ∀ (k : ℕ) (hk : k ≤ m) (l : List V) (hl : l.length = k),
+        (∀ (i : ℕ) (hi : i < k), l[i]'(by omega) = f (m - k + i)) →
+        DirectedConnectivity.IsDirWalk D l by
+      exact this m le_rfl c hclen (fun i hi => by simp [c])
+    intro k
+    induction k with
+    | zero =>
+      intro _ l hl _; cases l with | nil => trivial | cons _ _ => simp at hl
+    | succ k ih =>
+      intro hk l hl hget
+      cases l with
+      | nil => simp at hl
+      | cons a r =>
+        cases r with
+        | nil => trivial
+        | cons b rest =>
+          have ha : a = f (m - (k + 1)) := by
+            have := hget 0 (Nat.succ_pos k); simpa using this
+          have hb : b = f (m - (k + 1) + 1) := by
+            have h1 : 1 < k + 1 := by simp at hl; omega
+            have := hget 1 h1; simpa using this
+          refine ⟨by rw [ha, hb]; exact hfstep (m - (k + 1)) (by omega),
+            ih (by omega) (b :: rest) (by simpa using hl) (fun i hi => ?_)⟩
+          have h1 := hget (i + 1) (by omega)
+          have hidx : m - (k + 1) + (i + 1) = m - k + i := by omega
+          simpa [hidx] using h1
+  have hhead : c.head hcne = f 0 := by
+    rw [List.head_eq_getElem_zero]; simp [c]
+  have hlast : c.getLast hcne = f (m - 1) := by
+    rw [List.getLast_eq_getElem]; simp [c, hclen]
+  have hclose : D.adj (c.getLast hcne) (c.head hcne) := by
+    rw [hlast, hhead, hf0, ← hfm]
+    have h1 := hfstep (m - 1) (by omega)
+    rwa [show m - 1 + 1 = m by omega] at h1
+  exact ⟨c, ⟨hcne, hnodup, hwalk, hclose⟩, hclen⟩
+
+/-- **Exact Directed-Girth Equality (`DirectedConnectivity.dirGirth = LayeredGirth.dirGirth`):**
+The infimum length of a simple directed cycle equals the minimum length of a closed directed walk. -/
+theorem directedConnectivity_dirGirth_eq_layeredGirth (D : Coverage.Digraph V) :
+    DirectedConnectivity.dirGirth D = LayeredGirth.dirGirth D := by
+  unfold DirectedConnectivity.dirGirth LayeredGirth.dirGirth
+  by_cases h : ∃ m : ℕ, 1 ≤ m ∧ GaloisResidual.HasCycleOfLen D m
+  · rw [dite_eq_left h]
+    let m := Nat.find h
+    have hm_spec : 1 ≤ m ∧ GaloisResidual.HasCycleOfLen D m := Nat.find_spec h
+    have hm_min : ∀ k : ℕ, 1 ≤ k → k < m → ¬ GaloisResidual.HasCycleOfLen D k :=
+      fun k hk1 hkm hcyc => Nat.find_min h hkm ⟨hk1, hcyc⟩
+    apply le_antisymm
+    · obtain ⟨c, hc, hclen⟩ := exists_isDirCycle_of_min_hasCycleOfLen hm_spec.1 hm_spec.2 hm_min
+      exact sInf_le ⟨c, hc, by rw [hclen]⟩
+    · refine le_sInf ?_
+      rintro d ⟨c, hc, rfl⟩
+      obtain ⟨hlen1, hcyc⟩ := hasCycleOfLen_of_isDirCycle hc
+      exact Nat.cast_le.mpr (Nat.find_min' h ⟨hlen1, hcyc⟩)
+  · rw [dite_eq_right h]
+    rw [sInf_eq_top]
+    rintro d ⟨c, hc, rfl⟩
+    obtain ⟨hlen1, hcyc⟩ := hasCycleOfLen_of_isDirCycle hc
+    exact (h ⟨c.length, hlen1, hcyc⟩).elim
+
+/-- Exact equivalence `GaloisResidual.QFree D q ↔ (q : ENat) < LayeredGirth.dirGirth D`. -/
+theorem qFree_iff_lt_layeredDirGirth (D : Coverage.Digraph V) (q : ℕ) :
+    GaloisResidual.QFree D q ↔ (q : ENat) < LayeredGirth.dirGirth D := by
+  unfold GaloisResidual.QFree LayeredGirth.dirGirth
+  by_cases h : ∃ m : ℕ, 1 ≤ m ∧ GaloisResidual.HasCycleOfLen D m
+  · rw [dite_eq_left h, Nat.cast_lt]
+    constructor
+    · intro hq
+      by_contra hle
+      push Not at hle
+      have hspec := Nat.find_spec h
+      exact hq (Nat.find h) hspec.1 hle hspec.2
+    · intro hlt m hm1 hmq hcyc
+      have hle : Nat.find h ≤ m := Nat.find_min' h ⟨hm1, hcyc⟩
+      omega
+  · rw [dite_eq_right h]
+    constructor
+    · intro _; exact ENat.natCast_lt_top q
+    · intro _ m hm1 _ hcyc; exact h ⟨m, hm1, hcyc⟩
+
+/-- Exact equivalence `GaloisResidual.QFree D q ↔ (q : ENat) < DirectedConnectivity.dirGirth D`. -/
+theorem qFree_iff_lt_directedConnectivity_dirGirth (D : Coverage.Digraph V) (q : ℕ) :
+    GaloisResidual.QFree D q ↔ (q : ENat) < DirectedConnectivity.dirGirth D := by
+  rw [directedConnectivity_dirGirth_eq_layeredGirth]
+  exact qFree_iff_lt_layeredDirGirth D q
+
+end GirthAndQFreeBridges
+
+/-! ## Section 5: Alon–Tarsi (1992) Planar Bipartite 3-List-Colorability
+
+Four-engine fusion combining:
+- `DATG.Core.PlanarDuality` (Euler's formula & triangle-free planar edge bound on edge submaps),
+- `DATG.Core.CutFlow` (`MultiDigraph` & undirected connected components),
+- `DATG.Core.MatroidIntersection` (Edmonds's 1965 Matroid Covering Theorem on `graphicMatroid`),
+- `DATG.Core.CombinatorialNullstellensatz` (Alon–Tarsi 1992 bipartite list-coloring theorem).
+-/
+
+section AlonTarsiPlanarBipartite
+
+/-- Every finite simple triangle-free planar combinatorial map satisfies
+`M.numEdges ≤ 2 * (M.numVertices - M.numComps)` (allowing pendant vertices and disconnected maps). -/
+theorem triangleFree_planar_numEdges_le_two_mul_sub_comps.{u} :
+    ∀ {D : Type u} [Fintype D] [DecidableEq D] (M : PlanarDuality.CombMap D),
+      M.IsPlanarMap → M.IsSimpleMap →
+      (∀ d₁ d₂ d₃ : D,
+        M.vertOf (M.α d₁) = M.vertOf d₂ →
+        M.vertOf (M.α d₂) = M.vertOf d₃ →
+        M.vertOf (M.α d₃) ≠ M.vertOf d₁) →
+      M.numEdges ≤ 2 * (M.numVertices - M.numComps) := by
+  suffices h : ∀ (n : ℕ) {D : Type u} [Fintype D] [DecidableEq D] (M : PlanarDuality.CombMap D),
+      Fintype.card D = n → M.IsPlanarMap → M.IsSimpleMap →
+      (∀ d₁ d₂ d₃ : D,
+        M.vertOf (M.α d₁) = M.vertOf d₂ →
+        M.vertOf (M.α d₂) = M.vertOf d₃ →
+        M.vertOf (M.α d₃) ≠ M.vertOf d₁) →
+      M.numEdges ≤ 2 * (M.numVertices - M.numComps) from
+    fun {D} _ _ M => h (Fintype.card D) M rfl
+  intro n
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    intro D _ _ M hn hP hS htf
+    by_cases hE : IsEmpty D
+    · have h0 : M.numEdges = 0 := by
+        have h1 := M.two_mul_numEdges_eq_card
+        have hc : Fintype.card D = 0 := Fintype.card_eq_zero
+        omega
+      omega
+    · rw [not_isEmpty_iff] at hE
+      by_cases hconn : M.numComps = 1
+      · by_cases hmin : ∀ v : M.Vertex, 2 ≤ M.vertexDeg v
+        · have hbound := M.triangleFree_planar_edge_bound hconn hP
+            (PlanarDuality.CombMap.triangleFree_faceDeg_ge_four M hS htf hmin)
+          omega
+        · push Not at hmin
+          obtain ⟨v, hv⟩ := hmin
+          obtain ⟨d₀, hd₀⟩ := PlanarDuality.orbitOf_surjective M.σ v
+          have hσ0 : M.σ d₀ = d₀ := by
+            have h1 : d₀ ∈ Finset.univ.filter fun x => PlanarDuality.orbitOf M.σ x = v :=
+              Finset.mem_filter.mpr ⟨Finset.mem_univ d₀, hd₀⟩
+            have h2 : M.σ d₀ ∈ Finset.univ.filter fun x => PlanarDuality.orbitOf M.σ x = v :=
+              Finset.mem_filter.mpr ⟨Finset.mem_univ _, (PlanarDuality.orbitOf_apply M.σ d₀).trans hd₀⟩
+            exact Finset.card_le_one.mp (by omega : M.vertexDeg v ≤ 1) _ h2 _ h1
+          have hVge2 : 2 ≤ M.numVertices := by
+            have hne : M.vertOf d₀ ≠ M.vertOf (M.α d₀) := hS.1 d₀
+            have hpair : ({M.vertOf d₀, M.vertOf (M.α d₀)} : Finset M.Vertex).card ≤ Fintype.card M.Vertex :=
+              Finset.card_le_univ _
+            rw [Finset.card_pair hne] at hpair
+            exact hpair
+          by_cases hfix1 : M.σ (M.α d₀) = M.α d₀
+          · have hsub : Subsingleton M.Comp :=
+              Fintype.card_le_one_iff_subsingleton.mp (by unfold PlanarDuality.CombMap.numComps at hconn; omega)
+            have hall : ∀ d : D, d = d₀ ∨ d = M.α d₀ := fun d => by
+              have hrel : M.compRel d₀ d := M.compOf_eq_iff.mp (hsub.elim _ _)
+              exact (M.compRel_invariant (P := fun x => x = d₀ ∨ x = M.α d₀)
+                (fun x => by
+                  constructor
+                  · rintro (rfl | rfl)
+                    · exact Or.inl hσ0
+                    · exact Or.inr hfix1
+                  · rintro (h | h)
+                    · exact Or.inl (M.σ.injective (h.trans hσ0.symm))
+                    · exact Or.inr (M.σ.injective (h.trans hfix1.symm)))
+                (fun x => by
+                  constructor
+                  · rintro (rfl | rfl)
+                    · exact Or.inr rfl
+                    · exact Or.inl (M.α_invol d₀)
+                  · rintro (h | h)
+                    · exact Or.inr (by rw [← h, M.α_invol])
+                    · exact Or.inl (M.α.injective h))
+                hrel).mp (Or.inl rfl)
+            have hcardD : Fintype.card D = 2 := by
+              have huniv : (Finset.univ : Finset D) = {d₀, M.α d₀} := by
+                ext d; simp [hall d]
+              rw [← Finset.card_univ, huniv, Finset.card_pair (M.α_ne d₀).symm]
+            have hE1 : M.numEdges = 1 := by
+              have := M.two_mul_numEdges_eq_card; omega
+            omega
+          · let d₁ := M.σ (M.α d₀)
+            have hd1_ne0 : d₁ ≠ d₀ := by
+              intro h
+              have h1 : M.σ (M.α d₀) = M.σ d₀ := h.trans hσ0.symm
+              exact M.α_ne d₀ (M.σ.injective h1)
+            have hd1_neα : d₁ ≠ M.α d₀ := hfix1
+            let M' := M.deleteEdge d₀
+            have hcard_lt : Fintype.card {d : D // d ≠ d₀ ∧ d ≠ M.α d₀} < n := by
+              have := M.deleteEdge_card d₀; omega
+            have htf' : ∀ x₁ x₂ x₃ : {d : D // d ≠ d₀ ∧ d ≠ M.α d₀},
+                M'.vertOf (M'.α x₁) = M'.vertOf x₂ →
+                M'.vertOf (M'.α x₂) = M'.vertOf x₃ →
+                M'.vertOf (M'.α x₃) ≠ M'.vertOf x₁ := by
+              intro x₁ x₂ x₃ h12 h23 h31
+              exact htf x₁.1 x₂.1 x₃.1
+                ((M.deleteEdge_vertOf_eq_iff d₀ (M'.α x₁) x₂).mp h12)
+                ((M.deleteEdge_vertOf_eq_iff d₀ (M'.α x₂) x₃).mp h23)
+                ((M.deleteEdge_vertOf_eq_iff d₀ (M'.α x₃) x₁).mp h31)
+            have hih := ih _ hcard_lt M' rfl (M.isPlanarMap_deleteEdge hP d₀)
+              (M.isSimpleMap_deleteEdge hS d₀) htf'
+            have hE' : M'.numEdges + 1 = M.numEdges := M.deleteEdge_numEdges d₀
+            have hC' : 1 ≤ M'.numComps :=
+              Fintype.card_pos_iff.mpr ⟨M'.compOf ⟨d₁, hd1_ne0, hd1_neα⟩⟩
+            have hdrop : (M.numVertices : ℤ) - (M'.numVertices : ℤ) = 1 := by
+              have hsp := PlanarDuality.numOrbits_spliceOutPair M.σ (M.α_ne d₀).symm
+              change (M.numVertices : ℤ) - (M'.numVertices : ℤ) = _ at hsp
+              rw [ite_eq_right (fun h => hfix1 h.2), ite_eq_left (Or.inl ⟨hσ0, hfix1⟩)] at hsp
+              exact hsp
+            omega
+      · have hVsum : ∑ c : M.Comp, (M.compSub c).numVertices = M.numVertices :=
+          M.sum_compSub_numOrbits M.σ (fun c => (M.compSub c).σ) (fun _ _ => rfl) M.compOf_σ
+        have hEsum : ∑ c : M.Comp, (M.compSub c).numEdges = M.numEdges :=
+          M.sum_compSub_numOrbits M.α (fun c => (M.compSub c).α) (fun _ _ => rfl) M.compOf_α
+        have hcomp_bound : ∀ c : M.Comp,
+            (M.compSub c).numEdges ≤ 2 * ((M.compSub c).numVertices - 1) ∧
+            1 ≤ (M.compSub c).numVertices := by
+          intro c
+          obtain ⟨d_c, hd_c⟩ := M.compOf_surjective c
+          have hVc1 : 1 ≤ (M.compSub c).numVertices :=
+            Fintype.card_pos_iff.mpr ⟨(M.compSub c).vertOf ⟨d_c, hd_c⟩⟩
+          have hother : ∃ c' : M.Comp, c' ≠ c := by
+            by_contra hall; push Not at hall
+            have hsub : Subsingleton M.Comp := ⟨fun a b => (hall a).trans (hall b).symm⟩
+            have : M.numComps ≤ 1 := Fintype.card_le_one_iff_subsingleton.mpr hsub
+            obtain ⟨d₀⟩ := hE
+            have : 1 ≤ M.numComps := Fintype.card_pos_iff.mpr ⟨M.compOf d₀⟩
+            omega
+          obtain ⟨c', hc'ne⟩ := hother
+          obtain ⟨d', hd'⟩ := M.compOf_surjective c'
+          have hlt : Fintype.card {d : D // M.compOf d = c} < n := by
+            rw [← hn]
+            exact Fintype.card_lt_of_injective_of_notMem (f := Subtype.val) Subtype.val_injective (b := d')
+              fun ⟨x, hx⟩ => hc'ne (hd'.symm.trans ((congrArg M.compOf hx).symm.trans x.2))
+          have htfc : ∀ x₁ x₂ x₃ : {d : D // M.compOf d = c},
+              (M.compSub c).vertOf ((M.compSub c).α x₁) = (M.compSub c).vertOf x₂ →
+              (M.compSub c).vertOf ((M.compSub c).α x₂) = (M.compSub c).vertOf x₃ →
+              (M.compSub c).vertOf ((M.compSub c).α x₃) ≠ (M.compSub c).vertOf x₁ := by
+            intro x₁ x₂ x₃ h12 h23 h31
+            exact htf x₁.1 x₂.1 x₃.1
+              ((M.compSub_vertOf_eq_iff c ((M.compSub c).α x₁) x₂).mp h12)
+              ((M.compSub_vertOf_eq_iff c ((M.compSub c).α x₂) x₃).mp h23)
+              ((M.compSub_vertOf_eq_iff c ((M.compSub c).α x₃) x₁).mp h31)
+          have hih := ih _ hlt (M.compSub c) rfl (M.isPlanarMap_compSub hP c)
+            (M.isSimpleMap_compSub hS c) htfc
+          rw [M.compSub_numComps c] at hih
+          exact ⟨hih, hVc1⟩
+        have hsum_ineq : M.numEdges + 2 * M.numComps ≤ 2 * M.numVertices := by
+          have hC_sum : ∑ _c : M.Comp, (2 : ℕ) = 2 * M.numComps := by
+            simp [PlanarDuality.CombMap.numComps, mul_comm]
+          rw [← hEsum, ← hVsum, ← hC_sum, ← Finset.sum_add_distrib, Finset.mul_sum]
+          refine Finset.sum_le_sum fun c _ => ?_
+          obtain ⟨hb, hv1⟩ := hcomp_bound c
+          omega
+        omega
+
+/-- **Forest Out-Degree-`≤ 1` Orientation Lemma:**
+Every finite forest `F` in a loopless `CutFlow.MultiDigraph` admits an orientation `ori : B → Bool`
+such that every vertex has out-degree at most `1` inside `F`. -/
+theorem exists_outDeg_le_one_orientation_of_isForest {V B : Type*}
+    [Fintype V] [DecidableEq V] [Fintype B] [DecidableEq B]
+    (H : CutFlow.MultiDigraph V B) :
+    ∀ (m : ℕ) (F : Finset B), F.card = m → MatroidIntersection.IsForest H F →
+      ∃ ori : B → Bool, ∀ v : V,
+        (F.filter fun b => (ori b = true ∧ H.src b = v) ∨ (ori b = false ∧ H.tgt b = v)).card ≤ 1 := by
+  intro m
+  induction m with
+  | zero =>
+    intro F hF _
+    rw [Finset.card_eq_zero.mp hF]
+    exact ⟨fun _ => true, fun _ => by simp⟩
+  | succ m ih =>
+    intro F hFcard hForest
+    have hFne : F.Nonempty := Finset.card_pos.mp (by omega)
+    let inc (v : V) : Finset B := F.filter fun b => H.src b = v ∨ H.tgt b = v
+    let VF : Finset V := Finset.univ.filter fun v => (inc v).Nonempty
+    have hVF_ne : VF.Nonempty := by
+      obtain ⟨b, hb⟩ := hFne
+      exact ⟨H.src b, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨b, Finset.mem_filter.mpr ⟨hb, Or.inl rfl⟩⟩⟩⟩
+    have hsum_deg : ∑ v ∈ VF, (inc v).card = 2 * F.card := by
+      have h1 : ∑ v ∈ VF, (inc v).card = ∑ v : V, (inc v).card := by
+        refine Finset.sum_subset (Finset.subset_univ VF) fun v _ hvNot => ?_
+        have hemp : inc v = ∅ := by
+          rw [Finset.eq_empty_iff_forall_notMem]
+          intro b hb; exact hvNot (Finset.mem_filter.mpr ⟨Finset.mem_univ v, ⟨b, hb⟩⟩)
+        simp [hemp]
+      rw [h1]
+      simp only [inc, Finset.card_eq_sum_ones, Finset.sum_filter]
+      rw [Finset.sum_comm]
+      have h2 : ∀ b ∈ F, (∑ v : V, if H.src b = v ∨ H.tgt b = v then 1 else 0) = 2 := by
+        intro b _
+        have hfilt : (Finset.univ.filter fun v : V => H.src b = v ∨ H.tgt b = v) = {H.src b, H.tgt b} := by
+          ext v; simp [eq_comm]
+        rw [← Finset.sum_filter, ← Finset.card_eq_sum_ones, hfilt, Finset.card_pair (H.loopless b)]
+      rw [Finset.sum_congr rfl h2, Finset.sum_const, smul_eq_mul, mul_comm]
+      simp
+    have hF_lt_VF : F.card < VF.card := by
+      have hFeq := (MatroidIntersection.isForest_iff_card_add_numComps H F).mp hForest
+      obtain ⟨v₀, hv₀⟩ := hVF_ne
+      have hiso : ∀ v : V, v ∉ VF → CutFlow.undirComp H F v = {v} := by
+        intro v hvNot
+        ext w
+        simp only [CutFlow.mem_undirComp, Finset.mem_singleton]
+        constructor
+        · intro hr
+          cases hr using Relation.ReflTransGen.head_induction_on with
+          | refl => rfl
+          | head hstep _ _ =>
+            rcases hstep with ⟨b, hbF, ⟨h1, _⟩ | ⟨_, h2⟩⟩
+            · exact (hvNot (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨b, Finset.mem_filter.mpr ⟨hbF, Or.inl h1⟩⟩⟩)).elim
+            · exact (hvNot (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨b, Finset.mem_filter.mpr ⟨hbF, Or.inr h2⟩⟩⟩)).elim
+        · rintro rfl; exact CutFlow.undirReach_refl H F w
+      let isoComps : Finset (Finset V) := (Finset.univ \ VF).image fun v => ({v} : Finset V)
+      have hv0_comp_not_iso : CutFlow.undirComp H F v₀ ∉ isoComps := by
+        intro hmem
+        rcases Finset.mem_image.mp hmem with ⟨u, hu, heq⟩
+        have hv0_in : v₀ ∈ ({u} : Finset V) := heq ▸ CutFlow.self_mem_undirComp H F v₀
+        rw [Finset.mem_singleton.mp hv0_in] at hv₀
+        exact (Finset.mem_sdiff.mp hu).2 hv₀
+      have hsub_comps : insert (CutFlow.undirComp H F v₀) isoComps ⊆ CutFlow.undirComps H F := by
+        intro C hC
+        rcases Finset.mem_insert.mp hC with rfl | hCiso
+        · exact Finset.mem_image.mpr ⟨v₀, Finset.mem_univ v₀, rfl⟩
+        · rcases Finset.mem_image.mp hCiso with ⟨u, hu, rfl⟩
+          exact Finset.mem_image.mpr ⟨u, Finset.mem_univ u, hiso u (Finset.mem_sdiff.mp hu).2⟩
+      have hcomp_lb : (Fintype.card V - VF.card) + 1 ≤ MatroidIntersection.numComps H F := by
+        have h1 := Finset.card_le_card hsub_comps
+        rw [Finset.card_insert_of_notMem hv0_comp_not_iso] at h1
+        have h2 : isoComps.card = Fintype.card V - VF.card := by
+          rw [Finset.card_image_of_injective _ (fun _ _ h => Finset.singleton_injective h),
+            Finset.card_sdiff_of_subset (Finset.subset_univ VF), Finset.card_univ]
+        rw [h2] at h1
+        exact h1
+      have hVF_le : VF.card ≤ Fintype.card V := Finset.card_le_univ VF
+      omega
+    have hex_leaf : ∃ v ∈ VF, (inc v).card = 1 := by
+      by_contra hno
+      push Not at hno
+      have hge2 : ∀ v ∈ VF, 2 ≤ (inc v).card := fun v hv => by
+        have hpos : 1 ≤ (inc v).card := Finset.card_pos.mpr (Finset.mem_filter.mp hv).2
+        have hne1 := hno v hv
+        omega
+      have hsum_ge : 2 * VF.card ≤ ∑ v ∈ VF, (inc v).card := by
+        calc 2 * VF.card = ∑ _v ∈ VF, 2 := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
+          _ ≤ ∑ v ∈ VF, (inc v).card := Finset.sum_le_sum hge2
+      omega
+    obtain ⟨v, _, hv1⟩ := hex_leaf
+    obtain ⟨b₀, hb₀_eq⟩ := Finset.card_eq_one.mp hv1
+    have hb₀_inc : b₀ ∈ inc v := hb₀_eq ▸ Finset.mem_singleton_self b₀
+    have hb₀F : b₀ ∈ F := (Finset.mem_filter.mp hb₀_inc).1
+    have hb₀_end : H.src b₀ = v ∨ H.tgt b₀ = v := (Finset.mem_filter.mp hb₀_inc).2
+    have hF'_card : (F.erase b₀).card = m := by
+      rw [Finset.card_erase_of_mem hb₀F, hFcard]; rfl
+    have hF'_forest : MatroidIntersection.IsForest H (F.erase b₀) :=
+      (MatroidIntersection.graphicMatroid H).indep_subset (Finset.erase_subset b₀ F) hForest
+    obtain ⟨ori', hori'⟩ := ih (F.erase b₀) hF'_card hF'_forest
+    let dir₀ : Bool := decide (H.src b₀ = v)
+    let ori : B → Bool := Function.update ori' b₀ dir₀
+    refine ⟨ori, fun w => ?_⟩
+    by_cases hwv : w = v
+    · subst hwv
+      have hsub : (F.filter fun b => (ori b = true ∧ H.src b = w) ∨ (ori b = false ∧ H.tgt b = w)) ⊆ {b₀} := by
+        intro b hb
+        rcases Finset.mem_filter.mp hb with ⟨hbF, hor⟩
+        have hb_in : b ∈ inc w := Finset.mem_filter.mpr ⟨hbF, by rcases hor with ⟨_, h⟩ | ⟨_, h⟩; exact Or.inl h; exact Or.inr h⟩
+        rwa [hb₀_eq] at hb_in
+      exact (Finset.card_le_card hsub).trans (by simp)
+    · have hsub : (F.filter fun b => (ori b = true ∧ H.src b = w) ∨ (ori b = false ∧ H.tgt b = w)) ⊆
+          ((F.erase b₀).filter fun b => (ori' b = true ∧ H.src b = w) ∨ (ori' b = false ∧ H.tgt b = w)) := by
+        intro b hb
+        rcases Finset.mem_filter.mp hb with ⟨hbF, hor⟩
+        have hbb0 : b ≠ b₀ := by
+          rintro rfl
+          simp only [ori, Function.update_self, dir₀] at hor
+          rcases hor with ⟨hdir, hs⟩ | ⟨hdir, ht⟩
+          · have : H.src b = v := of_decide_eq_true hdir
+            exact hwv (hs.symm.trans this)
+          · have hns : H.src b ≠ v := of_decide_eq_false hdir
+            have htv : H.tgt b = v := hb₀_end.resolve_left hns
+            exact hwv (ht.symm.trans htv)
+        refine Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨hbb0, hbF⟩, ?_⟩
+        simpa [ori, Function.update_of_ne hbb0] using hor
+      exact (Finset.card_le_card hsub).trans (hori' w)
+
+/-- **Planar Bipartite `2`-Arboricity & Out-Degree-`≤ 2` Orientation Theorem:**
+Every finite simple planar bipartite combinatorial map admits an orientation `D_ori` of
+`M.toSimpleGraph` with every vertex having out-degree at most `2` (proved by fusing
+`PlanarDuality` × `CutFlow` × `MatroidIntersection.edmonds_matroid_covering_iff`). -/
+theorem planar_bipartite_exists_orientation_outDeg_le_two
+    {D : Type*} [Fintype D] [DecidableEq D]
+    (M : PlanarDuality.CombMap D)
+    (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
+    (hBip : ∃ φ : M.Vertex → Bool, ∀ u v : M.Vertex, M.toSimpleGraph.Adj u v → φ u ≠ φ v) :
+    ∃ D_ori : Coverage.Digraph M.Vertex,
+      (∀ u v : M.Vertex, M.toSimpleGraph.Adj u v ↔ D_ori.adj u v ∨ D_ori.adj v u) ∧
+      (∀ v : M.Vertex, CombinatorialNullstellensatz.outDeg D_ori v ≤ 2) := by
+  rcases hBip with ⟨φ, hφ⟩
+  let eD : D ≃ Fin (Fintype.card D) := Fintype.equivFin D
+  let M₀ : PlanarDuality.OrientedCombMap D :=
+    { toCombMap := M
+      dir := fun d => decide ((eD d).val < (eD (M.α d)).val)
+      dir_α := fun d => by
+        have hne : (eD d).val ≠ (eD (M.α d)).val := fun h =>
+          (M.α_ne d).symm (eD.injective (Fin.ext h))
+        rw [M.α_invol]
+        by_cases hlt : (eD d).val < (eD (M.α d)).val
+        · have hnot : ¬ (eD (M.α d)).val < (eD d).val := by omega
+          simp [hlt, hnot]
+        · have hgt : (eD (M.α d)).val < (eD d).val := by omega
+          simp [hlt, hgt] }
+  let H : CutFlow.MultiDigraph M.Vertex M₀.FwdDarts := orientedCombMapToMultiDigraph M₀ hS
+  have hrank_cond : ∀ A : Finset M₀.FwdDarts, A.card ≤ 2 * (MatroidIntersection.graphicMatroid H).rank A := by
+    intro A
+    rw [MatroidIntersection.graphicMatroid_rank H A]
+    let kept : Finset D := (A.image Subtype.val) ∪ (A.image fun e : M₀.FwdDarts => M.α e.1)
+    let delSet : Finset D := Finset.univ \ kept
+    have hkept_α : ∀ d ∈ kept, M.α d ∈ kept := by
+      intro d hd
+      rcases Finset.mem_union.mp hd with h1 | h2
+      · rcases Finset.mem_image.mp h1 with ⟨e, heA, rfl⟩
+        exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨e, heA, rfl⟩)
+      · rcases Finset.mem_image.mp h2 with ⟨e, heA, rfl⟩
+        rw [M.α_invol]
+        exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨e, heA, rfl⟩)
+    have hdel_α : ∀ d ∈ delSet, M.α d ∈ delSet := fun d hd => by
+      simp only [delSet, Finset.mem_sdiff, Finset.mem_univ, true_and] at hd ⊢
+      intro hk; exact hd (by simpa [M.α_invol] using hkept_α (M.α d) hk)
+    obtain ⟨M', hP', hV', hα'⟩ :=
+      PlanarDuality.CombMap.deleteEdgeSet_planar_submap delSet.card M delSet rfl hdel_α hP
+    have hnotDel_iff : ∀ d : D, d ∉ delSet ↔ d ∈ kept := fun d => by simp [delSet]
+    have hM'_simple : M'.IsSimpleMap := by
+      refine ⟨fun x h => hS.1 x.1 (by rw [← hα' x]; exact (hV' x (M'.α x)).mp h),
+        fun x y h1 h2 => Subtype.ext (hS.2 x.1 y.1 ((hV' x y).mp h1)
+          (by have := (hV' (M'.α x) (M'.α y)).mp h2; rwa [hα' x, hα' y] at this))⟩
+    have hM'_tf : ∀ x₁ x₂ x₃ : {d : D // d ∉ delSet},
+        M'.vertOf (M'.α x₁) = M'.vertOf x₂ →
+        M'.vertOf (M'.α x₂) = M'.vertOf x₃ →
+        M'.vertOf (M'.α x₃) ≠ M'.vertOf x₁ := by
+      intro x₁ x₂ x₃ h12 h23 h31
+      have he1 : M.vertOf (M.α x₁.1) = M.vertOf x₂.1 := by simpa [hα'] using (hV' (M'.α x₁) x₂).mp h12
+      have he2 : M.vertOf (M.α x₂.1) = M.vertOf x₃.1 := by simpa [hα'] using (hV' (M'.α x₂) x₃).mp h23
+      have he3 : M.vertOf (M.α x₃.1) = M.vertOf x₁.1 := by simpa [hα'] using (hV' (M'.α x₃) x₁).mp h31
+      have ha1 : M.toSimpleGraph.Adj (M.vertOf x₁.1) (M.vertOf x₂.1) :=
+        (M.toSimpleGraph_adj_iff_of_simple hS).mpr ⟨x₁.1, rfl, he1⟩
+      have ha2 : M.toSimpleGraph.Adj (M.vertOf x₂.1) (M.vertOf x₃.1) :=
+        (M.toSimpleGraph_adj_iff_of_simple hS).mpr ⟨x₂.1, rfl, he2⟩
+      have ha3 : M.toSimpleGraph.Adj (M.vertOf x₃.1) (M.vertOf x₁.1) :=
+        (M.toSimpleGraph_adj_iff_of_simple hS).mpr ⟨x₃.1, rfl, he3⟩
+      have c1 := hφ _ _ ha1
+      have c2 := hφ _ _ ha2
+      have c3 := hφ _ _ ha3
+      cases h1 : φ (M.vertOf x₁.1) <;> cases h2 : φ (M.vertOf x₂.1) <;> cases h3 : φ (M.vertOf x₃.1) <;>
+        simp_all
+    have hM'_edge_bound := triangleFree_planar_numEdges_le_two_mul_sub_comps M' hP' hM'_simple hM'_tf
+    have hdisj_kept : Disjoint (A.image Subtype.val) (A.image fun e : M₀.FwdDarts => M.α e.1) := by
+      rw [Finset.disjoint_left]
+      intro d h1 h2
+      rcases Finset.mem_image.mp h1 with ⟨e₁, _, rfl⟩
+      rcases Finset.mem_image.mp h2 with ⟨e₂, _, heq⟩
+      have hd1 : M₀.dir e₁.1 = true := e₁.2
+      have hd2 : M₀.dir (M.α e₂.1) = false := by rw [M₀.dir_α, e₂.2]; rfl
+      rw [← heq] at hd1; exact Bool.noConfusion (hd2.symm.trans hd1)
+    have hkept_card : kept.card = 2 * A.card := by
+      rw [Finset.card_union_of_disjoint hdisj_kept,
+        Finset.card_image_of_injective _ Subtype.val_injective,
+        Finset.card_image_of_injective _ (fun a b h => Subtype.ext (M.α.injective h))]
+      omega
+    have hM'_E : M'.numEdges = A.card := by
+      have h1 := M'.two_mul_numEdges_eq_card
+      have h2 : Fintype.card {d : D // d ∉ delSet} = kept.card := by
+        rw [Fintype.card_subtype]
+        congr 1; ext d; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; exact hnotDel_iff d
+      omega
+    let VA : Finset M.Vertex := Finset.univ.image fun x : {d : D // d ∉ delSet} => M.vertOf x.1
+    have hM'_V : M'.numVertices = VA.card := by
+      let fV : M'.Vertex → M.Vertex := fun v => M.vertOf (PlanarDuality.orbitOf_surjective M'.σ v).choose.1
+      have hfV_eq : ∀ x : {d : D // d ∉ delSet}, fV (M'.vertOf x) = M.vertOf x.1 := fun x =>
+        (hV' _ x).mp (PlanarDuality.orbitOf_surjective M'.σ (M'.vertOf x)).choose_spec
+      have hfV_inj : Function.Injective fV := fun v₁ v₂ h => by
+        obtain ⟨x₁, rfl⟩ := PlanarDuality.orbitOf_surjective M'.σ v₁
+        obtain ⟨x₂, rfl⟩ := PlanarDuality.orbitOf_surjective M'.σ v₂
+        change fV (M'.vertOf x₁) = fV (M'.vertOf x₂) at h
+        rw [hfV_eq, hfV_eq] at h
+        exact (hV' x₁ x₂).mpr h
+      have hfV_img : Finset.univ.image fV = VA := by
+        ext v
+        simp only [VA, Finset.mem_image, Finset.mem_univ, true_and]
+        constructor
+        · rintro ⟨v', rfl⟩
+          obtain ⟨x, rfl⟩ := PlanarDuality.orbitOf_surjective M'.σ v'
+          exact ⟨x, (hfV_eq x).symm⟩
+        · rintro ⟨x, rfl⟩
+          exact ⟨M'.vertOf x, hfV_eq x⟩
+      calc M'.numVertices = (Finset.univ : Finset M'.Vertex).card := rfl
+        _ = (Finset.univ.image fV).card := (Finset.card_image_of_injective _ hfV_inj).symm
+        _ = VA.card := by rw [hfV_img]
+    have hcomp_iff : ∀ x y : {d : D // d ∉ delSet},
+        M'.compRel x y ↔ CutFlow.UndirReach H A (M.vertOf x.1) (M.vertOf y.1) := by
+      intro x y
+      constructor
+      · intro hrel
+        induction hrel with
+        | rel u v huv =>
+          rcases huv with rfl | rfl
+          · have hveq : M.vertOf u.1 = M.vertOf (M'.σ u).1 :=
+              (hV' u (M'.σ u)).mp (M'.vertOf_σ u).symm
+            rw [hveq]; exact CutFlow.undirReach_refl H A _
+          · rw [hα' u]
+            rcases Finset.mem_union.mp ((hnotDel_iff u.1).mp u.2) with h1 | h2
+            · rcases Finset.mem_image.mp h1 with ⟨e, heA, heq⟩
+              rw [← heq]
+              exact Relation.ReflTransGen.single ⟨e, heA, Or.inl ⟨rfl, rfl⟩⟩
+            · rcases Finset.mem_image.mp h2 with ⟨e, heA, heq⟩
+              rw [← heq, M.α_invol]
+              exact Relation.ReflTransGen.single ⟨e, heA, Or.inr ⟨rfl, rfl⟩⟩
+        | refl _ => exact CutFlow.undirReach_refl H A _
+        | symm _ _ _ ih => exact CutFlow.undirReach_symm ih
+        | trans _ _ _ _ _ ih1 ih2 => exact ih1.trans ih2
+      · intro hr
+        have hstep_lift : ∀ {u v : M.Vertex}, CutFlow.UndirReach H A u v →
+            ∀ (x y : {d : D // d ∉ delSet}), M.vertOf x.1 = u → M.vertOf y.1 = v → M'.compRel x y := by
+          intro u v h
+          induction h with
+          | refl =>
+            intro x y hx hy
+            exact M'.compRel_of_sameCycle_σ (PlanarDuality.orbitOf_eq_iff.mp ((hV' x y).mpr (hx.trans hy.symm)))
+          | @tail w z _ hstep ih =>
+            intro x y hx hy
+            rcases hstep with ⟨e, heA, ⟨hs, ht⟩ | ⟨hs, ht⟩⟩
+            · have he1 : e.1 ∉ delSet := (hnotDel_iff e.1).mpr
+                (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨e, heA, rfl⟩))
+              let xe : {d : D // d ∉ delSet} := ⟨e.1, he1⟩
+              have h1 : M'.compRel x xe := ih x xe hx hs
+              have h2 : M'.compRel xe (M'.α xe) := M'.compRel_α xe
+              have h3 : M'.compRel (M'.α xe) y :=
+                M'.compRel_of_sameCycle_σ (PlanarDuality.orbitOf_eq_iff.mp ((hV' (M'.α xe) y).mpr
+                  (by rw [hα']; exact ht.trans hy.symm)))
+              exact Relation.EqvGen.trans _ _ _ h1 (Relation.EqvGen.trans _ _ _ h2 h3)
+            · have he2 : M.α e.1 ∉ delSet := (hnotDel_iff (M.α e.1)).mpr
+                (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨e, heA, rfl⟩))
+              let xe : {d : D // d ∉ delSet} := ⟨M.α e.1, he2⟩
+              have h1 : M'.compRel x xe := ih x xe hx ht
+              have h2 : M'.compRel xe (M'.α xe) := M'.compRel_α xe
+              have h3 : M'.compRel (M'.α xe) y :=
+                M'.compRel_of_sameCycle_σ (PlanarDuality.orbitOf_eq_iff.mp ((hV' (M'.α xe) y).mpr
+                  (by rw [hα', show xe.1 = M.α e.1 from rfl, M.α_invol]; exact hs.trans hy.symm)))
+              exact Relation.EqvGen.trans _ _ _ h1 (Relation.EqvGen.trans _ _ _ h2 h3)
+        exact hstep_lift hr x y rfl rfl
+    let CA : Finset (Finset M.Vertex) := VA.image (CutFlow.undirComp H A)
+    let Ciso : Finset (Finset M.Vertex) := (Finset.univ \ VA).image fun v => ({v} : Finset M.Vertex)
+    have hiso_A : ∀ v : M.Vertex, v ∉ VA → CutFlow.undirComp H A v = {v} := by
+      intro v hvNot
+      ext w
+      simp only [CutFlow.mem_undirComp, Finset.mem_singleton]
+      constructor
+      · intro hr
+        cases hr using Relation.ReflTransGen.head_induction_on with
+        | refl => rfl
+        | head hstep _ _ =>
+          rcases hstep with ⟨e, heA, ⟨hs, _⟩ | ⟨_, ht⟩⟩
+          · have he1 : e.1 ∉ delSet := (hnotDel_iff e.1).mpr
+              (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨e, heA, rfl⟩))
+            exact (hvNot (Finset.mem_image.mpr ⟨⟨e.1, he1⟩, Finset.mem_univ _, hs⟩)).elim
+          · have he2 : M.α e.1 ∉ delSet := (hnotDel_iff (M.α e.1)).mpr
+              (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨e, heA, rfl⟩))
+            exact (hvNot (Finset.mem_image.mpr ⟨⟨M.α e.1, he2⟩, Finset.mem_univ _, ht⟩)).elim
+      · rintro rfl; exact CutFlow.undirReach_refl H A w
+    have hdisj_C : Disjoint CA Ciso := by
+      rw [Finset.disjoint_left]
+      intro C hC1 hC2
+      rcases Finset.mem_image.mp hC1 with ⟨v, hvVA, rfl⟩
+      rcases Finset.mem_image.mp hC2 with ⟨u, huNot, heq⟩
+      have hv_in : v ∈ ({u} : Finset M.Vertex) := heq ▸ CutFlow.self_mem_undirComp H A v
+      rw [Finset.mem_singleton.mp hv_in] at hvVA
+      exact (Finset.mem_sdiff.mp huNot).2 hvVA
+    have hunion_C : CutFlow.undirComps H A = CA ∪ Ciso := by
+      ext C
+      simp only [CutFlow.undirComps, CA, Ciso, Finset.mem_union, Finset.mem_image,
+        Finset.mem_univ, true_and, Finset.mem_sdiff]
+      constructor
+      · rintro ⟨v, rfl⟩
+        by_cases hv : v ∈ VA
+        · exact Or.inl ⟨v, hv, rfl⟩
+        · exact Or.inr ⟨v, hv, (hiso_A v hv).symm⟩
+      · rintro (⟨v, _, rfl⟩ | ⟨v, hv, rfl⟩)
+        · exact ⟨v, rfl⟩
+        · exact ⟨v, hiso_A v hv⟩
+    have hCA_card : CA.card = M'.numComps := by
+      let fC : M'.Comp → Finset M.Vertex := fun c =>
+        CutFlow.undirComp H A (M.vertOf (M'.compOf_surjective c).choose.1)
+      have hfC_eq : ∀ x : {d : D // d ∉ delSet}, fC (M'.compOf x) = CutFlow.undirComp H A (M.vertOf x.1) := by
+        intro x
+        apply CutFlow.undirComp_eq_of_reach
+        exact (hcomp_iff _ x).mp (M'.compOf_eq_iff.mp (M'.compOf_surjective (M'.compOf x)).choose_spec)
+      have hfC_inj : Function.Injective fC := fun c₁ c₂ h => by
+        obtain ⟨x₁, rfl⟩ := M'.compOf_surjective c₁
+        obtain ⟨x₂, rfl⟩ := M'.compOf_surjective c₂
+        rw [hfC_eq, hfC_eq] at h
+        exact M'.compOf_eq_iff.mpr ((hcomp_iff x₁ x₂).mpr (CutFlow.undirComp_eq_iff_reach.mp h))
+      have hfC_img : Finset.univ.image fC = CA := by
+        ext C
+        simp only [CA, VA, Finset.mem_image, Finset.mem_univ, true_and]
+        constructor
+        · rintro ⟨c, rfl⟩
+          obtain ⟨x, rfl⟩ := M'.compOf_surjective c
+          exact ⟨M.vertOf x.1, ⟨x, rfl⟩, (hfC_eq x).symm⟩
+        · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
+          exact ⟨M'.compOf x, hfC_eq x⟩
+      calc CA.card = (Finset.univ.image fC).card := by rw [hfC_img]
+        _ = (Finset.univ : Finset M'.Comp).card := Finset.card_image_of_injective _ hfC_inj
+        _ = M'.numComps := rfl
+    have hCiso_card : Ciso.card = Fintype.card M.Vertex - VA.card := by
+      rw [Finset.card_image_of_injective _ (fun _ _ h => Finset.singleton_injective h),
+        Finset.card_sdiff_of_subset (Finset.subset_univ VA), Finset.card_univ]
+    have hnumComps_eq : MatroidIntersection.numComps H A = M'.numComps + (Fintype.card M.Vertex - M'.numVertices) := by
+      unfold MatroidIntersection.numComps
+      rw [hunion_C, Finset.card_union_of_disjoint hdisj_C, hCA_card, hCiso_card, hM'_V]
+    have hM'_C_le_V : M'.numComps ≤ M'.numVertices := by
+      let gVC : M'.Vertex → M'.Comp := fun v => M'.compOf (PlanarDuality.orbitOf_surjective M'.σ v).choose
+      have hg_surj : Function.Surjective gVC := fun c => by
+        obtain ⟨x, rfl⟩ := M'.compOf_surjective c
+        refine ⟨M'.vertOf x, M'.compOf_eq_iff.mpr (M'.compRel_of_sameCycle_σ ?_)⟩
+        exact PlanarDuality.orbitOf_eq_iff.mp (PlanarDuality.orbitOf_surjective M'.σ (M'.vertOf x)).choose_spec
+      exact Fintype.card_le_of_surjective gVC hg_surj
+    have hVA_le : M'.numVertices ≤ Fintype.card M.Vertex := by
+      rw [hM'_V]; exact Finset.card_le_univ VA
+    rw [hnumComps_eq]
+    rw [hM'_E] at hM'_edge_bound
+    omega
+  obtain ⟨f, hf_ind, hf_cov⟩ :=
+    (MatroidIntersection.edmonds_matroid_covering_iff (MatroidIntersection.graphicMatroid H) 2).mpr hrank_cond
+  let F₀ : Finset M₀.FwdDarts := f 0
+  let F₁ : Finset M₀.FwdDarts := f 1 \ f 0
+  have hF₀ : MatroidIntersection.IsForest H F₀ := hf_ind 0
+  have hF₁ : MatroidIntersection.IsForest H F₁ :=
+    (MatroidIntersection.graphicMatroid H).indep_subset Finset.sdiff_subset (hf_ind 1)
+  have hcov01 : ∀ e : M₀.FwdDarts, e ∈ F₀ ∨ e ∈ F₁ := fun e => by
+    have hmem : e ∈ Finset.univ.biUnion f := hf_cov ▸ Finset.mem_univ e
+    rcases Finset.mem_biUnion.mp hmem with ⟨i, _, hi⟩
+    by_cases h0 : e ∈ f 0
+    · exact Or.inl h0
+    · fin_cases i
+      · exact Or.inl hi
+      · exact Or.inr (Finset.mem_sdiff.mpr ⟨hi, h0⟩)
+  obtain ⟨ori₀, hori₀⟩ := exists_outDeg_le_one_orientation_of_isForest H F₀.card F₀ rfl hF₀
+  obtain ⟨ori₁, hori₁⟩ := exists_outDeg_le_one_orientation_of_isForest H F₁.card F₁ rfl hF₁
+  let ori : M₀.FwdDarts → Bool := fun e => if e ∈ F₀ then ori₀ e else ori₁ e
+  let D_ori : Coverage.Digraph M.Vertex :=
+    { adj := fun u v => ∃ e : M₀.FwdDarts,
+        (ori e = true ∧ H.src e = u ∧ H.tgt e = v) ∨
+        (ori e = false ∧ H.tgt e = u ∧ H.src e = v)
+      loopless := fun v ⟨e, h⟩ => by
+        rcases h with ⟨_, h1, h2⟩ | ⟨_, h1, h2⟩
+        · exact H.loopless e (h1.trans h2.symm)
+        · exact H.loopless e (h2.trans h1.symm) }
+  refine ⟨D_ori, ?_, ?_⟩
+  · intro u v
+    have hsimp := orientedCombMap_multiUnderlying_eq_toSimpleGraph M₀ hS
+    have hadj_iff : M.toSimpleGraph.Adj u v ↔
+        ∃ e : M₀.FwdDarts, (H.src e = u ∧ H.tgt e = v) ∨ (H.src e = v ∧ H.tgt e = u) := by
+      change M₀.toSimpleGraph.Adj u v ↔ (multiUnderlying H).Adj u v
+      rw [hsimp]
+    rw [hadj_iff]
+    constructor
+    · rintro ⟨e, ⟨hs, ht⟩ | ⟨hs, ht⟩⟩
+      · cases ho : ori e
+        · exact Or.inr ⟨e, Or.inr ⟨ho, ht, hs⟩⟩
+        · exact Or.inl ⟨e, Or.inl ⟨ho, hs, ht⟩⟩
+      · cases ho : ori e
+        · exact Or.inl ⟨e, Or.inr ⟨ho, ht, hs⟩⟩
+        · exact Or.inr ⟨e, Or.inl ⟨ho, hs, ht⟩⟩
+    · rintro (⟨e, ⟨_, hs, ht⟩ | ⟨_, ht, hs⟩⟩ | ⟨e, ⟨_, hs, ht⟩ | ⟨_, ht, hs⟩⟩)
+      · exact ⟨e, Or.inl ⟨hs, ht⟩⟩
+      · exact ⟨e, Or.inr ⟨hs, ht⟩⟩
+      · exact ⟨e, Or.inr ⟨hs, ht⟩⟩
+      · exact ⟨e, Or.inl ⟨hs, ht⟩⟩
+  · intro v
+    let outE : Finset M₀.FwdDarts := Finset.univ.filter fun e =>
+      (ori e = true ∧ H.src e = v) ∨ (ori e = false ∧ H.tgt e = v)
+    have hout_le : CombinatorialNullstellensatz.outDeg D_ori v ≤ outE.card := by
+      unfold CombinatorialNullstellensatz.outDeg
+      have hsub : (Finset.univ.filter fun u : M.Vertex => D_ori.adj v u) ⊆
+          outE.image fun e => if ori e = true then H.tgt e else H.src e := by
+        intro u hu
+        rcases (Finset.mem_filter.mp hu).2 with ⟨e, ⟨ho, hs, ht⟩ | ⟨ho, ht, hs⟩⟩
+        · exact Finset.mem_image.mpr ⟨e, Finset.mem_filter.mpr ⟨Finset.mem_univ e, Or.inl ⟨ho, hs⟩⟩, by simp [ho, ht]⟩
+        · exact Finset.mem_image.mpr ⟨e, Finset.mem_filter.mpr ⟨Finset.mem_univ e, Or.inr ⟨ho, ht⟩⟩, by simp [ho, hs]⟩
+      convert (Finset.card_le_card hsub).trans Finset.card_image_le
+    let outE₀ : Finset M₀.FwdDarts := F₀.filter fun e =>
+      (ori₀ e = true ∧ H.src e = v) ∨ (ori₀ e = false ∧ H.tgt e = v)
+    let outE₁ : Finset M₀.FwdDarts := F₁.filter fun e =>
+      (ori₁ e = true ∧ H.src e = v) ∨ (ori₁ e = false ∧ H.tgt e = v)
+    have houtE_sub : outE ⊆ outE₀ ∪ outE₁ := by
+      intro e he
+      have hcond := (Finset.mem_filter.mp he).2
+      by_cases he0 : e ∈ F₀
+      · apply Finset.mem_union_left
+        refine Finset.mem_filter.mpr ⟨he0, ?_⟩
+        simpa [ori, he0] using hcond
+      · apply Finset.mem_union_right
+        have he1 : e ∈ F₁ := (hcov01 e).resolve_left he0
+        refine Finset.mem_filter.mpr ⟨he1, ?_⟩
+        simpa [ori, he0] using hcond
+    calc CombinatorialNullstellensatz.outDeg D_ori v
+        ≤ outE.card := hout_le
+      _ ≤ (outE₀ ∪ outE₁).card := Finset.card_le_card houtE_sub
+      _ ≤ outE₀.card + outE₁.card := Finset.card_union_le outE₀ outE₁
+      _ ≤ 1 + 1 := Nat.add_le_add (hori₀ v) (hori₁ v)
+      _ = 2 := rfl
+
+/-- **Alon–Tarsi Theorem (1992) — Planar Bipartite 3-List-Colorability:**
+Every finite simple planar bipartite combinatorial map `M` is `3`-list-colorable: for every list
+assignment `L : M.Vertex → Finset α` with `∀ v, 3 ≤ (L v).card`, there exists a proper coloring
+`c : M.Vertex → α` with `∀ v, c v ∈ L v` and `∀ u v, M.toSimpleGraph.Adj u v → c u ≠ c v`. -/
+theorem planar_bipartite_three_list_colorable
+    {D : Type*} [Fintype D] [DecidableEq D] {α : Type*} [DecidableEq α]
+    (M : PlanarDuality.CombMap D)
+    (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
+    (hBip : ∃ φ : M.Vertex → Bool, ∀ u v : M.Vertex, M.toSimpleGraph.Adj u v → φ u ≠ φ v)
+    (L : M.Vertex → Finset α) (hL : ∀ v : M.Vertex, 3 ≤ (L v).card) :
+    ∃ c : M.Vertex → α,
+      (∀ v : M.Vertex, c v ∈ L v) ∧
+      (∀ u v : M.Vertex, M.toSimpleGraph.Adj u v → c u ≠ c v) := by
+  obtain ⟨D_ori, hori_iff, hout⟩ :=
+    planar_bipartite_exists_orientation_outDeg_le_two M hP hS hBip
+  have hBip_D : CombinatorialNullstellensatz.IsBipartite D_ori := by
+    rcases hBip with ⟨φ, hφ⟩
+    exact ⟨φ, fun u v huv => hφ u v ((hori_iff u v).mpr (Or.inl huv))⟩
+  have hL' : ∀ v : M.Vertex, CombinatorialNullstellensatz.outDeg D_ori v + 1 ≤ (L v).card :=
+    fun v => by have h1 := hout v; have h2 := hL v; omega
+  obtain ⟨c, hcL, hcprop⟩ :=
+    CombinatorialNullstellensatz.alon_tarsi_bipartite_list_coloring D_ori hBip_D L hL'
+  refine ⟨c, hcL, fun u v huv => ?_⟩
+  rcases (hori_iff u v).mp huv with h1 | h2
+  · exact hcprop u v h1
+  · exact (hcprop v u h2).symm
+
+end AlonTarsiPlanarBipartite
 
 end DATG.Core.Bridges

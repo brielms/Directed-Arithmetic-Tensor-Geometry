@@ -17,7 +17,7 @@ import Mathlib.Tactic
 # DATG.Core.TracialSOS — Pure Hermitian Block-Compression Tracial SOS, Grassmann-Angle Loewner & `FENCHEL-EXACT`
 
 Pure, maximum-generality Hermitian/PSD operator inequality engine for Directed Arithmetic Tensor
-Geometry (DATG) — zero digraph or `CH(q)` assumptions:
+Geometry (DATG) — pure finite-dimensional complex matrix analysis:
 
 1. **Block-Matrix Compression Functional `Esym` & Exact Symmetric Cancellation:**
    Spectral Jensen compression, exact cancellation of `ρ, C₁, C_q`, subspace dimension law
@@ -501,7 +501,7 @@ noncomputable def Phi_func [DecidableEq n] (f : ℝ → ℝ) {B : Matrix n n ℂ
   ∑ k : S, f ((submat_isHermitian hB S).eigenvalues k)
 
 omit [Fintype n] in
-/-- Scalar-Jensen pinching inequality (`Neon #1 (0.1)`):
+/-- Scalar-Jensen pinching inequality:
     for any convex `f : ℝ → ℝ`, Hermitian `B`, and `X ⊆ K`,
     `Φ_f(B; X) ≤ Re tr(P_X f(B[K]))`. -/
 theorem trace_hermFunc_submat_le_proj [DecidableEq n] {f : ℝ → ℝ} (hf : ConvexOn ℝ Set.univ f)
@@ -795,8 +795,7 @@ lemma nextIdx_prevIdx {q : ℕ} (i : Fin (q + 1)) : nextIdx (prevIdx i) = i := b
   simp only [nextIdx, prevIdx]
   have hi : i.val < q + 1 := i.isLt
   have hmod : ((i.val + q) % (q + 1) + 1) % (q + 1) = (i.val + (q + 1)) % (q + 1) := by
-    rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-    ring_nf
+    rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, Nat.add_assoc]
   rw [hmod, Nat.add_mod_right, Nat.mod_eq_of_lt hi]
 
 lemma prevIdx_nextIdx {q : ℕ} (i : Fin (q + 1)) : prevIdx (nextIdx i) = i := by
@@ -804,8 +803,7 @@ lemma prevIdx_nextIdx {q : ℕ} (i : Fin (q + 1)) : prevIdx (nextIdx i) = i := b
   simp only [nextIdx, prevIdx]
   have hi : i.val < q + 1 := i.isLt
   have hmod : ((i.val + 1) % (q + 1) + q) % (q + 1) = (i.val + (q + 1)) % (q + 1) := by
-    rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-    ring_nf
+    rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, Nat.add_assoc, Nat.add_comm 1 q]
   rw [hmod, Nat.add_mod_right, Nat.mod_eq_of_lt hi]
 
 /-- The cyclic shift equivalence `i ↦ (i + 1) mod (q + 1)` on `Fin (q + 1)`. -/
@@ -819,7 +817,7 @@ def nextEquiv (q : ℕ) : Fin (q + 1) ≃ Fin (q + 1) where
 def setLhat (q a : ℕ) (Y : Type*) [Fintype Y] (i : Fin (q + 1)) : Finset (BlockIdx q a Y) :=
   setLocal q a Y (nextIdx i)
 
-/-- Canonical symmetric compression functional (`Neon #1 (1.1)`):
+/-- Canonical symmetric compression functional:
     `Esym(Φ) = (q/(q+1)) ∑_i Φ({i} ∪ Y) - (1/(q+1)) ∑_j Φ(E_j) - (q - 1)(Φ(U ∪ Y) - Φ(U))`. -/
 noncomputable def Esym (q a : ℕ) (Φ : Finset (BlockIdx q a Y) → ℝ) : ℝ :=
   ((q : ℝ) / ((q : ℝ) + 1)) * ∑ i : Fin (q + 1), Φ (setLocal q a Y i)
@@ -835,7 +833,7 @@ noncomputable def Esym_func (q a : ℕ) (f : ℝ → ℝ)
     {B : Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ} (hB : B.IsHermitian) : ℝ :=
   Esym q a (Phi_func f hB)
 
-/-! ### Exact Symmetric Cancellation (`Neon #1 Prop 1.1`) -/
+/-! ### Exact Symmetric Cancellation -/
 
 /-- `ρ_q = (-1 / q)^q`. -/
 noncomputable def rho (q : ℕ) : ℝ := (-(1 / (q : ℝ))) ^ q
@@ -861,7 +859,7 @@ lemma Cq_pos {q : ℕ} (hq : 2 ≤ q) : 0 < Cq q := by
   exact div_pos hnum hqpos
 
 omit [DecidableEq Y] in
-/-- **Exact Symmetric Cancellation (`Neon #1 Prop 1.1(1)`):**
+/-- **Exact Symmetric Cancellation:**
     Uniformly averaging `Ĥ_i - R_*` over `i ∈ Fin (q + 1)` and adding `(1 / C_q) D`
     cancels `ρ, C₁, C_q` identically, yielding `Esym(Φ) - δ`. -/
 theorem symmetric_cancellation_identity {q a : ℕ} (hq : 2 ≤ q)
@@ -912,8 +910,7 @@ theorem no_strict_breach_of_Esym_nonpos {q a : ℕ} (hq : 2 ≤ q)
   have hterm2 : 0 < (1 / Cq q) * D_val := mul_pos (div_pos one_pos hCq) hD
   linarith
 
-/-- Exact diagnosis of Carbon #5's 63-subset Grassmann obstruction `Z*` at `q = 3`
-    (`Neon #1 Prop 1.1(2)`). -/
+/-- Exact numerical evaluation of the canonical 63-subset Grassmann obstruction `Z*` at `q = 3`. -/
 theorem Zstar_diagnosis_q3 :
     let aStar : ℝ := 2355 / 3942
     let bStar : ℝ := 2116 / 3942
@@ -922,7 +919,7 @@ theorem Zstar_diagnosis_q3 :
     EsymZ = 529 / 1971 ∧ EsymZ - deltaZ = 91 / 438 := by
   norm_num
 
-/-! ### Universal Subspace Dimension Law (`Neon #1 Thm 1.2(1)`) -/
+/-! ### Universal Subspace Dimension Law -/
 
 /-- Coordinate subspace `ℋ_S ⊆ (ι → ℂ)` of vectors supported on `S : Finset ι`. -/
 def coordSubspace {ι : Type*} (S : Finset ι) : Submodule ℂ (ι → ℂ) where
@@ -1010,7 +1007,7 @@ lemma finrank_inf_eq_map_projU_add_Y (q a : ℕ) (W : Submodule ℂ (BlockIdx q 
   rw [← hrn, hrange, hker]
 
 omit [DecidableEq Y] in
-/-- Local block-quotient superadditivity (`Neon #1 Thm 1.2(1)`):
+/-- Local block-quotient superadditivity:
     `∑_{i ≠ j} (d({i} ∪ Y) - d(Y)) ≤ d(E_j) - d(Y)`. -/
 lemma subspaceDim_Ej_ge (q a : ℕ) (W : Submodule ℂ (BlockIdx q a Y → ℂ)) (j : Fin (q + 1)) :
     ∑ i ∈ Finset.univ.erase j,
@@ -1102,7 +1099,7 @@ lemma subspaceDim_Ej_ge (q a : ℕ) (W : Submodule ℂ (BlockIdx q a Y → ℂ))
     _ ≤ (Module.finrank ℂ ↥ME : ℝ) := by exact_mod_cast hnat
 
 omit [DecidableEq Y] in
-/-- **Universal Subspace Dimension Law (`Neon #1 Thm 1.2(1)`):**
+/-- **Universal Subspace Dimension Law:**
     For all `q ≥ 1` (in particular all `q ≥ 2`), every block size `a`, and every complex subspace
     `W ⊆ ℋ_U ⊕ ℋ_Y`, `Esym(d) ≤ 0`. -/
 theorem subspace_dim_Esym_nonpos {q a : ℕ} (hq : 1 ≤ q)
@@ -1146,9 +1143,9 @@ theorem subspace_dim_Esym_nonpos {q a : ℕ} (hq : 1 ≤ q)
     linarith
   nlinarith
 
-/-! ### 4-Line Operator-Convex Closure (`Neon #1 Prop 1.1(3)`) -/
+/-! ### 4-Line Operator-Convex Closure -/
 
-/-- **4-Line Operator-Convex Closure (`Neon #1 Prop 1.1(3)`):**
+/-- **4-Line Operator-Convex Closure:**
     For any convex `f : ℝ → ℝ`, Hermitian `B` on `ℋ_U ⊕ ℋ_Y`, and `q ≥ 1`, if the shared-core
     operator-convex trace dominance `Re tr(P_Y f(B[E_j])) ≤ Φ_f(B; U ∪ Y) - Φ_f(B; U)` holds
     for every `j ∈ Fin (q + 1)`, then `Esym^(f)(B) ≤ 0` unconditionally. -/
@@ -1291,7 +1288,7 @@ theorem Esym_nonpos_of_operator_convex_trace_dom {q a : ℕ} (hq : 1 ≤ q)
 
 end CompressionFunctional
 
-/-! ## Section 3: Exact Rank-2 Grassmann-Angle Loewner Inequality & `dim W ≤ 2` Closure (`Neon #1 Thm 1.2`) -/
+/-! ## Section 3: Exact Rank-2 Grassmann-Angle Loewner Inequality & `dim W ≤ 2` Closure -/
 
 section Rank2Grassmann
 
@@ -1423,7 +1420,7 @@ lemma normSq_vdot_le_of_unit {ι : Type*} [Fintype ι] {x : ι → ℂ} (hx : vn
     simp [vdot_self_eq_vnormSq, hx]
   simpa using bessel_ineq_orthonormal (w := fun _ : Fin 1 => x) hw y
 
-/-- Exact Grassmann spectral invariants (`Neon #1 (1.6)`). -/
+/-- Exact Grassmann spectral invariants for a rank-2 subspace. -/
 theorem rank2_grassmann_invariants {a₁ a₂ r : ℝ}
     (_ha : a₁ ^ 2 + a₂ ^ 2 = 1) (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
     (ha₁ : a₁ ≠ 0) (ha₂ : a₂ ≠ 0) :
@@ -1464,7 +1461,7 @@ theorem rank2_grassmann_invariants {a₁ a₂ r : ℝ}
   rw [hratio, le_div_iff₀ h1mr2]
   nlinarith
 
-/-- **Exact `2 × 2` Rank-2 Grassmann-Angle Loewner Matrix Inequality (`Neon #1 Thm 1.2(2)`):**
+/-- **Exact `2 × 2` Rank-2 Grassmann-Angle Loewner Matrix Inequality:**
     In the orthonormal basis `(u, w)` of `W`, the Hermitian matrix
     `M = 2 I₂ - (e₁ e₁* + e₂ e₂* + u u*)` has `tr(M) = 1`, `det(M) ≥ 0`, and `M ⪰ 0`. -/
 theorem rank2_grassmann_loewner_matrix {a₁ a₂ r : ℝ}
@@ -1667,7 +1664,7 @@ lemma exists_unit_orth_in_dim2 {ι : Type*} [Fintype ι]
     rw [vdot_smul_right, vdot_sub_right, vdot_smul_right, vdot_self_eq_vnormSq, hu1]
     simp
 
-/-- **Full Geometric Rank-2 Grassmann-Angle Loewner Inequality (`Neon #1 Thm 1.2(2)`):**
+/-- **Full Geometric Rank-2 Grassmann-Angle Loewner Inequality:**
     For arbitrary `q ≥ 2`, block dimension `a ≥ 1`, core `Y`, and any 2-plane `W ⊆ ℋ_U ⊕ ℋ_Y`
     with `W ∩ ℋ_Y = {0}`, unit `u ∈ W ∩ ℋ_U`, and unit `e₁ ∈ W ∩ ℋ_{{i₁}∪Y}`, `e₂ ∈ W ∩ ℋ_{{i₂}∪Y}`
     (`i₁ ≠ i₂`), the exact Loewner inequality `e₁ e₁* + e₂ e₂* + u u* ⪯ 2 I_W` holds on `W`
@@ -2639,7 +2636,7 @@ lemma subspaceTrace_mono {ι : Type*} [Fintype ι] {f : ℝ → ℝ}
   rw [subspaceTrace_bot] at h
   linarith
 
-/-- **Complete `dim W ≤ 2` Closure Killing Carbon #5's `Z*` (`Neon #1 Thm 1.2(3)`):**
+/-- **Complete `dim W ≤ 2` Compression Closure:**
     For every `q ≥ 2`, arbitrary block dimension `a ≥ 1`, finite core `Y`, complex Hermitian `B`,
     every subspace `W ⊆ ℋ_U ⊕ ℋ_Y` with `dim_ℂ W ≤ 2`, and every nonnegative convex `f : ℝ → ℝ`,
     `Esym^(f)(B|_W) ≤ 0` unconditionally. -/
@@ -3193,7 +3190,7 @@ theorem rank2_Esym_nonpos {q a : ℕ} {Y : Type*} [Fintype Y] (hq : 2 ≤ q)
             rw [hcard_cast]
           rw [hsdiff]
           linarith [hEj_i1, hEj_i2]
-        -- Reduction (`Neon #1 (1.8)`):
+        -- Reduction to two surviving local blocks:
         -- `Esym ≤ ((q - 1) / (q + 1)) * (F(e₁) + F(e₂) - F(W)) - (q - 1) * (F(W) - F(W_U))`.
         have hred : Esym q a (subspacePhi f hB W) ≤
             (((q : ℝ) - 1) / ((q : ℝ) + 1)) *
@@ -3360,7 +3357,7 @@ section CubicAndQuarticSOS
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
-/-! ### Part 4A: Unconditional Cubic PSD Tracial SOS (`Neon #1 Thm 1.4`) -/
+/-! ### Part 4A: Unconditional Cubic PSD Tracial SOS -/
 
 private lemma trace_add_cube {n : Type*} [Fintype n] [DecidableEq n] (X Z : Matrix n n ℂ) :
     ((X + Z) ^ 3).trace =
@@ -3494,7 +3491,7 @@ private lemma Phi_pow_cube_eq_trace_RPR {n : Type*} [Fintype n] [DecidableEq n]
             simp only [pow_succ, pow_zero, Matrix.one_mul, Matrix.mul_assoc]
   rw [hL, hcyc]
 
-/-- **Exact Cubic PSD Tracial SOS Master Identity (`Neon #1 Thm 1.4` eq. (1.12)):**
+/-- **Exact Cubic PSD Tracial SOS Master Identity:**
     For every `q ≥ 2`, block dimension `a`, finite core `Y`, and PSD matrix `A = R² ⪰ 0`,
     with `T_i = R P_i R`, `T_Y = R P_Y R`, `T_U = ∑ T_i`, `S_i = T_U - T_i`,
     `Esym^(x³)(A)` equals an exact 4-term negative rational tracial sum of squares. -/
@@ -3779,7 +3776,7 @@ theorem Esym_cubic_psd_identity {q a : ℕ} (hq : 2 ≤ q)
   dsimp only [g]
   ring
 
-/-- **Unconditional Cubic PSD Tracial SOS Theorem (`Neon #1 Thm 1.4`):**
+/-- **Unconditional Cubic PSD Tracial SOS Theorem:**
     For EVERY `q ≥ 2`, arbitrary block dimension `a`, finite core `Y`, and EVERY complex
     Hermitian PSD matrix `A ⪰ 0` on `ℋ_U ⊕ ℋ_Y`, `Esym^(x³)(A) ≤ 0` unconditionally. -/
 theorem Esym_cubic_psd_nonpos {q a : ℕ} (hq : 2 ≤ q)
@@ -3850,7 +3847,7 @@ theorem Esym_cubic_psd_nonpos {q a : ℕ} (hq : 2 ≤ q)
         (TY + ((2 * g / (3 * (q : ℝ)) : ℝ) : ℂ) • S i)).trace).re := mul_nonneg hc4 h4
   linarith only [ht1, ht2, ht3, ht4]
 
-/-! ### Part 4B: Unconditional Indefinite-Hermitian Quartic (`x⁴`) Tracial SOS (`Neon #10 Thm 2.1`) -/
+/-! ### Part 4B: Unconditional Indefinite-Hermitian Quartic (`x⁴`) Tracial SOS -/
 
 /-- `(i, k)` block `B_{ik} ∈ ℂ^{a × a}` of a block matrix on `ℋ_U ⊕ ℋ_Y`. -/
 def blkUU {q a : ℕ} (B : Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ)
@@ -3881,22 +3878,22 @@ def blkSqU {q a : ℕ} (B : Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ)
     (I : Finset (Fin (q + 1))) (i k : Fin (q + 1)) : Matrix (Fin a) (Fin a) ℂ :=
   ∑ r ∈ I, blkUU B i r * blkUU B r k
 
-/-- `U_i = B_{ii} B_{iY}` (`Neon #10 (2.2)`). -/
+/-- Diagonal-to-core product block `U_i = B_{ii} B_{iY}`. -/
 def quarticU {q a : ℕ} (B : Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ)
     (i : Fin (q + 1)) : Matrix (Fin a) Y ℂ :=
   blkUU B i i * blkUY B i
 
-/-- `V_i = B_{iY} B_{YY}` (`Neon #10 (2.2)`). -/
+/-- Core-to-core product block `V_i = B_{iY} B_{YY}`. -/
 def quarticV {q a : ℕ} (B : Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ)
     (i : Fin (q + 1)) : Matrix (Fin a) Y ℂ :=
   blkUY B i * blkYY B
 
-/-- `W_{i, k} = B_{ik} B_{kY}` (`Neon #10 (2.2)`). -/
+/-- Off-diagonal coupling product `W_{i, k} = B_{ik} B_{kY}`. -/
 def quarticW {q a : ℕ} (B : Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ)
     (i k : Fin (q + 1)) : Matrix (Fin a) Y ℂ :=
   blkUU B i k * blkUY B k
 
-/-- `S_i = ∑_{k ≠ i} W_{i, k}` (`Neon #10 (2.2)`). -/
+/-- Off-diagonal coupling sum `S_i = ∑_{k ≠ i} W_{i, k}`. -/
 def quarticS {q a : ℕ} (B : Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ)
     (i : Fin (q + 1)) : Matrix (Fin a) Y ℂ :=
   ∑ k ∈ Finset.univ.erase i, quarticW B i k
@@ -4291,8 +4288,7 @@ private lemma weighted_deg2_frobSq {q a : ℕ} (hq : 2 ≤ q)
   dsimp only [g]
   ring
 
-/-- **Exact Indefinite-Hermitian Quartic (`x⁴`) 5-Block Rational Frobenius-SOS Master Identity
-    (`Neon #10 Thm 2.1` eq. (2.3)):**
+/-- **Exact Indefinite-Hermitian Quartic (`x⁴`) 5-Block Rational Frobenius-SOS Master Identity:**
     Holds identically for EVERY complex Hermitian matrix `B = Bᴴ` (arbitrary signature, arbitrary
     rank, ZERO PSD hypothesis!) and every `q ≥ 2`, `a ≥ 1`, finite `Y`. -/
 theorem Esym_quartic_hermitian_sos_identity {q a : ℕ} (hq : 2 ≤ q)
@@ -4752,7 +4748,7 @@ theorem Esym_quartic_hermitian_sos_identity {q a : ℕ} (hq : 2 ≤ q)
   field_simp [hq_ne, hg_ne]
   ring
 
-/-- **UNCONDITIONAL INDEFINITE-HERMITIAN QUARTIC (`x⁴`) TRACIAL SOS THEOREM (`Neon #10 Thm 2.1`):**
+/-- **Unconditional Indefinite-Hermitian Quartic (`x⁴`) Tracial SOS Theorem:**
     For EVERY complex Hermitian matrix `B = Bᴴ` (arbitrary signature, arbitrary rank, ZERO PSD
     assumption!), every `q ≥ 2`, arbitrary block dimension `a`, and finite core `Y`,
     `Esym^(x⁴)(B) ≤ 0` unconditionally. -/
@@ -4802,7 +4798,7 @@ theorem Esym_quartic_hermitian_nonpos {q a : ℕ} (hq : 2 ≤ q)
       Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => frobSq_nonneg _)
   linarith only [hid, ht1, ht2, ht3, ht4, ht5, ht6]
 
-/-- **Exact Quartic Equality Rigidity (`Neon #10 Thm 2.1`):**
+/-- **Exact Quartic Equality Rigidity:**
     For every `q ≥ 2` and every complex Hermitian matrix `B = Bᴴ`,
     `Esym^(x⁴)(B) = 0 ↔ B` is completely block-diagonal (`B = ⨁_i B_{ii} ⊕ B_{YY}`). -/
 theorem Esym_quartic_eq_zero_iff {q a : ℕ} (hq : 2 ≤ q)
@@ -4985,7 +4981,7 @@ theorem Esym_quartic_eq_zero_iff {q a : ℕ} (hq : 2 ≤ q)
 
 end CubicAndQuarticSOS
 
-/-! ## Section 5: Exact Block-Diagonal `FENCHEL-EXACT` Convex Splitting (`Neon #10 Thm 2.2`) -/
+/-! ## Section 5: Exact Block-Diagonal `FENCHEL-EXACT` Convex Splitting -/
 
 section FenchelExact
 
@@ -5001,16 +4997,14 @@ def fenchelZU {q a : ℕ}
     Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ :=
   ∑ i : Fin (q + 1), U i
 
-/-- Explicit PSD convex-splitting witness `W_j = ∑_{i ≠ j} ((1/q) Z_i + ((q-1)/q) U_i)`
-    (`Neon #10 (2.6)`). -/
+/-- Explicit PSD convex-splitting witness `W_j = ∑_{i ≠ j} ((1/q) Z_i + ((q-1)/q) U_i)`. -/
 noncomputable def fenchelWj {q a : ℕ}
     (Z U : Fin (q + 1) → Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ)
     (j : Fin (q + 1)) : Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ :=
   ∑ i ∈ Finset.univ.erase j,
     (Complex.ofReal (1 / (q : ℝ)) • Z i + Complex.ofReal (((q : ℝ) - 1) / (q : ℝ)) • U i)
 
-/-- Explicit global PSD convex-splitting witness `W = ∑_i ((1/(q+1)) Z_i + (q/(q+1)) U_i)`
-    (`Neon #10 (2.6)`). -/
+/-- Explicit global PSD convex-splitting witness `W = ∑_i ((1/(q+1)) Z_i + (q/(q+1)) U_i)`. -/
 noncomputable def fenchelW {q a : ℕ}
     (Z U : Fin (q + 1) → Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ) :
     Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ :=
@@ -5268,15 +5262,14 @@ private lemma frobSq_fenchelW {q a : ℕ}
   ring
 
 omit [DecidableEq Y] in
-/-- **Unconditional Block-Diagonal-Core `FENCHEL-EXACT` Convex Splitting Theorem
-    (`Neon #10 Thm 2.2` eqs. (2.6)–(2.7)):**
+/-- **Unconditional Block-Diagonal-Core `FENCHEL-EXACT` Convex Splitting Theorem:**
     For every `q ≥ 2`, block dimension `a`, finite core `Y`, every tuple of complex PSD matrices
     `Z_i ⪰ 0` supported on `{i} ∪ Y` (`i ∈ Fin (q+1)`), and every block-diagonal PSD matrix
     `Z_U = ⨁_i U_i ⪰ 0` (`U_i ⪰ 0` supported on `{i}`):
     1. Every `W_j` (`j ∈ Fin (q+1)`) and `W` are manifestly PSD (`PosSemidef`).
     2. Every `W_j` is supported on `E_j = (U \ {j}) ∪ Y`.
     3. Exact linear balance: `∑_j W_j + (q² - 1) W = q ∑_i Z_i + (q² - 1) Z_U`.
-    4. Exact nonnegative Frobenius variance defect identity (`Neon #10 (2.7)`):
+    4. Exact nonnegative Frobenius variance defect identity:
        `(q ∑_i ‖Z_i‖_F² + (q² - 1) ‖Z_U‖_F²) - (∑_j ‖W_j‖_F² + (q² - 1) ‖W‖_F²)`
        `= ((q³ - 1) / (q (q + 1))) * (∑_i (‖A_i - U_i‖_F² + 2 ‖B_i‖_F²) + (1/q) ∑_{i < k} ‖C_i - C_k‖_F²)`.
     5. `FENCHEL-EXACT` Frobenius inequality:
@@ -5793,7 +5786,7 @@ lemma fenchel_attains_posPartSq {n : Type*} [Fintype n] [DecidableEq n]
   rw [htrBZ, hfrobZ]
   ring
 
-/-- **Corollary 2.2.1(2) (`Neon #10`):**
+/-- **Negative-Semidefinite `U`-Block Closure for `(x)_+²`:**
     For EVERY complex Hermitian matrix `B` with `B[U] ⪯ 0` (allowing arbitrary dense
     off-diagonal `B_{UU} ⪯ 0`, arbitrary `B_{UY}, B_{YY}`, unbounded spectral spread!),
     `Esym^((x)_+²)(B) ≤ 0` unconditionally. -/
@@ -5882,7 +5875,7 @@ theorem Esym_posPartSq_nonpos_of_negSemidef_U {q a : ℕ} (hq : 2 ≤ q)
   rw [hdiv]
   exact div_nonpos_of_nonpos_of_nonneg (by linarith only [hcore]) (le_of_lt hgpos)
 
-/-- **Corollary 2.2.1(1) (`Neon #10`):**
+/-- **Block-Diagonal `U`-Block Closure for `(x)_+²`:**
     For EVERY complex Hermitian matrix `B` whose `U`-block is block-diagonal
     (`∀ i ≠ k, B_{ik} = 0`), allowing arbitrary `B_{ii}` (indefinite!), arbitrary `B_{UY}, B_{YY}`,
     and unbounded spectral spread, `Esym^((x)_+²)(B) ≤ 0` unconditionally. -/

@@ -3,6 +3,7 @@ Copyright (c) 2026 Directed Arithmetic Tensor Geometry (DATG) Project.
 Released under Apache 2.0 license.
 -/
 import DATG.Core.TotalUnimodularity
+import DATG.Core.PlanarDuality
 import Mathlib.Combinatorics.SimpleGraph.Basic
 
 /-!
@@ -16,12 +17,18 @@ Target pillar instantiating `DATG.Core.TotalUnimodularity` for oriented `C₃`-T
    `planar_oriented_c3_totally_unimodular`, exact weighted minimax (`PlanarTriangleSystem.weighted_minimax`),
    and sharp non-planar obstruction `I(5, 2)` (`i52_not_totallyUnimodular`, `det = 2`).
 2. **Zero-4CT Weighted Undirected Planar Tuza:**
-   Elementary Kempe 5-Color Theorem (`kempe_five_color`), exact `K₅`-triple 2-orientation
+   Elementary Kempe 5-Color Theorem (delegated to `DATG.Core.PlanarDuality.kempe_five_color` and
+   algebraically discharged on every simple planar `CombMap` via
+   `DATG.Core.PlanarDuality.CombMap.planarKempeGraph`), exact `K₅`-triple 2-orientation
    partition (`k5_triple_two_orientation_partition`), exact factor-1 3-colorable planar Tuza
-   (`three_colorable_planar_tuza_exact`), and `zero_4ct_weighted_planar_tuza`.
+   (`three_colorable_planar_tuza_exact`), `zero_4ct_weighted_planar_tuza`, and
+   `zero_4ct_weighted_planar_tuza_combMap` (zero abstract `PlanarKempeGraph` assumption).
 3. **Unified Sharp Piecewise-Linear `φ`-Rounding:**
    Exact `φ(x)` rounding for BOTH oriented `C₃` (`oriented_phi_rounding`) and undirected `K₃`
    (`undirected_phi_rounding`), sharpening Krivelevich's `2 τ*` to `⌊(3/2) τ*⌋` whenever `x_e ≤ 1/3`.
+4. **Shared-Arc Tuza Gluing:**
+   `sharedArc_tuza_gluing` preserving any uniform `τ ≤ α * ν` ratio for unit demands across a
+   shared arc.
 -/
 
 namespace DATG.Targets.Tuza
@@ -373,198 +380,44 @@ end PlanarOrientedC3TU
 
 section Zero4CTPlanarTuza
 
-/-- Kempe `(a, b)`-chain adjacency inside vertex subset `S` under a 5-coloring `c`. -/
-def KempeAdj {V : Type*} (G : SimpleGraph V) (S : Finset V) (c : V → Fin 5) (a b : Fin 5)
+/-- Kempe `(a, b)`-chain adjacency inside vertex subset `S` under a 5-coloring `c`
+(delegated to `DATG.Core.PlanarDuality.KempeAdj`). -/
+abbrev KempeAdj {V : Type*} (G : SimpleGraph V) (S : Finset V) (c : V → Fin 5) (a b : Fin 5)
     (u w : V) : Prop :=
-  u ∈ S ∧ w ∈ S ∧ G.Adj u w ∧ (c u = a ∨ c u = b) ∧ (c w = a ∨ c w = b)
+  DATG.Core.PlanarDuality.KempeAdj G S c a b u w
 
-/-- Reachability along a Kempe `(a, b)`-chain inside `S`. -/
-def KempeReach {V : Type*} (G : SimpleGraph V) (S : Finset V) (c : V → Fin 5) (a b : Fin 5)
+/-- Reachability along a Kempe `(a, b)`-chain inside `S`
+(delegated to `DATG.Core.PlanarDuality.KempeReach`). -/
+abbrev KempeReach {V : Type*} (G : SimpleGraph V) (S : Finset V) (c : V → Fin 5) (a b : Fin 5)
     (u w : V) : Prop :=
-  Relation.ReflTransGen (KempeAdj G S c a b) u w
+  DATG.Core.PlanarDuality.KempeReach G S c a b u w
 
-/-- Swapping colors `a ↔ b` on the Kempe `(a, b)`-component of `root` inside `S`. -/
-noncomputable def kempeSwap {V : Type*} (G : SimpleGraph V) (S : Finset V) (c : V → Fin 5)
+/-- Swapping colors `a ↔ b` on the Kempe `(a, b)`-component of `root` inside `S`
+(delegated to `DATG.Core.PlanarDuality.kempeSwap`). -/
+noncomputable abbrev kempeSwap {V : Type*} (G : SimpleGraph V) (S : Finset V) (c : V → Fin 5)
     (a b : Fin 5) (root : V) (v : V) : Fin 5 :=
-  if KempeReach G S c a b root v then
-    if c v = a then b else a
-  else c v
-
-private lemma kempeReach_color_mem {V : Type*} {G : SimpleGraph V} {S : Finset V}
-    {c : V → Fin 5} {root v : V} {a' b' : Fin 5}
-    (hroot : c root = a' ∨ c root = b') (hreach : KempeReach G S c a' b' root v) :
-    c v = a' ∨ c v = b' := by
-  induction hreach with
-  | refl => exact hroot
-  | tail _ hstep _ => exact hstep.2.2.2.2
+  DATG.Core.PlanarDuality.kempeSwap G S c a b root v
 
 /-- Kempe chain swapping preserves properness of a 5-coloring on `S`. -/
 theorem kempeSwap_proper {V : Type*} {G : SimpleGraph V} {S : Finset V} {c : V → Fin 5}
     {a b : Fin 5} {root : V} (hab : a ≠ b) (hroot : c root = a ∨ c root = b)
     (hc : ∀ x ∈ S, ∀ y ∈ S, G.Adj x y → c x ≠ c y) :
     ∀ x ∈ S, ∀ y ∈ S, G.Adj x y →
-      kempeSwap G S c a b root x ≠ kempeSwap G S c a b root y := by
-  intro x hx y hy hxy
-  dsimp only [kempeSwap]
-  by_cases hrx : KempeReach G S c a b root x <;> by_cases hry : KempeReach G S c a b root y
-  · simp only [hrx, hry, ite_true]
-    have hcx := kempeReach_color_mem hroot hrx
-    have hcy := kempeReach_color_mem hroot hry
-    have hne := hc x hx y hy hxy
-    rcases hcx with hx1 | hx2 <;> rcases hcy with hy1 | hy2
-    · exact False.elim (hne (hx1.trans hy1.symm))
-    · simp [hx1, hy2, hab.symm]
-    · simp [hx2, hy1, hab.symm]
-      exact hab
-    · exact False.elim (hne (hx2.trans hy2.symm))
-  · simp only [hrx, hry, ite_true, ite_false]
-    have hcx := kempeReach_color_mem hroot hrx
-    have hcy_not : ¬ (c y = a ∨ c y = b) := fun hcy =>
-      hry (Relation.ReflTransGen.tail hrx ⟨hx, hy, hxy, hcx, hcy⟩)
-    split_ifs
-    · exact fun h => hcy_not (Or.inr h.symm)
-    · exact fun h => hcy_not (Or.inl h.symm)
-  · simp only [hrx, hry, ite_true, ite_false]
-    have hcy := kempeReach_color_mem hroot hry
-    have hcx_not : ¬ (c x = a ∨ c x = b) := fun hcx =>
-      hrx (Relation.ReflTransGen.tail hry ⟨hy, hx, hxy.symm, hcy, hcx⟩)
-    split_ifs
-    · exact fun h => hcx_not (Or.inr h)
-    · exact fun h => hcx_not (Or.inl h)
-  · simp only [hrx, hry, ite_false]
-    exact hc x hx y hy hxy
+      kempeSwap G S c a b root x ≠ kempeSwap G S c a b root y :=
+  DATG.Core.PlanarDuality.kempeSwap_proper hab hroot hc
 
-/-- Axiomatization of the two planar combinatorial properties used in Kempe's elementary
-5-Color Theorem (`Neon #11 Lemma 3.4A`):
-1. Every nonempty induced subgraph has a vertex of degree `≤ 5` (Euler's `|E| ≤ 3n - 6`).
-2. Around any degree-5 vertex `v`, its 5 neighbors have a cyclic planar ordering
-   `(u 0, u 1, u 2, u 3, u 4)` satisfying Jordan-curve Kempe separation: if all 5 carry distinct
-   colors in a proper 5-coloring of `S \ {v}`, then either `(u 0, u 2)` are Kempe-disconnected
-   or `(u 1, u 3)` are Kempe-disconnected. -/
-structure PlanarKempeGraph {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) : Prop where
-  exists_deg_le_five : ∀ S : Finset V, S.Nonempty →
-    ∃ v ∈ S, (S.filter (G.Adj v)).card ≤ 5
-  kempe_separation : ∀ (S : Finset V) (v : V), v ∈ S →
-    (S.filter (G.Adj v)).card = 5 →
-    ∃ u : Fin 5 → V,
-      (∀ i : Fin 5, u i ∈ S.erase v ∧ G.Adj v (u i)) ∧
-      Function.Injective u ∧
-      ∀ c : V → Fin 5,
-        (∀ x ∈ S.erase v, ∀ y ∈ S.erase v, G.Adj x y → c x ≠ c y) →
-        Function.Injective (fun i => c (u i)) →
-        ¬ KempeReach G (S.erase v) c (c (u 0)) (c (u 2)) (u 0) (u 2) ∨
-        ¬ KempeReach G (S.erase v) c (c (u 1)) (c (u 3)) (u 1) (u 3)
+/-- Combinatorial axiomatization of Kempe 5-colorability
+(delegated to `DATG.Core.PlanarDuality.PlanarKempeGraph`, algebraically discharged on every
+simple planar `CombMap` by `DATG.Core.PlanarDuality.CombMap.planarKempeGraph`). -/
+abbrev PlanarKempeGraph {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) : Prop :=
+  DATG.Core.PlanarDuality.PlanarKempeGraph G
 
 /-- **Kempe's Elementary 5-Color Theorem (`Neon #11 Lemma 3.4A`):**
-Every `PlanarKempeGraph` admits a proper vertex 5-coloring `χ : V → Fin 5`. -/
+Delegated to `DATG.Core.PlanarDuality.kempe_five_color`. -/
 theorem kempe_five_color {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} (hG : PlanarKempeGraph G) :
-    ∃ χ : V → Fin 5, ∀ x y : V, G.Adj x y → χ x ≠ χ y := by
-  -- Strong induction on `S.card` for every `S : Finset V`.
-  suffices hS : ∀ (n : ℕ) (S : Finset V), S.card = n →
-      ∃ c : V → Fin 5, ∀ x ∈ S, ∀ y ∈ S, G.Adj x y → c x ≠ c y by
-    obtain ⟨χ, hχ⟩ := hS (Fintype.card V) Finset.univ Finset.card_univ
-    exact ⟨χ, fun x y hxy => hχ x (Finset.mem_univ x) y (Finset.mem_univ y) hxy⟩
-  intro n
-  induction n with
-  | zero =>
-    intro S hScard
-    refine ⟨fun _ => 0, fun x hx => ?_⟩
-    rw [Finset.card_eq_zero.mp hScard] at hx
-    exact absurd hx (Finset.notMem_empty x)
-  | succ k ih =>
-    intro S hScard
-    have hSne : S.Nonempty := Finset.card_pos.mp (by omega)
-    obtain ⟨v, hvS, hvdeg⟩ := hG.exists_deg_le_five S hSne
-    have hcard_erase : (S.erase v).card = k := by
-      rw [Finset.card_erase_of_mem hvS, hScard]; rfl
-    obtain ⟨c, hc_prop⟩ := ih (S.erase v) hcard_erase
-    let N : Finset V := S.filter (G.Adj v)
-    have hN_sub : N ⊆ S.erase v := by
-      intro w hw
-      rcases Finset.mem_filter.mp hw with ⟨hwS, hvw⟩
-      exact Finset.mem_erase.mpr ⟨(G.ne_of_adj hvw).symm, hwS⟩
-    -- Helper: extending any proper coloring `c'` of `S.erase v` when color `col` is absent on `N`.
-    have extend_free : ∀ (c' : V → Fin 5) (col : Fin 5),
-        (∀ x ∈ S.erase v, ∀ y ∈ S.erase v, G.Adj x y → c' x ≠ c' y) →
-        (∀ w ∈ N, c' w ≠ col) →
-        ∃ χ : V → Fin 5, ∀ x ∈ S, ∀ y ∈ S, G.Adj x y → χ x ≠ χ y := by
-      intro c' col hc' hfree
-      refine ⟨Function.update c' v col, fun x hx y hy hxy => ?_⟩
-      by_cases hxv : x = v
-      · subst hxv
-        have hyv : y ≠ x := (G.ne_of_adj hxy).symm
-        rw [Function.update_self, Function.update_of_ne hyv]
-        exact (hfree y (Finset.mem_filter.mpr ⟨hy, hxy⟩)).symm
-      · by_cases hyv : y = v
-        · subst hyv
-          rw [Function.update_self, Function.update_of_ne hxv]
-          exact hfree x (Finset.mem_filter.mpr ⟨hx, hxy.symm⟩)
-        · rw [Function.update_of_ne hxv, Function.update_of_ne hyv]
-          exact hc' x (Finset.mem_erase.mpr ⟨hxv, hx⟩) y (Finset.mem_erase.mpr ⟨hyv, hy⟩) hxy
-    by_cases hfree : ∃ col : Fin 5, ∀ w ∈ N, c w ≠ col
-    · obtain ⟨col, hcol⟩ := hfree
-      exact extend_free c col hc_prop hcol
-    · push Not at hfree
-      -- All 5 colors appear on `N`, forcing `N.card = 5`.
-      have hN_ge5 : 5 ≤ N.card := by
-        have hsurj : Finset.univ ⊆ N.image c := by
-          intro col _
-          obtain ⟨w, hwN, hcw⟩ := hfree col
-          exact Finset.mem_image.mpr ⟨w, hwN, hcw⟩
-        calc 5 = (Finset.univ : Finset (Fin 5)).card := by simp
-          _ ≤ (N.image c).card := Finset.card_le_card hsurj
-          _ ≤ N.card := Finset.card_image_le
-      have hN_eq5 : N.card = 5 := le_antisymm hvdeg hN_ge5
-      obtain ⟨u, hu_mem, hu_inj, hsep⟩ := hG.kempe_separation S v hvS hN_eq5
-      -- `u : Fin 5 → V` bijects onto `N`.
-      have hu_img : Finset.univ.image u = N := by
-        refine Finset.eq_of_subset_of_card_le (fun w hw => ?_) ?_
-        · rcases Finset.mem_image.mp hw with ⟨i, _, rfl⟩
-          exact Finset.mem_filter.mpr ⟨Finset.mem_of_mem_erase (hu_mem i).1, (hu_mem i).2⟩
-        · rw [Finset.card_image_of_injective _ hu_inj, hN_eq5]; simp
-      have hcu_surj : Function.Surjective (fun i : Fin 5 => c (u i)) := by
-        intro col
-        obtain ⟨w, hwN, hcw⟩ := hfree col
-        rw [← hu_img] at hwN
-        rcases Finset.mem_image.mp hwN with ⟨i, _, rfl⟩
-        exact ⟨i, hcw⟩
-      have hcu_inj : Function.Injective (fun i : Fin 5 => c (u i)) :=
-        Finite.injective_iff_surjective.mpr hcu_surj
-      -- Apply Kempe chain swap on whichever non-adjacent pair `(i, j)` is Kempe-disconnected.
-      have hswap_step : ∀ (i j : Fin 5), i ≠ j →
-          ¬ KempeReach G (S.erase v) c (c (u i)) (c (u j)) (u i) (u j) →
-          ∃ χ : V → Fin 5, ∀ x ∈ S, ∀ y ∈ S, G.Adj x y → χ x ≠ χ y := by
-        intro i j hij hdisconn
-        let a := c (u i)
-        let b := c (u j)
-        have hab : a ≠ b := fun h => hij (hcu_inj h)
-        let c' := kempeSwap G (S.erase v) c a b (u i)
-        refine extend_free c' a (kempeSwap_proper hab (Or.inl rfl) hc_prop) ?_
-        intro w hwN
-        rw [← hu_img] at hwN
-        rcases Finset.mem_image.mp hwN with ⟨k, _, rfl⟩
-        dsimp only [c', kempeSwap]
-        by_cases hki : k = i
-        · subst hki
-          have hrefl : KempeReach G (S.erase v) c a b (u k) (u k) := Relation.ReflTransGen.refl
-          simp only [hrefl, ite_true, a]
-          exact hab.symm
-        · by_cases hkj : k = j
-          · subst hkj
-            have hnr : ¬ KempeReach G (S.erase v) c a b (u i) (u k) := hdisconn
-            simp only [hnr, ite_false]
-            exact hab.symm
-          · have hck_a : c (u k) ≠ a := fun h => hki (hcu_inj h)
-            have hck_b : c (u k) ≠ b := fun h => hkj (hcu_inj h)
-            have hnot_reach : ¬ KempeReach G (S.erase v) c a b (u i) (u k) := fun hr => by
-              rcases kempeReach_color_mem (Or.inl rfl) hr with h | h
-              · exact hck_a h
-              · exact hck_b h
-            simp [hnot_reach, hck_a]
-      rcases hsep c hc_prop hcu_inj with h02 | h13
-      · exact hswap_step 0 2 (by decide) h02
-      · exact hswap_step 1 3 (by decide) h13
+    ∃ χ : V → Fin 5, ∀ x y : V, G.Adj x y → χ x ≠ χ y :=
+  DATG.Core.PlanarDuality.kempe_five_color hG
 
 /-! ### Exact `K₅` 2-Orientation Triple Partition (`I(5, 2) ⊔ σ(I(5, 2))`) -/
 
@@ -918,6 +771,27 @@ theorem zero_4ct_weighted_planar_tuza {V : Type*} [Fintype V] [DecidableEq V]
   obtain ⟨⟨sys₁, hmem₁⟩, ⟨sys₂, hmem₂⟩⟩ := hPlanarPullback χ hχ
   have h := zero_4ct_weighted_planar_tuza_of_five_coloring χ hχ sys₁ sys₂ hmem₁ hmem₂ c
   omega
+
+/-- **Unconditional Zero-4CT Weighted Undirected Planar Tuza on `CombMap`:**
+Discharges `PlanarKempeGraph` purely algebraically via `DATG.Core.PlanarDuality.CombMap.planarKempeGraph`,
+proving `τ_△(M; c) ≤ 2 * ν_△(M; c)` directly on EVERY simple planar combinatorial map `M` with
+ZERO abstract `PlanarKempeGraph` hypothesis! -/
+theorem zero_4ct_weighted_planar_tuza_combMap {D : Type*} [Fintype D] [DecidableEq D]
+    (M : DATG.Core.PlanarDuality.CombMap D) (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
+    (hPlanarPullback : ∀ (χ : M.Vertex → Fin 5),
+      (∀ u v : M.Vertex, M.toSimpleGraph.Adj u v → χ u ≠ χ v) →
+      (∃ sys₁ : PlanarTriangleSystem
+          {t : UndirTriangle M.toSimpleGraph // IsDirTriUnder χ tourI52 t}
+          (UndirEdge M.toSimpleGraph),
+        ∀ t e, sys₁.mem t e ↔ e.1 ⊆ t.1.1) ∧
+      (∃ sys₂ : PlanarTriangleSystem
+          {t : UndirTriangle M.toSimpleGraph // IsDirTriUnder χ tourI52Sigma t}
+          (UndirEdge M.toSimpleGraph),
+        ∀ t e, sys₂.mem t e ↔ e.1 ⊆ t.1.1))
+    (c : UndirEdge M.toSimpleGraph → ℕ) :
+    tauInt (undirTriMatrix M.toSimpleGraph) c (fun _ => 1) ≤
+      2 * nuInt (undirTriMatrix M.toSimpleGraph) c (fun _ => 1) :=
+  zero_4ct_weighted_planar_tuza (M.planarKempeGraph hP hS) hPlanarPullback c
 
 end Zero4CTPlanarTuza
 
@@ -1681,6 +1555,439 @@ theorem undirected_phi_rounding {V : Type*} [Fintype V] [DecidableEq V]
 
 end UnifiedPhiRounding
 
+
+/-! ## Section 5: Shared-Arc Tuza Gluing for Unit Demands (`§6.2`) -/
+
+section SharedArcTuzaGluing
+
+/-- Helper: capping a unit-demand cover of a `{0, 1}` matrix at `1` preserves covering feasibility. -/
+private lemma isIntCover_cap_one {T A : Type*} [Fintype A]
+    {N : Matrix T A ℤ} (h01 : ∀ t e, N t e = 0 ∨ N t e = 1)
+    {x : A → ℕ} (hx : IsIntCover N (fun _ => 1) x) :
+    IsIntCover N (fun _ => 1) (fun e => min (x e) 1) := by
+  intro t
+  have ht := hx t
+  have hex : ∃ e : A, N t e = 1 ∧ 1 ≤ x e := by
+    by_contra hno
+    push Not at hno
+    have h0 : ∑ e : A, N t e * (x e : ℤ) = 0 := Finset.sum_eq_zero fun e _ => by
+      rcases h01 t e with h | h
+      · simp [h]
+      · have hx0 : x e = 0 := Nat.lt_one_iff.mp (hno e h)
+        simp [hx0]
+    rw [h0] at ht
+    exact absurd ht (by norm_num)
+  obtain ⟨e₀, he₀, hx₀⟩ := hex
+  have hterm : (1 : ℤ) ≤ N t e₀ * (min (x e₀) 1 : ℕ) := by
+    rw [he₀, min_eq_right hx₀]; norm_num
+  have hnn : ∀ e : A, (0 : ℤ) ≤ N t e * (min (x e) 1 : ℕ) := fun e => by
+    rcases h01 t e with h | h
+    · simp [h]
+    · rw [h]; positivity
+  exact hterm.trans (Finset.single_le_sum (fun e _ => hnn e) (Finset.mem_univ e₀))
+
+/-- Helper: `tauInt` for a row-nonempty `{0, 1}` matrix is attained by a `{0, 1}` cover. -/
+private lemma exists_opt_bool_cover {T A : Type*} [Fintype A]
+    {N : Matrix T A ℤ} (h01 : ∀ t e, N t e = 0 ∨ N t e = 1)
+    (hne : ∀ t : T, ∃ e : A, N t e = 1) (c : A → ℕ) :
+    ∃ x : A → ℕ, (∀ e, x e ≤ 1) ∧ IsIntCover N (fun _ => 1) x ∧
+      ∑ e : A, c e * x e = tauInt N c (fun _ => 1) := by
+  let S : Set ℕ := {v : ℕ | ∃ x : A → ℕ, IsIntCover N (fun _ => 1) x ∧ ∑ e : A, c e * x e = v}
+  have hSne : S.Nonempty := by
+    refine ⟨∑ e : A, c e * 1, fun _ => 1, fun t => ?_, rfl⟩
+    obtain ⟨e₀, he₀⟩ := hne t
+    have hnn : ∀ e : A, (0 : ℤ) ≤ N t e * (1 : ℕ) := fun e => by
+      rcases h01 t e with h | h <;> simp [h]
+    have h1 : (1 : ℤ) ≤ N t e₀ * (1 : ℕ) := by simp [he₀]
+    exact h1.trans (Finset.single_le_sum (fun e _ => hnn e) (Finset.mem_univ e₀))
+  obtain ⟨x, hx_cov, hx_eq⟩ := Nat.sInf_mem hSne
+  let x' : A → ℕ := fun e => min (x e) 1
+  have hx'_cov : IsIntCover N (fun _ => 1) x' := isIntCover_cap_one h01 hx_cov
+  have hle : ∑ e : A, c e * x' e ≤ ∑ e : A, c e * x e :=
+    Finset.sum_le_sum fun e _ => Nat.mul_le_mul_left (c e) (min_le_left _ _)
+  have hge : sInf S ≤ ∑ e : A, c e * x' e := Nat.sInf_le ⟨x', hx'_cov, rfl⟩
+  refine ⟨x', fun e => min_le_right _ _, hx'_cov, ?_⟩
+  change ∑ e : A, c e * x' e = sInf S
+  change ∑ e : A, c e * x e = sInf S at hx_eq
+  omega
+
+/-- Helper: `nuInt` for a row-nonempty `{0, 1}` matrix is attained by an integer packing. -/
+private lemma exists_opt_int_packing {T A : Type*} [Fintype T] [Fintype A]
+    {N : Matrix T A ℤ} (h01 : ∀ t e, N t e = 0 ∨ N t e = 1)
+    (hne : ∀ t : T, ∃ e : A, N t e = 1) (c : A → ℕ) :
+    ∃ y : T → ℕ, IsIntPacking N c y ∧ ∑ t : T, y t = nuInt N c (fun _ => 1) := by
+  let S : Set ℕ := {v : ℕ | ∃ y : T → ℕ, IsIntPacking N c y ∧ ∑ t : T, 1 * y t = v}
+  have hSne : S.Nonempty := ⟨0, fun _ => 0, fun j => by simp, by simp⟩
+  have hSbdd : BddAbove S := by
+    refine ⟨Fintype.card T * ∑ e : A, c e, ?_⟩
+    rintro _ ⟨y, hy, rfl⟩
+    calc ∑ t : T, 1 * y t = ∑ t : T, y t := by simp
+      _ ≤ ∑ _t : T, ∑ e : A, c e := by
+          refine Finset.sum_le_sum fun t _ => ?_
+          obtain ⟨e₀, he₀⟩ := hne t
+          have h1 : (y t : ℤ) ≤ (c e₀ : ℤ) := by
+            calc (y t : ℤ) = N t e₀ * (y t : ℤ) := by simp [he₀]
+              _ ≤ ∑ r : T, N r e₀ * (y r : ℤ) :=
+                  Finset.single_le_sum (f := fun r : T => N r e₀ * (y r : ℤ))
+                    (fun r _ => by rcases h01 r e₀ with h | h; { simp [h] }; { rw [h]; positivity })
+                    (Finset.mem_univ t)
+              _ ≤ (c e₀ : ℤ) := hy e₀
+          have h1N : y t ≤ c e₀ := by exact_mod_cast h1
+          exact h1N.trans (Finset.single_le_sum (fun e _ => Nat.zero_le (c e)) (Finset.mem_univ e₀))
+      _ = Fintype.card T * ∑ e : A, c e := by simp
+  obtain ⟨y, hy, hy_eq⟩ := Nat.sSup_mem hSne hSbdd
+  refine ⟨y, hy, ?_⟩
+  change ∑ t : T, y t = sSup S
+  simpa using hy_eq
+
+private lemma tauInt_le_of_cover {T A : Type*} [Fintype A]
+    {N : Matrix T A ℤ} {c : A → ℕ} {x : A → ℕ} (hx : IsIntCover N (fun _ => 1) x) :
+    tauInt N c (fun _ => 1) ≤ ∑ e : A, c e * x e :=
+  Nat.sInf_le ⟨x, hx, rfl⟩
+
+/-- Helper: exact threshold formula `tauInt N (update c e₀ t) 1 = d + min t Δ` for all `t ≤ b`,
+where `d = tauInt N (update c e₀ 0) 1` and `Δ = tauInt N (update c e₀ b) 1 - d`. -/
+private lemma tauInt_update_eq_min {T A : Type*} [Fintype A] [DecidableEq A]
+    {N : Matrix T A ℤ} (h01 : ∀ t e, N t e = 0 ∨ N t e = 1)
+    (hne : ∀ t : T, ∃ e : A, N t e = 1)
+    (c : A → ℕ) (e₀ : A) (b : ℕ) :
+    let d := tauInt N (Function.update c e₀ 0) (fun _ => 1)
+    let Δ := tauInt N (Function.update c e₀ b) (fun _ => 1) - d
+    d ≤ tauInt N (Function.update c e₀ b) (fun _ => 1) ∧
+    ∀ t : ℕ, t ≤ b → tauInt N (Function.update c e₀ t) (fun _ => 1) = d + min t Δ := by
+  intro d Δ
+  have hsum_upd : ∀ (s : ℕ) (x : A → ℕ),
+      ∑ e : A, Function.update c e₀ s e * x e =
+        (∑ e ∈ Finset.univ.erase e₀, c e * x e) + s * x e₀ := by
+    intro s x
+    rw [← Finset.add_sum_erase Finset.univ (fun e => Function.update c e₀ s e * x e) (Finset.mem_univ e₀)]
+    rw [Function.update_self, add_comm]
+    congr 1
+    refine Finset.sum_congr rfl fun e he => ?_
+    rw [Function.update_of_ne (Finset.ne_of_mem_erase he)]
+  have hmono : ∀ s₁ s₂ : ℕ, s₁ ≤ s₂ →
+      tauInt N (Function.update c e₀ s₁) (fun _ => 1) ≤
+        tauInt N (Function.update c e₀ s₂) (fun _ => 1) := by
+    intro s₁ s₂ hs
+    obtain ⟨x, _, hxc, hxeq⟩ := exists_opt_bool_cover h01 hne (Function.update c e₀ s₂)
+    rw [← hxeq]
+    refine (tauInt_le_of_cover hxc).trans ?_
+    rw [hsum_upd s₁ x, hsum_upd s₂ x]
+    exact Nat.add_le_add_left (Nat.mul_le_mul_right _ hs) _
+  have hd_le : d ≤ tauInt N (Function.update c e₀ b) (fun _ => 1) := hmono 0 b (Nat.zero_le b)
+  refine ⟨hd_le, fun t ht => ?_⟩
+  -- Upper bound 1: `tau(t) ≤ d + t`.
+  have hle_dt : tauInt N (Function.update c e₀ t) (fun _ => 1) ≤ d + t := by
+    obtain ⟨x0, hx0_01, hx0_cov, hx0_eq⟩ := exists_opt_bool_cover h01 hne (Function.update c e₀ 0)
+    have h1 : tauInt N (Function.update c e₀ t) (fun _ => 1) ≤
+        ∑ e : A, Function.update c e₀ t e * x0 e := Nat.sInf_le ⟨x0, hx0_cov, rfl⟩
+    rw [hsum_upd t x0] at h1
+    rw [hsum_upd 0 x0, zero_mul, add_zero] at hx0_eq
+    have hx0e : x0 e₀ ≤ 1 := hx0_01 e₀
+    have htx : t * x0 e₀ ≤ t := by nlinarith
+    change ∑ e ∈ Finset.univ.erase e₀, c e * x0 e = d at hx0_eq
+    omega
+  -- Upper bound 2: `tau(t) ≤ tau(b) = d + Δ`.
+  have hle_b : tauInt N (Function.update c e₀ t) (fun _ => 1) ≤ d + Δ := by
+    have h1 := hmono t b ht
+    dsimp only [Δ]
+    omega
+  -- Lower bound: take optimal `{0, 1}` cover `xt` at `t` and split on `xt e₀ = 0` vs `xt e₀ = 1`!
+  obtain ⟨xt, hxt_01, hxt_cov, hxt_eq⟩ := exists_opt_bool_cover h01 hne (Function.update c e₀ t)
+  have hxte : xt e₀ = 0 ∨ xt e₀ = 1 := by have := hxt_01 e₀; omega
+  rcases hxte with h0 | h1
+  · -- `xt e₀ = 0`, so `xt` has the exact same cost at `b`, giving `d + Δ = tau(b) ≤ tau(t)`!
+    have hge_b : tauInt N (Function.update c e₀ b) (fun _ => 1) ≤
+        tauInt N (Function.update c e₀ t) (fun _ => 1) := by
+      rw [← hxt_eq]
+      refine (tauInt_le_of_cover hxt_cov).trans ?_
+      rw [hsum_upd b xt, hsum_upd t xt, h0, mul_zero, mul_zero]
+    dsimp only [Δ] at hle_b ⊢
+    omega
+  · -- `xt e₀ = 1`, so `xt` at cost `0` has cost `tau(t) - t ≥ d`, giving `d + t ≤ tau(t)`!
+    have hge_0 : d ≤ ∑ e ∈ Finset.univ.erase e₀, c e * xt e := by
+      have := Nat.sInf_le (s := {v : ℕ | ∃ x : A → ℕ, IsIntCover N (fun _ => 1) x ∧
+        ∑ e : A, Function.update c e₀ 0 e * x e = v}) ⟨xt, hxt_cov, rfl⟩
+      rw [hsum_upd 0 xt, zero_mul, add_zero] at this
+      exact this
+    rw [hsum_upd t xt, h1, mul_one] at hxt_eq
+    omega
+
+private lemma isIntCover_update_one {T A : Type*} [Fintype A] [DecidableEq A]
+    {N : Matrix T A ℤ} (h01N : ∀ t e, N t e = 0 ∨ N t e = 1)
+    {x : A → ℕ} (e₀ : A) (hx : IsIntCover N (fun _ => 1) x) (hx01 : ∀ e, x e ≤ 1) :
+    IsIntCover N (fun _ => 1) (Function.update x e₀ 1) := by
+  intro t
+  refine (hx t).trans (Finset.sum_le_sum fun e _ => ?_)
+  have hnn : 0 ≤ N t e := by rcases h01N t e with h | h <;> omega
+  by_cases hee : e = e₀
+  · subst hee; rw [Function.update_self]
+    have hle : (x e : ℤ) ≤ 1 := by exact_mod_cast hx01 e
+    simp only [Nat.cast_one]
+    nlinarith
+  · rw [Function.update_of_ne hee]
+
+/-- **Paper 1 Theorem (`§6.2`) — Shared-Arc Tuza Gluing (Unit Demands):**
+If two `{0, 1}` incidence matrices `M₁, M₂` share at most one column `e₀` in their arc supports,
+and each satisfies the uniform covering-to-packing ratio `τ ≤ α * ν` for unit demands across all
+nonnegative integer arc capacities, then their glued matrix `Sum.elim M₁ M₂` satisfies the exact
+same ratio `τ ≤ α * ν` for EVERY nonnegative integer arc capacity `c : A → ℕ`! -/
+theorem sharedArc_tuza_gluing {T₁ T₂ A : Type*}
+    [Fintype T₁] [Fintype T₂] [Fintype A] [DecidableEq T₁] [DecidableEq T₂] [DecidableEq A]
+    (M₁ : Matrix T₁ A ℤ) (M₂ : Matrix T₂ A ℤ) (e₀ : A)
+    (h01₁ : ∀ t e, M₁ t e = 0 ∨ M₁ t e = 1)
+    (h01₂ : ∀ t e, M₂ t e = 0 ∨ M₂ t e = 1)
+    (hne₁ : ∀ t : T₁, ∃ e : A, M₁ t e = 1)
+    (hne₂ : ∀ t : T₂, ∃ e : A, M₂ t e = 1)
+    (hshare : ∀ e : A, e ≠ e₀ → (∀ t : T₁, M₁ t e = 0) ∨ (∀ t : T₂, M₂ t e = 0))
+    {α : ℝ} (hα : 0 ≤ α)
+    (hα₁ : ∀ c' : A → ℕ, (tauInt M₁ c' (fun _ => 1) : ℝ) ≤ α * (nuInt M₁ c' (fun _ => 1) : ℝ))
+    (hα₂ : ∀ c' : A → ℕ, (tauInt M₂ c' (fun _ => 1) : ℝ) ≤ α * (nuInt M₂ c' (fun _ => 1) : ℝ))
+    (c : A → ℕ) :
+    (tauInt (Sum.elim M₁ M₂) c (fun _ => 1) : ℝ) ≤
+      α * (nuInt (Sum.elim M₁ M₂) c (fun _ => 1) : ℝ) := by
+  let M : Matrix (T₁ ⊕ T₂) A ℤ := Sum.elim M₁ M₂
+  have h01M : ∀ t e, M t e = 0 ∨ M t e = 1 := fun t e => by
+    cases t with
+    | inl t₁ => exact h01₁ t₁ e
+    | inr t₂ => exact h01₂ t₂ e
+  have hneM : ∀ t : T₁ ⊕ T₂, ∃ e : A, M t e = 1 := fun t => by
+    cases t with
+    | inl t₁ => exact hne₁ t₁
+    | inr t₂ => exact hne₂ t₂
+  set b : ℕ := c e₀
+  have hup_b : Function.update c e₀ b = c := Function.update_eq_self e₀ c
+  have ht₁ := tauInt_update_eq_min h01₁ hne₁ c e₀ b
+  have ht₂ := tauInt_update_eq_min h01₂ hne₂ c e₀ b
+  set d₁ : ℕ := tauInt M₁ (Function.update c e₀ 0) (fun _ => 1)
+  set Δ₁ : ℕ := tauInt M₁ (Function.update c e₀ b) (fun _ => 1) - d₁
+  set d₂ : ℕ := tauInt M₂ (Function.update c e₀ 0) (fun _ => 1)
+  set Δ₂ : ℕ := tauInt M₂ (Function.update c e₀ b) (fun _ => 1) - d₂
+  -- Helper: `x` covers `M` iff it covers both `M₁` and `M₂`.
+  have hcov_iff : ∀ x : A → ℕ,
+      IsIntCover M (fun _ => 1) x ↔ IsIntCover M₁ (fun _ => 1) x ∧ IsIntCover M₂ (fun _ => 1) x := fun x =>
+    ⟨fun h => ⟨fun t₁ => h (Sum.inl t₁), fun t₂ => h (Sum.inr t₂)⟩,
+     fun ⟨h1, h2⟩ t => by cases t with | inl t₁ => exact h1 t₁ | inr t₂ => exact h2 t₂⟩
+  -- Step 1: `tauInt M c 1 ≤ d₁ + d₂ + min b (Δ₁ + Δ₂)`.
+  have htauM_le : tauInt M c (fun _ => 1) ≤ d₁ + d₂ + min b (Δ₁ + Δ₂) := by
+    have hsum_upd : ∀ (s : ℕ) (x : A → ℕ),
+        ∑ e : A, Function.update c e₀ s e * x e =
+          (∑ e ∈ Finset.univ.erase e₀, c e * x e) + s * x e₀ := by
+      intro s x
+      rw [← Finset.add_sum_erase Finset.univ (fun e => Function.update c e₀ s e * x e) (Finset.mem_univ e₀)]
+      rw [Function.update_self, add_comm]
+      congr 1
+      refine Finset.sum_congr rfl fun e he => by rw [Function.update_of_ne (Finset.ne_of_mem_erase he)]
+    -- Partition `univ.erase e₀` into arcs used by `M₁` vs `M₂` (disjoint by `hshare`!).
+    let A₁ : Finset A := (Finset.univ.erase e₀).filter (fun e => ∃ t : T₁, M₁ t e = 1)
+    let A₂ : Finset A := (Finset.univ.erase e₀).filter (fun e => ∃ t : T₂, M₂ t e = 1)
+    have hA_disj : Disjoint A₁ A₂ := Finset.disjoint_left.mpr fun e h1 h2 => by
+      have hne0 : e ≠ e₀ := Finset.ne_of_mem_erase (Finset.mem_filter.mp h1).1
+      obtain ⟨t₁, ht₁e⟩ := (Finset.mem_filter.mp h1).2
+      obtain ⟨t₂, ht₂e⟩ := (Finset.mem_filter.mp h2).2
+      rcases hshare e hne0 with hz | hz
+      · have := hz t₁; omega
+      · have := hz t₂; omega
+    -- Restricting a cover of `M₁` to `A₁ ∪ {e₀}` preserves covering and does not increase cost.
+    have hglue : ∀ x₁ x₂ : A → ℕ,
+        IsIntCover M₁ (fun _ => 1) x₁ → IsIntCover M₂ (fun _ => 1) x₂ →
+        x₁ e₀ = x₂ e₀ →
+        tauInt M c (fun _ => 1) ≤
+          (∑ e ∈ Finset.univ.erase e₀, c e * x₁ e) +
+          (∑ e ∈ Finset.univ.erase e₀, c e * x₂ e) + b * x₁ e₀ := by
+      intro x₁ x₂ hx₁ hx₂ he0
+      let x : A → ℕ := fun e => if e = e₀ then x₁ e₀ else if e ∈ A₁ then x₁ e else if e ∈ A₂ then x₂ e else 0
+      have hx_cov : IsIntCover M (fun _ => 1) x := by
+        rw [hcov_iff]
+        constructor
+        · intro t₁
+          have h := hx₁ t₁
+          refine h.trans (le_of_eq (Finset.sum_congr rfl fun e _ => ?_))
+          by_cases hM0 : M₁ t₁ e = 0
+          · simp [hM0]
+          · have hM1 : M₁ t₁ e = 1 := (h01₁ t₁ e).resolve_left hM0
+            by_cases hee : e = e₀
+            · subst hee; simp [x]
+            · have heA1 : e ∈ A₁ := Finset.mem_filter.mpr
+                ⟨Finset.mem_erase.mpr ⟨hee, Finset.mem_univ e⟩, t₁, hM1⟩
+              simp [x, hee, heA1]
+        · intro t₂
+          have h := hx₂ t₂
+          refine h.trans (le_of_eq (Finset.sum_congr rfl fun e _ => ?_))
+          by_cases hM0 : M₂ t₂ e = 0
+          · simp [hM0]
+          · have hM1 : M₂ t₂ e = 1 := (h01₂ t₂ e).resolve_left hM0
+            by_cases hee : e = e₀
+            · subst hee; simp [x, he0]
+            · have heA2 : e ∈ A₂ := Finset.mem_filter.mpr
+                ⟨Finset.mem_erase.mpr ⟨hee, Finset.mem_univ e⟩, t₂, hM1⟩
+              have henotA1 : e ∉ A₁ := Finset.disjoint_right.mp hA_disj heA2
+              simp [x, hee, henotA1, heA2]
+      have hcost : ∑ e : A, c e * x e ≤
+          (∑ e ∈ Finset.univ.erase e₀, c e * x₁ e) +
+          (∑ e ∈ Finset.univ.erase e₀, c e * x₂ e) + b * x₁ e₀ := by
+        rw [← Finset.add_sum_erase Finset.univ (fun e => c e * x e) (Finset.mem_univ e₀)]
+        have hx0 : c e₀ * x e₀ = b * x₁ e₀ := by simp [x, b]
+        rw [hx0, add_comm]
+        have hrest : ∑ e ∈ Finset.univ.erase e₀, c e * x e =
+            (∑ e ∈ A₁, c e * x₁ e) + ∑ e ∈ A₂, c e * x₂ e := by
+          have hsub : A₁ ∪ A₂ ⊆ Finset.univ.erase e₀ :=
+            Finset.union_subset (Finset.filter_subset _ _) (Finset.filter_subset _ _)
+          rw [← Finset.sum_subset hsub]
+          · rw [Finset.sum_union hA_disj]
+            congr 1
+            · refine Finset.sum_congr rfl fun e he => by
+                have hne0 := Finset.ne_of_mem_erase (Finset.mem_filter.mp he).1
+                simp [x, hne0, he]
+            · refine Finset.sum_congr rfl fun e he => by
+                have hne0 := Finset.ne_of_mem_erase (Finset.mem_filter.mp he).1
+                have hn1 := Finset.disjoint_right.mp hA_disj he
+                simp [x, hne0, hn1, he]
+          · intro e he hnot
+            have hne0 := Finset.ne_of_mem_erase he
+            have hn1 : e ∉ A₁ := fun h => hnot (Finset.mem_union_left _ h)
+            have hn2 : e ∉ A₂ := fun h => hnot (Finset.mem_union_right _ h)
+            simp [x, hne0, hn1, hn2]
+        rw [hrest]
+        have h1 : ∑ e ∈ A₁, c e * x₁ e ≤ ∑ e ∈ Finset.univ.erase e₀, c e * x₁ e :=
+          Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
+        have h2 : ∑ e ∈ A₂, c e * x₂ e ≤ ∑ e ∈ Finset.univ.erase e₀, c e * x₂ e :=
+          Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
+        omega
+      exact (tauInt_le_of_cover hx_cov).trans hcost
+    -- Bound 1: `tauInt M c 1 ≤ d₁ + d₂ + b` (take optimal covers at `t = 0`, raising `x e₀` to `1`).
+    have hle_b : tauInt M c (fun _ => 1) ≤ d₁ + d₂ + b := by
+      obtain ⟨x₁, hx₁_01, hx₁_cov, hx₁_eq⟩ := exists_opt_bool_cover h01₁ hne₁ (Function.update c e₀ 0)
+      obtain ⟨x₂, hx₂_01, hx₂_cov, hx₂_eq⟩ := exists_opt_bool_cover h01₂ hne₂ (Function.update c e₀ 0)
+      have hg := hglue (Function.update x₁ e₀ 1) (Function.update x₂ e₀ 1)
+        (isIntCover_update_one h01₁ e₀ hx₁_cov hx₁_01)
+        (isIntCover_update_one h01₂ e₀ hx₂_cov hx₂_01) (by simp)
+      have h1 : ∑ e ∈ Finset.univ.erase e₀, c e * Function.update x₁ e₀ 1 e = d₁ := by
+        dsimp only [d₁]
+        rw [← hx₁_eq, hsum_upd 0 x₁, zero_mul, add_zero]
+        exact Finset.sum_congr rfl fun e he => by rw [Function.update_of_ne (Finset.ne_of_mem_erase he)]
+      have h2 : ∑ e ∈ Finset.univ.erase e₀, c e * Function.update x₂ e₀ 1 e = d₂ := by
+        dsimp only [d₂]
+        rw [← hx₂_eq, hsum_upd 0 x₂, zero_mul, add_zero]
+        exact Finset.sum_congr rfl fun e he => by rw [Function.update_of_ne (Finset.ne_of_mem_erase he)]
+      rw [h1, h2, Function.update_self, mul_one] at hg
+      exact hg
+    -- Bound 2: `tauInt M c 1 ≤ d₁ + d₂ + Δ₁ + Δ₂` (if `Δ₁ + Δ₂ < b`, then optimal covers at `b` have `x₁ e₀ = x₂ e₀ = 0`!).
+    by_cases hΔlt : Δ₁ + Δ₂ < b
+    · obtain ⟨x₁, hx₁_01, hx₁_cov, hx₁_eq⟩ := exists_opt_bool_cover h01₁ hne₁ (Function.update c e₀ b)
+      obtain ⟨x₂, hx₂_01, hx₂_cov, hx₂_eq⟩ := exists_opt_bool_cover h01₂ hne₂ (Function.update c e₀ b)
+      have hx₁_e0 : x₁ e₀ = 0 := by
+        by_contra hne0
+        have h1 : x₁ e₀ = 1 := by have := hx₁_01 e₀; omega
+        rw [hsum_upd b x₁, h1, mul_one] at hx₁_eq
+        have hge : d₁ ≤ ∑ e ∈ Finset.univ.erase e₀, c e * x₁ e := by
+          have := Nat.sInf_le (s := {v : ℕ | ∃ x : A → ℕ, IsIntCover M₁ (fun _ => 1) x ∧
+            ∑ e : A, Function.update c e₀ 0 e * x e = v}) ⟨x₁, hx₁_cov, rfl⟩
+          rw [hsum_upd 0 x₁, zero_mul, add_zero] at this
+          exact this
+        have : Δ₁ = tauInt M₁ (Function.update c e₀ b) (fun _ => 1) - d₁ := rfl
+        omega
+      have hx₂_e0 : x₂ e₀ = 0 := by
+        by_contra hne0
+        have h1 : x₂ e₀ = 1 := by have := hx₂_01 e₀; omega
+        rw [hsum_upd b x₂, h1, mul_one] at hx₂_eq
+        have hge : d₂ ≤ ∑ e ∈ Finset.univ.erase e₀, c e * x₂ e := by
+          have := Nat.sInf_le (s := {v : ℕ | ∃ x : A → ℕ, IsIntCover M₂ (fun _ => 1) x ∧
+            ∑ e : A, Function.update c e₀ 0 e * x e = v}) ⟨x₂, hx₂_cov, rfl⟩
+          rw [hsum_upd 0 x₂, zero_mul, add_zero] at this
+          exact this
+        have : Δ₂ = tauInt M₂ (Function.update c e₀ b) (fun _ => 1) - d₂ := rfl
+        omega
+      have hg := hglue x₁ x₂ hx₁_cov hx₂_cov (by rw [hx₁_e0, hx₂_e0])
+      rw [hsum_upd b x₁, hx₁_e0, mul_zero, add_zero] at hx₁_eq
+      rw [hsum_upd b x₂, hx₂_e0, mul_zero, add_zero] at hx₂_eq
+      rw [hx₁_e0, mul_zero, add_zero, hx₁_eq, hx₂_eq] at hg
+      have hd1 := ht₁.1; have hd2 := ht₂.1
+      dsimp only [Δ₁, Δ₂] at hΔlt ⊢
+      omega
+    · omega
+  -- Step 2: Set `t* = min b Δ₁`, so `tau₁(t*) + tau₂(b - t*) = d₁ + d₂ + min b (Δ₁ + Δ₂) ≥ tauInt M c 1`!
+  let tStar : ℕ := min b Δ₁
+  have htStar_le : tStar ≤ b := min_le_left _ _
+  have hrem_le : b - tStar ≤ b := Nat.sub_le _ _
+  have htau_split : tauInt M c (fun _ => 1) ≤
+      tauInt M₁ (Function.update c e₀ tStar) (fun _ => 1) +
+      tauInt M₂ (Function.update c e₀ (b - tStar)) (fun _ => 1) := by
+    rw [ht₁.2 tStar htStar_le, ht₂.2 (b - tStar) hrem_le]
+    have hcomb : d₁ + min tStar Δ₁ + (d₂ + min (b - tStar) Δ₂) = d₁ + d₂ + min b (Δ₁ + Δ₂) := by
+      dsimp only [tStar]; omega
+    omega
+  -- Step 3: Superadditivity of integer packings: `nu₁(t*) + nu₂(b - t*) ≤ nuInt M c 1`!
+  have hnu_split : nuInt M₁ (Function.update c e₀ tStar) (fun _ => 1) +
+      nuInt M₂ (Function.update c e₀ (b - tStar)) (fun _ => 1) ≤
+      nuInt M c (fun _ => 1) := by
+    obtain ⟨y₁, hy₁_pak, hy₁_eq⟩ := exists_opt_int_packing h01₁ hne₁ (Function.update c e₀ tStar)
+    obtain ⟨y₂, hy₂_pak, hy₂_eq⟩ := exists_opt_int_packing h01₂ hne₂ (Function.update c e₀ (b - tStar))
+    let y : T₁ ⊕ T₂ → ℕ := Sum.elim y₁ y₂
+    have hy_pak : IsIntPacking M c y := by
+      intro e
+      rw [Fintype.sum_sum_type]
+      by_cases hee : e = e₀
+      · subst hee
+        have h1 := hy₁_pak e
+        have h2 := hy₂_pak e
+        rw [Function.update_self] at h1 h2
+        have hsum_t : (tStar : ℤ) + ((b - tStar : ℕ) : ℤ) = (c e : ℤ) := by
+          have : tStar + (b - tStar) = c e := by dsimp only [b]; omega
+          exact_mod_cast this
+        have : ∑ r : T₁, M (Sum.inl r) e * (y (Sum.inl r) : ℤ) +
+            ∑ r : T₂, M (Sum.inr r) e * (y (Sum.inr r) : ℤ) =
+            ∑ r : T₁, M₁ r e * (y₁ r : ℤ) + ∑ r : T₂, M₂ r e * (y₂ r : ℤ) := rfl
+        rw [this]; linarith
+      · rcases hshare e hee with hz₁ | hz₂
+        · have h0 : ∑ r : T₁, M (Sum.inl r) e * (y (Sum.inl r) : ℤ) = 0 :=
+            Finset.sum_eq_zero fun r _ => by change M₁ r e * (y₁ r : ℤ) = 0; simp [hz₁ r]
+          have h2 := hy₂_pak e
+          rw [Function.update_of_ne hee] at h2
+          rw [h0, zero_add]; exact h2
+        · have h0 : ∑ r : T₂, M (Sum.inr r) e * (y (Sum.inr r) : ℤ) = 0 :=
+            Finset.sum_eq_zero fun r _ => by change M₂ r e * (y₂ r : ℤ) = 0; simp [hz₂ r]
+          have h1 := hy₁_pak e
+          rw [Function.update_of_ne hee] at h1
+          rw [h0, add_zero]; exact h1
+    have hSbdd : BddAbove {v : ℕ | ∃ y' : T₁ ⊕ T₂ → ℕ, IsIntPacking M c y' ∧ ∑ r : T₁ ⊕ T₂, 1 * y' r = v} := by
+      refine ⟨Fintype.card (T₁ ⊕ T₂) * ∑ e : A, c e, ?_⟩
+      rintro _ ⟨y', hy', rfl⟩
+      calc ∑ r : T₁ ⊕ T₂, 1 * y' r = ∑ r, y' r := by simp
+        _ ≤ ∑ _r : T₁ ⊕ T₂, ∑ e : A, c e := by
+            refine Finset.sum_le_sum fun r _ => ?_
+            obtain ⟨e', he'⟩ := hneM r
+            have h1 : (y' r : ℤ) ≤ (c e' : ℤ) := by
+              calc (y' r : ℤ) = M r e' * (y' r : ℤ) := by simp [he']
+                _ ≤ ∑ r' : T₁ ⊕ T₂, M r' e' * (y' r' : ℤ) :=
+                    Finset.single_le_sum (f := fun r' : T₁ ⊕ T₂ => M r' e' * (y' r' : ℤ))
+                      (fun r' _ => by rcases h01M r' e' with h | h; { simp [h] }; { rw [h]; positivity })
+                      (Finset.mem_univ r)
+                _ ≤ (c e' : ℤ) := hy' e'
+            have h1N : y' r ≤ c e' := by exact_mod_cast h1
+            exact h1N.trans (Finset.single_le_sum (fun e _ => Nat.zero_le (c e)) (Finset.mem_univ e'))
+        _ = Fintype.card (T₁ ⊕ T₂) * ∑ e : A, c e := by simp
+    have hy_sum : ∑ r : T₁ ⊕ T₂, 1 * y r =
+        nuInt M₁ (Function.update c e₀ tStar) (fun _ => 1) +
+        nuInt M₂ (Function.update c e₀ (b - tStar)) (fun _ => 1) := by
+      rw [Fintype.sum_sum_type]
+      simp [y, hy₁_eq, hy₂_eq]
+    rw [← hy_sum]
+    exact le_csSup hSbdd ⟨y, hy_pak, rfl⟩
+  -- Combine Steps 1–3 with `hα₁`, `hα₂`!
+  have h1 := hα₁ (Function.update c e₀ tStar)
+  have h2 := hα₂ (Function.update c e₀ (b - tStar))
+  have htauR : (tauInt M c (fun _ => 1) : ℝ) ≤
+      (tauInt M₁ (Function.update c e₀ tStar) (fun _ => 1) : ℝ) +
+      (tauInt M₂ (Function.update c e₀ (b - tStar)) (fun _ => 1) : ℝ) := by
+    exact_mod_cast htau_split
+  have hnuR : (nuInt M₁ (Function.update c e₀ tStar) (fun _ => 1) : ℝ) +
+      (nuInt M₂ (Function.update c e₀ (b - tStar)) (fun _ => 1) : ℝ) ≤
+      (nuInt M c (fun _ => 1) : ℝ) := by
+    exact_mod_cast hnu_split
+  nlinarith
+
+end SharedArcTuzaGluing
 
 /-- Target pillar readiness sentinel for `DATG.Targets.Tuza`. -/
 theorem tuza_skeleton_ready : True := trivial

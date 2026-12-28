@@ -119,11 +119,11 @@ theorem woodall_of_min_rho_le_one {D : MultiDigraph V A} {w : A → ℕ} {k : �
   rcases le_total (rho k D w) (rho k D.rev w) with hle | hle
   · rw [min_eq_left hle] at hrho
     exact (le_nuDJ_iff hD).mpr
-      (woodall_of_rho_le_one D k w hk (fun U hU => le_trans htau (tauDC_le hU)) hrho)
+      (dijoin_packing_of_rho_le_one D k w hk (fun U hU => le_trans htau (tauDC_le hU)) hrho)
   · rw [min_eq_right hle] at hrho
     rw [← nuDJ_rev D w, le_nuDJ_iff ((hasDicut_rev_iff D).mpr hD)]
     have htau_rev : k ≤ tauDC D.rev w := (tauDC_rev D w).symm ▸ htau
-    exact woodall_of_rho_le_one D.rev k w hk
+    exact dijoin_packing_of_rho_le_one D.rev k w hk
       (fun U hU => le_trans htau_rev (tauDC_le hU)) hrho
 
 /-- **Zero-Remainder Equitable Packing (`ρ = 0`):**
