@@ -5,6 +5,7 @@ import DATG.Targets.CH.FlagSOSCertData
 import DATG.Targets.CH.FlagSOSCerts
 import DATG.Targets.CH.SignedInverseAndStability
 import DATG.Targets.CH.ConnectivityAndStationary
+import DATG.Targets.CH.UpperHalfPlane
 import DATG.Targets.ES
 import DATG.Targets.ES.RenormalizationClosures
 import DATG.Targets.ES.TotalBipartite

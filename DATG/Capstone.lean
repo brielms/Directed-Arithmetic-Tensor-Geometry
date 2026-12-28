@@ -4,7 +4,7 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all twenty-eight purified
+Re-exports and witnesses headline kernel-verified theorems across all thirty-two purified
 `DATG.Core` engines and all six populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
 `NL`, `Tuza`, `SNC`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
@@ -2992,6 +2992,239 @@ theorem datg_v35_modular_showcase :
    datg_bundle_planar_matching_treewidth, datg_bundle_spectral_tracial_regularity,
    datg_bundle_target_tuza_nl, datg_bundle_target_es_qk, datg_bundle_target_snc,
    datg_bundle_target_woodall, datg_bundle_target_ch⟩
+
+/-- Type specification for Bundle 10 (`datg_bundle_upper_half_plane`): Sovereign `DATG.Core`
+Engines #29–#32 (`DegeneratePeeling`, `RepairSampling`, `BackwardSeparator`, &
+`LightCycleCharge`) and `DATG.Targets.CH.UpperHalfPlane` — zero-exception all-`q` unweighted &
+continuous real-weighted CH upper half-plane (`0 < δ ≤ q`) and unconditional first subdiagonal
+(`0 < δ ≤ q + 1`, `w v ≥ 1`, unbounded `w_max`), out-prime subdiagonal growth & exact radius-`2`
+sharpness witness, subdiagonal unit-record trap extraction, exact Farkas weighted peeling
+(`x_y`-cancellation), and all-`s` sharp layered-power ball pullback (19 flagship theorems). -/
+def UpperHalfPlaneSpec : Prop :=
+  -- (1) Non-uniform fiber blowup preserves QFree(q)
+  (∀ {V : Type u} [Fintype V] (G : DATG.Core.Coverage.Digraph V) (m : V → ℕ) {q : ℕ},
+      DATG.Core.GaloisResidual.QFree G q →
+      DATG.Core.GaloisResidual.QFree (DATG.Core.DegeneratePeeling.fiberBlowup G m) q) ∧
+  -- (2) 16-Line Continuous Real-Weighted Shen Half-Radius Growth (w v ≥ 1, unbounded w_max)
+  (∀ {V : Type u} [Fintype V] [Nonempty V] (G : DATG.Core.Coverage.Digraph V)
+      {q : ℕ} (_ : 1 ≤ q) (_ : DATG.Core.GaloisResidual.QFree G q)
+      {w : V → ℝ} (_ : ∀ v, (1 : ℝ) ≤ w v) {δ : ℝ} (_ : 0 < δ)
+      (_ : δ ≤ ((q / 2 : ℕ) : ℝ) + 1) (_ : ∀ v, δ ≤ DATG.Core.LayeredGirth.wOutDeg G w v),
+      ∀ o : V, ∀ j : ℕ, 1 ≤ j → j ≤ (q + 1) / 2 →
+        (j : ℝ) * δ ≤
+          DATG.Core.LayeredGirth.wSet w (DATG.Core.DegeneratePeeling.puncturedOutBall G o j)) ∧
+  -- (3) Continuous Real-Weighted Shen Second-Moment Order (W ≥ qδ + (∑ w_v^2)/W)
+  (∀ {V : Type u} [Fintype V] [Nonempty V] (G : DATG.Core.Coverage.Digraph V)
+      {q : ℕ} (_ : 1 ≤ q) (_ : DATG.Core.GaloisResidual.QFree G q)
+      {w : V → ℝ} (_ : ∀ v, (1 : ℝ) ≤ w v) {δ : ℝ} (_ : 0 < δ)
+      (_ : δ ≤ ((q / 2 : ℕ) : ℝ) + 1) (_ : ∀ v, δ ≤ DATG.Core.LayeredGirth.wOutDeg G w v),
+      (q : ℝ) * δ + (∑ v : V, (w v) ^ 2) / DATG.Core.LayeredGirth.totalWeight w ≤
+        DATG.Core.LayeredGirth.totalWeight w) ∧
+  -- (4) Continuous Real-Weighted Radius-2 Ball Growth (q ≥ 2, 0 < δ ≤ q, unbounded w_max)
+  (∀ {V : Type u} [Fintype V] (G : DATG.Core.Coverage.Digraph V)
+      {q : ℕ} (_ : 2 ≤ q) (_ : DATG.Core.GaloisResidual.QFree G q)
+      {w : V → ℝ} (_ : ∀ v, (1 : ℝ) ≤ w v) {δ : ℝ} (_ : 0 < δ) (_ : δ ≤ (q : ℝ))
+      (_ : ∀ v, δ ≤ DATG.Core.LayeredGirth.wOutDeg G w v),
+      ∀ o : V, 2 * δ ≤
+        DATG.Core.LayeredGirth.wSet w (DATG.Core.DegeneratePeeling.puncturedOutBall G o 2)) ∧
+  -- (5) Exact Farkas Weighted Prefix-Repair Peeling (x_y-Cancellation Law)
+  (∀ {V : Type u} [Fintype V] (G : DATG.Core.Coverage.Digraph V) {q : ℕ} (_ : 1 ≤ q)
+      (x : V → ℝ) (Y : Finset V) (_ : ∀ v ∈ Y, 0 ≤ x v) (b_w : ℝ)
+      (_ : ∀ y ∈ Y, (q : ℝ) * (1 - b_w) ≤
+        x y + (q : ℝ) * DATG.Core.LayeredGirth.wSet x (G.outN {y} ∩ Y))
+      (_ : ∀ S : Finset V, S ⊆ Y → S.Nonempty →
+        ∃ y ∈ S, x y + (q : ℝ) * DATG.Core.LayeredGirth.wSet x (G.outN {y} ∩ S) ≤
+          DATG.Core.LayeredGirth.wSet x S),
+      ∃ e : Fin Y.card ≃ {y : V // y ∈ Y},
+        ∀ i : Fin Y.card,
+          1 - b_w - DATG.Core.LayeredGirth.wSet x Y / (q : ℝ) ≤
+            DATG.Core.LayeredGirth.wSet x
+              (G.outN {(e i).1} ∩ DATG.Core.DegeneratePeeling.earlierSet Y e i)) ∧
+  -- (6) 100%-Table-Free Unweighted 3/4 Linear Window (q ≥ 70, 4d ≤ 3q)
+  (∀ {V : Type u} [Fintype V] [Nonempty V] (G : DATG.Core.Coverage.Digraph V)
+      {q d : ℕ} (_ : 70 ≤ q) (_ : 1 ≤ d) (_ : 4 * d ≤ 3 * q)
+      (_ : DATG.Core.GaloisResidual.QFree G q)
+      (_ : ∀ v : V, d ≤ DATG.Core.LayeredGirth.outDeg G v),
+      (∀ o : V, ∀ j : ℕ, 1 ≤ j → j ≤ (q + 1) / 2 →
+        j * d ≤ (DATG.Core.DegeneratePeeling.puncturedOutBall G o j).card) ∧
+      q * d + 1 ≤ Fintype.card V) ∧
+  -- (7) 100%-Table-Free Unweighted 5/6 Linear Window (q ≥ 74, 6d ≤ 5q)
+  (∀ {V : Type u} [Fintype V] [Nonempty V] (G : DATG.Core.Coverage.Digraph V)
+      {q d : ℕ} (_ : 74 ≤ q) (_ : 1 ≤ d) (_ : 6 * d ≤ 5 * q)
+      (_ : DATG.Core.GaloisResidual.QFree G q)
+      (_ : ∀ v : V, d ≤ DATG.Core.LayeredGirth.outDeg G v),
+      (∀ o : V, ∀ j : ℕ, 1 ≤ j → j ≤ (q + 1) / 2 →
+        j * d ≤ (DATG.Core.DegeneratePeeling.puncturedOutBall G o j).card) ∧
+      q * d + 1 ≤ Fintype.card V) ∧
+  -- (8) 100%-Table-Free Unweighted Full Diagonal Window (q ≥ 83, 1 ≤ d ≤ q)
+  (∀ {V : Type u} [Fintype V] [Nonempty V] (G : DATG.Core.Coverage.Digraph V)
+      {q d : ℕ} (_ : 83 ≤ q) (_ : 1 ≤ d) (_ : d ≤ q)
+      (_ : DATG.Core.GaloisResidual.QFree G q)
+      (_ : ∀ v : V, d ≤ DATG.Core.LayeredGirth.outDeg G v),
+      (∀ o : V, ∀ j : ℕ, 1 ≤ j → j ≤ (q + 1) / 2 →
+        j * d ≤ (DATG.Core.DegeneratePeeling.puncturedOutBall G o j).card) ∧
+      q * d + 1 ≤ Fintype.card V) ∧
+  -- (9) 100%-Table-Free Subdiagonal Unit-Record Trap Extraction (q ≥ 89, 1 ≤ d ≤ q + 3)
+  (∀ {V : Type u} [Fintype V] [Nonempty V] (G : DATG.Core.Coverage.Digraph V)
+      {q d j : ℕ} (_ : 89 ≤ q) (_ : 1 ≤ d) (_ : d ≤ q + 3)
+      (_ : DATG.Core.GaloisResidual.QFree G q)
+      (_ : ∀ v : V, d ≤ DATG.Core.LayeredGirth.outDeg G v)
+      (_ : ∀ (W : Type u) [Fintype W] [Nonempty W] (H : DATG.Core.Coverage.Digraph W),
+        DATG.Core.GaloisResidual.QFree H q →
+        (∀ x : W, d - 1 ≤ DATG.Core.LayeredGirth.outDeg H x) →
+        q * (d - 1) + 1 ≤ Fintype.card W)
+      (o : V) (_ : 1 ≤ j) (_ : j ≤ (q + 1) / 2 + 1)
+      (_ : (DATG.Core.DegeneratePeeling.puncturedOutBall G o j).card < j * d)
+      (_ : ∀ k : ℕ, k < j →
+        k * d ≤ (DATG.Core.DegeneratePeeling.puncturedOutBall G o k).card),
+      ∃ T : Finset V, T ⊆ DATG.Core.LayeredGirth.outLayer G o (j - 1) ∧ T.Nonempty ∧
+        (∀ u ∈ T, 1 ≤ (G.outN {u} ∩ T).card) ∧
+        q + 1 ≤ T.card ∧ T.card ≤ d ∧
+        DATG.Core.GaloisResidual.outBoundary G T = DATG.Core.LayeredGirth.outLayer G o j ∧
+        (DATG.Core.GaloisResidual.outBoundary G T).card = d - 1 ∧
+        (∀ x ∈ T, ∀ y ∈ T, ∃ k : ℕ, DATG.Core.GaloisResidual.ReachInOn G T k x y)) ∧
+  -- (10) 100%-Table-Free Continuous Real-Weighted Full Diagonal (q ≥ 185, 0 < δ ≤ q, w v ≥ 1)
+  (∀ {V : Type u} [Fintype V] [Nonempty V] (G : DATG.Core.Coverage.Digraph V)
+      {q : ℕ} (_ : 185 ≤ q) (_ : DATG.Core.GaloisResidual.QFree G q)
+      {w : V → ℝ} (_ : ∀ v, (1 : ℝ) ≤ w v) {δ : ℝ} (_ : 0 < δ) (_ : δ ≤ (q : ℝ))
+      (_ : ∀ v, δ ≤ DATG.Core.LayeredGirth.wOutDeg G w v),
+      (∀ o : V, ∀ j : ℕ, 1 ≤ j → j ≤ (q + 1) / 2 →
+        (j : ℝ) * δ ≤
+          DATG.Core.LayeredGirth.wSet w (DATG.Core.DegeneratePeeling.puncturedOutBall G o j)) ∧
+      (q : ℝ) * δ + (∑ v : V, (w v) ^ 2) / DATG.Core.LayeredGirth.totalWeight w ≤
+        DATG.Core.LayeredGirth.totalWeight w) ∧
+  -- (11) Sharp Layered-Power Diagonal Ball Pullback (s = q / t ≥ 83, |V| ≤ s^2)
+  (∀ {V : Type u} [Fintype V] [Nonempty V] (G : DATG.Core.Coverage.Digraph V) {q t : ℕ}
+      (_ : DATG.Core.GaloisResidual.QFree G q) (_ : 83 ≤ q / t)
+      (_ : Fintype.card V ≤ (q / t) * (q / t)),
+      ∃ v : V, (DATG.Core.DegeneratePeeling.puncturedOutBall G v t).card ≤
+        (Fintype.card V - 1) / (q / t)) ∧
+  -- (12) Sharp Layered-Power 5/6-Window Ball Pullback (s = q / t ≥ 74, 6(|V| - 1) ≤ 5 s^2)
+  (∀ {V : Type u} [Fintype V] [Nonempty V] (G : DATG.Core.Coverage.Digraph V) {q t : ℕ}
+      (_ : DATG.Core.GaloisResidual.QFree G q) (_ : 74 ≤ q / t)
+      (_ : 6 * (Fintype.card V - 1) ≤ 5 * (q / t) * (q / t)),
+      ∃ v : V, (DATG.Core.DegeneratePeeling.puncturedOutBall G v t).card ≤
+        (Fintype.card V - 1) / (q / t)) ∧
+  -- (13) Zero-Exception All-q Unweighted Upper Half-Plane (ALL q ≥ 1, 1 ≤ d ≤ q)
+  (∀ {V : Type u} [Fintype V] [Nonempty V] (G : DATG.Core.Coverage.Digraph V)
+      {q d : ℕ} (_ : 1 ≤ q) (_ : 1 ≤ d) (_ : d ≤ q)
+      (_ : DATG.Core.GaloisResidual.QFree G q)
+      (_ : ∀ v : V, d ≤ DATG.Core.LayeredGirth.outDeg G v),
+      q * d + 1 ≤ Fintype.card V) ∧
+  -- (14) Unconditional All-q Unweighted First Subdiagonal (ALL q ≥ 1, 1 ≤ d ≤ q + 1)
+  (∀ {V : Type u} [Fintype V] [Nonempty V] (G : DATG.Core.Coverage.Digraph V)
+      {q d : ℕ} (_ : 1 ≤ q) (_ : 1 ≤ d) (_ : d ≤ q + 1)
+      (_ : DATG.Core.GaloisResidual.QFree G q)
+      (_ : ∀ v : V, d ≤ DATG.Core.LayeredGirth.outDeg G v),
+      q * d + 1 ≤ Fintype.card V) ∧
+  -- (15) Zero-Exception All-q Continuous Real-Weighted Full Diagonal (ALL q ≥ 1, 0 < δ ≤ q)
+  (∀ {V : Type u} [Fintype V] [Nonempty V] (G : DATG.Core.Coverage.Digraph V)
+      {q : ℕ} (_ : 1 ≤ q) (_ : DATG.Core.GaloisResidual.QFree G q)
+      {w : V → ℝ} (_ : ∀ v, (1 : ℝ) ≤ w v) {δ : ℝ} (_ : 0 < δ) (_ : δ ≤ (q : ℝ))
+      (_ : ∀ v, δ ≤ DATG.Core.LayeredGirth.wOutDeg G w v),
+      (∀ o : V, ∀ j : ℕ, 1 ≤ j → j ≤ q → δ ≤ 2 * ((q - j + 1 : ℕ) : ℝ) →
+        (j : ℝ) * δ ≤
+          DATG.Core.LayeredGirth.wSet w (DATG.Core.DegeneratePeeling.puncturedOutBall G o j)) ∧
+      (q : ℝ) * δ + (∑ v : V, (w v) ^ 2) / DATG.Core.LayeredGirth.totalWeight w ≤
+        DATG.Core.LayeredGirth.totalWeight w) ∧
+  -- (16) Zero-Exception All-q Out-Prime Continuous Real-Weighted First Subdiagonal (0 < δ ≤ q + 1)
+  (∀ {V : Type u} [Fintype V] [Nonempty V] (G : DATG.Core.Coverage.Digraph V)
+      {q : ℕ} (_ : 1 ≤ q) (_ : DATG.Core.GaloisResidual.QFree G q)
+      (_ : DATG.Core.LightCycleCharge.IsOutPrime G)
+      {w : V → ℝ} (_ : ∀ v, (1 : ℝ) ≤ w v) {δ : ℝ} (_ : 0 < δ) (_ : δ ≤ ((q + 1 : ℕ) : ℝ))
+      (_ : ∀ v, δ ≤ DATG.Core.LayeredGirth.wOutDeg G w v),
+      (∀ o : V, ∀ j : ℕ, 1 ≤ j → j ≤ q → δ ≤ 2 * ((q - j + 1 : ℕ) : ℝ) →
+        (j : ℝ) * δ ≤
+          DATG.Core.LayeredGirth.wSet w (DATG.Core.DegeneratePeeling.puncturedOutBall G o j)) ∧
+      (q : ℝ) * δ + (∑ v : V, (w v) ^ 2) / DATG.Core.LayeredGirth.totalWeight w ≤
+        DATG.Core.LayeredGirth.totalWeight w) ∧
+  -- (17) Unconditional All-q Continuous Real-Weighted First Subdiagonal Order (q * δ + 1 ≤ W)
+  (∀ {V : Type u} [Fintype V] [Nonempty V] (G : DATG.Core.Coverage.Digraph V)
+      {q : ℕ} (_ : 1 ≤ q) (_ : DATG.Core.GaloisResidual.QFree G q)
+      {w : V → ℝ} (_ : ∀ v, (1 : ℝ) ≤ w v) {δ : ℝ} (_ : 0 < δ) (_ : δ ≤ ((q + 1 : ℕ) : ℝ))
+      (_ : ∀ v, δ ≤ DATG.Core.LayeredGirth.wOutDeg G w v),
+      (q : ℝ) * δ + 1 ≤ DATG.Core.LayeredGirth.totalWeight w) ∧
+  -- (18) Zero-Exception All-s Sharp Layered-Power Subdiagonal Pullback (1 ≤ q / t, |V| ≤ s(s+1))
+  (∀ {V : Type u} [Fintype V] [Nonempty V] (G : DATG.Core.Coverage.Digraph V) {q t : ℕ}
+      (_ : DATG.Core.GaloisResidual.QFree G q) (_ : 1 ≤ q / t)
+      (_ : Fintype.card V ≤ (q / t) * ((q / t) + 1)),
+      ∃ v : V, (DATG.Core.DegeneratePeeling.puncturedOutBall G v t).card ≤
+        (Fintype.card V - 1) / (q / t)) ∧
+  -- (19) Exact Out-Prime Radius-2 Sharpness Witness (q ≥ 2, q + 1 < δ ≤ q + 2)
+  (∀ {q : ℕ} (hq : 2 ≤ q) {δ : ℝ}, ((q + 1 : ℕ) : ℝ) < δ → δ ≤ ((q + 2 : ℕ) : ℝ) →
+      let G := DATG.Core.LightCycleCharge.sharpDigraph q hq
+      let w := DATG.Core.LightCycleCharge.sharpWeight q δ
+      DATG.Core.GaloisResidual.QFree G q ∧ DATG.Core.LightCycleCharge.IsOutPrime G ∧
+      (∀ v : DATG.Core.LightCycleCharge.SharpVert q, (1 : ℝ) ≤ w v) ∧
+      (∀ v : DATG.Core.LightCycleCharge.SharpVert q, δ ≤ DATG.Core.LayeredGirth.wOutDeg G w v) ∧
+      DATG.Core.LayeredGirth.wSet w (DATG.Core.DegeneratePeeling.puncturedOutBall G .root 2) <
+        2 * δ)
+
+/-- **Bundle 10 (`datg_bundle_upper_half_plane`)**: Paper 6 — Zero-Exception All-`q` CH Upper
+Half-Plane (`0 < δ ≤ q`) and Unconditional First Subdiagonal (`0 < δ ≤ q + 1`), Out-Prime
+Subdiagonal Growth & Exact Radius-`2` Sharpness, Zero-Cloning Continuous Real-Weighted Shen &
+Diagonal (`w v ≥ 1`, unbounded `w_max`), Exact Farkas Peeling (`x_y`-Cancellation), and All-`s`
+Sharp Layered-Power Pullback (19 flagship theorems). -/
+theorem datg_bundle_upper_half_plane : UpperHalfPlaneSpec.{u} := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro V _ G m q hQ
+    exact DATG.Core.DegeneratePeeling.fiberBlowup_qFree (G := G) (m := m) hQ
+  · intro V _ _ G q hq hQ w hw δ hδ_pos hδ_le hdeg
+    exact DATG.Targets.CH.UpperHalfPlane.ch_realWeighted_shen_halfRadius
+      G hq hQ hw hδ_pos hδ_le hdeg
+  · intro V _ _ G q hq hQ w hw δ hδ_pos hδ_le hdeg
+    exact DATG.Targets.CH.UpperHalfPlane.ch_realWeighted_shen_order_secondMoment
+      G hq hQ hw hδ_pos hδ_le hdeg
+  · intro V _ G q hq hQ w hw δ hδ_pos hδq hdeg
+    exact DATG.Targets.CH.UpperHalfPlane.ch_realWeighted_radius_two_ball_growth
+      G hq hQ hw hδ_pos hδq hdeg
+  · intro V _ G q hq x Y hx b_w hscore horacle
+    exact DATG.Targets.CH.UpperHalfPlane.ch_exact_farkas_weighted_peeling
+      G hq x Y hx b_w hscore horacle
+  · intro V _ _ G q d hq hd1 h34 hQ hdeg
+    exact DATG.Targets.CH.UpperHalfPlane.ch_threeFourths_linear_window G hq hd1 h34 hQ hdeg
+  · intro V _ _ G q d hq hd1 h56 hQ hdeg
+    exact DATG.Targets.CH.UpperHalfPlane.ch_fiveSixths_linear_window G hq hd1 h56 hQ hdeg
+  · intro V _ _ G q d hq hd1 hdq hQ hdeg
+    exact DATG.Targets.CH.UpperHalfPlane.ch_diagonal_window G hq hd1 hdq hQ hdeg
+  · intro V _ _ G q d j hq hd1 hd_hi hQ hdeg hord_D o hj1 hjl hj_fail hj_prev
+    exact DATG.Targets.CH.UpperHalfPlane.ch_unit_record_ball_window
+      G hq hd1 hd_hi hQ hdeg hord_D o hj1 hjl hj_fail hj_prev
+  · intro V _ _ G q hq hQ w hw δ hδ_pos hδq hdeg
+    exact DATG.Targets.CH.UpperHalfPlane.ch_realWeighted_diagonal_bound
+      G hq hQ hw hδ_pos hδq hdeg
+  · intro V _ _ G q t hQ hs hn
+    exact DATG.Targets.CH.UpperHalfPlane.ch_layered_power_sharp_ball_bound_diagonal G hQ hs hn
+  · intro V _ _ G q t hQ hs hn
+    exact DATG.Targets.CH.UpperHalfPlane.ch_layered_power_sharp_ball_bound_fiveSixths G hQ hs hn
+  · intro V _ _ G q d hq hd hdq hQ hdeg
+    exact DATG.Targets.CH.UpperHalfPlane.ch_upper_half_plane_all G hq hd hdq hQ hdeg
+  · intro V _ _ G q d hq hd hdq hQ hdeg
+    exact DATG.Targets.CH.UpperHalfPlane.ch_subdiagonal_all G hq hd hdq hQ hdeg
+  · intro V _ _ G q hq hQ w hw δ hδ_pos hδq hdeg
+    exact DATG.Targets.CH.UpperHalfPlane.ch_realWeighted_diagonal_allQ G hq hQ hw hδ_pos hδq hdeg
+  · intro V _ _ G q hq hQ hP w hw δ hδ_pos hδ_le hdeg
+    exact DATG.Targets.CH.UpperHalfPlane.ch_realWeighted_subdiagonal_outPrime_allQ
+      G hq hQ hP hw hδ_pos hδ_le hdeg
+  · intro V _ _ G q hq hQ w hw δ hδ_pos hδ_le hdeg
+    exact DATG.Targets.CH.UpperHalfPlane.ch_realWeighted_subdiagonal_order_allQ
+      G hq hQ hw hδ_pos hδ_le hdeg
+  · intro V _ _ G q t hQ hs hn
+    exact DATG.Targets.CH.UpperHalfPlane.ch_layered_power_sharp_ball_bound_allS G hQ hs hn
+  · intro q hq δ hδ_gt hδ_le
+    exact DATG.Targets.CH.UpperHalfPlane.ch_outPrime_sharp_radius_two_witness hq hδ_gt hδ_le
+
+/-- **DATG v3.6 Modular Master Showcase**: unified 1-line conjunction of all 10 named domain
+bundles (109 flagship theorems across all 32 Core engines and 6 Target pillars). -/
+theorem datg_v36_modular_showcase :
+    MinimaxCoverageSpec.{u, v, w} ∧ TUCutFlowMatroidsSpec.{u, v} ∧
+    PlanarMatchingTreewidthSpec.{u, v} ∧ SpectralTracialRegularitySpec.{u, v} ∧
+    TargetTuzaNLSpec.{u} ∧ TargetESQKSpec.{u, v} ∧ TargetSNCSpec.{u} ∧
+    TargetWoodallSpec.{u, v} ∧ TargetCHSpec.{u, v} ∧ UpperHalfPlaneSpec.{u} :=
+  ⟨datg_bundle_minimax_coverage, datg_bundle_tu_cutflow_matroids,
+   datg_bundle_planar_matching_treewidth, datg_bundle_spectral_tracial_regularity,
+   datg_bundle_target_tuza_nl, datg_bundle_target_es_qk, datg_bundle_target_snc,
+   datg_bundle_target_woodall, datg_bundle_target_ch, datg_bundle_upper_half_plane⟩
 
 end ModularV35Bundles
 

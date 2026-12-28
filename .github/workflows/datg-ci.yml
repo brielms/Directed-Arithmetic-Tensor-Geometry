@@ -14,7 +14,7 @@ on:
         type: boolean
         default: true
       run_paper:
-        description: Compile treatise/datg.tex and all 5 standalone papers/*/*.tex with pdflatex
+        description: Compile treatise/datg.tex and all 6 standalone papers/*/*.tex with pdflatex
         type: boolean
         default: false
 
@@ -132,7 +132,7 @@ jobs:
           key: datg-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-${{ hashFiles('DATG.lean', 'DATG/**/*.lean') }}
 
   build-paper:
-    name: Build DATG Treatise & 5 Papers PDFs
+    name: Build DATG Treatise & 6 Papers PDFs
     if: ${{ inputs.run_paper }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -142,12 +142,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-pictures texlive-science texlive-fonts-recommended cm-super
-      - name: Compile treatise/datg.tex & all 5 standalone papers/*/*.tex and audit final logs
+      - name: Compile treatise/datg.tex & all 6 standalone papers/*/*.tex and audit final logs
         run: |
           python3 -u -B - << 'PY'
           import pathlib, re, subprocess, sys
           docs = [pathlib.Path("treatise/datg.tex")] + sorted(pathlib.Path("papers").rglob("*.tex"))
-          assert len(docs) == 6, f"Expected 6 TeX documents, found {len(docs)}"
+          assert len(docs) == 7, f"Expected 7 TeX documents, found {len(docs)}"
           bad_pat = re.compile(r"Undefined|Multiply-defined|Rerun to get|! ")
           failed = False
           for tex in docs:

@@ -27,12 +27,16 @@ import DATG.Core.DirectedConnectivity
 import DATG.Core.RegularityStability
 import DATG.Core.StationaryQuadratic
 import DATG.Core.IndependentSets
+import DATG.Core.DegeneratePeeling
+import DATG.Core.RepairSampling
+import DATG.Core.BackwardSeparator
+import DATG.Core.LightCycleCharge
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (28 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (32 Purified Engines + Bridges)
 
-Unified root aggregator importing all twenty-eight maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all thirty-two maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic` and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
 `[propext, Classical.choice, Quot.sound]`).
@@ -222,7 +226,48 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
 28. `DATG.Core.IndependentSets`: Finite independent-set numbers (`indepNum`) and Staton's Theorem
     (1979) via Heckman–Thomas (2001) (`staton_subcubic_triangleFree_indep`: every finite
     triangle-free subcubic simple graph satisfies `5 |V| ≤ 14 α(G)`).
-29. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
+29. `DATG.Core.DegeneratePeeling`: Non-uniform fiber blowups (`fiberBlowup`), continuous
+    real-weighted half-radius ball growth & second-moment order theorem (`w v ≥ 1`, unbounded
+    `w_max`, `0 < δ ≤ ⌊q/2⌋ + 1`: `realWeighted_halfRadius_ball_growth`,
+    `realWeighted_girth_order_secondMoment`), radius-2 & trap-free diagonal lemmas, oracle-driven
+    unweighted & real-weighted degenerate peeling orders (`exists_degenerateOrder_unweighted`,
+    `exists_degenerateOrder_weighted`), acyclic topological & cycle-immune reachability prefix
+    weight/cardinality bounds (`exists_acyclic_prefix_weight_bound`,
+    `exists_reach_prefix_weight_bound`), minimal out-closed strongly-connected trap extraction,
+    and exact Farkas weighted prefix-repair peeling (`exact_farkas_weighted_peeling`).
+30. `DATG.Core.RepairSampling`: Elementary finite-sum independent product sampling engine
+    (`prodProb`, `prodExpect`, disjoint-support factorization, deterministic witness extraction),
+    deterministic `min_≺` descending repair-chain cost bounds (unweighted Bernoulli & continuous
+    real-weighted Poisson-hazard with in-place weight-increase, zero vertex cloning, unbounded
+    `w_max`), 100%-table-free unweighted upper half-plane & diagonal girth theorems (`3/4` for
+    `q ≥ 70`, `5/6` for `q ≥ 74`, diagonal `d ≤ q` for `q ≥ 83`, subdiagonal `d ≤ q + 3`
+    unit-record trap window for `q ≥ 89`), 100%-table-free continuous real-weighted full diagonal
+    theorems (`3/4` for `q ≥ 151`, `5/6` for `q ≥ 162`, full diagonal `δ ≤ q` for `q ≥ 185`), and
+    sharp layered-power ball pullbacks (`layered_power_sharp_ball_bound_diagonal`,
+    `layered_power_sharp_ball_bound_fiveSixths`).
+31. `DATG.Core.BackwardSeparator`: Positive seed balls (`seedBall`), row-restriction invariance
+    (`restrictOut`), inclusive backward layers (`backBall`, `backLayer`) and small-set source
+    existence (`exists_source_of_card_le_q`), deterministic weight-and-incidence transfer
+    (`transferGraph`, `transferWeight`), two-step single-entry girth preservation
+    (`qFree_transfer_of_single_entry`), master local backward-separator theorem
+    (`realWeighted_local_seedBall_diagonal_allQ`), all-`q ≥ 1` continuous real-weighted diagonal
+    ball growth and second-moment order (`realWeighted_diagonal_ball_growth_allQ`,
+    `realWeighted_diagonal_order_secondMoment_allQ`, `realWeighted_diagonal_order_add_one_allQ`),
+    zero-exception unweighted diagonal bounds (`girth_diagonal_ball_growth_allQ`,
+    `girth_diagonal_order_allQ`), and all-`s ≥ 1` sharp layered-power pullback
+    (`layered_power_sharp_ball_bound_allS`).
+32. `DATG.Core.LightCycleCharge`: Directed Hamiltonian `(q + 1)`-cycle sets (`IsDirCycleSet`),
+    light `(q + 1)`-cycles (`IsLightCycle`, `cycleCharge`, common exits, strict row slack `< 1`,
+    weight ceiling `< 2`, pairwise disjointness `lightCycle_disjoint`), one-sided out-modules
+    and out-primality (`IsOutModule`, `IsOutPrime`), transfer-monotone light-cycle charge
+    (`lightCharge`, `lightCharge_transfer_le`), master subdiagonal local backward-separator
+    theorem (`realWeighted_local_seedBall_subdiagonal_allQ`), all-`q ≥ 1` out-prime &
+    light-free subdiagonal ball growth and second-moment order
+    (`realWeighted_subdiagonal_outPrime_allQ`), unconditional all-`q ≥ 1` subdiagonal order
+    (`realWeighted_subdiagonal_order_allQ`, `girth_subdiagonal_order_allQ`,
+    `layered_power_sharp_ball_bound_subdiagonal_allS`), and the exact out-prime radius-`2`
+    sharpness witness (`exists_outPrime_sharp_radius_two_witness`).
+33. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
     `HoleRotation`, `Coverage`, `CutFlow.MultiDigraph`, `DirectedConnectivity.CapDigraph`,
     `PlanarDuality.OrientedCombMap`, underlying `SimpleGraph`s, vertex-transitivity, and directed
     girth / `QFree`, plus the four-engine fusion proof of Alon–Tarsi (1992) Planar Bipartite
@@ -231,7 +276,7 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all twenty-eight purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all thirty-two purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

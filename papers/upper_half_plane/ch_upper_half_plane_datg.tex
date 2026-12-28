@@ -1,0 +1,1295 @@
+\pdfoutput=1
+\ifdefined\XeTeXrevision\pdfoutput=0\fi
+\documentclass[10pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,patterns,calc,positioning}
+\usepackage[unicode,colorlinks=true,linkcolor=blue!60!black,citecolor=teal!60!black,urlcolor=blue!60!black]{hyperref}
+
+\hypersetup{
+  pdftitle={Directed Arithmetic Tensor Geometry and the Caccetta-Haggkvist Upper Half-Plane: Backward Separators, Light-Cycle Charging, and Continuous Real-Weighted Subdiagonal Bounds},
+  pdfauthor={Directed Arithmetic Tensor Geometry Research Program}
+}
+
+\numberwithin{equation}{section}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{problem}[theorem]{Open Problem}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\QFree}{\mathrm{QFree}}
+\newcommand{\CH}{\mathrm{CH}}
+\newcommand{\SNC}{\mathrm{SNC}}
+\newcommand{\DATG}{\mathrm{DATG}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\us}{\_\allowbreak}
+
+\setlist[enumerate,1]{label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=1.5pt,topsep=3pt}
+\setlist[itemize,1]{leftmargin=1.8em,itemsep=1.5pt,topsep=3pt}
+\emergencystretch=1.2em
+
+\title[DATG and the Caccetta--H\"aggkvist Upper Half-Plane]{Directed Arithmetic Tensor Geometry and the\\
+Caccetta--H\"aggkvist Upper Half-Plane:\\
+Backward Separators, Light-Cycle Charging, and\\
+Continuous Real-Weighted Subdiagonal Bounds}
+
+\author{Directed Arithmetic Tensor Geometry Research Program}
+\date{December 28, 2026}
+
+\subjclass[2020]{Primary 05C20, 05C35; Secondary 05C38, 90C05, 68V20}
+\keywords{Caccetta--H\"aggkvist conjecture, directed girth, upper half-plane, backward separators, light-cycle charging, real-weighted digraphs, out-prime digraphs, Farkas peeling, digraph powers, Directed Arithmetic Tensor Geometry, Lean~4 formalization}
+
+\begin{document}
+
+\begin{abstract}
+We present a zero-exception, zero-table, zero-sampling, zero-SNC theory of the Caccetta--H\"aggkvist upper half-plane and first subdiagonal in \emph{Directed Arithmetic Tensor Geometry} (DATG), fully kernel-verified in Lean~4.35 ($0$ warnings, $0$ \texttt{sorry}, $0$ \texttt{native\us decide}, standard axioms \texttt{[propext, Classical.choice, Quot.sound]}).
+
+Our centerpiece is a deterministic \emph{backward-separator} weight-and-incidence transfer theorem paired with global \emph{light-cycle charging}, proving $|V| \ge q d + 1$ for every nonempty finite $\QFree(q)$ digraph of minimum out-degree $d$ across \emph{all} $q \ge 1$ and $1 \le d \le q + 1$ with zero finite cases. More generally, for arbitrary continuous real weights $w : V \to [1, \infty)$ (unbounded $w_{\max}$) and real out-weight floor $\delta > 0$:
+\begin{enumerate}[itemsep=0.5pt,topsep=2pt]
+  \item \emph{(Full diagonal, all $q \ge 1$, $0 < \delta \le q$.)} Every root satisfies $w(H_j(o)) \ge j\delta$ for all $1 \le j \le q$ with $2(q - j + 1) \ge \delta$, yielding $W \ge q\delta + (\sum_{v \in V} w(v)^2)/W \ge q\delta + 1$.
+  \item \emph{(First subdiagonal and out-prime sharpness, all $q \ge 1$, $0 < \delta \le q + 1$.)} The identical ball-growth and second-moment bounds hold on every light-cycle-free (in particular, \emph{out-prime}) digraph; unconditionally, two-horizon light-cycle charging proves $W \ge q\delta + 1$; and a kernel-verified out-prime family proves that radius-$2$ ball growth fails for every $q \ge 2$ and $q + 1 < \delta \le q + 2$ (complemented in prose by a unit-weight out-prime family for all $q \ge 2, d \ge q + 2$).
+  \item \emph{(All-$s$ sharp layered-power pullback.)} For every $q, t \ge 1$ with $s := \lfloor q/t \rfloor \ge 1$ and $|V| \le s(s + 1)$, some vertex satisfies $|H_t(v)| \le \lfloor (|V| - 1)/s \rfloor$, removing both the $4/3$ slack and every $s$-threshold.
+\end{enumerate}
+Alongside these all-$q$ theorems, we present our complementary sovereign DATG engines needed past $\delta = q + 1$ (16-line continuous real-weighted Shen, Exact Farkas peeling with $x_y$-cancellation, and \texttt{MeasureTheory}-free descending-repair unit-record extraction through $d \le q + 3$, $q \ge 89$), and prove in prose sharp obstructions for fixed-incidence LP, shell averaging, extremal roots, and native SNC, a trap-free quadratic window $q \le \delta \le q^2/56$ ($q \ge 10^9$), and the prime envelope barrier $G^{\mathrm{env}}_{q,4}$ at $d = q + 4$.
+\end{abstract}
+
+\maketitle
+\setcounter{tocdepth}{1}
+\tableofcontents
+\newpage
+
+\section{Introduction, Historical Context, and Main Results}\label{sec:intro}
+
+Let $G = (V, A)$ be a finite simple \emph{loopless digraph} on $n = |V| \ge 1$ vertices. For a positive integer $q \ge 1$, we call $G$ \emph{$q$-free}, written $G \in \QFree(q)$, if $G$ contains no directed closed walk of length in $\{1, \dots, q\}$ (equivalently, its directed girth satisfies $g(G) \ge q + 1$). Note that $\QFree(1)$ consists of all loopless digraphs and $\QFree(2)$ consists of all oriented graphs (no digons $u \leftrightarrow v$). Write $O_G(v) := \{u \in V : v \to_G u\}$ for the out-neighborhood of $v \in V$, $I_G(v) := \{u \in V : u \to_G v\}$ for its in-neighborhood, $d_G^+(v) := |O_G(v)|$ for its out-degree, and $\delta^+(G) := \min_{v \in V} d_G^+(v)$ for the minimum out-degree. The \emph{Caccetta--H\"aggkvist conjecture}~\cite{CH78}, denoted $\CH(q)$, asserts that every nonempty $G \in \QFree(q)$ with $\delta^+(G) \ge d \ge 1$ satisfies
+\begin{equation}\label{eq:ch}
+  |V| \;\ge\; q d + 1.
+\end{equation}
+Equivalently, every digraph on $n$ vertices with minimum out-degree at least $d \ge 1$ has directed girth at most $\lceil n/d \rceil$. Inequality~\eqref{eq:ch} is sharp for every $q, d \ge 1$: on $\Z/(qd + 1)\Z$ with steps $\{1, \dots, d\}$, every vertex has out-degree $d$ and every nonempty sum of at most $q$ steps lies in $\{1, \dots, qd\}$, avoiding $0 \pmod{qd + 1}$.
+
+In the $(q, d)$ parameter plane, inequality~\eqref{eq:ch} divides naturally along the diagonal $d = q$ (corresponding to $n \approx q^2$):
+\begin{itemize}
+  \item In the \emph{lower half-plane} ($d \gg q$, $n \gg q^2$), epitomized by the triangle case $q = 3$, approximate thresholds $\delta^+(G) \ge c n$ have been pushed toward $1/3$ via combinatorial and flag-algebra methods (Caccetta--H\"aggkvist~\cite{CH78}, Shen~\cite{Shen98}, Hamburger--Haxell--Kostochka~\cite{HHK07}, Razborov~\cite{Raz07,Raz13}, Hladk\'y--Kr\'al'--Norin~\cite{HKN17}, Grzesik~\cite{Grz17}), alongside linear bounds $c q d \le n$ and fractional cycle-packing bounds (Chudnovsky--Seymour--Sullivan~\cite{CSS08}, Ai--Yi~\cite{AY26}).
+  \item In the \emph{upper half-plane} ($d = O(q)$, $n = O(q^2)$), the forbidden cycle length $q$ is comparable to or larger than $d$, so punctured forward balls $H_j(o) := \{v \in V \setminus \{o\} : 1 \le \dist_G(o, v) \le j\}$ can expand without returning to $o$ through radius $q$.
+\end{itemize}
+
+\subsection{Historical trajectory in the upper half-plane}
+
+Following Chv\'atal and Szemer\'edi's additive bound $g(G) \le \lceil n/d \rceil + 2500$~\cite{CS83} and Nishimura's refinement~\cite{Nish88}, Shen~\cite{Shen00,Shen02} lowered the additive constant to $73$ and proved exact inequality~\eqref{eq:ch} across the \emph{sparse wedge}
+\begin{equation}\label{eq:shen-wedge}
+  2d - 2 \;\le\; q \qquad (\text{equivalently } d \le \lfloor q/2 \rfloor + 1),
+\end{equation}
+while Hamidoune~\cite{Ham81a,Ham81b,Ham87} resolved vertex-transitive digraphs and small-degree cases $d \le 3$ (see Sullivan~\cite{Sul06} for a survey and~\cite{AGHL26,AGKS26,Liu26} for recent additive-error advances).
+
+Crossing Shen's slope-$1/2$ wedge~\eqref{eq:shen-wedge} up to the full diagonal $d \le q$ and onto the first subdiagonal $d \le q + 1$ historically required either large-$q$ asymptotic thresholds (single-completion Abel summation at $q \ge 4096$, or finite-sum descending-repair sampling at $q \ge 83$ unweighted and $q \ge 185$ real-weighted) or heavy finite-box reductions coupled to Seymour's Second Neighborhood Conjecture (e.g., $722$-cell case tables plus small-degree $r \le 9$ certificates). Three foundational questions remained open:
+\begin{enumerate}
+  \item \emph{Zero-exception all-$q$ upper half-plane and first subdiagonal:} Does there exist a completely elementary, deterministic, zero-table, zero-sampling, zero-SNC proof of $|V| \ge q d + 1$ for \emph{every} $q \ge 1$ and \emph{every} $1 \le d \le q + 1$?
+  \item \emph{Continuous real-weighted generalization across $\delta \le q$ and $\delta \le q + 1$:} Does the entire diagonal $\delta \le q$ and first subdiagonal $\delta \le q + 1$ lift directly to \emph{arbitrary continuous real vertex weights} $w : V \to [1, \infty)$ with \emph{unbounded} $w_{\max} := \max_v w(v)$ and real out-weight floor $\delta > 0$, proving super-half-radius ball growth and the second-moment order inequality
+  \begin{equation}\label{eq:second-moment}
+    W \;:=\; \sum_{v \in V} w(v) \;\ge\; q\delta + \frac{1}{W}\sum_{v \in V} w(v)^2 \;\ge\; q\delta + 1
+  \end{equation}
+  for \emph{all} $q \ge 1$ with zero vertex cloning?
+  \item \emph{Exact sharpness boundary past the diagonal:} Precisely where does pointwise ball growth terminate once one-sided out-modules (light cycles) are excluded?
+\end{enumerate}
+
+The present paper resolves all three questions completely---and kernel-verifies every principal theorem in Lean~4.35---within the sovereign framework of \emph{Directed Arithmetic Tensor Geometry} (DATG).
+
+\subsection{Notation and statements of the main results}
+
+Throughout, for a finite loopless digraph $G = (V, A)$, a vertex $o \in V$, and $m \in \N$, write $B_m^+(o) := \{v \in V : \dist_G(o, v) \le m\}$,
+\[
+  H_m(o) \;:=\; B_m^+(o) \setminus \{o\},
+  \qquad
+  L_m(o) \;:=\; \{v \in V : \dist_G(o, v) = m\},
+\]
+for the \emph{punctured $m$-step out-ball} and the \emph{$m$-th out-layer} from $o$ (with $H_0(o) = \emptyset$), and write $H_m^-(o) := \{u \in V \setminus \{o\} : \dist_G(u, o) \le m\}$ for the punctured $m$-step in-ball. For any weight $w : V \to \R$ and $S \subseteq V$, set $w(S) := \sum_{v \in S} w(v)$, $W := w(V)$, and $d_{G,w}^+(v) := w(O_G(v))$. For $T \subseteq V$, denote its external out-boundary by $\partial_G^+ T := O_G(T) \setminus T = \{y \in V \setminus T : \exists x \in T,\ x \to_G y\}$.
+
+A subset $T \subseteq V$ with $2 \le |T| < |V|$ is a \emph{(one-sided) out-module} of $G$ if all vertices of $T$ share the same external out-neighborhood: $O_G(u) \setminus T = O_G(v) \setminus T$ for all $u, v \in T$ (Lean: \texttt{IsOutModule}). A digraph $G$ is \emph{out-prime} (\texttt{IsOutPrime}) if it contains no proper nontrivial out-module.
+
+Our first main theorem settles the entire unweighted Caccetta--H\"aggkvist upper half-plane and first subdiagonal for \emph{every} $q \ge 1$ with zero finite cases, zero lookup tables, zero sampling, and zero SNC imports (Lean~4.35 exports \texttt{ch\us upper\us half\us plane\us all}, \texttt{ch\us subdiagonal\us all}, \texttt{ch\us upper\us half\us plane\us of\us chQFree}, \texttt{ch\us subdiagonal\us of\us chQFree}, and \texttt{girth\us diagonal\us ball\us growth\us allQ}).
+
+\begin{theorem}[Zero-exception all-$q$ unweighted upper half-plane and first subdiagonal]\label{thm:unweighted-allq}
+Let $q \ge 1$ and $1 \le d \le q + 1$ be integers, and let $G = (V, A)$ be a nonempty finite $\QFree(q)$ digraph with minimum out-degree $d_G^+(v) \ge d$ for every $v \in V$.
+\begin{enumerate}
+  \item \emph{(Diagonal super-half-radius ball growth.)} If $d \le q$, then for every root $o \in V$ and every radius $1 \le j \le q$ satisfying $2(q - j + 1) \ge d$ (in particular every $1 \le j \le \lceil q/2 \rceil$),
+  \[
+    \bigl|H_j(o)\bigr| \;\ge\; j d.
+  \]
+  \item \emph{(Unconditional exact order through the first subdiagonal.)} For every $1 \le d \le q + 1$ (with no structural hypothesis on $G$),
+  \[
+    |V| \;\ge\; q d + 1.
+  \]
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:unweighted-allq} arises as the unit-weight specialization ($w \equiv 1$) of two continuous real-weighted theorems valid for all $q \ge 1$ and arbitrary $w : V \to [1, \infty)$ with completely \emph{unbounded} $w_{\max}$.
+
+\begin{theorem}[Zero-exception all-$q$ continuous real-weighted full diagonal]\label{thm:rw-diagonal-allq}
+Let $q \ge 1$ be an integer, let $G = (V, A)$ be a nonempty finite $\QFree(q)$ digraph, let $w : V \to \R$ satisfy $w(v) \ge 1$ for all $v \in V$ (with no upper bound on $w_{\max}$), and let $\delta$ be a real number with $0 < \delta \le q$ and $d_{G,w}^+(v) \ge \delta$ for all $v \in V$ (Lean~4.35: \texttt{ch\us realWeighted\us diagonal\us allQ}). Then:
+\begin{enumerate}
+  \item For every root $o \in V$ and every radius $1 \le j \le q$ with $2(q - j + 1) \ge \delta$,
+  \[
+    w\bigl(H_j(o)\bigr) \;\ge\; j\delta.
+  \]
+  \item The total weight $W = w(V)$ satisfies the exact second-moment order inequality
+  \[
+    W \;\ge\; q\delta + \frac{1}{W}\sum_{v \in V} w(v)^2 \;\ge\; q\delta + 1.
+  \]
+\end{enumerate}
+\end{theorem}
+
+Pushing one full unit past the diagonal to $0 < \delta \le q + 1$ brings a single local obstruction into play: a \emph{light $(q+1)$-cycle}, namely a directed $(q+1)$-cycle $T$ whose charge $\lambda_T := 2\delta - w(T) - w(\partial_G^+ T)$ is strictly positive (Definition~\ref{def:light-cycle}). Every light cycle is automatically a proper one-sided out-module (Lemma~\ref{lem:light-cycle-props}), so out-prime digraphs contain none. When light cycles are present, charging each light cycle across both half-radii simultaneously recovers $W \ge q\delta + 1$ unconditionally, while an explicit kernel-verified construction proves that $\delta = q + 1$ is the exact sharp boundary of out-prime ball growth (exported in Lean~4.35 as \texttt{ch\us realWeighted\us subdiagonal\us outPrime\us allQ}, \texttt{ch\us realWeighted\us subdiagonal\us order\us allQ}, and \texttt{ch\us outPrime\us sharp\us radius\us two\us witness}).
+
+\begin{theorem}[Zero-exception all-$q$ continuous real-weighted first subdiagonal and exact out-prime sharpness]\label{thm:rw-subdiagonal-allq}
+Let $q \ge 1$ be an integer, let $G = (V, A)$ be a nonempty finite $\QFree(q)$ digraph, let $w : V \to \R$ satisfy $w(v) \ge 1$ for all $v \in V$ (with unbounded $w_{\max}$), and let $\delta$ be a real number with $0 < \delta \le q + 1$ and $d_{G,w}^+(v) \ge \delta$ for all $v \in V$.
+\begin{enumerate}
+  \item \emph{(Out-prime and light-cycle-free growth and second moment.)} If $G$ contains no light $(q+1)$-cycle at floor $\delta$---in particular, if $G$ is out-prime---then for every root $o \in V$ and every $1 \le j \le q$ with $2(q - j + 1) \ge \delta$,
+  \[
+    w\bigl(H_j(o)\bigr) \;\ge\; j\delta,
+    \qquad\text{and}\qquad
+    W \;\ge\; q\delta + \frac{1}{W}\sum_{v \in V} w(v)^2 \;\ge\; q\delta + 1.
+  \]
+  \item \emph{(Unconditional subdiagonal order.)} Without any structural hypothesis on $G$,
+  \[
+    W \;\ge\; q\delta + 1.
+  \]
+  \item \emph{(Exact out-prime radius-$2$ sharpness.)} For every integer $q \ge 2$ and every real $\delta$ with $q + 1 < \delta \le q + 2$ (and by scaling for every $\delta > q + 1$), there exists a strongly connected, out-prime $\QFree(q)$ digraph $G$ on $2q + 3$ vertices with real weights $w(v) \ge 1$ and $d_{G,w}^+(v) \ge \delta$ everywhere, yet containing a root $o$ with $w(H_2(o)) < 2\delta$. Moreover, for every $q \ge 2$ and every integer $d \ge q + 2$, a strongly connected, out-prime, $d$-outregular unit-weight $\QFree(q)$ digraph satisfies $|H_2(o)| = 2d - 1 < 2d$ (proved in prose in \S\ref{sec:unit-sharpness}).
+\end{enumerate}
+\end{theorem}
+
+Composing Theorem~\ref{thm:unweighted-allq}(2) with the $t$-step digraph power $G^t$ (which sends $\QFree(q)$ functorially into $\QFree(\lfloor q/t \rfloor)$) removes every $s$-threshold and every multiplicative slack from multi-step ball pullbacks (Lean~4.35: \texttt{ch\us layered\us power\us sharp\us ball\us bound\us allS}, \texttt{layered\us power\us sharp\us ball\us bound\us allS}).
+
+\begin{theorem}[All-$s$ sharp layered-power subdiagonal pullback]\label{thm:layered-power-allS}
+Let $G = (V, A)$ be a nonempty finite $\QFree(q)$ digraph, let $t \ge 1$, and set $s := \lfloor q/t \rfloor$. Whenever $s \ge 1$ and $|V| \le s(s + 1)$, there exists a vertex $v \in V$ whose punctured $t$-step out-ball obeys
+\[
+  \bigl|H_t(v)\bigr| \;\le\; \left\lfloor \frac{|V| - 1}{s} \right\rfloor.
+\]
+\end{theorem}
+
+Beyond the first subdiagonal $\delta = q + 1$, backward separators lose guaranteed acyclicity once a backward ball can accommodate a full $(q+1)$-cycle. Our fifth theorem collects the complementary sovereign DATG peeling, Farkas duality, and descending-repair sampling engines formalized in Lean~4.35 (\texttt{DATG.Core.DegeneratePeeling} and \texttt{DATG.Core.RepairSampling}), which operate natively in the super-diagonal and dual-LP regimes and extract strongly connected unit-record traps through $d \le q + 3$ ($q \ge 89$).
+
+\begin{theorem}[Complementary DATG peeling, exact Farkas duality, and subdiagonal unit-record extraction]\label{thm:complementary-datg}
+Let $G = (V, A)$ be a nonempty finite $\QFree(q)$ digraph.
+\begin{enumerate}
+  \item \emph{(Continuous real-weighted Shen and radius-$2$ cancellation; \texttt{ch\us realWeighted\us shen\us halfRadius}, \texttt{ch\us realWeighted\us radius\us two\us ball\us growth}.)} For real $w(v) \ge 1$ and $d_{G,w}^+(v) \ge \delta > 0$, an elementary 16-line in-place shift proves half-radius ball growth and~\eqref{eq:second-moment} for all $q \ge 1$ and $\delta \le \lfloor q/2 \rfloor + 1$; and direct weight cancellation proves $w(H_2(o)) \ge 2\delta$ for all $q \ge 2$ and $\delta \le q$.
+  \item \emph{(Exact Farkas weighted prefix-repair peeling.)} For $q \ge 1$, $x : V \to \R_{\ge 0}$, $Y \subseteq V$, and $b_w \in \R$, if every nonempty $S \subseteq Y$ contains $y \in S$ with $x(y) + q\, x(O_G(y) \cap S) \le x(S)$, and every $y \in Y$ obeys $q(1 - b_w) \le x(y) + q\,x(O_G(y) \cap Y)$ (or $O_G(y) \subseteq P \cup Y \cup L$, $x(L) \le b_w$, $q \le x(y) + q\,x(O_G(y))$ for $y$ avoiding $P$), then $Y$ admits a linear ordering $e$ in which the diagonal atom $x(y)$ cancels identically (\texttt{ch\us exact\us farkas\us weighted\us peeling}, \texttt{ch\us exact\us farkas\us weighted\us peeling\us of\us boundary}):
+  \[
+    x\bigl(E_\prec(y)\bigr) \;\ge\; 1 - b_w - \frac{x(Y)}{q}
+    \qquad\bigl(E_\prec(y) := \{z \in O_G(y) \cap Y : z \prec y\}\bigr).
+  \]
+  \item \emph{(Subdiagonal unit-record trap extraction; \texttt{ch\us unit\us record\us ball\us window}.)} For $q \ge 89$, $1 \le d \le q + 3$, and $\delta^+(G) \ge d$, assuming the inductive $(d-1)$-order bound on $\QFree(q)$ digraphs, any first ball-growth failure $|H_j(o)| < j d$ with $1 \le j \le \lceil q/2 \rceil + 1$ forces a strongly connected subset $T \subseteq L_{j-1}(o)$ with $|O_G(u) \cap T| \ge 1$ for all $u \in T$, $q + 1 \le |T| \le d$, $\partial_G^+ T = L_j(o)$, and $|\partial_G^+ T| = d - 1$. (The same \texttt{MeasureTheory}-free descending-repair engine also independently certifies the $3/4$, $5/6$, and full diagonal windows at $q \ge 70, 74, 83$ unweighted and $q \ge 151, 162, 185$ real-weighted.)
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Comparison of upper half-plane and subdiagonal engines for $\QFree(q)$ digraphs.}\label{tab:comparison}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.20\textwidth}@{}}
+\toprule
+Method & Slope / window & $q$-threshold & Weights \& $w_{\max}$ & Key mechanism \\
+\midrule
+Shen (2000)~\cite{Shen00} & $2d - 2 \le q$ & All $q \ge 1$ & Unweighted ($w \equiv 1$) & One-layer blowup \\
+Single-completion Abel & $d \le q + 1$ & $q \ge 4096$ ($\gtrsim 1536$ limit) & Unweighted ($w \equiv 1$) & Aux.\ $d_{\mathrm{aux}} = \lfloor q/4 \rfloor$ + Abel sum \\
+Finite-box SNC routes & $d \le q + 1$ & All $q$ (with tables) & Unweighted ($w \equiv 1$) & $722$-cell table + $r \le 9$ + SNC \\
+Flag-SOS pullback & $n$ arbitrary & $s = \lfloor q/t \rfloor \ge 2$ & Unweighted & $|H_t(v)| \le \lfloor \frac{4n}{3s} \rfloor$ ($4/3$ slack) \\
+\midrule
+DATG Repair Sampling (Thm.~\ref{thm:complementary-datg}(3)) & $d \le q$ ($3/4$, $5/6$, diag.); traps $d \le q + 3$ & $q \ge 70, 74, 83$; traps $q \ge 89$; RW $q \ge 185$ & Unweighted \& real $w \ge 1$, unbounded $w_{\max}$ & Degenerate peel + $\min_\prec$ Bernoulli / Poisson repair \\
+\textbf{DATG Backward Separator (Thms.~\ref{thm:unweighted-allq}, \ref{thm:rw-diagonal-allq})} & \textbf{Full diagonal $0 < \delta \le q$} & \textbf{All $q \ge 1$ (zero cases)} & \textbf{Real $w \ge 1$, unbounded $w_{\max}$} & \textbf{Deterministic 2-step transfer on backward separator} \\
+\textbf{DATG Light-Cycle Charge (Thms.~\ref{thm:unweighted-allq}, \ref{thm:rw-subdiagonal-allq}, \ref{thm:layered-power-allS})} & \textbf{First subdiagonal $0 < \delta \le q + 1$; $|V| \le s(s+1)$} & \textbf{All $q \ge 1$, all $s \ge 1$ (zero cases)} & \textbf{Real $w \ge 1$, unbounded $w_{\max}$; sharp past $q+1$} & \textbf{Light $(q+1)$-cycle charge + 2-horizon transposition} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:comparison} summarizes the leap from prior asymptotic, finite-box, and probabilistic methods to our zero-exception all-$q \ge 1$ backward-separator and light-cycle-charging theorems.
+
+\subsection{Epistemic honesty and roadmap}
+
+We maintain a strict boundary between machine-checked Lean~4.35 theorems and prose mathematical results throughout this manuscript:
+\begin{itemize}
+  \item \textbf{Kernel-verified in Lean~4.35:} Theorems~\ref{thm:unweighted-allq}, \ref{thm:rw-diagonal-allq}, \ref{thm:rw-subdiagonal-allq}(1)--(2), the continuous sharpness clause of Theorem~\ref{thm:rw-subdiagonal-allq}(3) (\texttt{ch\us outPrime\us sharp\us radius\us two\us witness}), Theorem~\ref{thm:layered-power-allS}, Theorem~\ref{thm:complementary-datg}, and every lemma in Sections~\ref{sec:backward-sep}, \ref{sec:charging} (except \S\ref{sec:unit-sharpness}), and \ref{sec:complementary} are $1$-to-$1$ verified in Lean~4.35 with exact declaration names indexed in Section~\ref{sec:lean}.
+  \item \textbf{Proved in prose (not claimed in Lean):} The unit-weight out-prime sharpness family ($q \ge 2, d \ge q + 2$) and the non-out-prime $(2q+2)$-vertex $\delta > q$ contrast in Section~\ref{sec:unit-sharpness}, the threshold diagnostic for $q = 82/83$ and the Abel barrier in Section~\ref{sec:complementary}, and all results in Section~\ref{sec:frontier} (fixed-incidence LP limits, individual-shell averaging failure, extremal-root and simultaneous native SNC counterexamples, the simultaneous return transport inequality, the trap-free quadratic window $q \le \delta \le q^2/56$ for $q \ge 10^9$, and the strict primality of $G^{\mathrm{env}}_{q,4}$) are proved in prose in this paper (with finite witnesses and rational inequalities independently cross-checked by exact-rational, zero-float scripts) and explicitly separated from the Lean-verified ledger.
+\end{itemize}
+
+\section{Directed Arithmetic Tensor Geometry (DATG) --- Conceptual Architecture}\label{sec:datg}
+
+Before presenting the proofs, we briefly orient readers encountering \emph{Directed Arithmetic Tensor Geometry} (DATG) for the first time, explaining why its architectural discipline produced the zero-exception all-$q$ breakthrough of this paper.
+
+\subsection{Sovereign Core versus Modular Target Pillars}
+
+Extremal directed graph theory clusters around six deeply interconnected classical problems: the Caccetta--H\"aggkvist conjecture ($\CH(q)$), Seymour's Second Neighborhood Conjecture ($\SNC$, resolved in~2026~\cite{OAI26,BCCT26}), the Erd\H{o}s--Sz\'ekely small quasi-kernel conjecture, Woodall's dijoin packing conjecture, Neumann--Lara's dichromatic number conjecture, and Tuza's triangle-packing conjecture. Historically, attacks on these conjectures rebuilt local blowups, greedy peeling orders, submodular boundaries, spectral inequalities, and probabilistic repairs in problem-specific silos.
+
+DATG enforces a strict two-layer separation:
+\begin{enumerate}
+  \item \textbf{Sovereign General Core (\texttt{DATG.Core}).} Every mathematical engine is formulated at maximum natural generality, with zero conjecture-specific terminology, zero imports from any target pillar, and exact combinatorial or algebraic hypotheses. Across the DATG library, \texttt{DATG.Core} comprises $32$ purified engines (plus lossless canonical bridges) organized into four structural families:
+  \begin{itemize}
+    \item \emph{Minimax, Discrete Convexity, Signed Support, and Galois Closures} (directed packing--covering games, Lov\'asz extensions and discrete Fenchel duality, all-$q$ Left-Galois residuals, Schur monotonicity, signed-support inverses, measured stability);
+    \item \emph{Flows, Cuts, Connectivity, Matroids, Matchings, and Independent Sets} (total unimodularity, Lucchesi--Younger min-max, weighted polymatroid intersection, Blossom/Tutte--Berge duality, directed Menger and splitting-off, triangle-free independent sets);
+    \item \emph{Spectral, Non-Normal Operator, Algebraic, and Flag-SOS Engines} (complex Schur triangularization, non-normal SVD expander mixing, Perron--Frobenius, stationary quadratic Markov chains, tracial sums of squares, exact-rational Flag-SOS, Combinatorial Nullstellensatz, Hamidoune/Pl\"unnecke additive structure);
+    \item \emph{Topological Maps, Directed Dynamics, Treewidth, Peeling, Sampling, and Separator Engines} (combinatorial map duality, directed treewidth, fractional cycle packing, hole-rotation dynamics, quasi-kernel coverage, Shearer/entropic LLL, directed regularity, layered girth, and the four engines at the heart of this paper: Engine~\#29 \texttt{DegeneratePeeling}, Engine~\#30 \texttt{RepairSampling}, Engine~\#31 \texttt{BackwardSeparator}, and Engine~\#32 \texttt{LightCycleCharge}).
+  \end{itemize}
+  \item \textbf{Modular Target Pillars (\texttt{DATG.Targets.*}).} Each of the six classical conjecture domains ($\CH$, Erd\H{o}s--Sz\'ekely, Woodall, Neumann--Lara, Tuza, and $\SNC$) imports general theorems from \texttt{DATG.Core} and instantiates them cleanly. In this work, \texttt{DATG.Targets.CH.UpperHalfPlane} is a $365$-line pure interface exporting $28$ public $\CH(q)$ theorems directly from Engines~\#29--\#32.
+\end{enumerate}
+
+\subsection{The conceptual leap: from fixed-incidence sampling to backward-separator surgery}
+
+The dramatic progression of thresholds in Table~\ref{tab:comparison}---from $q \ge 4096$ (single-completion Abel), to $q \ge 83$ (descending-repair sampling), to \emph{all $q \ge 1$ across $\delta \le q + 1$} (backward separators and light-cycle charging)---illustrates four structural lessons of DATG:
+\begin{enumerate}
+  \item \textbf{In-place continuous weight transfer beats vertex cloning.} Classical girth proofs (Shen~\cite{Shen00}) repair deficient vertices by cloning surviving vertices into independent twin fibers (\texttt{fiberBlowup}). While cleanly formalized for integer degrees, cloning fails conceptually when vertex weights $w(v) \ge 1$ are continuous reals with unbounded $w_{\max}$. Replacing cloning by \emph{in-place weight perturbation} on the original vertex type preserves $w(v) \ge 1$ and $G \in \QFree(q)$ with zero rounding loss and $100$ percent independence of $w_{\max}$.
+  \item \textbf{Changing incidences via minimal-prefix backward separators beats fixed-incidence repair.} Forward probabilistic repair (Section~\ref{sec:complementary}) freezes all surviving incidences inside $X = H_{j-1}(o)$ and pays a sampling bill to rescue every deficient row; its relaxed uniform test hits $-1413/125$ at $q = 82$ and $+25829/2250$ at $q = 83$ precisely because it never inspects the \emph{backward} bottleneck structure inside $X$. By contrast, Engine~\#31 inducts simultaneously over all finite graphs, weights, and seed sets $R$ on a fixed ambient type, minimizing the cardinality $|X|$ of a failed prefix $X = J_{j-1}(R)$. Inside a smallest failed prefix, a backward ball $B_\gamma$ from an anchor $c \in R$ has mass $< \min(s, 2\gamma) \le q + 1$, hence $|B_\gamma| \le q$ and is acyclic. Whenever a backward layer $W_h$ collapses to a single vertex $\{p\}$, every outside return into $B_{h-1}$ must pass through $p$, so a $2$-step path $p \to y \to z$ certifies that erasing $u \in W_1 \setminus R$, transferring its mass to $z$, and rewiring $I_G(u)$ to $z$ preserves $\QFree(q)$ while shrinking $|X|$!
+  \item \textbf{Light-cycle charging and two-horizon transposition cross the diagonal.} Pushing from $\delta \le q$ to $\delta \le q + 1$ admits cyclic seeds $|R| = q + 1$, generating a nonnegative charge $\lambda_T = (2\delta - w(T) - w(\partial_G^+ T))_+ \in (0, 1]$ per light $(q+1)$-cycle $T$. Remarkably, the same weight-and-incidence transfer satisfies \emph{exact charge monotonicity} $N_{\mathrm{new}}(S) \le N_{\mathrm{old}}(S)$, while global double counting over both half-radii ($l = \lceil q/2 \rceil$, $i = \lfloor q/2 \rfloor$) offsets every root's charge against the extra internal mass of cycle roots via ordered-pair transposition exclusion.
+  \item \textbf{Functorial pullback and sharp obstructions.} Pulling back Theorem~\ref{thm:unweighted-allq}(2) through $G \mapsto G^t$ immediately delivers Theorem~\ref{thm:layered-power-allS} for all $s = \lfloor q/t \rfloor \ge 1$, while explicit out-prime sharpness constructions (Theorem~\ref{thm:rw-subdiagonal-allq}(3)) and the prime envelope gadget $G^{\mathrm{env}}_{q,4}$ (Proposition~\ref{prop:prime-envelope}) pinpoint where each mechanism ends.
+\end{enumerate}
+
+\subsection{Geometric phase diagram of the \texorpdfstring{$(q, \delta)$}{(q, delta)} upper half-plane}
+
+Figure~\ref{fig:phase-diagram} displays the complete phase diagram of the $(q, \delta)$ plane. The zero-exception continuous real-weighted full diagonal ($\delta \le q$, all $q \ge 1$, Theorem~\ref{thm:rw-diagonal-allq}) and unconditional first subdiagonal ($\delta \le q + 1$, all $q \ge 1$, Theorem~\ref{thm:rw-subdiagonal-allq}) now sweep all the way to $q = 1$, strictly encompassing Shen's wedge ($\delta \le \lfloor q/2 \rfloor + 1$). Above the out-prime sharpness boundary $\delta = q + 1$, Lean-verified unit-record trap extraction covers $d \le q + 3$ ($q \ge 89$, Theorem~\ref{thm:complementary-datg}(3)), meeting the prime local-envelope wall $d = q + 4$ ($G^{\mathrm{env}}_{q,4}$), the parabolic frontier $d = q + \Theta(\sqrt{q})$, and the degree-$2$ trap wall $d = 2q + 1$, while in the separate trap-free regime path-sharing prefix sampling reaches the quadratic curve $\delta \le q^2/56$ ($q \ge 10^9$, Theorem~\ref{thm:trapfree-quad}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.90, >=Stealth]
+  \draw[->, thick] (0,0) -- (10.6,0) node[right] {$q$};
+  \draw[->, thick] (0,0) -- (0,7.15) node[above] {$\delta$ \textup{(or integer $d$)}};
+
+  \fill[teal!14] (0.25,0) -- (10.0,0) -- (10.0,1.50) -- (0.25,0.14) -- cycle;
+
+  \fill[blue!14] (0.25,0.14) -- (10.0,1.50) -- (10.0,3.28) -- (0.25,0.16) -- cycle;
+
+  \fill[cyan!22] (0.25,0.16) -- (10.0,3.28) -- (10.0,3.63) -- (0.25,0.51) -- cycle;
+
+  \fill[orange!22] (3.6,1.58) -- (10.0,3.63) -- (10.0,3.94) -- (3.6,1.89) -- cycle;
+
+  \fill[pattern=north east lines, pattern color=violet!35]
+    (7.6,2.86) -- (9.7,3.53) -- plot[domain=9.7:7.6, samples=30] (\x, {2.86 + 0.70*(\x - 7.6)*(\x - 7.6)}) -- cycle;
+
+  \draw[thick, teal!75!black] (0.25,0.14) -- (10.0,1.50);
+  \draw[very thick, blue!80!black] (0.25,0.16) -- (10.0,3.28);
+  \draw[very thick, cyan!75!black] (0.25,0.51) -- (10.0,3.63);
+  \draw[thick, orange!85!black] (3.6,1.89) -- (10.0,3.94);
+  \draw[thick, red!75!black, densely dotted] (0.7,0.92) -- (10.0,4.16);
+  \draw[thick, violet!80!black, dash dot]
+    plot[domain=3.6:10.0, samples=40] (\x, {0.32*\x + 0.96 + 0.34*sqrt(\x - 3.55)});
+  \draw[very thick, red!65!black] (0.1,0.22) -- (6.6,6.72);
+  \draw[very thick, violet!75!black, dashed]
+    plot[domain=7.6:9.7, samples=30] (\x, {2.86 + 0.70*(\x - 7.6)*(\x - 7.6)});
+
+  \node[right, font=\scriptsize, teal!70!black] at (10.12,1.50) {$\delta = \lfloor q/2 \rfloor + 1$ (Shen)};
+  \node[right, font=\scriptsize, blue!80!black] at (10.12,3.16) {\textbf{Diagonal $\delta = q$ (all $q \ge 1$)}};
+  \node[right, font=\scriptsize, cyan!70!black] at (10.12,3.64) {\textbf{$\delta = q + 1$: out-prime wall}};
+  \node[right, font=\scriptsize, red!75!black] at (10.12,4.18) {$d = q + 4$ (prime $G^{\mathrm{env}}_{q,4}$)};
+  \node[right, font=\scriptsize, violet!80!black] at (10.12,5.02) {$d = q + \Theta(\sqrt{q})$ frontier};
+
+  \draw[thin, gray!65] (0.25,0) -- (0.25,0.51);
+  \draw[thin, gray!65] (3.6,0) -- (3.6,1.89);
+  \draw[thin, gray!65] (7.6,0) -- (7.6,2.86);
+  \draw[thick] (0.25,0.08) -- (0.25,-0.08) node[below, font=\scriptsize] {$1$};
+  \draw[thick] (3.6,0.08) -- (3.6,-0.08) node[below, font=\scriptsize] {$89$};
+  \draw[thick] (7.6,0.08) -- (7.6,-0.08) node[below, font=\scriptsize] {$10^9$};
+  \node[below, font=\scriptsize] at (9.6,-0.08) {$q \to \infty$};
+
+  \node[teal!65!black, font=\scriptsize, align=center] at (7.05,0.46)
+    {\textbf{Real-Weighted Shen (Thm.~\ref{thm:complementary-datg}(1))}\\all $q \ge 1$, 16-line in-place shift};
+
+  \node[blue!85!black, font=\scriptsize, fill=white, fill opacity=0.90, text opacity=1,
+        inner sep=2pt, rounded corners=1.5pt, align=center] at (7.10,1.72)
+    {\textbf{Real-Weighted Full Diagonal $\delta \le q$}\\all $q \ge 1$, Thms.~\ref{thm:unweighted-allq}, \ref{thm:rw-diagonal-allq}};
+
+  \node[cyan!70!black, font=\scriptsize, fill=white, fill opacity=0.92, text opacity=1,
+        inner sep=1.8pt, rounded corners=1.5pt, align=center] (subd) at (1.72,4.28)
+    {\textbf{Unconditional $\delta \le q + 1$}\\all $q \ge 1$, Thm.~\ref{thm:rw-subdiagonal-allq}};
+  \draw[->, cyan!75!black, thick] ($(subd.south)+(0.05,0)$) -- (1.78,0.84);
+
+  \node[orange!85!black, font=\scriptsize, fill=white, fill opacity=0.92, text opacity=1,
+        inner sep=1.8pt, rounded corners=1.5pt, align=center] (ur) at (6.80,4.48)
+    {Unit-record traps (Thm.~\ref{thm:complementary-datg}(3))\\$d \le q + 3$ ($q \ge 89$, Lean)};
+  \draw[->, orange!85!black, thick] ($(ur.south)-(0.35,0)$) -- (6.05,2.52);
+
+  \node[violet!80!black, font=\scriptsize, fill=white, fill opacity=0.92, text opacity=1,
+        inner sep=1.8pt, rounded corners=1.5pt, align=center] at (9.10,6.45)
+    {Trap-free $\delta \le q^2/56$\\($q \ge 10^9$, prose Thm.~\ref{thm:trapfree-quad})};
+
+  \node[red!65!black, font=\scriptsize, rotate=45.0, anchor=south] at (4.65,4.90)
+    {$d = 2q + 1$: degree-$2$ trap wall};
+
+  \node[red!65!black, font=\scriptsize, align=center] at (1.50,5.95)
+    {Lower half-plane\\($d > 2q,\ n \gg q^2$)};
+\end{tikzpicture}
+\caption{Schematic phase diagram of the $(q, \delta)$ upper half-plane. Backward-separator surgery and light-cycle charging cover the entire continuous real-weighted diagonal $\delta \le q$ and unconditional first subdiagonal $\delta \le q + 1$ for \emph{all} $q \ge 1$ with unbounded $w_{\max}$. Above the exact out-prime sharpness wall $\delta = q + 1$, Lean-verified unit-record trap extraction covers $d \le q + 3$ ($q \ge 89$), followed by the prime wall $d = q + 4$ ($G^{\mathrm{env}}_{q,4}$), the parabolic frontier $d = q + \Theta(\sqrt{q})$, the degree-$2$ trap wall $d = 2q + 1$, and (in the trap-free regime) the prose quadratic window $\delta \le q^2/56$ ($q \ge 10^9$).}\label{fig:phase-diagram}
+\end{figure}
+
+\section{Light Cycles, One-Sided Out-Modules, and the Backward Separator Theorem}\label{sec:backward-sep}
+
+This section delivers the complete, self-contained proof of our central deterministic engines: \texttt{DATG.\allowbreak Core.\allowbreak BackwardSeparator} (Engine~\#31) and Sections~1--3 of \texttt{DATG.\allowbreak Core.\allowbreak LightCycleCharge} (Engine~\#32), establishing Theorems~\ref{thm:unweighted-allq}(1), \ref{thm:rw-diagonal-allq}, and~\ref{thm:rw-subdiagonal-allq}(1). Throughout, $V$ is a fixed finite ambient vertex set, $G = (V, A)$ is a finite loopless digraph, and $w : V \to [1, \infty)$ is a real vertex weight function with no upper bound on $w_{\max}$.
+
+\subsection{Seed balls, row restriction, and fixed-ambient local prefixes}
+
+Rather than adjoining a fresh root and a fresh $(q+2)$-cycle tail at every induction step (which would change the vertex type and require tracking new external cycles), our sovereign core works strictly on the \emph{fixed ambient type} $V$ via positive seed balls and row restriction.
+
+\begin{definition}[Seed balls and row restriction; \texttt{seedBall}, \texttt{restrictOut}]\label{def:seedball}
+For a digraph $G = (V, A)$ and a subset $R \subseteq V$, define the \emph{positive $k$-step seed ball} $J_k(R) = J_k^G(R)$ by
+\[
+  J_0^G(R) \;:=\; \emptyset,
+  \qquad
+  J_{k+1}^G(R) \;:=\; \bigl\{y \in V : \exists x \in R,\ \dist_G(x, y) \le k\bigr\}
+  \qquad (k \ge 0).
+\]
+For any $S \subseteq V$, define the \emph{row-restricted digraph} $G|_S^{\mathrm{out}}$ (\texttt{restrictOut G S}) on the same vertex set $V$ by $u \to_{G|_S^{\mathrm{out}}} v \iff u \in S \text{ and } u \to_G v$ (retaining outgoing arcs from $S$ and clearing all outgoing arcs outside $S$).
+\end{definition}
+
+The elementary properties of $J_k^G(R)$ and $G|_S^{\mathrm{out}}$ are immediate from the definition (Lean: \texttt{seedBall\us succ\us succ}, \texttt{seedBall\us outN\us eq\us puncturedOutBall}, \texttt{seedBall\us restrictOut\us eq}, \texttt{exists\us parent\us in\us seedBall\us of\us notMem}):
+\begin{enumerate}
+  \item $J_1^G(R) = R$, $J_{k+2}^G(R) = J_{k+1}^G(R) \cup O_G(J_{k+1}^G(R))$, and $J_k^G(R)$ is monotone in $k$, $R$, and $G$.
+  \item For every $c \in R$ and $k \ge 0$, $J_k^G(O_G(c)) \subseteq J_{k+1}^G(R)$. Moreover, if $G \in \QFree(q)$ and $k \le q$, then $J_k^G(O_G(c)) = H_k^G(c)$ (since no walk of length $1 \le r \le k \le q$ from $c$ can return to $c$).
+  \item If $J_k^G(R) \subseteq S$, then $G|_S^{\mathrm{out}} \in \QFree(q)$ (being a subdigraph of $G$), $d_{G|_S^{\mathrm{out}}, w}^+(u) = d_{G, w}^+(u)$ for all $u \in S$, and $J_r^{G|_S^{\mathrm{out}}}(R) = J_r^G(R)$ for every $r \le k + 1$. Crucially, every arc of $G|_S^{\mathrm{out}}$ has its tail inside $S$, so \emph{no walk can re-enter $S$ from outside $S$}.
+  \item Every nonseed vertex $v \in J_k^G(R) \setminus R$ has an in-neighbor $p \in J_k^G(R)$ (the penultimate vertex on a shortest path from $R$ to $v$).
+\end{enumerate}
+
+\subsection{Light \texorpdfstring{$(q+1)$}{(q+1)}-cycles, one-sided out-modules, and pairwise disjointness}
+
+To handle $0 < \delta \le q + 1$ uniformly alongside $\delta \le q$, we isolate the sole local obstruction above the diagonal.
+
+\begin{definition}[Light $(q+1)$-cycle and light charge; \texttt{IsDirCycleSet}, \texttt{IsLightCycle}, \texttt{cycleCharge}, \texttt{lightCharge}]\label{def:light-cycle}
+Fix $q \ge 1$, a weight function $w : V \to [1, \infty)$, and real $\delta > 0$. A subset $T \subseteq V$ of cardinality $|T| = q + 1$ is a \emph{directed $(q+1)$-cycle set} if $G[T]$ contains a directed Hamiltonian cycle $t_0 \to t_1 \to \dots \to t_q \to t_0$. Setting $B_T := \partial_G^+ T = O_G(T) \setminus T$, define the \emph{cycle charge}
+\[
+  \lambda_T \;:=\; 2\delta - w(T) - w(B_T).
+\]
+Call $T$ a \emph{light $(q+1)$-cycle} (at floor $\delta$) if $T$ is a directed $(q+1)$-cycle set, every $x \in T$ satisfies $d_{G,w}^+(x) \ge \delta$, and $\lambda_T > 0$. For any $S \subseteq V$, define the total \emph{light-cycle charge} inside $S$ by
+\[
+  N_G(S) \;=\; N_{G, w, q, \delta}(S) \;:=\; \sum_{\substack{T \subseteq S \\ T \text{ light } (q+1)\text{-cycle}}} \lambda_T.
+\]
+\end{definition}
+
+Note that indexing the sum by vertex \emph{sets} $T \subseteq S$ (rather than ordered cycles) counts each light cycle exactly once, with no rotation multiplicity. Moreover, if $S \subseteq X$, then $N_{G|_X^{\mathrm{out}}}(S) = N_G(S)$ (\texttt{lightCharge\us restrictOut}), because every $T \subseteq S \subseteq X$ retains all outgoing arcs of its vertices in $G|_X^{\mathrm{out}}$.
+
+\begin{lemma}[Structural anatomy of light $(q+1)$-cycles]\label{lem:light-cycle-props}
+Let $G = (V, A) \in \QFree(q)$ ($q \ge 1$), let $w : V \to [1, \infty)$, let $0 < \delta \le q + 1$, and let $T \subseteq V$ be a light $(q+1)$-cycle with $B_T := \partial_G^+ T$, $t := w(T)$, $b := w(B_T)$, and $v_T := \delta - b$. Then:
+\begin{enumerate}
+  \item \emph{(Chordlessness; \texttt{isDirCycleSet\us chordless}.)} Every $t_i \in T$ has $O_G(t_i) \subseteq \{t_{i+1 \bmod (q+1)}\} \cup B_T$.
+  \item \emph{(Mass bounds; \texttt{isLightCycle\us wSet\us ge}, \texttt{isLightCycle\us mem\us weight\us ge}, and \texttt{isLightCycle\us v\us le\us avg}.)} $t \ge q + 1$, $w(x) \ge v_T$ for all $x \in T$, and $(q + 1) v_T \le t$.
+  \item \emph{(Common exits and strict row slack; \texttt{isLightCycle\us common\us exits}, \texttt{isLightCycle\us strict\us slack}.)} Every $x \in T$ satisfies $O_G(x) \setminus T = B_T$ (every cycle vertex sees \emph{every} vertex of $B_T$) and $d_{G,w}^+(x) < \delta + 1$.
+  \item \emph{(Vertex weight ceiling; \texttt{isLightCycle\us mem\us weight\us lt\us two}.)} Every $x \in T$ satisfies $w(x) < 2$.
+  \item \emph{(Charge ceiling and diagonal vanishing; \texttt{isLightCycle\us charge\us le}, \texttt{isLightCycle\us charge\us le\us one}.)} $0 < \lambda_T \le \delta - q \le 1$. In particular, \emph{no light $(q+1)$-cycle exists when $\delta \le q$}, so $N_G(S) \equiv 0$ on the entire diagonal $\delta \le q$.
+  \item \emph{(Proper one-sided out-module; \texttt{isOutModule\us of\us isLightCycle}, \texttt{not\us isLightCycle\us of\us isOutPrime}.)} $0 < b < \delta$, so $T$ is a proper nontrivial one-sided out-module of $G$. Hence every out-prime digraph contains no light $(q+1)$-cycle.
+  \item \emph{(Pairwise disjointness; \texttt{lightCycle\us disjoint}.)} If $q \ge 2$, then any two distinct light $(q+1)$-cycles $T_1 \ne T_2$ are vertex-disjoint: $T_1 \cap T_2 = \emptyset$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) If $t_i \to_G t_j$ for some $j \not\equiv i + 1 \pmod{q + 1}$, following $t_i \to t_j$ and then advancing along the cycle back to $t_i$ closes a directed cycle of length $1 + ((i - j) \bmod (q + 1)) \in \{1, \dots, q\}$, contradicting $G \in \QFree(q)$.
+
+(2) Since $w \ge 1$ and $|T| = q + 1$, $t = w(T) \ge q + 1$. For any $x = t_j \in T$, its cycle predecessor $t_{j-1}$ satisfies $O_G(t_{j-1}) \subseteq \{t_j\} \cup B_T$ by~(1), so $\delta \le d_{G,w}^+(t_{j-1}) \le w(x) + b$, giving $w(x) \ge \delta - b = v_T$. Summing over $x \in T$ gives $(q + 1) v_T \le t$.
+
+(3) Every $y \in T$ has $w(T \setminus \{y\}) \ge |T \setminus \{y\}| = q$, so $w(y) \le t - q$. For any $x = t_i \in T$ with cycle successor $s = t_{i+1}$, using $\lambda_T = 2\delta - t - b > 0$ and $\delta \le q + 1$,
+\[
+  d_{G,w}^+(x) \;\le\; w(s) + b \;\le\; (t - q) + b \;<\; 2\delta - q \;\le\; \delta + 1.
+\]
+If $x$ omitted some $y \in B_T$, then $w(y) \ge 1$ would give $d_{G,w}^+(x) \le w(s) + b - w(y) < (\delta + 1) - 1 = \delta$, contradicting $d_{G,w}^+(x) \ge \delta$. Thus $B_T \subseteq O_G(x)$, i.e., $O_G(x) \setminus T = B_T$.
+
+(4) Fix $x \in T$. If $v_T \ge 1$, then $w(T \setminus \{x\}) \ge q v_T$ by~(2), so
+\[
+  w(x) \;\le\; t - q v_T \;<\; (2\delta - b) - q v_T \;=\; \delta - (q - 1)v_T \;\le\; (q + 1) - (q - 1) \;=\; 2.
+\]
+If $v_T < 1$, then $w(x) \le t - q < (2\delta - b) - q = (\delta - q) + v_T < 1 + 1 = 2$.
+
+(5) Pick any $x \in T$. Combining $v_T \le w(x)$ from~(2) with $w(x) \le t - q$ gives $\delta - b \le t - q$, hence $\lambda_T = 2\delta - t - b \le \delta - q \le 1$.
+
+(6) If $b = 0$, then~(2) gives $t \ge (q + 1)\delta \ge 2\delta$, contradicting $\lambda_T = 2\delta - t > 0$. Thus $b > 0$, so $B_T \ne \emptyset$ and $T \subsetneq V$. Also $b < 2\delta - t \le 2\delta - (q + 1) \le \delta$. Together with $|T| = q + 1 \ge 2$ and~(3), $T$ is a proper nontrivial out-module.
+
+(7) Suppose $q \ge 2$ and distinct light cycles $T_1 \ne T_2$ meet at some $v_0 \in T_1 \cap T_2$. Since $|T_1| = |T_2| = q + 1$, $T_1 \not\subseteq T_2$, so walking forward along $T_1$ from $v_0$ yields a shared vertex $x \in T_1 \cap T_2$ whose $T_1$-successor $y_1 \in T_1$ lies outside $T_2$. Then $y_1 \in B_{T_2}$, so by~(3) \emph{every} vertex $u \in T_2$ sends an arc to $y_1$. For any $u \in T_1 \cap T_2$, chordlessness~(1) of $T_1$ forces $u$ to be the unique $T_1$-predecessor of $y_1$, namely $u = x$. Thus $T_1 \cap T_2 = \{x\}$. Letting $y_2 \in T_2$ be the $T_2$-successor of $x$, we have $y_2 \ne x$ (looplessness), so $y_2 \notin T_1$, hence $y_2 \in B_{T_1}$. By~(3) applied to $T_1$ and $T_2$, $y_1 \to_G y_2$ and $y_2 \to_G y_1$, forming a $2$-cycle and contradicting $G \in \QFree(q)$ ($q \ge 2$).
+\end{proof}
+
+\subsection{Weight-and-incidence transfer, charge monotonicity, and two-step girth preservation}
+
+We now define the deterministic surgical operator that replaces fixed-incidence sampling throughout our all-$q$ proofs.
+
+\begin{definition}[Weight-and-incidence transfer; \texttt{transferGraph}, \texttt{transferWeight}]\label{def:transfer}
+Given a loopless digraph $G = (V, A)$, weights $w : V \to [1, \infty)$, and distinct vertices $u, z \in V$, define the \emph{transferred digraph} $G_{u \mapsto z}$ on the same vertex set $V$ by erasing all arcs incident to $u$ and adding $a \to z$ for every old parent $a \in I_G(u) \setminus \{z\}$:
+\[
+  a \to_{G_{u \mapsto z}} b
+  \;:\iff\;
+  a \ne u \;\wedge\; b \ne u \;\wedge\; \bigl(a \to_G b \;\vee\; (b = z \;\wedge\; a \ne z \;\wedge\; a \to_G u)\bigr).
+\]
+Define the \emph{transferred weights} $w_{u \mapsto z} : V \to [1, \infty)$ by
+\[
+  w_{u \mapsto z}(z) := w(z) + w(u), \qquad
+  w_{u \mapsto z}(u) := 1, \qquad
+  w_{u \mapsto z}(x) := w(x) \quad (x \notin \{u, z\}).
+\]
+\end{definition}
+
+Because $u$ is kept isolated at weight $1$ inside the fixed ambient type $V$, $G_{u \mapsto z}$ is manifestly loopless and $w_{u \mapsto z}(x) \ge 1$ everywhere (\texttt{one\us le\us transferWeight}).
+
+\begin{lemma}[Transfer degree, mass, ball, and light-charge laws]\label{lem:transfer-laws}
+Let $G = (V, A)$ be a finite loopless digraph, $w : V \to [1, \infty)$, and $u \ne z \in V$ with $z \not\to_G u$. Write $G' := G_{u \mapsto z}$ and $w' := w_{u \mapsto z}$.
+\begin{enumerate}
+  \item \emph{(Exact 4-case out-weight identity; \texttt{wOutDeg\us transfer\us cases}, \texttt{wOutDeg\us le\us transfer}.)} For every $x \ne u$,
+  \[
+    d_{G', w'}^+(x) \;=\; d_{G, w}^+(x)
+      + w(z)\,\one_{x \to_G u \,\wedge\, x \not\to_G z}
+      + w(u)\,\one_{x \not\to_G u \,\wedge\, x \to_G z}
+    \;\ge\; d_{G, w}^+(x).
+  \]
+  \item \emph{(Mass preservation; \texttt{wSet\us transfer\us erase\us eq}.)} For every $Y \subseteq V$ containing both $u$ and $z$, $w'(Y \setminus \{u\}) = w(Y)$.
+  \item \emph{(Seed-ball non-expansion; \texttt{notMem\us seedBall\us transfer}, \texttt{seedBall\us transfer\us subset}.)} For any seed set $R \subseteq V$ with $u \notin R$, every $k \ge 0$ satisfies $u \notin J_k^{G'}(R)$. If moreover $z \in J_2^G(R)$, then $J_k^{G'}(R) \subseteq J_k^G(R)$ for all $k \ge 0$.
+  \item \emph{(Light-charge monotonicity; \texttt{lightCharge\us transfer\us le}.)} Suppose $q \ge 1$, $0 < \delta \le q + 1$, $G' \in \QFree(q)$, and $S \subseteq V \setminus \{u\}$ satisfies $d_{G,w}^+(x) \ge \delta$ for all $x \in S$. Then
+  \[
+    N_{G', w'}(S) \;\le\; N_{G, w}(S).
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Since $z \not\to_G u$, for any $x \ne u$ we have $x \not\to_{G'} u$, $x \to_{G'} z \iff (x \to_G z \vee x \to_G u)$, and for $y \notin \{u, z\}$, $x \to_{G'} y \iff x \to_G y$ with $w'(y) = w(y)$. Splitting the four Boolean cases of $(x \to_G u, x \to_G z)$ and noting $w'(z) = w(z) + w(u)$ yields the exact identity and monotonicity.
+
+(2) Immediate by grouping $w'(z) = w(z) + w(u)$ inside $Y \setminus \{u\}$.
+
+(3) Since $u$ has no incoming arcs in $G'$ and $u \notin R$, $u \notin J_k^{G'}(R)$ follows by induction on $k$. When $z \in J_2^G(R)$, we prove $J_k^{G'}(R) \subseteq J_k^G(R)$ by induction on $k$: the cases $k = 0, 1$ are trivial; for $k + 2$, if $a \in J_{k+1}^{G'}(R) \subseteq J_{k+1}^G(R)$ and $a \to_{G'} b$, either $a \to_G b$ (so $b \in J_{k+2}^G(R)$) or $b = z \in J_2^G(R) \subseteq J_{k+2}^G(R)$.
+
+(4) Let $T \subseteq S$ be any light $(q+1)$-cycle in $(G', w')$. We show that $T$ is already a light $(q+1)$-cycle in $(G, w)$ with the \emph{exact same} charge $\lambda_T^{G', w'} = \lambda_T^{G, w}$. First, $u \notin T$ (since $T \subseteq S$ and $u \notin S$). Second, $z \notin T$, because $w'(z) = w(z) + w(u) \ge 2$ whereas every vertex of a light cycle in $(G', w')$ has weight $< 2$ by Lemma~\ref{lem:light-cycle-props}(4). Hence $w'(T) = w(T)$, and every arc of the Hamiltonian $(q+1)$-cycle inside $T$ avoids both $u$ and $z$, so it is already an arc of $G$. Also $d_{G,w}^+(x) \ge \delta$ for all $x \in T \subseteq S$ by hypothesis. It remains to check $w'(\partial_{G'}^+ T) = w(\partial_G^+ T)$:
+\begin{itemize}
+  \item \emph{Case $z \in \partial_{G'}^+ T$:} By Lemma~\ref{lem:light-cycle-props}(3) applied to $(G', w')$, every $x \in T$ satisfies $x \to_{G'} z$ (hence $x \to_G z$ or $x \to_G u$) and strict slack $d_{G', w'}^+(x) < \delta + 1$. If some $x \in T$ saw only one of $\{u, z\}$ in $G$, then~(1) would yield $d_{G', w'}^+(x) \ge d_{G, w}^+(x) + \min(w(u), w(z)) \ge \delta + 1$, contradicting strict slack! Hence every $x \in T$ saw \emph{both} $u$ and $z$ in $G$, giving $u, z \in \partial_G^+ T$ and $\partial_{G'}^+ T = \partial_G^+ T \setminus \{u\}$. By~(2), $w'(\partial_{G'}^+ T) = w(\partial_G^+ T)$.
+  \item \emph{Case $z \notin \partial_{G'}^+ T$:} No $x \in T$ can satisfy $x \to_G z$ or $x \to_G u$ (else $x \to_{G'} z$, putting $z \in \partial_{G'}^+ T$). Thus $\partial_{G'}^+ T = \partial_G^+ T \subseteq V \setminus \{u, z\}$, so $w'(\partial_{G'}^+ T) = w(\partial_G^+ T)$.
+\end{itemize}
+Therefore every light cycle $T \subseteq S$ of $(G', w')$ is a light cycle of $(G, w)$ with unchanged positive charge, so summing over $T$ gives $N_{G', w'}(S) \le N_{G, w}(S)$.
+\end{proof}
+
+We next isolate the clean topological certificate ensuring that transferring $u \mapsto z$ preserves $q$-freeness.
+
+\begin{lemma}[Two-step single-entry girth preservation; \texttt{qFree\us transfer\us of\us single\us entry}]\label{lem:two-step-girth}
+Let $G = (V, A) \in \QFree(q)$ and let $B \subseteq V$, $u, z, p \in V$ satisfy:
+\begin{enumerate}
+  \item $z \notin B$, and every old parent of $u$ lies in $B$ ($\forall a,\ a \to_G u \implies a \in B$);
+  \item every old arc entering $B$ from outside $B$ originates at $p$ ($\forall x \notin B,\ y \in B,\ x \to_G y \implies x = p$);
+  \item $G$ contains a directed $2$-step walk $p \to_G y \to_G z$.
+\end{enumerate}
+Then $G_{u \mapsto z} \in \QFree(q)$.
+\end{lemma}
+
+\begin{proof}
+Put $G' := G_{u \mapsto z}$ and suppose for contradiction that $G'$ has a directed closed walk of length $m \in \{1, \dots, q\}$; choose $m$ \emph{minimal}. Because $G \in \QFree(q)$, this closed walk must use at least one \emph{new} arc $a \to_{G'} b$ not present in $G$. By Definition~\ref{def:transfer}, every new arc of $G'$ has $b = z$ and $a \to_G u$, whence $a \in B$ by~(1).
+
+Rotate the closed walk so it begins at $z$, traverses a walk $P'$ of length $m - 1$ from $z$ to $a$ in $G'$, and closes via $a \to_{G'} z$. We claim that $P'$ uses \emph{only old arcs of $G$}: if $P'$ used a new arc $x \to_{G'} z$ at step $r_1 + 1 \le m - 1$, then the prefix of $P'$ through that arc would already be a closed walk from $z$ to $z$ in $G'$ of length $r_1 + 1 \in \{1, \dots, m - 1\}$, contradicting minimality of $m$.
+
+Thus $P'$ is an old walk in $G$ of length $m - 1$ from $z \notin B$ to $a \in B$. In particular $m \ge 2$, and $P'$ must have a \emph{first arc} $x \to_G y'$ crossing from $V \setminus B$ into $B$, reached after $r_2 \le m - 2$ steps along $P'$ from $z$ to $x$. By~(2), $x = p$. Replacing the suffix $p \leadsto a \to_{G'} z$ (of length at least $2$) by the old $2$-step walk $p \to_G y \to_G z$ from~(3) produces a directed closed walk from $z$ to $z$ in $G$ of length $r_2 + 2 \in \{2, \dots, m\} \subseteq \{1, \dots, q\}$, contradicting $G \in \QFree(q)$.
+\end{proof}
+
+\subsection{Inclusive backward layers and the Master Local Backward-Separator Theorem}
+
+For any $X \subseteq V$ and anchor $c \in X$, define the \emph{inclusive backward balls} $B_h = B_h(G, X, c)$ and \emph{backward layers} $W_h = W_h(G, X, c)$ inside $X$ (\texttt{backBall}, \texttt{backLayer}) by
+\[
+  B_0 := \{c\}, \qquad B_{h+1} := B_h \cup \bigl(I_G(B_h) \cap X\bigr), \qquad W_0 := B_0, \qquad W_{h+1} := B_{h+1} \setminus B_h.
+\]
+Equivalently, $x \in B_h$ if and only if $x$ reaches $c$ inside $G[X]$ in at most $h$ steps (\texttt{backBall\us mem\us iff\us reachInOn}). The induction uses three immediate lemmas, namely \texttt{exists\us source\us of\us card\us le\us q}, \texttt{backLayer\us succ\us nonempty}, and \texttt{disjoint\us backBall\us puncturedOutBall}:
+\begin{enumerate}
+  \item \emph{Small-set source existence:} If $G \in \QFree(q)$ and $S \subseteq V$ is nonempty with $|S| \le q$, then $G[S]$ has a \emph{source} $y \in S$ with $I_G(y) \cap S = \emptyset$ (otherwise $G[S]^{\op}$ is sink-free and $\QFree(q)$, forcing $|S| \ge q + 1$).
+  \item \emph{Nonempty backward layers:} If every vertex of $X$ has an in-neighbor in $X$ and $|B_h| \le q$, then a source $v$ of $G[B_h]$ has an in-neighbor $u \in X \setminus B_h$, forcing $u \in W_{h+1}$ (so $W_{h+1} \ne \emptyset$).
+  \item \emph{Girth disjointness:} If $G \in \QFree(q)$ and $h + k \le q$, then $B_h(G, X, c) \cap H_k^G(c) = \emptyset$ (any shared $x$ would concatenate a positive walk $c \leadsto x$ of length $\le k$ with a walk $x \leadsto c$ of length $\le h$, forming a positive closed walk of length $\le h + k \le q$).
+\end{enumerate}
+
+We now state and prove the unified master theorem of Engines~\#31 and~\#32, formalized in Lean~4.35 as \texttt{realWeighted\us local\us seedBall\us diagonal\us allQ} (for $\delta \le q$ with $N \equiv 0$) and \texttt{realWeighted\us local\us seedBall\us subdiagonal\us allQ} (for $q \ge 2$ and $\delta \le q + 1$).
+
+\begin{theorem}[Master Local Backward-Separator Theorem]\label{thm:master-backward-sep}
+Let $q \ge 1$ and $0 < \delta \le q$ (with $N \equiv 0$), OR let $q \ge 2$ and $0 < \delta \le q + 1$ (with $N = N_{G,w,q,\delta}$). Let $1 \le j \le q$ satisfy either $j = 1$ or $2(q - j + 2) \ge \delta$. Then for every finite $\QFree(q)$ digraph $G = (V, A)$, every real weight $w : V \to [1, \infty)$, every seed set $R \subseteq V$, and every real demand $0 < s \le \min(\delta, w(R))$, if every $u \in J_{j-1}^G(R)$ obeys $d_{G,w}^+(u) \ge \delta$, then
+\begin{equation}\label{eq:master-backward}
+  w\bigl(J_j^G(R)\bigr) + N_G\bigl(J_{j-1}^G(R)\bigr)
+  \;\ge\; (j - 1)\delta + \min\bigl\{s,\; 2(q - j + 1)\bigr\}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+We induct on $j \in \{1, \dots, q\}$ simultaneously over all $\QFree(q)$ digraphs $G$ on $V$, all real weights $w \ge 1$, all seeds $R \subseteq V$, and all $s \in (0, \min(\delta, w(R))]$. For $j = 1$, $J_1^G(R) = R$, $J_0^G(R) = \emptyset$, and $N_G(\emptyset) = 0$, so $w(J_1^G(R)) + 0 = w(R) \ge s \ge \min(s, 2q)$.
+
+Now fix $j \ge 2$ (so $2(q - j + 2) \ge \delta$) and assume~\eqref{eq:master-backward} holds at radius $j - 1$ (where $2(q - (j - 1) + 2) \ge 2(q - j + 2) \ge \delta$ automatically). We prove~\eqref{eq:master-backward} at radius $j$ by strong induction on the \emph{natural number} $m := |J_{j-1}^G(R)|$ (with no minimization over continuous real weights). Suppose for contradiction that $(G_0, w, R_0, s)$ violates~\eqref{eq:master-backward} with $|J_{j-1}^{G_0}(R_0)| = m$.
+
+\emph{Step 1: Seed trimming and row restriction.} Choose a subset $R \subseteq R_0$ of minimum cardinality satisfying $w(R) \ge s$. Monotonicity of $J_r$, $w$, and $N_{G_0}$ ensures that $(G_0, w, R, s)$ still violates~\eqref{eq:master-backward} with $|J_{j-1}^{G_0}(R)| \le m$; by the inner induction hypothesis on $m$, equality $|J_{j-1}^{G_0}(R)| = m$ holds. Since $s > 0$, $R$ is nonempty. Furthermore, $|R| \le q + 1$ (and $|R| \le q$ whenever $\delta \le q$): if $|R| \ge q + 2$ (resp.\ $q + 1$ when $\delta \le q$), deleting any vertex $x \in R$ leaves $|R \setminus \{x\}| \ge q + 1 \ge s$ (resp.\ $\ge q \ge s$), hence $w(R \setminus \{x\}) \ge |R \setminus \{x\}| \ge s$, contradicting minimality of $|R|$.
+
+Put $X := J_{j-1}^{G_0}(R)$, $Y := J_j^{G_0}(R)$, and replace $G_0$ by the row-restricted digraph $G := G_0|_X^{\mathrm{out}}$. By Section~\ref{sec:backward-sep}.1 and \texttt{lightCharge\us restrictOut}, $G \in \QFree(q)$, $J_r^G(R) = J_r^{G_0}(R)$ for all $r \le j$, $d_{G,w}^+(u) \ge \delta$ for all $u \in X$, $N_G(X) = N_{G_0}(X)$, and \emph{every arc of $G$ has its tail inside $X$}. Thus
+\begin{equation}\label{eq:fail-G}
+  w(Y) + N_G(X) \;<\; (j - 1)\delta + \min(s, 2\gamma),
+  \qquad \gamma := q - j + 1 \ge 1.
+\end{equation}
+Also, for \emph{any} $c \in R$, we have $J_{j-2}^G(O_G(c)) \subseteq J_{j-1}^G(R) = X$, $w(O_G(c)) = d_{G,w}^+(c) \ge \delta$, and $J_{j-1}^G(O_G(c)) = H_{j-1}^G(c)$ (since $j - 1 \le q$). Applying the outer induction hypothesis at radius $j - 1$ with seed $O_G(c)$ and demand $\delta \le 2(q - j + 2)$, together with $N_G(J_{j-2}^G(O_G(c))) \le N_G(X)$, yields
+\begin{equation}\label{eq:root-ball}
+  w\bigl(H_{j-1}^G(c)\bigr) + N_G(X) \;\ge\; (j - 1)\delta
+  \qquad (\forall c \in R).
+\end{equation}
+
+\emph{Step 2: Elementary structural exclusions by minimality of $|X| = m$.}
+\begin{itemize}
+  \item \emph{$|R| \ge 2$:} If $R = \{c\}$, then $w(c) \ge s$, and $\{c\} \sqcup H_{j-1}^G(c) \subseteq Y$, so~\eqref{eq:root-ball} gives $w(Y) + N_G(X) \ge s + (j - 1)\delta$, contradicting~\eqref{eq:fail-G}.
+  \item \emph{Every $v \in X$ has a parent in $X$:} For $v \in X \setminus R$ this holds automatically. If some seed $v \in R$ has no parent in $X$, then $I_G(v) = \emptyset$. Pick any other seed $z \in R \setminus \{v\}$ and pass to $G' := G_{v \mapsto z}$, $w' := w_{v \mapsto z}$, and $R' := R \setminus \{v\}$. Since $I_G(v) = \emptyset$, $G'$ is a \emph{subdigraph} of $G$, hence $G' \in \QFree(q)$, $J_{j-1}^{G'}(R') \subseteq X \setminus \{v\}$ (cardinality $< m$), $J_j^{G'}(R') \subseteq Y \setminus \{v\}$, $w'(R') = w(R) \ge s$, $d_{G', w'}^+(x) \ge \delta$ on $J_{j-1}^{G'}(R')$ by Lemma~\ref{lem:transfer-laws}(1), $w'(J_j^{G'}(R')) \le w'(Y \setminus \{v\}) = w(Y)$ by Lemma~\ref{lem:transfer-laws}(2), and $N_{G', w'}(J_{j-1}^{G'}(R')) \le N_{G', w'}(X \setminus \{v\}) \le N_{G,w}(X)$ by Lemma~\ref{lem:transfer-laws}(4). This contradicts the inner induction hypothesis at $|J_{j-1}^{G'}(R')| < m$.
+  \item \emph{No nonseed $v \in X \setminus R$ of weight $w(v) < \delta$ has a unique parent $p \in X$:} Suppose $I_G(v) = \{p\}$ with $p \in X$. Since $d_{G,w}^+(p) \ge \delta > w(v)$, $p$ has another out-neighbor $z \in O_G(p) \setminus \{v\} \subseteq Y$. Notice $z \not\to_G v$ (else $z = p$, creating a loop at $p$). Passing to $G' := G_{v \mapsto z}$ and $w' := w_{v \mapsto z}$ with unchanged seed $R$: because $p \to_G z$, every arc $a \to_{G'} z$ from $a \to_G v$ is already $p \to_G z$, so $G'$ is again a \emph{subdigraph} of $G$! Hence $G' \in \QFree(q)$, $w'(R) \ge w(R) \ge s$ (as $v \notin R$), $J_{j-1}^{G'}(R) \subseteq X \setminus \{v\}$ (cardinality $< m$), $J_j^{G'}(R) \subseteq Y \setminus \{v\}$, and Lemma~\ref{lem:transfer-laws}(1)--(4) contradict the inner induction hypothesis.
+\end{itemize}
+
+\emph{Step 3: Choice of anchor $c \in R$ (acyclic versus cyclic seed).}
+\begin{itemize}
+  \item \emph{Acyclic branch:} If $G[R]$ has a source $c \in R$ (automatic whenever $\delta \le q$, since $|R| \le q$), then every parent of $c$ in $X$ lies in $X \setminus R$; thus $W_1(G, X, c)$ is nonempty (by Step~2) and disjoint from $R$.
+  \item \emph{Cyclic branch:} Otherwise $G[R]$ is source-free with $|R| \le q + 1$. By \texttt{isDirCycleSet\us of\us no\us source\us card\us le\us succ}, $|R| = q + 1$ and $R$ is a chordless directed $(q+1)$-cycle.
+  \begin{itemize}
+    \item If some $c \in R$ has an outside parent $u_0 \in X \setminus R$, choose that $c$: then $W_1(G, X, c)$ contains both $u_0 \notin R$ and the internal cycle predecessor of $c$ in $R$, so $|W_1(G, X, c)| \ge 2$.
+    \item Suppose instead that \emph{no} vertex of $R$ has a parent in $X \setminus R$. Put $B_{\mathrm{ext}} := \partial_G^+ R$. If $B_{\mathrm{ext}} = \emptyset$, chordlessness forces every cycle vertex to have only its cycle successor as out-neighbor, hence $w(x) \ge \delta$ for all $x \in R$, giving $w(Y) \ge w(R) \ge (q + 1)\delta \ge j\delta$, contradicting~\eqref{eq:fail-G}. If $B_{\mathrm{ext}} \ne \emptyset$, then because no arc enters $R$ from $X \setminus R$, induction on $r \le j - 1$ shows $R \cap J_r^G(B_{\mathrm{ext}}) = \emptyset$, while $J_{j-2}^G(B_{\mathrm{ext}}) \subseteq X$ and $J_{j-1}^G(B_{\mathrm{ext}}) \subseteq Y$. Applying the outer induction hypothesis at radius $j - 1$ to seed $B_{\mathrm{ext}}$ with demand $s_B := \min(\delta, w(B_{\mathrm{ext}})) > 0$ gives
+    \[
+      w\bigl(J_{j-1}^G(B_{\mathrm{ext}})\bigr) + N_G\bigl(J_{j-2}^G(B_{\mathrm{ext}})\bigr) \;\ge\; (j - 2)\delta + s_B.
+    \]
+    Disjointness yields $w(Y) \ge w(R) + w(J_{j-1}^G(B_{\mathrm{ext}}))$ and $N_G(X) \ge (2\delta - w(R) - w(B_{\mathrm{ext}}))_+ + N_G(J_{j-2}^G(B_{\mathrm{ext}}))$ (since $R \subseteq X$ is itself a light cycle whenever $2\delta - w(R) - w(B_{\mathrm{ext}}) > 0$, and $R \not\subseteq J_{j-2}^G(B_{\mathrm{ext}})$). Using $w(R) \ge |R| = q + 1 \ge \delta$, the elementary identity
+    \[
+      w(R) + \min\bigl(\delta, w(B_{\mathrm{ext}})\bigr) + \bigl(2\delta - w(R) - w(B_{\mathrm{ext}})\bigr)_+ \;\ge\; 2\delta
+    \]
+    yields $w(Y) + N_G(X) \ge j\delta \ge (j - 1)\delta + \min(s, 2\gamma)$, contradicting~\eqref{eq:fail-G}.
+  \end{itemize}
+\end{itemize}
+In all surviving cases, we have an anchor $c \in R$, an outside parent $u_0 \in W_1(G, X, c) \setminus R$, and either $W_1(G, X, c) \cap R = \emptyset$ (acyclic branch) or $|W_1(G, X, c)| \ge 2$ (cyclic branch).
+
+\emph{Step 4: Backward layers and the two-step transfer contradiction.} Put $B_h := B_h(G, X, c)$ and $W_h := W_h(G, X, c)$. Because $\gamma + (j - 1) = q$, girth disjointness gives $B_\gamma \cap H_{j-1}^G(c) = \emptyset$, and both sets lie in $Y$. Combining~\eqref{eq:fail-G} and~\eqref{eq:root-ball},
+\begin{equation}\label{eq:backball-ceiling}
+  w(B_\gamma) \;\le\; w(Y) - w\bigl(H_{j-1}^G(c)\bigr)
+  \;\le\; w(Y) + N_G(X) - (j - 1)\delta
+  \;<\; \min(s, 2\gamma) \;\le\; \delta \;\le\; q + 1.
+\end{equation}
+Because $w \ge 1$, $|B_\gamma| \le w(B_\gamma) < q + 1$, which for the integer $|B_\gamma|$ forces \emph{strictly} $|B_\gamma| \le q$! (This single strict inequality is precisely why acyclicity of $B_\gamma$ survives up to $\delta = q + 1$ and breaks past $q + 1$.) By Step~2 and small-set source existence, every layer $W_1, \dots, W_\gamma$ is nonempty.
+
+We claim that $|W_h| \ge 2$ for every $3 \le h \le \gamma$, and also for $h = 2$ in the acyclic branch. Suppose for contradiction that $W_h = \{p\}$ for such an $h \in \{2, \dots, \gamma\}$. Since $|B_{h-1}| \le |B_\gamma| \le q$, $G[B_{h-1}]$ has a source $y \in B_{h-1}$. Every parent of $y$ in $X$ lies in $W_h = \{p\}$, so $p$ is the \emph{unique} parent of $y$ in $X$ (hence $p \to_G y$ by Step~2, and $y \notin B_{h-2}$ since $p \notin B_{h-1}$). Moreover, $w(y) \le w(B_\gamma) < \delta$ by~\eqref{eq:backball-ceiling}, so Step~2 forces $y \in R$.
+\begin{itemize}
+  \item If $h = 2$ (only tested in the acyclic branch), then $y \in B_1 \setminus B_0 = W_1$ and $y \in R$, contradicting $W_1 \cap R = \emptyset$.
+  \item If $h \ge 3$, then $w(O_G(y)) \ge \delta > w(B_{h-1})$ by~\eqref{eq:backball-ceiling}, so there exists $z \in O_G(y) \setminus B_{h-1}$. Since $y \in R$, we have $z \in J_2^G(R) \subseteq Y$. Meanwhile $u_0 \in W_1 \setminus R$ lies in $B_1 \subseteq B_{h-1}$, and every old parent $a$ of $u_0$ (necessarily in $X$ by row restriction) lies in $B_2 \subseteq B_{h-1}$ (as $h - 1 \ge 2$). In particular $u_0 \ne z$ and $z \not\to_G u_0$. Every old arc $a \to_G b$ entering $B_{h-1}$ from outside $B_{h-1}$ has $a \in X$ (row restriction), hence $a \in W_h = \{p\}$, i.e., $a = p$. Together with the $2$-step walk $p \to_G y \to_G z$, Lemma~\ref{lem:two-step-girth} guarantees $G' := G_{u_0 \mapsto z} \in \QFree(q)$! Setting $w' := w_{u_0 \mapsto z}$ with unchanged seed $R$: since $u_0 \notin R$ and $z \in J_2^G(R)$, Lemma~\ref{lem:transfer-laws}(1)--(4) give $w'(R) \ge w(R) \ge s$, $J_{j-1}^{G'}(R) \subseteq X \setminus \{u_0\}$ (cardinality $< m$), $J_j^{G'}(R) \subseteq Y \setminus \{u_0\}$, $d_{G', w'}^+(x) \ge \delta$ on $J_{j-1}^{G'}(R)$, $w'(J_j^{G'}(R)) \le w(Y)$, and $N_{G', w'}(J_{j-1}^{G'}(R)) \le N_{G, w}(X)$, contradicting the inner induction hypothesis at $|J_{j-1}^{G'}(R)| < m$.
+\end{itemize}
+
+Finally, sum the backward layer sizes:
+\begin{itemize}
+  \item In the acyclic branch: $|B_0| = 1$, $|W_1| \ge 1$, and $|W_h| \ge 2$ for $2 \le h \le \gamma$, giving $|B_\gamma| \ge 1 + 1 + 2(\gamma - 1) = 2\gamma$.
+  \item In the cyclic branch: $|B_0| = 1$ and $|W_1| \ge 2$; if $\gamma = 1$ then $|B_1| \ge 3 > 2\gamma$, while if $\gamma \ge 2$ then $|W_2| \ge 1$ and $|W_h| \ge 2$ for $3 \le h \le \gamma$, giving $|B_\gamma| \ge 1 + 2 + 1 + 2(\gamma - 2) = 2\gamma$.
+\end{itemize}
+Hence $w(B_\gamma) \ge |B_\gamma| \ge 2\gamma$, contradicting $w(B_\gamma) < 2\gamma$ in~\eqref{eq:backball-ceiling}. This completes the induction.
+\end{proof}
+
+\subsection{Weighted second-moment closure and immediate consequences}
+
+Pointwise half-radius ball growth upgrades automatically to the second-moment order inequality~\eqref{eq:second-moment} via weighted arc-reversal double counting (Lean: \texttt{realWeighted\us order\us secondMoment\us of\us halfRadius}, \texttt{realWeighted\us order\us add\us one\us of\us secondMoment}).
+
+\begin{lemma}[Weighted second-moment order closure]\label{lem:second-moment}
+Let $G = (V, A)$ be a nonempty finite $\QFree(q)$ digraph ($q \ge 1$) with nonnegative weights $w : V \to \R_{\ge 0}$ of total weight $W = w(V) > 0$. Writing $l := \lceil q/2 \rceil$ and $i := \lfloor q/2 \rfloor$ (so $l + i = q$), we always have the weighted reachability ceiling
+\begin{equation}\label{eq:reach-ceiling}
+  \sum_{x \in V} w(x)\Bigl(w\bigl(H_l(x)\bigr) + w\bigl(H_i(x)\bigr)\Bigr) + \sum_{x \in V} w(x)^2 \;\le\; W^2.
+\end{equation}
+In particular, if $w(H_j(o)) \ge j\delta$ for all $o \in V$ and $1 \le j \le l$, then $W \ge q\delta + (\sum_{v \in V} w(v)^2)/W$; if moreover $w(v) \ge 1$ for all $v \in V$, then $\sum_{v \in V} w(v)^2 \ge W$ and $W \ge q\delta + 1$.
+\end{lemma}
+
+\begin{proof}
+For every $x \in V$, the three sets $H_l(x)$, $H_i^-(x)$, and $\{x\}$ are pairwise disjoint because $l + i = q$ and $G \in \QFree(q)$. Since $w \ge 0$, $w(H_l(x)) + w(H_i^-(x)) + w(x) \le W$. Multiplying by $w(x)$ and summing over $x \in V$ gives
+\[
+  \sum_{x \in V} w(x)\,w\bigl(H_l(x)\bigr)
+  + \sum_{x \in V} w(x)\,w\bigl(H_i^-(x)\bigr)
+  + \sum_{x \in V} w(x)^2
+  \;\le\; W^2.
+\]
+By weighted reversal duality ($y \in H_i(x) \iff x \in H_i^-(y)$), the second sum equals $\sum_{y \in V} w(y)\,w(H_i(y))$, establishing~\eqref{eq:reach-ceiling}. Substituting $w(H_l(x)) + w(H_i(x)) \ge l\delta + i\delta = q\delta$ (note $H_0(x) = \emptyset$ handles $i = 0$ when $q = 1$) and dividing by $W > 0$ completes the proof.
+\end{proof}
+
+\begin{proof}[Proof of Theorems~\ref{thm:rw-diagonal-allq}, \ref{thm:unweighted-allq}(1), and \ref{thm:rw-subdiagonal-allq}(1)]
+Suppose either $0 < \delta \le q$ (any $q \ge 1$) or $0 < \delta \le q + 1$ with no light $(q+1)$-cycles (in particular, $G$ out-prime by Lemma~\ref{lem:light-cycle-props}(6)). For $q = 1$, $j = 1$ gives $w(H_1(o)) = d_{G,w}^+(o) \ge \delta$ directly. For $q \ge 2$ (or any $q \ge 1$ when $\delta \le q$), given any $o \in V$ and $1 \le j \le q$ with $2(q - j + 1) \ge \delta$, apply Theorem~\ref{thm:master-backward-sep} with seed $R = O_G(o)$ and demand $s = \delta$ (noting $2(q - j + 2) \ge 2(q - j + 1) \ge \delta$ and $N_G \equiv 0$). Since $J_j^G(O_G(o)) = H_j(o)$, we obtain $w(H_j(o)) \ge (j - 1)\delta + \delta = j\delta$. For every $1 \le j \le \lceil q/2 \rceil$, integer arithmetic gives $2(q - j + 1) \ge q + 1 \ge \delta$, so Lemma~\ref{lem:second-moment} immediately yields the second-moment order inequality~\eqref{eq:second-moment}. Specializing $w \equiv 1$ and $\delta = d \le q$ yields Theorem~\ref{thm:unweighted-allq}(1).
+\end{proof}
+
+\section{Global Light-Cycle Charging and Exact Out-Prime Sharpness}\label{sec:charging}
+
+When $q < \delta \le q + 1$, light $(q+1)$-cycles can exist and genuinely depress pointwise ball growth below $j\delta$ (as in the $(2q+2)$-vertex example of Section~\ref{sec:unit-sharpness}). Nevertheless, simultaneously summing over all roots at both half-radii $l = \lceil q/2 \rceil$ and $i = \lfloor q/2 \rfloor$ pays for every light-cycle charge globally, proving Theorem~\ref{thm:rw-subdiagonal-allq}(2), Theorem~\ref{thm:unweighted-allq}(2), and Theorem~\ref{thm:layered-power-allS}. We then present the kernel-verified out-prime sharpness witness (Theorem~\ref{thm:rw-subdiagonal-allq}(3)) and its prose unit-weight counterpart.
+
+\subsection{Global two-horizon charging and unconditional subdiagonal order}
+
+\begin{proof}[Proof of Theorem~\ref{thm:rw-subdiagonal-allq}(2), Theorem~\ref{thm:unweighted-allq}(2), and Theorem~\ref{thm:layered-power-allS}]
+This proof is formalized in Lean~4.35 via \texttt{realWeighted\us subdiagonal\us order\us allQ}, \texttt{girth\us subdiagonal\us order\us allQ}, and \texttt{layered\us power\us sharp\us ball\us bound\us subdiagonal\us allS}. Let $q \ge 1$, $G = (V, A) \in \QFree(q)$ nonempty, $w : V \to [1, \infty)$, and $0 < \delta \le q + 1$ with $d_{G,w}^+(v) \ge \delta$ for all $v \in V$.
+
+If $q \in \{1, 2\}$, then $l = \lceil q/2 \rceil = 1$, so radius~$1$ alone gives $w(H_1(o)) \ge \delta$ and Lemma~\ref{lem:second-moment} immediately yields $W \ge q\delta + 1$. If $\delta \le q$, Theorem~\ref{thm:rw-diagonal-allq} applies directly. Assume therefore that $q \ge 3$, $q < \delta \le D := q + 1$, and suppose for contradiction that
+\begin{equation}\label{eq:contra-W}
+  W \;<\; q\delta + 1.
+\end{equation}
+Let $\mathcal{L}$ be the family of all light $(q+1)$-cycles of $(G, w)$ at floor $\delta$, and put $K := |\mathcal{L}|$. If $K = 0$, Theorem~\ref{thm:rw-subdiagonal-allq}(1) yields $W \ge q\delta + 1$, contradicting~\eqref{eq:contra-W}. Thus $K \ge 1$. By Lemma~\ref{lem:light-cycle-props}(2) and~(7), the cycles in $\mathcal{L}$ are pairwise disjoint and each has mass $w(T) \ge D = q + 1$, so
+\[
+  K D \;\le\; \sum_{T \in \mathcal{L}} w(T) \;\le\; W \;<\; q\delta + 1 \;\le\; q D + 1,
+\]
+forcing the integer bound $1 \le K \le q$. For each $T \in \mathcal{L}$, write $B_T := \partial_G^+ T$, $t_T := w(T)$, $b_T := w(B_T)$, $v_T := \delta - b_T$, and $\lambda_T := 2\delta - t_T - b_T \in (0, 1]$. Also note that for every $T \in \mathcal{L}$ and every $r \le q$, $T$ and $J_r^G(B_T)$ are disjoint: if $y \in T \cap J_r^G(B_T)$, then some $z \in B_T$ reaches $y$ in at most $r - 1$ steps, while $y \to_G z$ by common exits (Lemma~\ref{lem:light-cycle-props}(3)), closing a positive walk of length $\le r \le q$.
+
+Put $l := \lceil q/2 \rceil$ and $i := \lfloor q/2 \rfloor$ (so $1 \le i \le l \le q$ and $l + i = q$). Because $w(v)^2 \ge w(v)$ everywhere,~\eqref{eq:reach-ceiling} gives
+\begin{equation}\label{eq:global-ceiling}
+  \sum_{x \in V} w(x)\Bigl(w\bigl(H_l(x)\bigr) + w\bigl(H_i(x)\bigr)\Bigr) + W \;\le\; W^2.
+\end{equation}
+
+\emph{Step 1: Pointwise lower bounds with surplus on light-cycle roots.} Let $k \in \{i, l\}$. For every ordinary root $x \in V$, applying Theorem~\ref{thm:master-backward-sep} to seed $O_G(x)$ with demand $\delta$ (since $2(q - k + 1) \ge q + 1 \ge \delta$) yields
+\begin{equation}\label{eq:ord-root}
+  w\bigl(H_k(x)\bigr) \;\ge\; k\delta - N_G\bigl(H_{k-1}(x)\bigr).
+\end{equation}
+If $x \in T$ for a (unique, by disjointness) light cycle $T \in \mathcal{L}$, we boost~\eqref{eq:ord-root} by an extra $k - v_T$: the punctured ball $H_k(x)$ contains both the $k$ distinct internal cycle successors $S_{\mathrm{int}}(x, k) \subseteq T$ (which satisfy $w(S_{\mathrm{int}}(x, k)) \ge k$) and the exit ball $J_k^G(B_T)$ (since $B_T \subseteq O_G(x)$ by common exits), and these two sets are disjoint because $T \cap J_k^G(B_T) = \emptyset$. Applying Theorem~\ref{thm:master-backward-sep} to seed $B_T$ with demand $b_T \in (0, \delta]$ (using $b_T \le \delta \le 2(q - k + 1)$ and $J_{k-1}^G(B_T) \subseteq H_{k-1}(x)$) yields
+\begin{align*}
+  w\bigl(H_k(x)\bigr)
+  &\;\ge\; w\bigl(S_{\mathrm{int}}(x, k)\bigr) + w\bigl(J_k^G(B_T)\bigr) \\
+  &\;\ge\; k + (k - 1)\delta + b_T - N_G\bigl(J_{k-1}^G(B_T)\bigr) \\
+  &\;\ge\; k\delta - N_G\bigl(H_{k-1}(x)\bigr) + (k - v_T).
+\end{align*}
+Summing over $k = l$ and $k = i$ (counting both terms even when $l = i$), multiplying by $w(x)$, and summing over $x \in V$ gives
+\begin{equation}\label{eq:global-lower}
+  \sum_{x \in V} w(x)\Bigl(w\bigl(H_l(x)\bigr) + w\bigl(H_i(x)\bigr)\Bigr)
+  \;\ge\; q\delta W + \sum_{T \in \mathcal{L}} t_T(q - 2 v_T)
+          - \sum_{k \in \{l, i\}} \sum_{x \in V} w(x)\, N_G\bigl(H_{k-1}(x)\bigr).
+\end{equation}
+
+\emph{Step 2: Reversing the charge sum and excluding $T \sqcup J_{q-k+1}^G(B_T)$.} Exchanging sums over $x \in V$ and $T \in \mathcal{L}$,
+\[
+  \sum_{x \in V} w(x)\, N_G\bigl(H_{k-1}(x)\bigr)
+  \;=\; \sum_{T \in \mathcal{L}} \lambda_T\, w\bigl(C_{T,k}\bigr),
+  \qquad C_{T,k} := \bigl\{x \in V : T \subseteq H_{k-1}(x)\bigr\}.
+\]
+Fix $T \in \mathcal{L}$ and $k \in \{i, l\}$, and set $m := q - k + 1 \in \{i + 1, l + 1\} \subseteq \{2, \dots, q\}$. We claim that the three sets $C_{T,k}$, $T$, and $J_m^G(B_T)$ are pairwise disjoint:
+\begin{itemize}
+  \item $C_{T,k} \cap T = \emptyset$ because $x \notin H_{k-1}(x)$;
+  \item $T \cap J_m^G(B_T) = \emptyset$ as already proved (since $m \le q$);
+  \item $C_{T,k} \cap J_m^G(B_T) = \emptyset$: if $x \in C_{T,k} \cap J_m^G(B_T)$, pick $y \in T$; common exits give a walk $y \to_G z \leadsto x$ of length $\le m$, and $y \in T \subseteq H_{k-1}(x)$ gives a positive walk $x \leadsto y$ of length $\le k - 1$, closing a directed walk of length $\le m + k - 1 = q$, impossible!
+\end{itemize}
+Therefore $w(C_{T,k}) \le W - t_T - w(J_m^G(B_T))$. Applying Theorem~\ref{thm:master-backward-sep} at radius $m$ to seed $B_T$ with demand $b_T$ (noting $2(q - m + 2) = 2(k + 1) \ge q + 1 \ge \delta$ and $q - m + 1 = k$, while $\min(b_T, 2k) = b_T - (b_T - 2k)_+$) yields
+\[
+  w\bigl(J_m^G(B_T)\bigr)
+  \;\ge\; m\delta - v_T - (b_T - 2k)_+ - N_G\bigl(J_{q-k}^G(B_T)\bigr),
+\]
+whence
+\[
+  w(C_{T,k}) \;\le\; W - t_T - m\delta + v_T + (b_T - 2k)_+ + N_G\bigl(J_{q-k}^G(B_T)\bigr).
+\]
+Summing over $k \in \{l, i\}$: the two radii $m$ sum to $(q - l + 1) + (q - i + 1) = q + 2$. Moreover, since $b_T < \delta \le q + 1 = l + i + 1$ and $2i \ge q - 1$, we have $(b_T - 2l)_+ + (b_T - 2i)_+ \le 2$ (if $b_T \le 2l$, the first term is $0$ and $b_T - 2i < (q + 1) - (q - 1) = 2$; if $b_T > 2l$, then $(b_T - 2l) + (b_T - 2i) = 2 b_T - 2q < 2$).
+
+\emph{Step 3: Ordered-pair transposition exclusion.} We claim that
+\begin{equation}\label{eq:transposition}
+  \sum_{T \in \mathcal{L}} \lambda_T \Bigl(N_G\bigl(J_{q-l}^G(B_T)\bigr) + N_G\bigl(J_{q-i}^G(B_T)\bigr)\Bigr)
+  \;\le\; \sum_{T \in \mathcal{L}} \lambda_T (K - 1).
+\end{equation}
+Notice $q - l = i$ and $q - i = l$. Letting $\chi(T, T', r) := \one_{T' \subseteq J_r^G(B_T)}$, the left-hand side of~\eqref{eq:transposition} equals
+\[
+  S_{\mathrm{dbl}} \;:=\; \sum_{T \in \mathcal{L}} \sum_{T' \in \mathcal{L}} \lambda_T \lambda_{T'} \bigl(\chi(T, T', i) + \chi(T, T', l)\bigr).
+\]
+Adding $S_{\mathrm{dbl}}$ to its transpose (swapping $T$ and $T'$) gives
+\[
+  2 S_{\mathrm{dbl}} \;=\; \sum_{T \in \mathcal{L}} \sum_{T' \in \mathcal{L}} \lambda_T \lambda_{T'}
+    \Bigl(\bigl[\chi(T, T', i) + \chi(T', T, l)\bigr] + \bigl[\chi(T, T', l) + \chi(T', T, i)\bigr]\Bigr).
+\]
+On the diagonal $T = T'$, both indicators vanish because $T \cap J_r^G(B_T) = \emptyset$. For any $T \ne T'$, we cannot have both $T' \subseteq J_a^G(B_T)$ and $T \subseteq J_b^G(B_{T'})$ when $a + b = q$ ($a, b \ge 1$): picking $x \in T$ and $y \in T'$, common exits would produce a walk $x \to z_1 \leadsto y$ of length $\le a$ and a walk $y \to z_2 \leadsto x$ of length $\le b$, closing a directed cycle of length $\le a + b = q$. Thus each bracketed pair is at most $1$, so their sum is at most $2$. Since $0 < \lambda_T, \lambda_{T'} \le 1$, we have $2 \lambda_T \lambda_{T'} \le \lambda_T + \lambda_{T'}$, yielding
+\[
+  2 S_{\mathrm{dbl}}
+  \;\le\; \sum_{T \in \mathcal{L}} \sum_{\substack{T' \in \mathcal{L} \\ T' \ne T}} (\lambda_T + \lambda_{T'})
+  \;=\; 2 \sum_{T \in \mathcal{L}} \lambda_T (K - 1),
+\]
+which proves~\eqref{eq:transposition}.
+
+\emph{Step 4: Per-cycle scalar dominance (\texttt{lightCycle\us scalar\us surplus}).} Combining Steps~2 and~3 with~\eqref{eq:contra-W} ($2W - (q+2)\delta < (q - 2)\delta + 2$) and $\delta - t_T + v_T = \lambda_T$, the total charge subtraction in~\eqref{eq:global-lower} is bounded above by
+\begin{align}
+  \sum_{k \in \{l, i\}} \sum_{x \in V} w(x)\, N_G\bigl(H_{k-1}(x)\bigr)
+  &\;\le\; \sum_{T \in \mathcal{L}} \lambda_T\bigl(2W - 2t_T - (q + 2)\delta + 2v_T + 2 + K - 1\bigr) \notag \\
+  &\;\le\; \sum_{T \in \mathcal{L}} \lambda_T\bigl((q - 4)\delta + 2\lambda_T + K + 3\bigr). \label{eq:charge-upper}
+\end{align}
+We verify term-by-term for each $T \in \mathcal{L}$ that
+\begin{equation}\label{eq:scalar-dom}
+  \lambda_T\bigl((q - 4)\delta + 2\lambda_T + K + 3\bigr) \;\le\; t_T(q - 2v_T).
+\end{equation}
+Drop the subscript $T$ and set $a := t - D \ge 0$, $e := D - \delta \ge 0$. By Lemma~\ref{lem:light-cycle-props}(2), $v \le t/D = 1 + a/D$, hence
+\[
+  \lambda \;=\; v - a - e \;\le\; 1 + \frac{a}{D} - a - e \;=\; 1 - e - \frac{q a}{D}.
+\]
+Because $\lambda > 0$ and $e \ge 0$, we have $0 \le a < D/q$, and expanding the right-hand side of~\eqref{eq:scalar-dom} gives
+\[
+  t(q - 2v) \;\ge\; (D + a)\Bigl(q - 2 - \frac{2a}{D}\Bigr)
+  \;=\; D(q - 2) + a(q - 4) - \frac{2a^2}{D}.
+\]
+\begin{itemize}
+  \item \emph{Case $q = 3$ ($D = 4$, $K \le 3$, $\lambda \le 1$, $\delta = 4 - e$):} Here $(3 - 4)\delta + 2\lambda + K + 3 \le -(4 - e) + 2 + 3 + 3 = 4 + e$, so the left-hand side of~\eqref{eq:scalar-dom} is at most $(1 - e - \frac{3a}{4})(4 + e) = 4 - 3e - e^2 - 3a - \frac{3}{4}a e \le 4 - 3a$. Meanwhile, $3a < 4$ implies $\frac{2a^2}{4} = \frac{a^2}{2} < \frac{2}{3}a \le 2a$, so the right-hand side is at least $4 - a - \frac{a^2}{2} \ge 4 - 3a$.
+  \item \emph{Case $q \ge 4$:} Since $\delta \le D$, $K \le q$, and $\lambda \le 1$, the left-hand side of~\eqref{eq:scalar-dom} is at most $(q - 4)D + q + 5 = D(q - 2) - (q - 3)$. On the right-hand side, $a(q - 4) \ge 0$ and $\frac{2a^2}{D} < \frac{2D}{q^2} = \frac{2(q+1)}{q^2} \le q - 3$ (indeed $(q - 3)q^2 - 2(q + 1) = (q - 4)^3 + 9(q - 4)^2 + 22(q - 4) + 6 > 0$ for all $q \ge 4$). Hence~\eqref{eq:scalar-dom} holds.
+\end{itemize}
+
+Summing~\eqref{eq:scalar-dom} over $T \in \mathcal{L}$ and combining~\eqref{eq:global-ceiling}, \eqref{eq:global-lower}, and~\eqref{eq:charge-upper} gives $q\delta W + W \le W^2$. Dividing by $W > 0$ yields $W \ge q\delta + 1$, contradicting~\eqref{eq:contra-W}! This proves Theorem~\ref{thm:rw-subdiagonal-allq}(2), and specializing $w \equiv 1$, $\delta = d$ proves Theorem~\ref{thm:unweighted-allq}(2).
+
+Finally, for Theorem~\ref{thm:layered-power-allS}, let $s := \lfloor q/t \rfloor \ge 1$ and $|V| \le s(s + 1)$. Consider the $t$-step digraph power $G^t$ (\texttt{digraphPower G t}, with $O_{G^t}(v) = H_t(v)$), which obeys $G^t \in \QFree(s)$ by walk concatenation (\texttt{digraphPower\us qFree\us div}). Let $v \in V$ minimize $r := |H_t(v)| = \delta^+(G^t)$. If $r = 0$, the claim is trivial. If $r \ge 1$, then we must have $r \le s + 1$ (otherwise $\delta^+(G^t) \ge s + 1$, so Theorem~\ref{thm:unweighted-allq}(2) applied to $G^t$ at $d = s + 1$ gives $|V| \ge s(s + 1) + 1$, contradicting $|V| \le s(s + 1)$). Applying Theorem~\ref{thm:unweighted-allq}(2) to $G^t$ at $d = r \in [1, s + 1]$ yields $s r + 1 \le |V|$, hence $|H_t(v)| = r \le \lfloor (|V| - 1)/s \rfloor$.
+\end{proof}
+
+\subsection{Exact Lean-verified continuous out-prime sharpness past \texorpdfstring{$\delta = q + 1$}{delta = q + 1}}
+
+We now prove the kernel-verified sharpness statement of Theorem~\ref{thm:rw-subdiagonal-allq}(3) (Lean~4.35: \texttt{sharpDigraph}, \texttt{sharpWeight}, \texttt{sharpDigraph\us qFree}, \texttt{sharpDigraph\us isOutPrime}, \texttt{exists\us outPrime\us sharp\us radius\us two\us witness}, and \texttt{ch\us outPrime\us sharp\us radius\us two\us witness}).
+
+\begin{proof}[Proof of Theorem~\ref{thm:rw-subdiagonal-allq}(3), continuous real-weighted family]
+Fix an integer $q \ge 2$ and real $\delta$ with $q + 1 < \delta \le q + 2$. Construct the digraph $G_q^{\mathrm{sharp}}$ on the $2q + 3$ vertices
+\[
+  V \;=\; \{o\} \;\sqcup\; T \;\sqcup\; \{b, c\} \;\sqcup\; \{x_1, \dots, x_{q-1}\},
+  \qquad T := \{t_0, t_1, \dots, t_q\},
+\]
+setting $x_q := o$ (so $x_2 = o$ when $q = 2$, and $x_2$ is the second tail vertex when $q \ge 3$), with arc set:
+\[
+  o \to T, \qquad
+  t_i \to t_{(i+1)\bmod(q+1)},\; t_i \to c\;\; (0 \le i \le q), \qquad
+  t_i \to b\;\; (1 \le i \le q),
+\]
+\[
+  b \to c,\; b \to x_2, \qquad
+  c \to x_1, \qquad
+  x_h \to x_{h+1}\;\; (1 \le h \le q - 1).
+\]
+Assign weights $w(t_1) := 2$, $w(t_i) := 1$ for $i \ne 1$, $w(b) := 1$, $w(c) := \delta - 2 > 1$, and $w(o) = w(x_h) := \delta$ for $1 \le h \le q - 1$. Then $w(v) \ge 1$ everywhere and every vertex meets the out-weight floor $\delta$:
+\begin{itemize}
+  \item $d_w^+(o) = w(T) = q + 2 \ge \delta$;
+  \item $d_w^+(t_0) = w(t_1) + w(c) = 2 + (\delta - 2) = \delta$, while for $i \ne 0$, $d_w^+(t_i) = w(t_{i+1}) + w(b) + w(c) \ge 1 + 1 + (\delta - 2) = \delta$;
+  \item $d_w^+(b) = w(c) + w(x_2) > \delta$, $d_w^+(c) = w(x_1) = \delta$, and $d_w^+(x_h) = w(x_{h+1}) = \delta$.
+\end{itemize}
+Yet $H_2(o) = T \cup \{b, c\}$, so
+\[
+  w\bigl(H_2(o)\bigr) \;=\; (q + 2) + 1 + (\delta - 2) \;=\; q + 1 + \delta \;<\; 2\delta.
+\]
+(For any $\delta' > q + 2$, scaling the $\delta = q + 2$ weights uniformly by $\delta'/(q + 2) > 1$ preserves $w \ge 1$, raises every out-weight to $\ge \delta'$, and gives $w(H_2(o)) = \frac{2q + 3}{q + 2}\delta' < 2\delta'$.)
+
+\emph{Girth ($G_q^{\mathrm{sharp}} \in \QFree(q)$):} Define the phase potential $\phi : V \to \{0, \dots, q\}$ (\texttt{sharpPhase}) by $\phi(o) := 0$, $\phi(t_i) := 1$, $\phi(b) = \phi(c) = \phi(x_1) := 2$, and $\phi(x_h) := h + 1$ for $2 \le h \le q - 1$. Every arc $u \to v$ either has $v = o$ and $\phi(u) = q$ (namely $x_{q-1} \to o$, plus $b \to o$ when $q = 2$) or has $v \ne o$ and $\phi(v) \le \phi(u) + 1$. Consequently, any positive closed walk passing through $o$ has length at least $q + 1$. Any positive closed walk avoiding $o$ cannot visit $b$, $c$, or any $x_h$ (each exits monotonically toward $o$), so it must remain inside $T$, where every arc advances $i \mapsto i + 1 \pmod{q + 1}$ and hence every closed walk has length a multiple of $q + 1$. Thus $G_q^{\mathrm{sharp}} \in \QFree(q)$.
+
+\emph{Out-primality (\texttt{sharpDigraph\us isOutPrime}):} Notice $G_q^{\mathrm{sharp}}$ is strongly connected (every vertex reaches $o$ via $c \to x_1 \to \dots \to o$, and $o$ reaches every vertex via $o \to T \to \{b, c\} \to x_1 \to \dots \to x_{q-1}$). Suppose $M \subsetneq V$ is an out-module with $|M| \ge 2$. By strong connectivity, some arc leaves $M$ to a vertex $e \notin M$; by the out-module property, \emph{every} vertex of $M$ sends an arc to $e$, so $M \subseteq I_G(e)$. Checking all five possibilities for $e$:
+\begin{itemize}
+  \item $e = t_j$: $I_G(t_j) = \{o, t_{j-1}\}$, so $M = \{o, t_{j-1}\}$; then $c \notin M$ separates $t_{j-1}$ (which sees $c$) from $o$ (which does not).
+  \item $e = x_h$ ($h \ge 1$) or $e = o$: $I_G(e)$ has size at most $2$, namely $\{b, x_1\}$ (for $x_2$, or $o$ when $q = 2$) or a singleton; again $c \notin M$ separates $b$ from $x_1$.
+  \item $e = c$: $I_G(c) = T \cup \{b\}$. If $b \in M$, then $x_2 \notin M$ separates $b$ from every vertex of $T$. Otherwise $M \subseteq T$.
+  \item $e = b$: $I_G(b) = T \setminus \{t_0\} \subseteq T$.
+\end{itemize}
+In the last two cases $M \subseteq T$ with $|M| \ge 2$. Since every vertex of $T$ has a unique cycle predecessor inside $T$, if $t_i \in M$ and $t_{i+1} \notin M$ then no other $t_j \in M$ sees $t_{i+1}$, impossible; hence $M$ is successor-closed and $M = T$. Yet $b \notin T$ separates $t_1 \in T$ (which sees $b$) from $t_0 \in T$ (which does not). Thus $G_q^{\mathrm{sharp}}$ is out-prime.
+\end{proof}
+
+\subsection{Prose unit-weight out-prime sharpness and the non-out-prime \texorpdfstring{$\delta > q$}{delta > q} contrast}\label{sec:unit-sharpness}
+
+Both propositions in this subsection are proved in prose (outside the Lean formalization) to complete the exact picture around $\delta = q$ and $\delta = q + 1$.
+
+\begin{proposition}[Unit-weight out-prime radius-$2$ sharpness; proved in prose]\label{prop:unit-outprime-sharp}
+For every integer $q \ge 2$ and every integer $d \ge q + 2$, there exists a strongly connected, out-prime, $d$-outregular $\QFree(q)$ digraph on $n = (q + 1)d + 2$ vertices having a root $o$ with $|H_2(o)| = 2d - 1 < 2d$.
+\end{proposition}
+
+\begin{proof}
+Let $V := \{o\} \sqcup T \sqcup R$, where $T := \{1, \dots, d\}$ and $R := \Z/(qd + 1)\Z$. Set $B := \{0, 1, \dots, d - 2\} \subset R$ and $r_* := q d \in R$. Define the arcs:
+\begin{itemize}
+  \item $o \to T$;
+  \item on $T$, put the directed $d$-cycle $1 \to 2 \to \dots \to d \to 1$ together with the single chord $1 \to d - q + 1$ (creating a cycle of length $q + 1$);
+  \item every $t \in T \setminus \{1\}$ sends arcs to all $d - 1$ vertices of $B$, while $1 \in T$ sends arcs to $B \setminus \{0\}$ (so every vertex of $T$ has out-degree $d$);
+  \item on $R$, take the circulant steps $\{1, \dots, d\}$ modulo $qd + 1$, except replace the step-$1$ arc $r_* \to 0$ by $r_* \to o$ (preserving out-degree $d$ everywhere).
+\end{itemize}
+Because $d \ge 4$, steps $2$ and $3$ survive at $r_*$, so $R$ remains strongly connected and hence the whole digraph is strongly connected and $d$-outregular. Any cycle inside $T$ has length $d$ or $q + 1$; any cycle inside $R$ has length $\ge q + 1$ (sums of $\le q$ steps lie in $[1, qd]$); and any cycle through $o$ must travel from $B$ to $r_* = qd$ in $R$, requiring at least $\lceil (qd - (d - 2))/d \rceil = q$ steps inside $R$ plus $r_* \to o \to T \to B$ (length $\ge q + 3$). Thus the digraph is $\QFree(q)$, and $H_2(o) = T \sqcup B$ has size $|H_2(o)| = d + (d - 1) = 2d - 1$.
+
+To verify out-primality, suppose $M \subsetneq V$ is an out-module with $|M| \ge 2$. First, inside $R$ alone, any proper subset $S \subsetneq R$ with $|S| \ge 2$ sharing a common exit $e \in R \setminus S$ lies in a cyclic interval of $d$ consecutive predecessors of $e$; in that interval's linear order, the largest member sees its step-$d$ target $e' \in R \setminus S$ (since $2d < qd + 1$), whereas the smallest member does not (note $r_*$ only drops step~$1$, never step~$d$). Thus $M$ meets $R$ in $R$, a singleton, or $\emptyset$:
+\begin{itemize}
+  \item If $R \subseteq M$, the unique arc $r_* \to o$ forces $o \in M$ (else all of $R$ would see $o$), and then $o \to T$ forces $T \subseteq M$, giving $M = V$.
+  \item If $|M \cap R| = 1$, say $M \cap R = \{r\}$: $r$ cannot pair with $o$ (separated by an external $R$-target of $r$); and if $o \notin M$, $r$ cannot pair with $t \in T$ (if $r = r_*$, $o \notin M$ separates $r_*$ from $t$; if $r \ne r_*$, $r$ has $d$ external $R$-targets while $t$ has at most $d - 1$).
+  \item If $M \cap R = \emptyset$: $o$ cannot mix with $T$ (separated by $B \subseteq R$), so $M \subseteq T$. Vertex $1 \in T$ cannot belong to $M$ alongside any $t \in T \setminus \{1\}$ (separated by $0 \in B$). Hence $M \subseteq T \setminus \{1\}$, which is a directed path $2 \to 3 \to \dots \to d$ with injective successor, precluding any out-module of size $\ge 2$. \qedhere
+\end{itemize}
+\end{proof}
+
+Finally, contrast Theorem~\ref{thm:rw-subdiagonal-allq}(3) with the non-out-prime regime: without out-primality (allowing a light $(q+1)$-cycle), pointwise radius-$2$ ball growth fails already for \emph{every} $\delta > q$ on $2q + 2$ vertices (equivalently, dropping the atom floor $w(v) \ge 1$ collapses radius-$2$ growth).
+
+\begin{proposition}[Non-out-prime sharpness at $\delta > q$ and atom-floor necessity; proved in prose]\label{prop:atom-sharp}
+For every integer $q \ge 2$ and every real $\delta > q$, there exists a strongly connected $\QFree(q)$ digraph $G_q$ on $|V| = 2q + 2$ vertices with real weights $w : V \to [1, \infty)$ satisfying $d_{G_q, w}^+(v) \ge \delta$ everywhere, yet containing a root $o$ with $w(H_2(o)) < 2\delta$.
+\end{proposition}
+
+\begin{proof}
+Let $V := \{o\} \sqcup C \sqcup \{b_1, \dots, b_q\}$ with $C := \{c_0, \dots, c_q\}$ a directed $(q+1)$-cycle, and add $o \to C$, $C \to b_1$, the directed path $b_1 \to b_2 \to \dots \to b_q$, and $b_q \to C \cup \{o\}$. Every cycle either stays in $C$ (length $q + 1$) or traverses $b_1 \to \dots \to b_q$ and returns via $C$ or $o \to C$ (length $\ge q + 1$), so $G_q \in \QFree(q)$ is strongly connected. Putting $\varepsilon := \delta - q > 0$: if $0 < \varepsilon \le 1$, set $w(o) = w(c_i) := 1$, $w(b_1) := q + \varepsilon - 1 \ge 1$, and $w(b_r) := \delta$ ($r \ge 2$), giving $w(H_2(o)) = (q + 1) + (q + \varepsilon - 1) = 2\delta - \varepsilon < 2\delta$ (note $C$ is a light $(q+1)$-cycle out-module with charge $\lambda_C = \varepsilon$!). If $\varepsilon > 1$, set $w(o) := 1$, $w(c_i) := \delta/(q + 1) > 1$, $w(b_1) := q\delta/(q + 1) > 1$, and $w(b_r) := \delta$ ($r \ge 2$), giving $w(H_2(o)) = (2 - \frac{1}{q+1})\delta < 2\delta$. Dividing the $\delta = q + 1$ weights by $q + 1$ shows that dropping $w_{\min} = 1$ yields $d_{\tilde{w}}^+(v) \ge 1$ everywhere with $\tilde{w}(H_2(o)) = 2 - \frac{1}{q+1} < 2$.
+\end{proof}
+
+\section{Complementary DATG Peeling, Exact Farkas Duality, and Subdiagonal Repair Sampling}\label{sec:complementary}
+
+While Backward Separators and Light-Cycle Charging resolve the entire diagonal $\delta \le q$ and first subdiagonal $\delta \le q + 1$ for every $q \ge 1$, crossing past $\delta = q + 1$ into $d \le q + 3$ (and into the trap-free quadratic window of Section~\ref{sec:frontier}) relies on our two complementary sovereign engines: \texttt{DATG.Core.DegeneratePeeling} (Engine~\#29) and \texttt{DATG.Core.RepairSampling} (Engine~\#30). This section gives a self-contained account of their core theorems (Theorem~\ref{thm:complementary-datg}).
+
+\subsection{Fiber blowups, the 16-line Continuous Real-Weighted Shen Theorem, and radius-2 cancellation}
+
+For a finite loopless digraph $G = (V, A)$ and $m : V \to \N$, the \emph{non-uniform fiber blowup} $\mathcal{F}(G, m)$ (\texttt{fiberBlowup}) has vertex set $V_m := \{(v, i) : v \in V,\ 0 \le i < m(v)\}$ and arcs $(u, i) \to (v, j) \iff u \to_G v$. Projection to the first coordinate yields $\mathcal{F}(G, m) \in \QFree(q)$ whenever $G \in \QFree(q)$, with $|V_m| = \sum_{v \in V} m(v)$ and $d_{\mathcal{F}(G,m)}^+(u, i) = \sum_{v \in O_G(u)} m(v)$ (\texttt{fiberBlowup\us qFree}, \texttt{induce\us fiberBlowup\us properties}).
+
+For continuous real weights $w : V \to [1, \infty)$ with unbounded $w_{\max}$, however, Engine~\#29 bypasses cloning completely. Recall that when $G \in \QFree(q)$ and $k + 1 \le q$, no vertex of $H_k(o)$ sends an arc back to $o$, so $O_G(u) \subseteq H_{k+1}(o)$ for all $u \in H_k(o)$ (\texttt{outN\us subset\us puncturedOutBall\us succ\us of\us qFree}).
+
+\begin{proof}[Proof of Theorem~\ref{thm:complementary-datg}(1)]
+\emph{Part 1: 16-line Continuous Real-Weighted Shen ($q \ge 1$, $0 < \delta \le \lfloor q/2 \rfloor + 1$; \texttt{realWeighted\us halfRadius\us ball\us growth}).} Induct strongly on $|V|$. By Lemma~\ref{lem:second-moment}, it suffices to exclude a minimal $j \in \{1, \dots, \lceil q/2 \rceil\}$ with $w(H_j(o)) < j\delta$. Since $w(H_1(o)) \ge \delta$, $j \ge 2$ (hence $q \ge 2$). Put $X := H_{j-1}(o)$, $A := L_{j-1}(o)$, $L := L_j(o)$, $b := w(L) \ge 0$, and $v := \delta - b$. Minimality of $j$ gives $v > 0$, $w(X) < (j - 1)\delta + v$, and $w(A) = w(X) - w(H_{j-2}(o)) < \delta + v$, hence $|A| \le w(A) < \delta + v$. Every $u \in A$ has $w(O_G(u) \cap X) \ge \delta - b = v > 0$, so pick one out-neighbor $f(u) \in O_G(u) \cap X$, put $S := f(A) \subseteq X$ ($|S| \le |A| < \delta + v$), and perturb weights \emph{in place} on $G[X]$: $w'(y) := w(y) + b\,\one_{y \in S}$. Then $G[X] \in \QFree(q)$ is nonempty with $|X| < |V|$, $w' \ge 1$, and $d_{G[X], w'}^+(u) \ge \delta$ for all $u \in X$. By the induction hypothesis and Lemma~\ref{lem:second-moment}, $w'(X) \ge q\delta + 1$. Yet $(\lceil q/2 \rceil - 1) + (\lfloor q/2 \rfloor + 1) = q$ implies $(j - 1) + \delta \le q$, so using $v - v^2 \le \frac{1}{4}$,
+\[
+  w'(X) \;=\; w(X) + |S|\,b \;<\; (j - 1)\delta + v + (\delta + v)(\delta - v)
+  \;=\; (j - 1 + \delta)\delta + v - v^2 \;\le\; q\delta + \frac{1}{4} \;<\; q\delta + 1,
+\]
+contradiction.
+
+\emph{Part 2: Exact radius-$2$ cancellation ($q \ge 2$, $0 < \delta \le q$; \texttt{realWeighted\us radius\us two\us ball\us growth}).} Suppose $w(H_2(o)) = w(L_1) + w(L_2) < 2\delta$. Then $w(L_1) \ge \delta > 0$, $w(L_2) < \delta$, and $|L_1| \le w(L_1) < 2\delta \le 2q$. Every $u \in L_1$ satisfies $O_G(u) \subseteq L_1 \cup L_2$ and $w(O_G(u) \cap L_1) \ge \delta - w(L_2) > 0$, so $G[L_1]$ is sink-free ($\implies |L_1| \ge q + 1$). Since $|L_1| < 2q < 2q + 1$, the degree-$2$ bound (\texttt{exact\us minOutDeg\us two\us qFree\us bound}) yields $u \in L_1$ with a unique internal out-neighbor $O_G(u) \cap L_1 = \{u'\}$. Then $w(L_1) = w(u') + w(L_1 \setminus \{u'\}) \ge w(u') + q$ and $w(L_2) \ge \delta - w(u')$; adding cancels the arbitrarily large weight $w(u')$ identically: $w(H_2(o)) \ge q + \delta \ge 2\delta$, contradiction.
+\end{proof}
+
+By the same elementary dichotomy ($v \ge 1$ vs.\ $0 < v < 1$), Engine~\#29 also proves the diagonal trap-free lemma (\texttt{realWeighted\us trap\us free\us diagonal}): inside a layer $A$ with $w(A) < \delta + v$ ($\delta \le q$, $v > 0$), no nonempty $U \subseteq A$ can satisfy $w(O_G(u) \cap U) \ge v$ for all $u \in U$ once the order oracle holds at $v \ge 1$ (since $q v + 1 \ge q + v$ for $v \ge 1$, while $0 < v < 1$ forces $|U| \ge q + 1 > q + v$).
+
+\subsection{Oracle-driven degenerate peeling, cycle-immune prefixes, and Exact Farkas duality}
+
+For a finite set $Y \subseteq V$ and a bijection $e : \{0, \dots, |Y| - 1\} \xrightarrow{\sim} Y$ (inducing $e(j) \prec e(i) \iff j < i$), write $\mathrm{earlier}(Y, e, i) := \{e(j) : j < i\}$, $\mathrm{later}(Y, e, i) := \{e(j) : i < j\}$, $\mathrm{prefix}(Y, e, m) := \{e(j) : j < m\}$, and $\mathrm{suffix}(Y, e, m) := \{e(j) : m \le j\}$. Induction on $|Y|$ proves the generic greedy builder (\texttt{exists\us peelingOrder\us of\us step}): whenever a predicate $\mathcal{P}(S, y)$ has a witness $y \in S$ on every nonempty $S \subseteq Y$, there exists an ordering $e$ of $Y$ with $\mathcal{P}(\{e(i)\} \cup \mathrm{later}(Y, e, i), e(i))$ for all $i$. Instantiating $\mathcal{P}$ immediately yields four reusable primitives:
+\begin{enumerate}
+  \item \emph{Unweighted $r$-degenerate order} (\texttt{exists\us degenerateOrder\us unweighted}): if no nonempty $S \subseteq Y$ satisfies $|O_G(u) \cap S| \ge r + 1$ for all $u \in S$, then $Y$ has an ordering with $|O_G(e(i)) \cap \mathrm{later}(Y, e, i)| \le r$.
+  \item \emph{Real-weighted $r_p$-degenerate order} (\texttt{exists\us degenerateOrder\us weighted}): if no nonempty $S \subseteq Y$ satisfies $w(O_G(u) \cap S) \ge r_p$ for all $u \in S$, then $Y$ has an ordering with $w(O_G(e(i)) \cap \mathrm{later}(Y, e, i)) < r_p$.
+  \item \emph{Cycle-immune reachability prefix} (formalized via \texttt{exists\us reach\us order\us of\us no\us trapped}, \texttt{exists\us reach\us prefix\us weight\us bound}, and \texttt{exists\us reach\us prefix\us card\us bound}): if every nonempty $U \subseteq A$ has an arc into $(P \cup A) \setminus U$ (even when $G[A]$ contains directed cycles!), then $A$ admits an ordering $e$ in which every $e(i)$ has an out-neighbor in $P \cup \mathrm{earlier}(A, e, i)$. Choosing minimal $m \le |A|$ with $w(\mathrm{suffix}(A, e, m)) \le B$ gives $A' := \mathrm{prefix}(A, e, m)$ satisfying $\forall a \in A',\, \exists y \in P \cup A',\, a \to_G y$, $w(A \setminus A') \le B$, and $|A'| \le \max(0, w(A) - B) + 1$ (independent of $w_{\max}$! In unit weights, $|A'| = \max(0, |A| - b)$ and $|A \setminus A'| \le b$).
+  \item \emph{Minimal strongly connected out-closed trap} (\texttt{exists\us minimal\us outClosed\us trap}): every nonempty finite $U \subseteq V$ contains a nonempty out-closed strongly connected subset $T \subseteq U$ (a minimum-cardinality nonempty out-closed subset of $U$).
+\end{enumerate}
+
+The same greedy builder proves Exact Farkas Weighted Prefix-Repair Peeling (Theorem~\ref{thm:complementary-datg}(2)):
+
+\begin{proof}[Proof of Theorem~\ref{thm:complementary-datg}(2)]
+Apply \texttt{exists\us peelingOrder\us of\us step} with $\mathcal{P}(S, y) :\iff x(y) + q\,x(O_G(y) \cap S) \le x(S)$. For every $y = e(i)$ and $S := \{y\} \cup \mathrm{later}(Y, e, i) \subseteq Y$, looplessness gives $O_G(y) \cap S = O_G(y) \cap \mathrm{later}(Y, e, i)$ and $x \ge 0$ gives $x(S) \le x(Y)$. Subtracting $x(y) + q\,x(O_G(y) \cap \mathrm{later}(Y, e, i)) \le x(Y)$ from $q(1 - b_w) \le x(y) + q\,x(O_G(y) \cap Y)$ cancels $x(y)$ identically and yields $q\,x(E_\prec(y)) \ge q(1 - b_w) - x(Y)$. Dividing by $q \ge 1$ gives the claim; in the boundary form, $O_G(y) \cap P = \emptyset$ and $x(L) \le b_w$ reduce $q \le x(y) + q\,x(O_G(y))$ directly to $q(1 - b_w) \le x(y) + q\,x(O_G(y) \cap Y)$.
+\end{proof}
+
+\subsection{Elementary finite-sum descending repair chains and subdiagonal unit-record extraction}
+
+Engine~\#30 (\texttt{DATG.Core.RepairSampling}) develops a completely algebraic, \texttt{MeasureTheory}-free finite-sum probability calculus over $2^Y$:
+\[
+  \Prob_{Y,p}(S) \;:=\; \Bigl(\prod_{y \in S} p(y)\Bigr)\Bigl(\prod_{y \in Y \setminus S} (1 - p(y))\Bigr),
+  \qquad
+  \E_{Y,p}[f] \;:=\; \sum_{S \subseteq Y} \Prob_{Y,p}(S)\,f(S)
+\]
+(\texttt{prodProb}, \texttt{prodExpect}), obeying partition of unity, exact indicator and avoidance laws $\E[\one_{S \cap T = \emptyset}] = \prod_{y \in T}(1 - p(y))$, and \emph{disjoint-support factorization} $\E[f \cdot g] = \E[f]\E[g]$ whenever $f, g$ depend on disjoint subsets of $Y$ (\texttt{prodExpect\us mul\us of\us depends\us disjoint}).
+
+Given disjoint $P_{\mathrm{fix}}, Y \subseteq V$, an ordering $e$ of $Y$, $T_i := \{j < i : e(i) \to_G e(j)\}$, and $E_i := O_G(e(i)) \cap \mathrm{earlier}(Y, e, i)$, the \emph{deterministic $\min_\prec$ descending repair chain} (\texttt{chainUnits}, \texttt{chainSize}) activates $e(i)$ and:
+\begin{itemize}
+  \item if $O_G(e(i)) \cap P_{\mathrm{fix}} \ne \emptyset$, adds one unit at a fixed exit $z_i \in O_G(e(i)) \cap P_{\mathrm{fix}}$ and stops (size $2$);
+  \item otherwise, if $S \cap E_i \ne \emptyset$, stops at size $1$;
+  \item otherwise (on a miss $S \cap E_i = \emptyset$), recurses at the \emph{earliest} neighbor $j_0 := \min T_i < i$.
+\end{itemize}
+Because $j_0 = \min T_i$, $E_i$ is strictly disjoint from $\mathrm{earlier}(Y, e, j_0)$, on which $\mathrm{chainSize}_{j_0}(S)$ depends. By disjoint-support factorization, whenever $\prod_{z \in E_i}(1 - p(z)) \le p_{\mathrm{miss}} < 1$ and $M \ge \max(2, 1/(1 - p_{\mathrm{miss}}))$, strong induction gives $\E_{Y,p}[\mathrm{chainSize}_i] \le M$ (\texttt{prodExpect\us chainSize\us le}).
+
+Applying this chain to every sampled vertex $y \in S$, every kept vertex $a \in A_{\mathrm{keep}} \subseteq P_{\mathrm{fix}}$, and every missed heavy boundary row $w \in W_{\mathrm{prev}} \subseteq P_{\mathrm{fix}}$ (depositing private weight onto a fixed neighbor when the $Y$-degree is $< d$ or $< \delta$) yields two master repair bills:
+\begin{itemize}
+  \item \emph{Unweighted Bernoulli bill} ($p(y) = 1/t$, $u = (t-1)/t$, $D = d - 1$; \texttt{unweighted\us repair\us sampling\us bound}):
+  \[
+    q D + 1 \;\le\; |P_{\mathrm{fix}}| + |A_{\mathrm{keep}}|\, M D + \frac{|Y|\, M D}{t} + |W_{\mathrm{prev}}|\, K,
+  \]
+  where $K \ge \max((t - 1)u^t,\, M(d_0 - 1)u^{d_0})$ ($t \le d_0 \le d$).
+  \item \emph{Continuous real-weighted Poisson-hazard bill} ($p(y) = 1 - e^{-w(y)/t}$, $D = \delta - 1$, zero cloning, unbounded $w_{\max}$; \texttt{realWeighted\us repair\us sampling\us bound}):
+  \[
+    q(\delta - 1) + 1 \;\le\; w(P_{\mathrm{fix}} \cup Y) + |A_{\mathrm{keep}}|\, M(\delta - 1) + \frac{w(Y)}{t}\, M(\delta - 1) + |W_{\mathrm{prev}}|\, K,
+  \]
+  where $K \ge \max(t e^{-1},\, M d_0 e^{-d_0/t})$ ($t \le d_0 \le \delta$), with every exponential certified by exact rational Taylor partial sums $\sum_{k=0}^n x^k/k! \le e^x$ (\texttt{exp\us neg\us le\us inv\us taylor}).
+\end{itemize}
+
+At a first ball-growth failure $o \in V$, $3 \le j \le \lceil q/2 \rceil + (a_{\mathrm{shift}} + 1)/2$ ($a_{\mathrm{shift}} \in \{-1, +1\}$), with $X = H_{j-1}(o)$, $P = H_{j-2}(o)$, $A = L_{j-1}(o)$, $C = L_{j-2}(o)$, $D_3 = L_{j-3}(o)$ ($\emptyset$ if $j = 3$), $L = L_j(o)$, and $v = d - |L|$ (resp.\ $\delta - w(L)$), splitting $v$ into three regimes---direct sampling on $Y = A$ for medium and large $v$ (Regimes~1--2) and two-layer cycle-immune prefix step-back to $Y = C$ for small $v$ (Regime~3)---eliminates every non-trapped failure via finitely many exact rational concave-quadratic corner inequalities (\texttt{unweighted\us first\us failure\us forces\us trap}, \texttt{realWeighted\us girth\us window\us inductive}). Table~\ref{tab:sampling-params} summarizes the verified parameter tuples for both the unweighted ($q \ge 70, 74, 83, 89$) and real-weighted ($q \ge 151, 162, 185$) sampling windows.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Verified 3-regime descending-repair sampling constants in \texttt{DATG.\allowbreak Core.\allowbreak RepairSampling}.}\label{tab:sampling-params}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Engine \& window & $d_0$ & Reg. & $v$-cutoff & $Y$ & $S_1$ & $t$ & $E$ & Exact $M$ & Exact $K$ \\
+\midrule
+Unweighted & $35$ & 1 & $4 \le v \le 8$ & $A$ & --- & $9$ & $3$ & $84/25$ & $693/250$ \\
+$3/4$ ($q \ge 70$), $5/6$ ($q \ge 74$), & & 2 & $9 \le v \le d-1$ & $A$ & --- & $11$ & $7$ & $411/200$ & $701/200$ \\
+$d \le q$ ($q \ge 83$), $d \le q+3$ ($q \ge 89$) & & 3 & $1 \le v \le 3$ & $C$ & $8$ & $9$ & $6$ & $2$ & $693/250$ \\
+\midrule
+Real-weighted $4\delta \le 3q$ & $151/2$ & 1 & $4 < v \le 12$ & $A$ & --- & $8$ & $2$ & $4521/1000$ & $368/125$ \\
+($q \ge 151$, unbounded $w_{\max}$) & & 2 & $v > 12$ & $A$ & --- & $12$ & $10$ & $2$ & $883/200$ \\
+ & & 3 & $0 < v \le 4$ & $C$ & $14$ & $16$ & $11$ & $503/250$ & $5887/1000$ \\
+\midrule
+Real-weighted $6\delta \le 5q$ & $81$ & 1 & $5 < v \le 14$ & $A$ & --- & $10$ & $3$ & $3859/1000$ & $3679/1000$ \\
+($q \ge 162$, unbounded $w_{\max}$) & & 2 & $v > 14$ & $A$ & --- & $14$ & $12$ & $2$ & $5151/1000$ \\
+ & & 3 & $0 < v \le 5$ & $C$ & $14$ & $16$ & $11$ & $503/250$ & $5887/1000$ \\
+\midrule
+Real-weighted $\delta \le q$ & $185/2$ & 1 & $5 < v \le 14$ & $A$ & --- & $10$ & $3$ & $3859/1000$ & $3679/1000$ \\
+($q \ge 185$, unbounded $w_{\max}$) & & 2 & $v > 14$ & $A$ & --- & $14$ & $12$ & $2$ & $5151/1000$ \\
+ & & 3 & $0 < v \le 5$ & $C$ & $16$ & $18$ & $13$ & $2$ & $3311/500$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:complementary-datg}(3)]
+Formalized in \texttt{girth\us unit\us record\us ball\us window}. Let $q \ge 89$, $1 \le d \le q + 3$, and let $(o, j)$ be a first failure with $1 \le j \le \lceil q/2 \rceil + 1$ (clearly $j \ge 2$). First, we produce a nonempty trapped subset $U \subseteq L_{j-1}(o)$ with $O_G(u) \subseteq U \cup L_j(o)$, $|O_G(u) \cap U| \ge v := d - |L_j(o)| \ge 1$ for all $u \in U$, and $|U| \le d + v - 1$:
+\begin{itemize}
+  \item If $j = 2$, $U := L_1(o)$ satisfies all conditions immediately.
+  \item If $j \ge 3$ and $2d < q$, then $(j - 1) + d \le \lceil q/2 \rceil + \lfloor (q - 1)/2 \rfloor = q$, so a one-layer \texttt{fiberBlowup} on $G[X]$ yields a $\QFree(q)$ digraph of out-degree $\ge d$ and order $\le q d$, contradicting Shen's bound $q d + 1$.
+  \item If $j \ge 3$ and $q \le 2d$ (hence $d \ge 45 \ge 35$), all $18$ rational corner quadratics of \texttt{unweighted\us first\us failure\us forces\us trap} hold at $(a_{\mathrm{shift}}, q_0) = (+1, 89)$, producing the desired $U \subseteq L_{j-1}(o)$.
+\end{itemize}
+Now $v = 1$: if $v \ge 2$, applying Theorem~\ref{thm:unweighted-allq}(2) (or the diagonal window at $q \ge 89$) to $G[U]$ at degree $\min(v, q)$ yields $|U| \ge q \min(v, q) + 1 > q + 3 + v - 1 \ge d + v - 1 \ge |U|$, contradiction. Thus $v = 1$, $|L_j(o)| = d - 1$, and $|U| \le d$. Extracting a minimal nonempty out-closed strongly connected subset $T \subseteq U$ via \texttt{exists\us minimal\us outClosed\us trap} gives $|O_G(u) \cap T| \ge 1$ for all $u \in T$, forcing $q + 1 \le |T| \le d$, $\partial_G^+ T \subseteq L_j(o)$, and (since $|T| \le q + 3 < 2q + 1$) some $u_0 \in T$ with $|O_G(u_0) \cap T| = 1$, whence $|\partial_G^+ T| \ge d - 1 = |L_j(o)|$ and $\partial_G^+ T = L_j(o)$.
+\end{proof}
+
+\begin{remark}[Diagnostic of the old $q = 83$ and $q \gtrsim 1536$ thresholds; prose observation]\label{rem:threshold-diag}
+In the unweighted 3-regime sufficient test at the Regime~3 diagonal corner ($q = d$, $|A| = d + 3$, $|C| = d$, $a_{\mathrm{shift}} = -1$), the relaxed margin is
+\[
+  d(d - 1) - \left[\frac{d(d - 1)}{2} - 2d + 11(2d - 1) + \frac{2d(d - 1)}{9} + \frac{693 d}{250}\right],
+\]
+which equals $-1413/125$ at $d = 82$ and $+25829/2250$ at $d = 83$. Similarly, older single-completion Abel methods (completing $X$ once at Shen degree $d_{\mathrm{aux}} = \lfloor q/4 \rfloor$, incurring twin cost $\approx q^2/16$ against half-radius reach $\approx q^2/8$ and Abel volume $\le q^3/512$ versus boundary error $c_{\mathrm{err}} q^2$ with $c_{\mathrm{err}} \in [3, 8]$) hit an inherent asymptotic wall $q > 512\, c_{\mathrm{err}} \in [1536, 4096]$. Both thresholds are artifacts of freezing surviving incidences inside $X$: replacing fixed-incidence completion by backward-separator surgery (Section~\ref{sec:backward-sep}) eliminates the threshold completely ($4096 \to 83 \to 1$).
+\end{remark}
+
+\section{Structural Limitations, Counterexamples, and the Quadratic Trap-Free Frontier}\label{sec:frontier}
+
+\noindent\textbf{Epistemic boundary.} \emph{Every theorem, proposition, and construction in this section is proved in prose in this manuscript (with finite witnesses and exact-rational arithmetic corroborated by zero-float verification scripts) and is NOT claimed as a Lean-verified declaration.}
+
+\subsection{Exact limits of fixed-incidence LP repair, shell averages, extremal roots, and native SNC}\label{sec:obstructions}
+
+Why did the all-$q$ breakthrough in Sections~\ref{sec:backward-sep}--\ref{sec:charging} require \emph{modifying incidences} via backward separators and \emph{summing across all roots} simultaneously? Four explicit prose constructions map the exact limits of alternative approaches.
+
+\begin{proposition}[Limits of fixed-incidence continuous LP repair; proved in prose]\label{prop:lp-limits}
+Fix a finite $\QFree(q)$ support $F \subseteq V$ with adjacency matrix $M_{uy} = \one_{u \to y}$ on $F$, weights $w \ge 1$, and deficits $r = \delta\one - M w$. The minimum total weight addition $\min\{\one^\top \Delta : M\Delta \ge r,\ \Delta \ge 0\}$ equals the dual maximum $\max\{r^\top \alpha : M^\top \alpha \le \one,\ \alpha \ge 0\}$ whenever $M$ has no zero row (by finite-cone separation). Even along the diagonal $q = d \ge 3$ with $F = P \sqcup A$ ($P = H_{j-2}$, $A = L_{j-1}$), this fixed-incidence relaxation hits three exact obstructions:
+\begin{enumerate}
+  \item \emph{(Sharp private-column bill.)} Take $P = \Z/(qd + 1)\Z$ with steps $\{1, \dots, d\}$, a source $o \to P$, and $0 \in P$ seeing $k \le d$ independent vertices $a_1, \dots, a_k \in A$, where each $a_h$ sees $h \in P$ and a common exit $z$ of weight $d - 1$ feeding a fresh $(q+1)$-cycle of weight-$d$ atoms. Then $G \in \QFree(q)$ has genuine BFS layers $[P, A, \{z\}]$, yet for every $m$-element surviving subset of $A$ the exact LP repair bill is $m(d - 1)$ (certified by paying columns $h$ and setting $\alpha = 1$ on surviving $A$-rows).
+  \item \emph{(Cyclic support exceeding $qd + 1$.)} On a single directed $(q+1)$-cycle $X$ with $k \in \{1, \dots, q\}$ consecutive rows marked $A$ (their successors given weight $1$ and all other vertices weight $d = q$), every nonempty proper subset of $X$ has a zero row; even allowing arbitrary downward weight resets to $1$ leaves minimum completed mass $(q + 1)d > qd + 1$, although $w(X) = 2q$ when $k = q$.
+  \item \emph{(Trap-freeness does not imply acyclicity.)} Replacing $A$ in~(1) by a $(q+1)$-cycle whose every vertex sees its successor, $1 \in P$, and an external exit of weight $d - 2$ gives $v = 2$, $w(A) = d + 1 < d + v$, an exit from every row to $P$, and no subset with internal out-weight $\ge 2$, yet $G[A]$ is cyclic (exact LP bill $d - 2$, certified by one dual row).
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+In~(1), returning from $h \in \{1, \dots, d\}$ to $0$ in $P$ requires at least $q$ steps, so $a_h \to h \leadsto 0 \to a_{h'}$ has length $\ge q + 2$, giving $\QFree(q)$; the rows of any $m$ surviving $a_h$'s have disjoint internal columns $\{h\}$, so primal payment $\Delta_h = d - 1$ and dual $\alpha_{a_h} = 1$ certify exact optimum $m(d - 1)$. In~(2), any nonempty induced subdigraph without a zero row must be all of $X$, and every cycle vertex is the sole successor of its predecessor, forcing every final weight to be $\ge d$ and total final mass $\ge (q + 1)d$. In~(3), every cycle vertex sees $1 \in P$ (so no subset of $A$ is trapped and $w(O(u) \cap A) = 1 < v = 2$), while $\Delta_1 = d - 2$ and $\alpha_{a_0} = 1$ match at optimum $d - 2$.
+\end{proof}
+
+\begin{proposition}[Failure of averaged individual shells, extremal-root witnesses, and simultaneous native SNC doubling; proved in prose]\label{prop:global-obstructions}
+For every $q = d \ge 6$, there exist strongly connected $d$-outregular $\QFree(q)$ digraphs exhibiting the following obstructions:
+\begin{enumerate}
+  \item \emph{(Averaged third shell strictly below $d$.)} There exists a strongly connected $d$-outregular $\QFree(q)$ digraph on $n$ vertices with $\sum_{x \in V} |L_3(x)| < n d$ (while $\sum_{x \in V} |H_3(x)| \ge 3 n d$). For $q = d = 6$ and $N = 512$ chain vertices ($n = 570$), direct summation yields $\sum_x |L_3(x)| = 2985 < 3420 = n d$.
+  \item \emph{(Extremal roots and bidirectional native SNC doubling both fail paired half-radius sum.)} There exists a strongly connected $d$-outregular $\QFree(q)$ digraph in which both the unique root $z_0$ maximizing $|H_l(x)|$ and a root $z_{l-1}$ minimizing both $|H_l(x)|$ and $|L_l(x)|$ satisfy $|H_l(x)| + |H_i^-(x)| < q d$ ($l = \lceil q/2 \rceil$, $i = \lfloor q/2 \rfloor$), while $z_{l-1}$ simultaneously satisfies the native SNC doubling inequalities $|H_{2r}^+(z_{l-1})| \ge 2|H_r^+(z_{l-1})|$ and $|H_{2r}^-(z_{l-1})| \ge 2|H_r^-(z_{l-1})|$ for every $1 \le r \le i$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) Take $N$ chain vertices $x_1, \dots, x_N$, a set $B$ of $d - 1$ vertices, a cycle $C = \Z/(2q + 1)\Z$, and $q + 1$ cells $U_1, \dots, U_{q+1}$ with $|U_1| = d - 2$ and $|U_k| = d$ ($k \ge 2$). Let each $x_h$ see $B \cup \{x_{h+1}\}$ ($x_N$ sees $B \cup \{0 \in C\}$); let the $r$-th vertex of $B$ ($0 \le r \le d - 2$) see the $d$ consecutive vertices $\{r d + k \bmod (2q + 1) : 0 \le k < d\}$ covering $C$; let each $c \in C$ see $U_1 \cup \{c + 1, c + 2\}$; take complete joins $U_k \to U_{k+1}$; and let $U_{q+1}$ see $B \cup \{x_1\}$. Every cycle inside $C$ takes $\ge \lceil (2q + 1)/2 \rceil = q + 1$ steps, and every cycle leaving $C$ traverses all $q + 1$ cells $U_k$, giving $\QFree(q)$, strong connectivity, and $d$-outregularity. For $1 \le h \le N - 3$, the first three layers from $x_h$ are $B \cup \{x_{h+1}\}$ (size $d$), $C \cup \{x_{h+2}\}$ (size $2q + 2$), and $U_1 \cup \{x_{h+3}\}$ (size $d - 1$). Each of the remaining $n - (N - 3)$ vertices has $|L_3(x)| \le d^3$, so for $N > 3 + d^3(3 + |B| + |C| + (q + 1)d)$, $\sum_x |L_3(x)| < n d$.
+
+(2) Take $q + 1$ cyclic cells $C_0, \dots, C_q$ of $d$ ordinary vertices each with complete joins $C_h \to C_{h+1 \bmod (q+1)}$. Add $z_0, \dots, z_{l-1}$ alongside $C_0, \dots, C_{l-1}$ and two extra vertices $e_1, e_2$ alongside $C_l$. Replace one arc of a single vertex $y \in C_q$ into $C_0$ by $y \to z_0$; let $z_h$ ($0 \le h < l - 1$) see $z_{h+1}$ and $d - 1$ ordinary vertices of $C_{h+1}$; let $z_{l-1}$ see $\{e_1, e_2\}$ and $d - 2$ ordinary vertices of $C_l$; and let $e_1, e_2$ see all of $C_{l+1}$. Projection onto the $(q+1)$-cycle of cells certifies $\QFree(q)$, and every vertex has out-degree $d$ (strongly connected). For every root, layers $1, \dots, q$ stay in distinct cells, and from step~$2$ onward all $d$ ordinary vertices of each reached cell appear (since $d - 2 \ge 2$ ordinary parents are available and only $y$ has an exceptional arc). Hence the unique maximum of $|H_l(x)|$ is attained at $z_0$ with $|H_l(z_0)| = l d + l$ (capturing $z_1, \dots, z_{l-1}, e_1, e_2$), while $|H_i^-(z_0)| = 1 + (i - 1)d$ (via its unique parent $y$), giving $|H_l(z_0)| + |H_i^-(z_0)| = q d - d + l + 1 < q d$ (as $d = q \ge 6$). Meanwhile $z_{l-1}$ minimizes both $|H_l|$ ($= l d$, hitting $e_1, e_2$ and $d - 2$ ordinary vertices at step~$1$ and $d$ thereafter) and $|L_l|$ ($= d$), yet has $|H_i^-(z_{l-1})| = i$ (its first $i$ reverse shells are singletons along $z_{l-2}, \dots, z_0, y$), so $|H_l(z_{l-1})| + |H_i^-(z_{l-1})| = l d + i < q d$, while every $1 \le r \le i$ satisfies $|H_{2r}^+(z_{l-1})| \ge 2 r d = 2|H_r^+(z_{l-1})|$ and $|H_{2r}^-(z_{l-1})| \ge 2r = 2|H_r^-(z_{l-1})|$.
+\end{proof}
+
+One can also record the exact simultaneous return capacity of a first failing ball across all roots, with no upper bound on $\delta$:
+
+\begin{proposition}[Simultaneous return transport inequality; proved in prose]\label{prop:return-transport}
+Let $G = (V, A) \in \QFree(q)$ with $w : V \to \R_{\ge 0}$ and $d_{G,w}^+(v) \ge \delta$. Suppose $j \le \lceil q/2 \rceil$ is the first radius at which any root fails $w(H_k(x)) \ge k\delta$, with deficit $\tau := j\delta - w(H_j(o)) > 0$ at root $o$. For any cut $1 \le t < j$, put $R := H_t(o)$, $E := H_j(o) \setminus R$, $r := j - t$, $h := q - 2r \ge 1$, $e := w(R) - t\delta \ge 0$, and $s_x := w(R \cap H_r(x))$ for $x \in R$. Then (taking an empty maximum to be $0$)
+\begin{equation}\label{eq:return-transport}
+  \sum_{z \in E} w(z)\max_{\substack{y \in R \\ 1 \le \dist_G(z, y) \le h}} \bigl(w(y) + s_y\bigr)
+  \;\le\; \sum_{x \in R} w(x)(s_x - e - \tau).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Assign each eligible $z \in E$ to a maximizing $y \in R$, and let $c_y$ be the total weight of $z \in E$ assigned to $y$. For every $x \in R$, $H_r(x) \subseteq H_j(o) = R \sqcup E$ has $w(H_r(x)) \ge r\delta$ (minimality of $j$), so $w(E \setminus H_r(x)) = w(E) - (w(H_r(x)) - s_x) \le (j\delta - \tau - t\delta - e) - (r\delta - s_x) = s_x - e - \tau$. Every $z \in E$ assigned to $x$ or to any $y \in R$ with $x \in H_r(y)$ must lie in $E \setminus H_r(x)$ (else $x \leadsto z \leadsto y \leadsto x$ closes a walk of length $\le r + h + r = q$). Hence $c_x + \sum_{y \in R : x \in H_r(y)} c_y \le s_x - e - \tau$; multiplying by $w(x)$ and summing over $x \in R$ gives~\eqref{eq:return-transport}.
+\end{proof}
+
+Notice that the out-prime sharpness witnesses of Theorem~\ref{thm:rw-subdiagonal-allq}(3) and Proposition~\ref{prop:unit-outprime-sharp} have \emph{no} short returns at all at their failed second ball, so~\eqref{eq:return-transport} alone cannot force returns; backward separators in Theorem~\ref{thm:master-backward-sep} obtain those returns instead from cardinality minimality of $|X|$.
+
+\subsection{A trap-free quadratic window \texorpdfstring{$q \le \delta \le q^2/56$}{q <= delta <= q\textasciicircum 2/56} via path-sharing prefix sampling}\label{sec:trapfree-quad}
+
+We now prove in prose a sharp quadratic trap-free window that improves the trap-free coefficient by sharing exit paths from the retained prefix $A'$ before sampling $C = L_{j-2}(o)$.
+
+\begin{theorem}[Trap-free quadratic window $q \le \delta \le q^2/56$; proved in prose]\label{thm:trapfree-quad}
+Let $q \ge 10^9$ and let $\delta$ be a real number with $q \le \delta \le q^2/56$. Let $G = (V, A)$ be a nonempty finite $\QFree(q)$ digraph with real weights $w : V \to [1, \infty)$ and $d_{G,w}^+(v) \ge \delta$ for all $v \in V$. Suppose $(o, j)$ with $1 \le j \le \lceil q/2 \rceil$ is a first ball-growth failure: $w(H_j(o)) < j\delta$ while $w(H_k(o)) \ge k\delta$ for all $0 \le k < j$. Then $A := L_{j-1}(o)$ contains a nonempty trapped subset $U \subseteq A$ satisfying
+\[
+  O_G(U) \subseteq U \cup L_j(o)
+  \qquad\text{and}\qquad
+  w\bigl(O_G(u) \cap U\bigr) \;\ge\; v := \delta - w\bigl(L_j(o)\bigr) > 0
+  \quad (\forall u \in U).
+\]
+Consequently, every $\QFree(q)$ digraph excluding such layer traps obeys pointwise half-radius ball growth $w(H_j(o)) \ge j\delta$ ($1 \le j \le \lceil q/2 \rceil$) and the second-moment order bound~\eqref{eq:second-moment} across $q \le \delta \le q^2/56$.
+\end{theorem}
+
+\begin{proof}
+We use two repository-verified core bounds as inputs: Continuous Real-Weighted Shen (Theorem~\ref{thm:complementary-datg}(1)) for degrees $\le \lfloor q/2 \rfloor + 1$, and \texttt{weighted\us slope\us one\us qFree\us bound} (in \texttt{DATG.\allowbreak Core.\allowbreak LayeredGirth}), which asserts that every nonempty $\QFree(q)$ digraph with $w' \ge 1$ and $d_{G', w'}^+(v) \ge \delta$ satisfies $w'(V') \ge (q - 6\sqrt{q})\delta \ge 0.999\, q\delta$ (since $q \ge 10^9 \implies 6/\sqrt{q} < 0.0002$). No assumption that completion preserves trap-freeness is needed.
+
+First note the full-target Poisson-hazard sampling estimate (the $\delta$-target analogue of Theorem~\ref{thm:complementary-datg}'s \texttt{realWeighted\us repair\us sampling\us bound} from Section~\ref{sec:complementary}): fixing $P_{\mathrm{fix}}$, sampling a disjoint ordered set $Y$ independently with $p(y) = 1 - e^{-w(y)/t}$, activating every sample (and paying $+\delta$ per vertex along each $\min_\prec$ chain, stopping at a fixed exit with a single $+\delta$ deposit or at a hit), and repairing boundary rows $Z \subseteq P_{\mathrm{fix}}$ (depositing $k = w(O(x) \cap Y)$ on a fixed neighbor if $k < \delta$ and activating the earliest $Y$-neighbor if $k \ge \delta$), the chain length expectation is at most $M \ge 2$ whenever $e^{-E/t} \le 1 - 1/M$, and each boundary row has expected bill at most $0.37\, t$ whenever $t \le q$ and $M q e^{-q/t} \le 0.37\, t$ (since $k e^{-k/t} \le t/e < 0.37\, t$ and $k e^{-k/t}$ decreases for $k \ge t$). Thus keeping $P_{\mathrm{fix}}$ and all activated vertices yields a nonempty $\QFree(q)$ induced subdigraph with out-weight $\ge \delta$ everywhere and expected total mass at most $w(P_{\mathrm{fix}} \cup Y)$ plus all prepayment, sample-chain ($\delta M w(Y)/t$), and boundary ($0.37\, t |Z|$) bills.
+
+Now suppose $(o, j)$ is a first failure with $1 \le j \le \lceil q/2 \rceil$. Clearly $j \ge 2$; at $j = 2$, $U := L_1(o)$ immediately works. Assume $j \ge 3$ and put $X := H_{j-1}(o)$, $A := L_{j-1}(o)$, $C := L_{j-2}(o)$, $F := H_{j-3}(o)$, $Z := L_{j-3}(o)$ ($\emptyset$ if $j = 3$), $a := w(A)$, and $c := w(C)$. First failure gives $0 < v \le \delta$, $w(X) < \frac{q+1}{2}\delta$, $a < \delta + v$, $a + c < 2\delta + v$, and $a + c + w(Z) < 3\delta + v$. Consider three regimes with parameters scaled by $q$:
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Regime & $t/q$ & $M$ & $E/q$ & Peeling threshold $r/q$ \\
+\midrule
+Regime 1: $0.068\,q < v \le 0.165\,q$ & $0.100$ & $18/7$ & $0.050$ & $0.018$ \\
+Regime 2: $v > 0.165\,q$ & $0.180$ & $2$ & $0.129$ & $0.036$ \\
+Regime 3: $v \le 0.068\,q$ & $0.185$ & $2$ & $0.130$ & $0.036$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+In every row, the cubic Taylor partial sum $1 + x + x^2/2 + x^3/6$ at $x = E/t$ exceeds $M/(M - 1)$ and at $x = q/t$ exceeds $M q/(0.37\, t)$, certifying both exponential conditions. Moreover, since $\delta \le q^2/56$, the mass upper bounds $\delta + 0.165\,q$, $2\delta$, and $2\delta + 0.068\,q$ for the sampled layer ($A$ in Regimes~1--2, $C$ in Regime~3) all lie strictly below $q r + 1$, so Real-Weighted Shen yields an $r$-degenerate peeling order on the sampled layer.
+
+\emph{Regimes~1 and~2 (direct sampling on $Y = A$, $P_{\mathrm{fix}} = H_{j-2}(o)$, boundary $C$).} Every $y \in A$ avoiding $P_{\mathrm{fix}}$ has earlier internal mass $> v - r \ge E$. Dividing the extra sampling plus boundary cost by $q\delta$ yields at most
+\[
+  \frac{M a}{t q} + 0.37\,\frac{t}{q}\,\frac{2\delta + v - a}{\delta}.
+\]
+This expression is affine in $a \in [0, \delta + v]$. Checking endpoints using $v/\delta \le 0.165$ (Regime~1) or $1$ (Regime~2) and $\delta/q^2 \le 1/56$ gives maximum $\le \frac{243130002079}{490000000000} < 0.497$ in both regimes.
+
+\emph{Regime~3 ($v \le 0.068\,q$, path-sharing prefix sampling on $Y = C$).} Suppose $A$ has no stated trap $U$. By the cycle-immune reachability ordering (\texttt{exists\us reach\us prefix\us weight\us bound}, \S\ref{sec:complementary}.2) on $(H_{j-2}(o), A)$, take the shortest prefix $A' \subseteq A$ leaving $w(A \setminus A') \le \delta - 0.167\,q$, so $|A'| \le 1 + \max(0, a - \delta + 0.167\,q)$ and $w(A' \setminus \{\text{last}\}) < a - \delta + 0.167\,q < 0.235\,q$. Select a hitting set $Z' \subseteq A'$ of size at most $q/4000$ meeting every $C$-row with out-mass $\ge h := 0.001\,q$ in $A'$: include the last atom of $A'$ (if present), sample the remainder independently with probabilities $1 - e^{-\eta w(y)/h}$ ($\eta := q/10^6$), and append one witness per missed heavy $C$-row. Since $|C| \le w(C) < 2\delta + 0.068\,q < q^2$ and $\eta^8/8! \ge q^2$ for $q \ge 10^9$, the expected size of $Z'$ is at most
+\[
+  1 + 0.235\,q\cdot \frac{\eta}{h} + q^2 e^{-\eta} \;\le\; 2 + 0.000235\,q \;\le\; \frac{q}{4000};
+\]
+fix one realization $Z'$ with $|Z'| \le q/4000$.
+
+Now trace descending exits along the ordering of $A'$ from every vertex of $Z'$ until first entering $F \cup C$, and let $A'' \subseteq A'$ be the union of all traversed vertices in $A'$. \emph{Prepay $+\delta$ once per vertex of $A''$} (paying at most $|A''|\delta \le |A'|\delta$ in total, sharing all overlapping paths!) and activate the at most $|Z'|$ terminal targets in $F \cup C$ (at most $M|Z'|\delta \le \frac{q\delta}{2000}$ in expectation). Sample $Y = C$ with fixed set $P_{\mathrm{fix}} = F \cup A''$ and boundary $Z$. Every $C$-row avoiding $P_{\mathrm{fix}}$ misses $Z'$, hence has out-mass $< h = 0.001\,q$ in $A'$ and therefore internal mass in $C$ at least $0.167\,q - h = 0.166\,q$, leaving earlier mass $> 0.166\,q - 0.036\,q = 0.130\,q = E$! (If $F = A'' = \emptyset$ at $j = 3$, this internal floor $0.166\,q$ throughout $C$ already contradicts Real-Weighted Shen.) Dividing the total extra cost by $q\delta$ yields at most
+\[
+  \frac{1}{q} + \frac{\max(0, a - \delta + 0.167\,q)}{q} + \frac{1}{2000}
+  + \frac{2 c}{0.185\, q^2} + 0.185 \cdot 0.37\,\frac{3\delta + 0.068\,q - a - c}{\delta}.
+\]
+By convexity, checking the four corners $a \in \{0, \delta + 0.068\,q\}$ with $c \in \{0, 2\delta + 0.068\,q - a\}$ under $\delta/q^2 \le 1/56$ and $q/\delta \le 1$ gives maximum $\le \frac{128723050259}{259000000000} < 0.498$.
+
+In all three regimes, adding the baseline mass fraction $w(X)/(q\delta) < \frac{q+1}{2q} \le 0.500000001$ yields expected completed total weight strictly below $0.999\,q\delta$, contradicting \texttt{weighted\us slope\us one\us qFree\us bound}.
+\end{proof}
+
+\subsection{The prime asymmetric envelope gadget \texorpdfstring{$G^{\mathrm{env}}_{q,4}$}{G\_env(q,4)}, super-diagonal walls, and Open Problems}\label{sec:prime-envelope}
+
+Theorem~\ref{thm:complementary-datg}(3) extracts a rigid unit-record trap $T \subseteq L_{j-1}(o)$ ($q + 1 \le |T| \le d$, $|\partial_G^+ T| = d - 1$) across $d \le q + 3$ ($q \ge 89$). Why does local single-root envelope accounting hit a sharp structural wall at $d = q + 4$?
+
+For any integer $q \ge 4$, put $d := q + 4$ and $n := (q + 1)(q + 3) = q d + 3$. Define the \emph{asymmetric envelope gadget} $G^{\mathrm{env}}_{q,4}$ on $q + 1$ cyclic cells $U_k = T_k \sqcup Z_k$ ($k \in \Z/(q + 1)\Z$), where $T_k = \{t_{k,0}, \dots, t_{k,q}\}$ is a directed $(q+1)$-cycle and $Z_k = \{z_{k,1}, z_{k,2}\}$: every $t_{k,i} \in T_k$ sees all of $U_{k+1}$; $z_{k,1}$ sees $T_k \cup \{z_{k,2}, t_{k+1,0}, t_{k+1,1}\}$; and $z_{k,2}$ sees $T_k \cup \{t_{k+1,1}, t_{k+1,2}, t_{k+1,3}\}$. Recall that a \emph{two-sided module} $M \subseteq V$ has identical in- and out-neighborhoods outside $M$, and a digraph on $\ge 3$ vertices is \emph{strictly prime} if its only two-sided modules are $\emptyset$, singletons, and $V$.
+
+\begin{proposition}[Strict primality of $G^{\mathrm{env}}_{q,4}$; proved in prose]\label{prop:prime-envelope}
+For every integer $q \ge 4$, $G^{\mathrm{env}}_{q,4}$ is $\QFree(q)$, $(q + 4)$-outregular on $n = q d + 3$ vertices, and strictly prime.
+\end{proposition}
+
+\begin{proof}
+Every arc stays inside one cell $U_k$ (along $z_{k,1} \to z_{k,2} \to T_k$, $z_{k,1} \to T_k$, or the cycle $T_k$) or advances $k \mapsto k + 1 \pmod{q + 1}$, so $g(G^{\mathrm{env}}_{q,4}) = q + 1$. Let $M \subseteq V$ be a two-sided module with $|M| \ge 2$. Since no proper subset of $\vec{C}_{q+1}$ of size $\ge 2$ is a module, $|M \cap T_k| \ge 2 \implies T_k \subseteq M$; then $z_{k-1,1}$ (seeing $t_{k,0}$ but not $t_{k,4}$ since $q \ge 4$) and $z_{k-1,2}$ (seeing $t_{k,1}$ but not $t_{k,0}$) must enter $M$, and $z_{k-1,1}$ versus $t_{k,0}$ pulls $T_{k-1}$ into $M$, propagating around the cycle to $M = V$. Finally, any pair $\{a, b\} \subseteq M$ forces $|M \cap T_r| \ge 2$ for some $r$: $\{z_{k,1}, z_{k,2}\}$ pulls $\{t_{k+1,0}, t_{k+1,2}\} \subseteq M$; $\{z_{k,r}, t_{k,i}\}$ pulls $\ge q - 1 \ge 3$ vertices of $T_k$; and distinct-cell pairs $(a \in U_k, b \in U_\ell)$ split $T_{k+2}$ (if $a \in T_k, b \in Z_{k+1}$), $T_{k+1}$ (if $a \in T_k, b \notin Z_{k+1}$), or $T_k$ (if $a \in Z_k, b \in Z_\ell$, since $q + 1 - 3 \ge 2$).
+\end{proof}
+
+Proposition~\ref{prop:prime-envelope} exposes a striking collision with Theorem~\ref{thm:rw-subdiagonal-allq}(3): although $G^{\mathrm{env}}_{q,4}$ is strictly prime (defeating two-sided modular reduction), each $T_k$ is still a \emph{one-sided out-module}! Contracting $T_k$ to a single vertex of weight $q + 1$ satisfies the sub-blowup quotient hypothesis of \texttt{DATG.Targets.CH.direct\us subBlowup\us weighted\us ch}, yet drops the quotient into $\delta = q + 4 > q + 1$ with weight-$1$ vertices---strictly beyond the exact out-prime boundary $\delta = q + 1$ of Theorem~\ref{thm:rw-subdiagonal-allq}! Beyond $d = q + 4$, balancing poor-trap loss against rich-trap abandonment in global envelope packing yields an intrinsic parabolic collision at $d = q + \Theta(\sqrt{q})$, and at $d = 2q + 1$ the trap-exclusion inequality $(q - 1)v > d - 2$ breaks at $v = 2$, admitting degree-$2$ trapped subdigraphs inside $L_{j-1}(o)$.
+
+These boundaries crystallize four sharp open problems for the upper half-plane program (noting that the earlier low-$q$ diagonal gap $q < 83$ is now completely closed by Theorems~\ref{thm:unweighted-allq}--\ref{thm:rw-subdiagonal-allq}):
+
+\begin{problem}[Global order across $d \le q + 3$ and the parabolic strip $d \le q + \Theta(\sqrt{q})$]\label{op:superdiag}
+Upgrade the Lean-verified unit-record trap extraction of Theorem~\ref{thm:complementary-datg}(3) ($d \le q + 3$, $q \ge 89$) via three-layer witness envelopes and global rich/poor packing to establish unconditional exact order $|V| \ge q d + 1$ across $d \le q + 3$ and into the parabolic super-diagonal $d \le q + c\sqrt{q}$.
+\end{problem}
+
+\begin{problem}[Continuous real-weighted global order past $\delta = q + 1$ and unconditional second moment]\label{op:heavy-atom}
+Theorem~\ref{thm:rw-subdiagonal-allq}(2) proves $W \ge q\delta + 1$ unconditionally for all $q \ge 1$ and $0 < \delta \le q + 1$ under $w \ge 1$ (unbounded $w_{\max}$). First, does the stronger second-moment inequality $W \ge q\delta + (\sum_v w(v)^2)/W$ hold unconditionally across $q < \delta \le q + 1$? Second, does $W \ge q\delta + 1$ hold across $\delta \le q + c$ (or $\delta \le 2q$) under $w \ge 1$? Resolving this even at $\delta = q + 4$ would combine directly with one-sided out-module contraction to resolve $G^{\mathrm{env}}_{q,4}$-type heavy contracted traps.
+\end{problem}
+
+\begin{problem}[Extending backward-separator surgery past $|B_\gamma| \le q$]\label{op:backward-cycle}
+In Theorem~\ref{thm:master-backward-sep}, the barrier $\delta \le q + 1$ enters at one razor-sharp step: $w(B_\gamma) < \delta \le q + 1$ forces $|B_\gamma| \le q$, guaranteeing that $G[B_\gamma]$ is acyclic. Can backward-separator surgery be extended to handle a single directed $(q+1)$-cycle inside $B_\gamma$ (for $\delta \le q + 2$ or $q + 3$) via cycle contraction or multi-entry charging?
+\end{problem}
+
+\begin{problem}[Breaking the linear super-diagonal barrier $d \le (1 + \varepsilon)q$]\label{op:linear-superdiag}
+Does there exist an absolute constant $\varepsilon > 0$ such that every nonempty finite $\QFree(q)$ digraph with minimum out-degree $d \le (1 + \varepsilon)q$ satisfies $|V| \ge q d + 1$ for all sufficiently large $q$? Overcoming both the $\Delta = O(\sqrt{q})$ packing collision and the $d = 2q + 1$ degree-$2$ trap wall appears to require genuinely multi-root or global spectral/packing mechanisms beyond local ball growth.
+\end{problem}
+
+\section{Machine Verification in Lean 4.35}\label{sec:lean}
+
+Every theorem in Sections~\ref{sec:backward-sep}--\ref{sec:complementary}---specifically Theorems~\ref{thm:unweighted-allq}, \ref{thm:rw-diagonal-allq}, \ref{thm:rw-subdiagonal-allq}(1)--(2), the continuous real-weighted sharpness family of Theorem~\ref{thm:rw-subdiagonal-allq}(3), Theorem~\ref{thm:layered-power-allS}, Theorem~\ref{thm:complementary-datg}, and Lemmas~\ref{lem:light-cycle-props}, \ref{lem:transfer-laws}, \ref{lem:two-step-girth}, \ref{lem:second-moment}, and Theorem~\ref{thm:master-backward-sep}---has been formally verified from first principles in \textbf{Lean~4.35.0} and Mathlib inside the sovereign \texttt{DATG} repository.
+
+\subsection{Module architecture and kernel audit}
+
+The formalization comprises five modular Lean~4.35 files totaling $11{,}383$ lines of code:
+\begin{itemize}
+  \item \texttt{DATG.Core.DegeneratePeeling} ($1{,}768$ LoC, $62$ public / $165$ local kernel theorem constants): Engine~\#29 (zero conjecture-specific names), containing punctured out-balls, \texttt{fiberBlowup}, weighted second-moment closure, the 16-line Continuous Real-Weighted Shen theorem, exact radius-$2$ cancellation, trap-free diagonal, oracle peeling orders, cycle-immune reachability prefixes, minimal strongly connected traps, and Exact Farkas Weighted Prefix-Repair Peeling.
+  \item \texttt{DATG.Core.RepairSampling} ($4{,}722$ LoC, $48$ explicit / $49$ public / $428$ local kernel theorem constants): Engine~\#30 (zero \texttt{MeasureTheory}, zero finite tables, zero floating-point arithmetic), containing finite-sum product sampling, deterministic $\min_\prec$ descending repair chains, exact rational Taylor certificates, master Bernoulli and Poisson-hazard bills, all four unweighted sampling windows ($q \ge 70, 74, 83, 89$), all three real-weighted sampling windows ($q \ge 151, 162, 185$), and sampling layered-power pullbacks.
+  \item \texttt{DATG.\allowbreak Core.\allowbreak BackwardSeparator} ($1{,}301$ LoC, $52$ explicit / $53$ public / $150$ local kernel theorem constants): Engine~\#31 (zero tables, zero sampling, zero SNC), containing seed balls and row restriction (\texttt{seedBall}, \texttt{restrictOut}), inclusive backward balls and small-set source existence (\texttt{backBall}, \texttt{backLayer}, \texttt{exists\us source\us of\us card\us le\us q}), the weight-and-incidence transfer operator (\texttt{transferGraph}, \texttt{transferWeight}), two-step girth preservation (\texttt{qFree\us transfer\us of\us single\us entry}), the Master Local Backward-Separator Theorem for $\delta \le q$, all-$q \ge 1$ real-weighted and unweighted diagonal bounds, and the all-$s \ge 1$ diagonal layered-power pullback.
+  \item \texttt{DATG.Core.LightCycleCharge} ($3{,}227$ LoC, $37$ explicit / $47$ public / $331$ local kernel theorem constants): Engine~\#32 (zero tables, zero sampling, zero SNC), containing directed $(q+1)$-cycle sets, light cycles, one-sided out-modules, out-primality, pairwise disjointness, transfer charge monotonicity (\texttt{lightCharge\us transfer\us le}), the Master Local Backward-Separator Theorem with light-cycle charge for $\delta \le q + 1$, all-$q \ge 1$ out-prime and light-free subdiagonal growth and second-moment bounds, unconditional all-$q \ge 1$ subdiagonal order via global two-horizon charging and ordered-pair transposition exclusion, the all-$s \ge 1$ subdiagonal layered-power pullback, and the exact continuous out-prime radius-$2$ sharpness witness (\texttt{exists\us outPrime\us sharp\us radius\us two\us witness}).
+  \item \texttt{DATG.Targets.CH.UpperHalfPlane} ($365$ LoC, $28$ public theorem declarations): pure $\CH(q)$ export interface instantiating Engines~\#29--\#32, including the \texttt{DATG.Targets.CH.QFree} compatibility bridges \texttt{ch\us upper\us half\us plane\us of\us chQFree} and \texttt{ch\us subdiagonal\us of\us chQFree}.
+\end{itemize}
+
+Across the full \texttt{DATG} library ($63$ Lean~4.35 modules, $4{,}396$ public / $21{,}357$ origin kernel theorem constants), every module compiles cleanly under \texttt{-DwarningAsError=true} with exit code~$0$, $0$ warnings, $0$ \texttt{sorry}, $0$ \texttt{admit}, $0$ \texttt{native\us decide}, $0$ \texttt{unsafe} declarations, and zero \texttt{DATG.Core} $\to$ \texttt{DATG.Targets} imports. Automated kernel axiom auditing (\texttt{Lean.collectAxioms}) confirms that every declaration depends strictly on the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]} (\texttt{bad = 0}).
+
+By contrast, Propositions~\ref{prop:unit-outprime-sharp} and~\ref{prop:atom-sharp} (\S\ref{sec:unit-sharpness}), Remark~\ref{rem:threshold-diag} (\S\ref{sec:complementary}), and all results in Section~\ref{sec:frontier} (Propositions~\ref{prop:lp-limits}--\ref{prop:return-transport}, Theorem~\ref{thm:trapfree-quad}, and Proposition~\ref{prop:prime-envelope}) are proved in prose in this manuscript and are not claimed as Lean declarations.
+
+\subsection{Complete 1-to-1 theorem-to-declaration ledger}
+
+Tables~\ref{tab:lean-core} and~\ref{tab:lean-target} record the exact $1$-to-$1$ correspondence between every formalized result in this paper and its kernel-verified Lean~4.35 declaration across all four Sovereign Core engines and all $28$ public exports of \texttt{DATG.Targets.CH.UpperHalfPlane}.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\caption{Sovereign \texttt{DATG.Core} Engines~\#29--\#32 kernel-verified declaration ledger ($11{,}018$ core LoC, \texttt{0} warnings, \texttt{0} \texttt{sorry}, standard axioms only).}\label{tab:lean-core}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.46\textwidth}>{\raggedright\arraybackslash}p{0.28\textwidth}@{}}
+\toprule
+Lean module & Kernel-verified declaration(s) & Paper result \\
+\midrule
+\texttt{DATG.Core.\allowbreak BackwardSeparator} (Engine~\#31; $1{,}301$ LoC, $53$ pub.\ / $150$ loc.) &
+  \texttt{restrictOut}, \texttt{seedBall}, \texttt{seedBall\us outN\us eq\us puncturedOutBall}, \texttt{seedBall\us restrictOut\us eq}, \texttt{exists\us parent\us in\us seedBall\us of\us notMem} &
+  Fixed-ambient seed balls \& row restriction (Def.~\ref{def:seedball}, \S\ref{sec:backward-sep}.1) \\
+ & \texttt{backBall}, \texttt{backLayer}, \texttt{exists\us source\us of\us card\us le\us q}, \texttt{backLayer\us succ\us nonempty}, \texttt{disjoint\us backBall\us puncturedOutBall} &
+  Inclusive backward layers \& small-set sources (\S\ref{sec:backward-sep}.4) \\
+ & \texttt{transferGraph}, \texttt{transferWeight}, \texttt{wOutDeg\us transfer\us cases}, \texttt{wOutDeg\us le\us transfer}, \texttt{wSet\us transfer\us erase\us eq}, \texttt{seedBall\us transfer\us subset}, \texttt{qFree\us transfer\us of\us single\us entry} &
+  Weight-and-incidence transfer \& 2-step girth preservation (Def.~\ref{def:transfer}, Lems.~\ref{lem:transfer-laws}, \ref{lem:two-step-girth}) \\
+ & \texttt{realWeighted\us local\us seedBall\us diagonal\us allQ}, \texttt{realWeighted\us diagonal\us ball\us growth\us allQ}, \texttt{realWeighted\us diagonal\us order\us secondMoment\us allQ}, \texttt{realWeighted\us diagonal\us order\us add\us one\us allQ}, \texttt{girth\us diagonal\us ball\us growth\us allQ}, \texttt{girth\us diagonal\us order\us allQ}, \texttt{layered\us power\us sharp\us ball\us bound\us allS} &
+  All-$q \ge 1$ diagonal Master Backward Separator, continuous \& unweighted diagonal, \& $|V| \le s^2$ pullback (Thms.~\ref{thm:master-backward-sep}, \ref{thm:rw-diagonal-allq}, \ref{thm:unweighted-allq}(1)) \\
+\midrule
+\texttt{DATG.Core.\allowbreak LightCycleCharge} (Engine~\#32; $3{,}227$ LoC, $47$ pub.\ / $331$ loc.) &
+  \texttt{IsDirCycleSet}, \texttt{IsLightCycle}, \texttt{cycleCharge}, \texttt{lightCharge}, \texttt{IsOutModule}, \texttt{IsOutPrime}, \texttt{isDirCycleSet\us chordless}, \texttt{isLightCycle\us common\us exits}, \texttt{isLightCycle\us strict\us slack}, \texttt{isLightCycle\us mem\us weight\us lt\us two}, \texttt{isLightCycle\us charge\us le\us one}, \texttt{isOutModule\us of\us isLightCycle}, \texttt{lightCycle\us disjoint}, \texttt{lightCharge\us transfer\us le} &
+  Light $(q+1)$-cycle anatomy, out-modules, disjointness, \& transfer charge monotonicity (Def.~\ref{def:light-cycle}, Lems.~\ref{lem:light-cycle-props}, \ref{lem:transfer-laws}(4)) \\
+ & \texttt{realWeighted\us local\us seedBall\us subdiagonal\us allQ}, \texttt{realWeighted\us subdiagonal\us lightFree\us ball\us growth\us allQ}, \texttt{realWeighted\us subdiagonal\us lightFree\us order\us secondMoment\us allQ}, \texttt{realWeighted\us subdiagonal\us outPrime\us allQ} &
+  Charged Master Backward Separator \& all-$q \ge 1$ light-free / out-prime subdiagonal bounds (Thms.~\ref{thm:master-backward-sep}, \ref{thm:rw-subdiagonal-allq}(1)) \\
+ & \texttt{realWeighted\us subdiagonal\us order\us allQ}, \texttt{girth\us subdiagonal\us order\us allQ}, \texttt{layered\us power\us sharp\us ball\us bound\us subdiagonal\us allS} &
+  Unconditional all-$q \ge 1$ subdiagonal order \& $|V| \le s(s+1)$ pullback (Thms.~\ref{thm:rw-subdiagonal-allq}(2), \ref{thm:unweighted-allq}(2), \ref{thm:layered-power-allS}) \\
+ & \texttt{SharpVert}, \texttt{sharpDigraph}, \texttt{sharpWeight}, \texttt{sharpDigraph\us qFree}, \texttt{sharpDigraph\us isOutPrime}, \texttt{exists\us outPrime\us sharp\us radius\us two\us witness} &
+  Exact continuous out-prime radius-$2$ sharpness for $q \ge 2$, $q + 1 < \delta \le q + 2$ (Thm.~\ref{thm:rw-subdiagonal-allq}(3)) \\
+\midrule
+\texttt{DATG.Core.\allowbreak DegeneratePeeling} (Engine~\#29; $1{,}768$ LoC, $62$ pub.\ / $165$ loc.) &
+  \texttt{fiberBlowup}, \texttt{fiberBlowup\us qFree}, \texttt{realWeighted\us order\us secondMoment\us of\us halfRadius}, \texttt{realWeighted\us halfRadius\us ball\us growth}, \texttt{realWeighted\us radius\us two\us ball\us growth}, \texttt{realWeighted\us trap\us free\us diagonal} &
+  Fiber blowup, second-moment closure (Lem.~\ref{lem:second-moment}), 16-line RW Shen, \& radius-$2$ cancellation (Thm.~\ref{thm:complementary-datg}(1)) \\
+ & \texttt{exists\us peelingOrder\us of\us step}, \texttt{exists\us degenerateOrder\us unweighted}, \texttt{exists\us degenerateOrder\us weighted}, \texttt{exists\us reach\us prefix\us weight\us bound}, \texttt{exists\us minimal\us outClosed\us trap}, \texttt{exact\us farkas\us weighted\us peeling}, \texttt{exact\us farkas\us weighted\us peeling\us of\us boundary} &
+  Oracle peeling, cycle-immune prefixes, minimal traps, \& Exact Farkas $x_y$-cancellation (Thm.~\ref{thm:complementary-datg}(2), \S\ref{sec:complementary}.2) \\
+\midrule
+\texttt{DATG.Core.\allowbreak RepairSampling} (Engine~\#30; $4{,}722$ LoC, $49$ pub.\ / $428$ loc.) &
+  \texttt{prodProb}, \texttt{prodExpect}, \texttt{prodExpect\us mul\us of\us depends\us disjoint}, \texttt{chainUnits}, \texttt{prodExpect\us chainSize\us le}, \texttt{exp\us neg\us le\us inv\us taylor}, \texttt{unweighted\us repair\us sampling\us bound}, \texttt{realWeighted\us repair\us sampling\us bound} &
+  Finite-sum product probability, $\min_\prec$ repair chains, \& Bernoulli / Poisson bills (\S\ref{sec:complementary}.3) \\
+ & \texttt{girth\us threeFourths\us linear\us window}, \texttt{girth\us fiveSixths\us plus\us one\us window}, \texttt{girth\us diagonal\us window}, \texttt{girth\us unit\us record\us ball\us window}, \texttt{realWeighted\us threeFourths\us girth\us bound}, \texttt{realWeighted\us fiveSixths\us girth\us bound}, \texttt{realWeighted\us diagonal\us girth\us bound} &
+  Subdiagonal unit-record extraction ($d \le q + 3$, $q \ge 89$; Thm.~\ref{thm:complementary-datg}(3)) \& table-free sampling windows \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Complete 1-to-1 ledger of all $28$ public theorems exported by \texttt{DATG.\allowbreak Targets.\allowbreak CH.\allowbreak UpperHalfPlane} ($365$ LoC).}\label{tab:lean-target}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.23\textwidth}>{\raggedright\arraybackslash}p{0.47\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}@{}}
+\toprule
+Export group & Public Lean~4.35 theorem identifier(s) & Paper result \\
+\midrule
+\textbf{Zero-exception all-$q \ge 1$ UHP, subdiagonal, out-prime, sharpness, \& all-$s$ pullback ($9$ thms)} &
+  \texttt{ch\us upper\us half\us plane\us all}, \texttt{ch\us subdiagonal\us all}, \texttt{ch\us upper\us half\us plane\us of\us chQFree}, \texttt{ch\us subdiagonal\us of\us chQFree}, \texttt{ch\us realWeighted\us diagonal\us allQ}, \texttt{ch\us realWeighted\us subdiagonal\us outPrime\us allQ}, \texttt{ch\us realWeighted\us subdiagonal\us order\us allQ}, \texttt{ch\us layered\us power\us sharp\us ball\us bound\us allS}, \texttt{ch\us outPrime\us sharp\us radius\us two\us witness} &
+  \textbf{Thms.~\ref{thm:unweighted-allq}, \ref{thm:rw-diagonal-allq}, \ref{thm:rw-subdiagonal-allq}, \& \ref{thm:layered-power-allS}} (all $q \ge 1$, all $s \ge 1$) \\
+\midrule
+Continuous real-weighted Shen, radius-$2$, \& traps ($5$ thms) &
+  \texttt{ch\us realWeighted\us shen\us halfRadius}, \texttt{ch\us realWeighted\us shen\us order\us secondMoment}, \texttt{ch\us realWeighted\us shen\us order\us add\us one}, \texttt{ch\us realWeighted\us radius\us two\us ball\us growth}, \texttt{ch\us realWeighted\us trap\us free\us diagonal} &
+  Thm.~\ref{thm:complementary-datg}(1) ($q \ge 1, 2$) \& \S\ref{sec:complementary}.1 \\
+\midrule
+Exact Farkas weighted peeling ($2$ thms) &
+  \texttt{ch\us exact\us farkas\us weighted\us peeling}, \texttt{ch\us exact\us farkas\us weighted\us peeling\us of\us boundary} &
+  Thm.~\ref{thm:complementary-datg}(2) ($x_y$-cancellation) \\
+\midrule
+Unweighted sampling windows \& unit-record traps ($6$ thms) &
+  \texttt{ch\us threeFourths\us linear\us window}, \texttt{ch\us fiveSixths\us linear\us window}, \texttt{ch\us fiveSixths\us plus\us one\us window}, \texttt{ch\us diagonal\us window}, \texttt{ch\us diagonal\us window\us of\us chQFree}, \texttt{ch\us unit\us record\us ball\us window} &
+  Thm.~\ref{thm:complementary-datg}(3) ($d \le q + 3$, $q \ge 89$) \& sampling windows \\
+\midrule
+Real-weighted sampling diagonal ($4$ thms) &
+  \texttt{ch\us realWeighted\us threeFourths\us bound}, \texttt{ch\us realWeighted\us fiveSixths\us bound}, \texttt{ch\us realWeighted\us diagonal\us bound}, \texttt{ch\us realWeighted\us diagonal\us order\us add\us one} &
+  Table~\ref{tab:sampling-params} ($q \ge 151, 162, 185$, unbounded $w_{\max}$) \\
+\midrule
+Sampling layered-power pullbacks ($2$ thms) &
+  \texttt{ch\us layered\us power\us sharp\us ball\us bound\us diagonal}, \texttt{ch\us layered\us power\us sharp\us ball\us bound\us fiveSixths} &
+  Sampling pullbacks ($s \ge 83, 74$; superseded by Thm.~\ref{thm:layered-power-allS}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+
+\begin{thebibliography}{99}
+
+\bibitem{AGHL26}
+J.~Ai, G.~Gutin, Hao, and Liu,
+\emph{Preprint on the Caccetta--H\"aggkvist conjecture and additive girth bounds},
+preprint, \texttt{arXiv:2612.37087}, December~2026.
+
+\bibitem{AY26}
+J.~Ai and Yi,
+\emph{On the Bermond--Thomassen conjecture for large $k$},
+preprint, \texttt{arXiv:2612.36586}, December~2026.
+
+\bibitem{AGKS26}
+Arendacz, A.~Grzesik, Kuc, and Sikora,
+\emph{Preprint on additive girth bounds for the Caccetta--H\"aggkvist conjecture},
+\url{https://hexagonmath.org/pdf/2612.04042v1}, December~2026.
+
+\bibitem{BCCT26}
+R.~Bourneuf, P.~Charbit, S.~Coulomb, and S.~Thomass\'e,
+\emph{A short proof of Seymour's Second Neighborhood Conjecture},
+preprint, \texttt{arXiv:2611.32872}, November~2026.
+
+\bibitem{CH78}
+L.~Caccetta and R.~H\"aggkvist,
+\emph{On minimal digraphs with given girth},
+in \emph{Proceedings of the Ninth Southeastern Conference on Combinatorics, Graph Theory, and Computing},
+Congr.\ Numer.\ \textbf{21} (1978), 181--187.
+
+\bibitem{CSS08}
+M.~Chudnovsky, P.~Seymour, and B.~Sullivan,
+\emph{Cycles in dense digraphs},
+Combinatorica \textbf{28} (2008), no.~1, 1--18.
+
+\bibitem{CS83}
+V.~Chv\'atal and E.~Szemer\'edi,
+\emph{Short cycles in directed graphs},
+J.\ Combin.\ Theory Ser.\ B \textbf{35} (1983), no.~3, 323--327.
+
+\bibitem{Grz17}
+A.~Grzesik,
+\emph{On the Caccetta--H\"aggkvist conjecture with a forbidden transitive tournament},
+Electron.\ J.\ Combin.\ \textbf{24} (2017), no.~2, Paper~\#P2.19.
+
+\bibitem{HHK07}
+P.~Hamburger, P.~Haxell, and A.~Kostochka,
+\emph{On directed triangles in digraphs},
+Electron.\ J.\ Combin.\ \textbf{14} (2007), Note~N19.
+
+\bibitem{Ham81a}
+Y.~O.~Hamidoune,
+\emph{Quelques probl\`emes de connexit\'e dans les graphes orient\'es},
+J.\ Combin.\ Theory Ser.\ B \textbf{30} (1981), no.~1, 1--10.
+
+\bibitem{Ham81b}
+Y.~O.~Hamidoune,
+\emph{An application of connectivity theory in graphs to factorizations of elements in groups},
+European J.\ Combin.\ \textbf{2} (1981), no.~4, 349--355.
+
+\bibitem{Ham87}
+Y.~O.~Hamidoune,
+\emph{A note on minimal directed graphs with given girth},
+J.\ Combin.\ Theory Ser.\ B \textbf{43} (1987), no.~3, 343--348.
+
+\bibitem{HKN17}
+J.~Hladk\'y, D.~Kr\'al', and S.~Norin,
+\emph{Counting flags in triangle-free digraphs},
+Combinatorica \textbf{37} (2017), no.~1, 49--76 (arXiv:0908.2791).
+
+\bibitem{Liu26}
+Liu,
+\emph{Preprint on additive girth bounds ($g \le \lfloor n/r \rfloor + 4$)},
+\url{https://hexagonmath.org/2612.04285v2}, December~2026.
+
+\bibitem{Nish88}
+T.~Nishimura,
+\emph{Short cycles in digraphs},
+Discrete Math.\ \textbf{72} (1988), no.~1--3, 295--298.
+
+\bibitem{OAI26}
+OpenAI,
+\emph{A proof of Seymour's second-neighborhood conjecture},
+preprint and Lean~4 formalization, September~2026, \url{https://github.com/openai/math}.
+
+\bibitem{Raz07}
+A.~A.~Razborov,
+\emph{Flag algebras},
+J.\ Symbolic Logic \textbf{72} (2007), no.~4, 1239--1282.
+
+\bibitem{Raz13}
+A.~A.~Razborov,
+\emph{On the Caccetta--H\"aggkvist conjecture with forbidden subgraphs},
+J.\ Graph Theory \textbf{74} (2013), no.~2, 236--248 (arXiv:1107.2247).
+
+\bibitem{Shen98}
+J.~Shen,
+\emph{Directed triangles in digraphs},
+J.\ Combin.\ Theory Ser.\ B \textbf{74} (1998), no.~2, 405--407.
+
+\bibitem{Shen00}
+J.~Shen,
+\emph{On the girth of digraphs},
+Discrete Math.\ \textbf{211} (2000), no.~1--3, 167--181.
+
+\bibitem{Shen02}
+J.~Shen,
+\emph{On the Caccetta--H\"aggkvist conjecture},
+Graphs Combin.\ \textbf{18} (2002), no.~3, 645--654.
+
+\bibitem{Sul06}
+B.~D.~Sullivan,
+\emph{A summary of problems and results related to the Caccetta--H\"aggkvist conjecture},
+\texttt{arXiv:\allowbreak math/0605646}, 2006.
+
+\end{thebibliography}
+
+\end{document}
