@@ -1374,7 +1374,7 @@ private lemma cleanup_vis_stats {q d : ℕ} (hq : 3 ≤ q) (hd : 1 ≤ d)
           ≤ ∑ _i ∈ S, (1 + cleanupEta q d) :=
               Finset.sum_le_sum fun i _ =>
                 le_trans (mass_mono hμ Finset.inter_subset_right) (hcore_up i)
-        _ = (S.card : ℝ) * (1 + cleanupEta q d) := by simp [nsmul_eq_mul]
+        _ = (S.card : ℝ) * (1 + cleanupEta q d) := by rw [Finset.sum_const, nsmul_eq_mul]
     have hle_dR : (S.card : ℝ) ≤ (d : ℝ) := by exact_mod_cast hle_d
     have hdη := cleanup_d_mul_eta_lt_h hq hd
     nlinarith
@@ -1731,7 +1731,7 @@ theorem twoWeight_interval_partition_cleanup {q d : ℕ} (hq : 3 ≤ q) (hd : 1 
           calc
             ∑ i ∈ J, (mass w (outNbhd D x ∩ K i) + mass p (inNbhd D x ∩ K i))
               ≤ ∑ _i ∈ J, (1 + η + 1 / 16) := Finset.sum_le_sum hbound_each
-            _ = (J.card : ℝ) * (1 + η + 1 / 16) := by simp [nsmul_eq_mul]
+            _ = (J.card : ℝ) * (1 + η + 1 / 16) := by rw [Finset.sum_const, nsmul_eq_mul]
             _ = 2 * (1 + η + 1 / 16) := by rw [hJ_card]; norm_num
         have hlo1 : (1 : ℝ) + 15 / (16 * (3 : ℝ)) ≤ ∑ i ∈ J, mass w (outNbhd D x ∩ K i) := by
           have := (hvisOut_stats x hwx).1

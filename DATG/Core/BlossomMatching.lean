@@ -51,16 +51,22 @@ specializations:
      pure-`ℝ` boundary pairing (`mem_conv_perfectMatchings_of_inPMPolytope`), Matching Polytope
      Theorem (`mem_conv_matchings_iff_inBlossomPolytope`).
    - Blossom LP strong duality via `DATG.Core.DPCG.tauStar_eq_nuStar` and Edmonds's Weighted
-     Blossom Strong Duality (`edmonds_weighted_blossom_duality`).
-5. **Capacitated `b`-Matchings, Odd-Cut Blossom Inequalities & Tutte's `b`-Factor Theorem:**
+     Blossom Strong Duality for both nonnegative (`edmonds_weighted_blossom_duality`) and
+     arbitrary signed real edge weights (`edmonds_weighted_blossom_duality_signed`).
+5. **Capacitated `b`-Matchings, Odd-Cut Blossom Inequalities, Tutte's `b`-Factor & Cardinality `b`-Matching Duality:**
    - `IsBMatching`, `IsBFactor`, `bMatching_blossom_ineq`, `InBMatchingBlossomPolytope`,
      `bMatching_blossom_weak_duality`.
-   - Tutte's vertex-splitting gadget (`tutteGraph`), exact weighted/unweighted bijection, and
-     Tutte's Capacitated `b`-Factor Theorem (`hasBFactor_iff_tutte`).
-6. **Petersen's Theorem (1891):**
-   - Cut characterization of bridgeless graphs (`isBridgeless_iff_cutEdges_card_ne_one`).
+   - Tutte's vertex-splitting gadget (`tutteGraph`), exact weighted/unweighted bijection,
+     Tutte's Capacitated `b`-Factor Theorem (`hasBFactor_iff_tutte`), and exact cardinality
+     `b`-matching Tutte–Berge duality (`tutte_bMatching_barrier`, `tutte_exists_bMatching_ge`,
+     `tutte_bMatching_cardinality_duality`).
+6. **Petersen's Theorem (1891) & Regular Odd-Cut Perfect-Matching Weight Bounds:**
+   - Cut characterization of bridgelessness (`isBridgeless_iff_cutEdges_card_ne_one`).
    - Every finite bridgeless 3-regular simple graph has a perfect matching
      (`bridgeless_cubic_hasPerfectMatching`).
+   - General `d`-regular odd-cut (`≥ d`) uniform convex decomposition of perfect matchings and
+     sharp signed-weight bounds (`regular_oddCut_exists_perfectMatching_weight_ge`,
+     `regular_oddCut_exists_perfectMatching_weight_le`, and cubic specializations).
 -/
 
 namespace DATG.Core.BlossomMatching
@@ -9115,6 +9121,40 @@ theorem edmonds_weighted_blossom_duality (G : SimpleGraph V)
     rw [← hM₀_eq]
     exact (blossom_weak_duality hx hcov).trans (by linarith)
 
+/-- **Edmonds's Signed-Weight Blossom Strong Duality Theorem (1965):**
+For every finite simple graph `G` and ARBITRARY real-valued (possibly negative) edge weights
+`w : Sym2 V → ℝ`, there exist an integral matching `M` and a nonnegative odd-set cover `(y, z)`
+such that `matchingWeight w M = oddSetCoverVal y z`, and every `x ∈ InBlossomPolytope G` satisfies
+`fracMatchingWeight G w x ≤ matchingNumberW G w`. -/
+theorem edmonds_weighted_blossom_duality_signed (G : SimpleGraph V) (w : Sym2 V → ℝ) :
+    (∃ (M : Finset (Sym2 V)) (y : V → ℝ) (z : Finset V → ℝ),
+      IsMatching G M ∧ IsOddSetCover G w y z ∧
+      matchingWeight w M = oddSetCoverVal y z) ∧
+    (∀ x : Sym2 V → ℝ, InBlossomPolytope G x →
+      fracMatchingWeight G w x ≤ matchingNumberW G w) := by
+  let wPos : Sym2 V → ℝ := fun e => max (w e) 0
+  have hwPos_nn : ∀ e : Sym2 V, 0 ≤ wPos e := fun e => le_max_right (w e) 0
+  obtain ⟨⟨M₀, y, z, hM₀, hcovPos, heqPos⟩, _⟩ :=
+    edmonds_weighted_blossom_duality G hwPos_nn
+  let M : Finset (Sym2 V) := M₀.filter (fun e => 0 < w e)
+  have hM : IsMatching G M := hM₀.subset (Finset.filter_subset _ _)
+  have hcov : IsOddSetCover G w y z :=
+    ⟨hcovPos.1, hcovPos.2.1, fun u v hadj =>
+      le_trans (le_max_left (w s(u, v)) 0) (hcovPos.2.2 u v hadj)⟩
+  have hwt_eq : matchingWeight w M = matchingWeight wPos M₀ := by
+    dsimp only [matchingWeight, M]
+    rw [← Finset.sum_filter_add_sum_filter_not M₀ (fun e => 0 < w e) wPos]
+    have hpos_part : ∑ e ∈ M₀.filter (fun e => 0 < w e), wPos e =
+        ∑ e ∈ M₀.filter (fun e => 0 < w e), w e :=
+      Finset.sum_congr rfl fun e he => max_eq_left (le_of_lt (Finset.mem_filter.mp he).2)
+    have hneg_part : ∑ e ∈ M₀.filter (fun e => ¬ 0 < w e), wPos e = 0 :=
+      Finset.sum_eq_zero fun e he => max_eq_right (le_of_not_gt (Finset.mem_filter.mp he).2)
+    rw [hpos_part, hneg_part, add_zero]
+  have hMeq : matchingWeight w M = oddSetCoverVal y z := hwt_eq.trans heqPos
+  refine ⟨⟨M, y, z, hM, hcov, hMeq⟩, fun x hx => ?_⟩
+  exact (blossom_weak_duality hx hcov).trans
+    (hMeq.symm ▸ matchingWeight_le_matchingNumberW (w := w) hM)
+
 end EdmondsBlossomPolytope
 
 /-! ## Section 5: Capacitated `b`-Matchings, Odd-Cut Blossom Inequalities, & Tutte's `b`-Factor Theorem (1952) -/
@@ -11135,6 +11175,1688 @@ theorem hasBFactor_iff_tutte (G : SimpleGraph V) (b : V → ℕ) (u : Sym2 V →
           (∑ v ∈ S, b v) + ∑ v ∈ T, ∑ e ∈ incidentEdges G v \ betweenEdges G S {v}, u e :=
   ⟨hasBFactor_implies_tutte G b u, tutte_implies_hasBFactor G b u⟩
 
+/-- **Tutte–Berge Characterization for `tutteGraph G b u`:**
+For any finite simple graph `G` and positive capacities `b : W → ℕ`, `u : Sym2 W → ℕ`,
+there exist disjoint vertex subsets `S, T ⊆ W` such that
+`2 * maxBMatching(G, b, u) = 2 * b(S) + 2 * u(E[T]) + ∑_{K ∈ comps(G - (S ∪ T))} (b(K) + u(E(K, T)) - [Odd])`. -/
+theorem tutte_bMatching_barrier {W : Type*} [Fintype W] [DecidableEq W]
+    (G : SimpleGraph W) (b : W → ℕ) (u : Sym2 W → ℕ)
+    (hb_pos : ∀ v : W, 0 < b v) (hu_pos : ∀ e ∈ G.edgeFinset, 0 < u e) :
+    ∃ (S T : Finset W) (fmax : ℕ),
+      Disjoint S T ∧
+      fmax = matchingNumber (tutteGraph G b u) - ∑ e ∈ G.edgeFinset, u e ∧
+      (∀ f : Sym2 W → ℕ, IsBMatching G b u f → ∑ e ∈ G.edgeFinset, f e ≤ fmax) ∧
+      2 * fmax =
+        2 * (∑ v ∈ S, b v) + 2 * (∑ e ∈ innerEdges G T, u e) +
+        ∑ K : (deleteVerts G (S ∪ T)).ConnectedComponent,
+          let UK := (compVerts (deleteVerts G (S ∪ T)) K).image Subtype.val
+          let valK := ∑ v ∈ UK, b v + ∑ e ∈ betweenEdges G UK T, u e
+          if Odd valK then valK - 1 else valK := by
+  let H := tutteGraph G b u
+  -- Exact relation `matchingNumber H = (∑ e ∈ G.edgeFinset, u e) + fmax`.
+  let fmax : ℕ := matchingNumber H - ∑ e ∈ G.edgeFinset, u e
+  have hsum_u_le : ∑ e ∈ G.edgeFinset, u e ≤ matchingNumber H := by
+    let Mg : Finset (Sym2 (TutteVert G b u)) :=
+      G.edgeFinset.attach.biUnion fun e =>
+        (Finset.univ : Finset (Fin (u e.1))).image fun k =>
+          s(Sum.inr ⟨e, false, k⟩, Sum.inr ⟨e, true, k⟩)
+    have hMg : IsMatching H Mg := by
+      refine ⟨fun g hg => ?_, fun z => ?_⟩
+      · obtain ⟨e, _, hg'⟩ := Finset.mem_biUnion.mp hg
+        obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hg'
+        rw [SimpleGraph.mem_edgeFinset]
+        exact ⟨rfl, rfl, by decide⟩
+      · refine Finset.card_le_one.mpr fun g₁ hg₁ g₂ hg₂ => ?_
+        obtain ⟨hg₁M, hz₁⟩ := Finset.mem_filter.mp hg₁
+        obtain ⟨hg₂M, hz₂⟩ := Finset.mem_filter.mp hg₂
+        obtain ⟨e₁, _, h1⟩ := Finset.mem_biUnion.mp hg₁M
+        obtain ⟨k₁, _, rfl⟩ := Finset.mem_image.mp h1
+        obtain ⟨e₂, _, h2⟩ := Finset.mem_biUnion.mp hg₂M
+        obtain ⟨k₂, _, rfl⟩ := Finset.mem_image.mp h2
+        rcases Sym2.mem_iff.mp hz₁ with rfl | rfl <;> rcases Sym2.mem_iff.mp hz₂ with h | h
+        · have heq := Sum.inr.inj h
+          have he : e₁ = e₂ := congrArg Sigma.fst heq
+          subst he
+          have hk : k₁ = k₂ := (Prod.mk.inj (eq_of_heq (Sigma.mk.inj heq).2)).2
+          subst hk; rfl
+        · have heq := Sum.inr.inj h; have he : e₁ = e₂ := congrArg Sigma.fst heq; subst he
+          exact absurd (Prod.mk.inj (eq_of_heq (Sigma.mk.inj heq).2)).1 (by decide)
+        · have heq := Sum.inr.inj h; have he : e₁ = e₂ := congrArg Sigma.fst heq; subst he
+          exact absurd (Prod.mk.inj (eq_of_heq (Sigma.mk.inj heq).2)).1 (by decide)
+        · have heq := Sum.inr.inj h
+          have he : e₁ = e₂ := congrArg Sigma.fst heq
+          subst he
+          have hk : k₁ = k₂ := (Prod.mk.inj (eq_of_heq (Sigma.mk.inj heq).2)).2
+          subst hk; rfl
+    have hcard_Mg : Mg.card = ∑ e ∈ G.edgeFinset, u e := by
+      have hdisj : ((G.edgeFinset.attach : Finset {e : Sym2 W // e ∈ G.edgeFinset}) :
+          Set {e : Sym2 W // e ∈ G.edgeFinset}).PairwiseDisjoint (fun e =>
+          (Finset.univ : Finset (Fin (u e.1))).image fun k =>
+            s((Sum.inr ⟨e, false, k⟩ : TutteVert G b u), Sum.inr ⟨e, true, k⟩)) := by
+        intro e₁ _ e₂ _ hne; change Disjoint _ _; rw [Finset.disjoint_left]; intro g h1 h2
+        obtain ⟨k₁, _, rfl⟩ := Finset.mem_image.mp h1
+        obtain ⟨k₂, _, heq⟩ := Finset.mem_image.mp h2
+        rcases Sym2.eq_iff.mp heq with ⟨hl, _⟩ | ⟨hl, _⟩
+        · exact hne (congrArg Sigma.fst (Sum.inr.inj hl)).symm
+        · exact hne (congrArg Sigma.fst (Sum.inr.inj hl)).symm
+      rw [Finset.card_biUnion hdisj, ← Finset.sum_attach G.edgeFinset u]
+      exact Finset.sum_congr rfl fun e _ =>
+        (Finset.card_image_of_injective _ fun k₁ k₂ heq => by
+          rcases Sym2.eq_iff.mp heq with ⟨hl, _⟩ | ⟨hl, _⟩
+          · exact (Prod.mk.inj (eq_of_heq (Sigma.mk.inj (Sum.inr.inj hl)).2)).2
+          · exact absurd (Prod.mk.inj (eq_of_heq (Sigma.mk.inj (Sum.inr.inj hl)).2)).1 (by decide)).trans
+          (Finset.card_fin _)
+    exact hcard_Mg ▸ hMg.card_le_matchingNumber
+  have hbmatch_le : ∀ f : Sym2 W → ℕ, IsBMatching G b u f → ∑ e ∈ G.edgeFinset, f e ≤ fmax := by
+    intro f hf
+    let Used (v : W) := Σ e : {e : Sym2 W // e ∈ G.edgeFinset}, {s : Bool // edgeEnd e s = v} × Fin (f e.1)
+    have hcard_used : ∀ v : W, Fintype.card (Used v) ≤ b v := fun v => by
+      rw [Fintype.card_sigma]
+      calc ∑ e : {e : Sym2 W // e ∈ G.edgeFinset},
+              Fintype.card ({s : Bool // edgeEnd e s = v} × Fin (f e.1))
+          = ∑ e ∈ G.edgeFinset.attach, if v ∈ e.1 then f e.1 else 0 := by
+              refine Finset.sum_bij (fun e _ => e) (fun _ _ => Finset.mem_attach _ _)
+                (fun _ _ _ _ h => h) (fun e _ => ⟨e, Finset.mem_univ _, rfl⟩) fun e _ => ?_
+              rw [Fintype.card_prod, Fintype.card_fin]
+              by_cases hve : v ∈ e.1
+              · obtain ⟨s₀, hs₀⟩ := (mem_edge_iff_exists_side e v).mp hve
+                have hc1 : Fintype.card {s : Bool // edgeEnd e s = v} = 1 :=
+                  Fintype.card_eq_one_iff.mpr ⟨⟨s₀, hs₀⟩, fun s =>
+                    Subtype.ext (edgeEnd_unique_side e (s.2.trans hs₀.symm))⟩
+                simp [hve, hc1]
+              · have hc0 : Fintype.card {s : Bool // edgeEnd e s = v} = 0 :=
+                  Fintype.card_eq_zero_iff.mpr ⟨fun s => hve ((mem_edge_iff_exists_side e v).mpr ⟨s.1, s.2⟩)⟩
+                simp [hve, hc0]
+        _ = ∑ e ∈ incidentEdges G v, f e := by
+              rw [Finset.sum_attach G.edgeFinset (fun e => if v ∈ e then f e else 0),
+                ← Finset.sum_filter]; rfl
+        _ ≤ b v := hf.2.2 v
+    have hinj_ex : ∀ v : W, ∃ ι : Used v → Fin (b v), Function.Injective ι := fun v => by
+      obtain ⟨ι⟩ := Function.Embedding.nonempty_of_card_le (α := Used v) (β := Fin (b v))
+        (by simpa [Fintype.card_fin] using hcard_used v)
+      exact ⟨ι, ι.injective⟩
+    let ι (v : W) : Used v → Fin (b v) := (hinj_ex v).choose
+    have hι_inj : ∀ v : W, Function.Injective (ι v) := fun v => (hinj_ex v).choose_spec
+    let Mcell (e : {e : Sym2 W // e ∈ G.edgeFinset}) (k : Fin (u e.1)) :
+        Finset (Sym2 (TutteVert G b u)) :=
+      if hk : k.1 < f e.1 then
+        {s(Sum.inl ⟨edgeEnd e false, ι (edgeEnd e false) ⟨e, ⟨false, rfl⟩, ⟨k.1, hk⟩⟩⟩,
+           Sum.inr ⟨e, false, k⟩),
+         s(Sum.inl ⟨edgeEnd e true, ι (edgeEnd e true) ⟨e, ⟨true, rfl⟩, ⟨k.1, hk⟩⟩⟩,
+           Sum.inr ⟨e, true, k⟩)}
+      else {s(Sum.inr ⟨e, false, k⟩, Sum.inr ⟨e, true, k⟩)}
+    let M : Finset (Sym2 (TutteVert G b u)) :=
+      G.edgeFinset.attach.biUnion fun e => (Finset.univ : Finset (Fin (u e.1))).biUnion (Mcell e)
+    have hM_sub : M ⊆ H.edgeFinset := fun g hg => by
+      obtain ⟨e, _, hg'⟩ := Finset.mem_biUnion.mp hg
+      obtain ⟨k, _, hg''⟩ := Finset.mem_biUnion.mp hg'
+      rw [SimpleGraph.mem_edgeFinset]
+      dsimp only [Mcell] at hg''
+      split_ifs at hg'' with hk
+      · simp only [Finset.mem_insert, Finset.mem_singleton] at hg''
+        rcases hg'' with rfl | rfl <;> exact rfl
+      · simp only [Finset.mem_singleton] at hg''; subst hg''; exact ⟨rfl, rfl, by decide⟩
+    have hM_deg : ∀ z : TutteVert G b u, (M.filter fun g => z ∈ g).card ≤ 1 := by
+      intro z
+      refine Finset.card_le_one.mpr fun g₁ hg₁ g₂ hg₂ => ?_
+      obtain ⟨h1M, hz1⟩ := Finset.mem_filter.mp hg₁
+      obtain ⟨h2M, hz2⟩ := Finset.mem_filter.mp hg₂
+      obtain ⟨e₁, _, h1'⟩ := Finset.mem_biUnion.mp h1M
+      obtain ⟨k₁, _, h1''⟩ := Finset.mem_biUnion.mp h1'
+      obtain ⟨e₂, _, h2'⟩ := Finset.mem_biUnion.mp h2M
+      obtain ⟨k₂, _, h2''⟩ := Finset.mem_biUnion.mp h2'
+      cases z with
+      | inl p =>
+        rcases p with ⟨v, i⟩
+        dsimp only [Mcell] at h1'' h2''
+        split_ifs at h1'' with hk1 <;> split_ifs at h2'' with hk2
+        · simp only [Finset.mem_insert, Finset.mem_singleton] at h1'' h2''
+          have hex1 : ∃ s₁ : Bool, ∃ hs₁ : edgeEnd e₁ s₁ = v,
+              ι v ⟨e₁, ⟨s₁, hs₁⟩, ⟨k₁.1, hk1⟩⟩ = i ∧
+              g₁ = s(Sum.inl ⟨v, i⟩, Sum.inr ⟨e₁, s₁, k₁⟩) := by
+            rcases h1'' with rfl | rfl
+            · rcases Sym2.mem_iff.mp hz1 with h | h
+              · have hs := Sigma.mk.inj (Sum.inl.inj h)
+                have hv : edgeEnd e₁ false = v := hs.1.symm; subst hv
+                exact ⟨false, rfl, (eq_of_heq hs.2).symm, by rw [(eq_of_heq hs.2).symm]⟩
+              · cases h
+            · rcases Sym2.mem_iff.mp hz1 with h | h
+              · have hs := Sigma.mk.inj (Sum.inl.inj h)
+                have hv : edgeEnd e₁ true = v := hs.1.symm; subst hv
+                exact ⟨true, rfl, (eq_of_heq hs.2).symm, by rw [(eq_of_heq hs.2).symm]⟩
+              · cases h
+          have hex2 : ∃ s₂ : Bool, ∃ hs₂ : edgeEnd e₂ s₂ = v,
+              ι v ⟨e₂, ⟨s₂, hs₂⟩, ⟨k₂.1, hk2⟩⟩ = i ∧
+              g₂ = s(Sum.inl ⟨v, i⟩, Sum.inr ⟨e₂, s₂, k₂⟩) := by
+            rcases h2'' with rfl | rfl
+            · rcases Sym2.mem_iff.mp hz2 with h | h
+              · have hs := Sigma.mk.inj (Sum.inl.inj h)
+                have hv : edgeEnd e₂ false = v := hs.1.symm; subst hv
+                exact ⟨false, rfl, (eq_of_heq hs.2).symm, by rw [(eq_of_heq hs.2).symm]⟩
+              · cases h
+            · rcases Sym2.mem_iff.mp hz2 with h | h
+              · have hs := Sigma.mk.inj (Sum.inl.inj h)
+                have hv : edgeEnd e₂ true = v := hs.1.symm; subst hv
+                exact ⟨true, rfl, (eq_of_heq hs.2).symm, by rw [(eq_of_heq hs.2).symm]⟩
+              · cases h
+          obtain ⟨s₁, hs₁, hi1, rfl⟩ := hex1
+          obtain ⟨s₂, hs₂, hi2, rfl⟩ := hex2
+          have hu_eq := hι_inj v (hi1.trans hi2.symm)
+          have he_eq : e₁ = e₂ := congrArg Sigma.fst hu_eq
+          subst he_eq
+          have hpair_eq := eq_of_heq (Sigma.mk.inj hu_eq).2
+          have hs_eq : s₁ = s₂ := congrArg (fun p => p.1.1) hpair_eq
+          have hk_eq : k₁ = k₂ := Fin.ext (congrArg (fun p => p.2.1) hpair_eq)
+          subst hs_eq hk_eq; rfl
+        · simp only [Finset.mem_singleton] at h2''; subst h2''; simp at hz2
+        · simp only [Finset.mem_singleton] at h1''; subst h1''; simp at hz1
+        · simp only [Finset.mem_singleton] at h1''; subst h1''; simp at hz1
+      | inr q =>
+        rcases q with ⟨e, s, k⟩
+        have hmem_cell : ∀ (e' : {e : Sym2 W // e ∈ G.edgeFinset}) (k' : Fin (u e'.1))
+            {g : Sym2 (TutteVert G b u)}, g ∈ Mcell e' k' →
+            Sum.inr ⟨e, s, k⟩ ∈ g → e' = e ∧ k'.1 = k.1 := by
+          intro e' k' g hg hzg
+          dsimp only [Mcell] at hg
+          split_ifs at hg with hk
+          · simp only [Finset.mem_insert, Finset.mem_singleton] at hg
+            rcases hg with rfl | rfl
+            · rcases Sym2.mem_iff.mp hzg with h | h
+              · cases h
+              · have heq := Sum.inr.inj h
+                have he : e = e' := congrArg Sigma.fst heq; subst he
+                exact ⟨rfl, (congrArg Fin.val (Prod.mk.inj (eq_of_heq (Sigma.mk.inj heq).2)).2).symm⟩
+            · rcases Sym2.mem_iff.mp hzg with h | h
+              · cases h
+              · have heq := Sum.inr.inj h
+                have he : e = e' := congrArg Sigma.fst heq; subst he
+                exact ⟨rfl, (congrArg Fin.val (Prod.mk.inj (eq_of_heq (Sigma.mk.inj heq).2)).2).symm⟩
+          · simp only [Finset.mem_singleton] at hg; subst hg
+            rcases Sym2.mem_iff.mp hzg with h | h <;>
+              (have heq := Sum.inr.inj h
+               have he : e = e' := congrArg Sigma.fst heq; subst he
+               exact ⟨rfl, (congrArg Fin.val (Prod.mk.inj (eq_of_heq (Sigma.mk.inj heq).2)).2).symm⟩)
+        obtain ⟨he1, hk1e⟩ := hmem_cell e₁ k₁ h1'' hz1
+        obtain ⟨he2, hk2e⟩ := hmem_cell e₂ k₂ h2'' hz2
+        subst he1 he2
+        have hke : k₁ = k₂ := Fin.ext (hk1e.trans hk2e.symm)
+        subst hke
+        dsimp only [Mcell] at h1'' h2''
+        split_ifs at h1'' h2'' with hk
+        · simp only [Finset.mem_insert, Finset.mem_singleton] at h1'' h2''
+          rcases h1'' with rfl | rfl <;> rcases h2'' with rfl | rfl
+          · rfl
+          · exfalso; rcases Sym2.mem_iff.mp hz1 with h | h; cases h
+            rcases Sym2.mem_iff.mp hz2 with h' | h'; cases h'
+            have hs1 := (Prod.mk.inj (eq_of_heq (Sigma.mk.inj (Sum.inr.inj h)).2)).1
+            have hs2 := (Prod.mk.inj (eq_of_heq (Sigma.mk.inj (Sum.inr.inj h')).2)).1
+            rw [hs1] at hs2; cases hs2
+          · exfalso; rcases Sym2.mem_iff.mp hz1 with h | h; cases h
+            rcases Sym2.mem_iff.mp hz2 with h' | h'; cases h'
+            have hs1 := (Prod.mk.inj (eq_of_heq (Sigma.mk.inj (Sum.inr.inj h)).2)).1
+            have hs2 := (Prod.mk.inj (eq_of_heq (Sigma.mk.inj (Sum.inr.inj h')).2)).1
+            rw [hs1] at hs2; cases hs2
+          · rfl
+        · simp only [Finset.mem_singleton] at h1'' h2''; rw [h1'', h2'']
+    have hM_card : M.card = ∑ e ∈ G.edgeFinset, (u e + f e) := by
+      have htag : ∀ (e : {e : Sym2 W // e ∈ G.edgeFinset}) (k : Fin (u e.1))
+          (g : Sym2 (TutteVert G b u)), g ∈ Mcell e k →
+          (∃ q, Sum.inr q ∈ g) ∧ (∀ q, Sum.inr q ∈ g → q.1 = e ∧ q.2.2.1 = k.1) := by
+        intro e k g hg
+        dsimp only [Mcell] at hg
+        split_ifs at hg with hk
+        · simp only [Finset.mem_insert, Finset.mem_singleton] at hg
+          rcases hg with rfl | rfl
+          · refine ⟨⟨⟨e, false, k⟩, Sym2.mem_mk_right _ _⟩, fun q hq => ?_⟩
+            rcases Sym2.mem_iff.mp hq with h | h
+            · cases h
+            · have heq := Sum.inr.inj h
+              rcases q with ⟨qe, qs, qk⟩
+              have he : qe = e := congrArg Sigma.fst heq; subst qe
+              exact ⟨rfl, congrArg Fin.val (Prod.mk.inj (eq_of_heq (Sigma.mk.inj heq).2)).2⟩
+          · refine ⟨⟨⟨e, true, k⟩, Sym2.mem_mk_right _ _⟩, fun q hq => ?_⟩
+            rcases Sym2.mem_iff.mp hq with h | h
+            · cases h
+            · have heq := Sum.inr.inj h
+              rcases q with ⟨qe, qs, qk⟩
+              have he : qe = e := congrArg Sigma.fst heq; subst qe
+              exact ⟨rfl, congrArg Fin.val (Prod.mk.inj (eq_of_heq (Sigma.mk.inj heq).2)).2⟩
+        · simp only [Finset.mem_singleton] at hg; subst hg
+          refine ⟨⟨⟨e, false, k⟩, Sym2.mem_mk_left _ _⟩, fun q hq => ?_⟩
+          rcases Sym2.mem_iff.mp hq with h | h <;>
+            (have heq := Sum.inr.inj h
+             rcases q with ⟨qe, qs, qk⟩
+             have he : qe = e := congrArg Sigma.fst heq; subst qe
+             exact ⟨rfl, congrArg Fin.val (Prod.mk.inj (eq_of_heq (Sigma.mk.inj heq).2)).2⟩)
+      have hdisj_e : ((G.edgeFinset.attach : Finset {e : Sym2 W // e ∈ G.edgeFinset}) :
+          Set {e : Sym2 W // e ∈ G.edgeFinset}).PairwiseDisjoint
+          (fun e => (Finset.univ : Finset (Fin (u e.1))).biUnion (Mcell e)) := by
+        intro e₁ _ e₂ _ hne; change Disjoint _ _; rw [Finset.disjoint_left]; intro g h1 h2
+        obtain ⟨k₁, _, h1'⟩ := Finset.mem_biUnion.mp h1
+        obtain ⟨k₂, _, h2'⟩ := Finset.mem_biUnion.mp h2
+        obtain ⟨⟨q, hq⟩, hall1⟩ := htag e₁ k₁ g h1'
+        have hall2 := (htag e₂ k₂ g h2').2 q hq
+        exact hne ((hall1 q hq).1.symm.trans hall2.1)
+      rw [Finset.card_biUnion hdisj_e, ← Finset.sum_attach G.edgeFinset (fun e => u e + f e)]
+      refine Finset.sum_congr rfl fun e _ => ?_
+      have hdisj_k : ((Finset.univ : Finset (Fin (u e.1))) : Set (Fin (u e.1))).PairwiseDisjoint (Mcell e) := by
+        intro k₁ _ k₂ _ hne; change Disjoint _ _; rw [Finset.disjoint_left]; intro g h1 h2
+        obtain ⟨⟨q, hq⟩, hall1⟩ := htag e k₁ g h1
+        have hall2 := (htag e k₂ g h2).2 q hq
+        exact hne (Fin.ext ((hall1 q hq).2.symm.trans hall2.2))
+      rw [Finset.card_biUnion hdisj_k]
+      calc ∑ k : Fin (u e.1), (Mcell e k).card
+          = ∑ k : Fin (u e.1), (1 + if k.1 < f e.1 then 1 else 0) :=
+            Finset.sum_congr rfl fun k _ => by
+              dsimp only [Mcell]
+              split_ifs with hk
+              · rw [Finset.card_pair (by
+                  intro heq
+                  rcases Sym2.eq_iff.mp heq with ⟨_, hr⟩ | ⟨hr, _⟩
+                  · exact absurd (Prod.mk.inj (eq_of_heq (Sigma.mk.inj (Sum.inr.inj hr)).2)).1 (by decide)
+                  · cases hr)]
+              · simp
+        _ = u e.1 + f e.1 := by
+            rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+              smul_eq_mul, mul_one, ← Finset.card_filter]
+            have hle := hf.2.1 e.1 e.2
+            have hc : (Finset.univ.filter fun k : Fin (u e.1) => k.1 < f e.1).card = f e.1 := by
+              calc _ = (Finset.range (f e.1)).card := Finset.card_bij (fun k _ => k.1)
+                    (fun k hk => Finset.mem_range.mpr (Finset.mem_filter.mp hk).2)
+                    (fun k₁ _ k₂ _ h => Fin.ext h)
+                    (fun m hm => ⟨⟨m, lt_of_lt_of_le (Finset.mem_range.mp hm) hle⟩,
+                      Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hm⟩, rfl⟩)
+                _ = f e.1 := Finset.card_range _
+            omega
+    have hle := IsMatching.card_le_matchingNumber (⟨hM_sub, hM_deg⟩ : IsMatching H M)
+    rw [hM_card, Finset.sum_add_distrib] at hle
+    omega
+  -- Choose a Tutte–Berge barrier `U₀` maximizing `oddComponents (H - U) - |U|` and minimizing `|U|`.
+  obtain ⟨Uinit, hTB⟩ := tutte_berge_formula H
+  have hdef_max : ∀ U : Finset (TutteVert G b u),
+      (oddComponents (deleteVerts H U) : ℤ) - (U.card : ℤ) ≤
+      (Fintype.card (TutteVert G b u) : ℤ) - 2 * (matchingNumber H : ℤ) := by
+    intro U
+    obtain ⟨M₀, hM₀, hM₀c⟩ := exists_isMaxMatching H
+    have hw := tutte_berge_weak H M₀ U hM₀
+    rw [hM₀c] at hw; omega
+  let OPT : Finset (Finset (TutteVert G b u)) := Finset.univ.filter fun U =>
+    (oddComponents (deleteVerts H U) : ℤ) - (U.card : ℤ) =
+    (Fintype.card (TutteVert G b u) : ℤ) - 2 * (matchingNumber H : ℤ)
+  have hOPT_ne : OPT.Nonempty := ⟨Uinit, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega⟩⟩
+  obtain ⟨U, hU_opt, hU_min⟩ := Finset.exists_min_image OPT Finset.card hOPT_ne
+  have hU_eq : (oddComponents (deleteVerts H U) : ℤ) - (U.card : ℤ) =
+      (Fintype.card (TutteVert G b u) : ℤ) - 2 * (matchingNumber H : ℤ) :=
+    (Finset.mem_filter.mp hU_opt).2
+  -- General 1-vertex removal lemma: if `x ∈ U` has neighbors in `deleteVerts H U` belonging to
+  -- at most 2 connected components, then `x ∉ U` (contradicts minimality of `U.card`!).
+  have herase_contra : ∀ x ∈ U,
+      (∃ Cset : Finset (deleteVerts H U).ConnectedComponent, Cset.card ≤ 2 ∧
+        ∀ y : {z : TutteVert G b u // z ∉ U}, H.Adj x y.1 →
+          (deleteVerts H U).connectedComponentMk y ∈ Cset) → False := by
+    intro x hx ⟨Cset, hCcard, hCnb⟩
+    let H₀ := deleteVerts H U
+    let H₁ := deleteVerts H (U.erase x)
+    let x₁ : {z : TutteVert G b u // z ∉ U.erase x} := ⟨x, Finset.notMem_erase x U⟩
+    let ι : H₀ →g H₁ := ⟨fun y => ⟨y.1, fun hm => y.2 (Finset.mem_of_mem_erase hm)⟩, fun h => h⟩
+    let fC : H₀.ConnectedComponent → H₁.ConnectedComponent := SimpleGraph.ConnectedComponent.map ι
+    have hwalk_in : ∀ {a c : {z : TutteVert G b u // z ∉ U.erase x}}, H₁.Walk a c →
+        (∀ w, H₁.Reachable a w → w ≠ x₁) →
+        (ha : a.1 ∉ U) → (hc : c.1 ∉ U) → H₀.Reachable ⟨a.1, ha⟩ ⟨c.1, hc⟩ := by
+      intro a c p; induction p with
+      | nil => intro _ _ _; exact SimpleGraph.Reachable.refl _
+      | @cons a m c ham p' ihp =>
+        intro hno ha hc
+        have hmne : m ≠ x₁ := hno m (SimpleGraph.Adj.reachable ham)
+        have hmU : m.1 ∉ U := fun hm' => m.2 (Finset.mem_erase.mpr ⟨fun heq => hmne (Subtype.ext heq), hm'⟩)
+        exact SimpleGraph.Reachable.trans
+          (SimpleGraph.Adj.reachable (G := H₀) (u := ⟨a.1, ha⟩) (v := ⟨m.1, hmU⟩) ham)
+          (ihp (fun w hw => hno w ((SimpleGraph.Adj.reachable ham).trans hw)) hmU hc)
+    -- Components outside `Cset` map bijectively to components of `H₁` not equal to `comp(x₁)`.
+    have hno_x : ∀ y : {z // z ∉ U}, H₀.connectedComponentMk y ∉ Cset → ¬ H₁.Reachable x₁ (ι y) := by
+      intro y hy ⟨w⟩
+      have hrev : ∀ {a c : {z // z ∉ U.erase x}}, H₁.Walk a c →
+          c = x₁ → (ha_ne : a ≠ x₁) →
+          ∃ z : {z // z ∉ U}, H.Adj x z.1 ∧ H₀.Reachable z
+            ⟨a.1, fun hm => a.2 (Finset.mem_erase.mpr ⟨fun heq => ha_ne (Subtype.ext heq), hm⟩)⟩ := by
+        intro a c p; induction p with
+        | nil => intro hc ha; exact absurd hc ha
+        | @cons a m c ham p' ihp =>
+          intro hc ha
+          by_cases hm : m = x₁
+          · subst hm
+            exact ⟨⟨a.1, fun hm' => a.2 (Finset.mem_erase.mpr ⟨fun heq => ha (Subtype.ext heq), hm'⟩)⟩,
+              ham.symm, SimpleGraph.Reachable.refl _⟩
+          · obtain ⟨z, hxz, hz⟩ := ihp hc hm
+            exact ⟨z, hxz, hz.trans (SimpleGraph.Adj.reachable ham.symm)⟩
+      have hyne : ι y ≠ x₁ := fun heq => y.2 ((congrArg Subtype.val heq) ▸ hx)
+      obtain ⟨z, hxz, hz⟩ := hrev w.reverse rfl hyne
+      exact hy ((SimpleGraph.ConnectedComponent.sound hz) ▸ hCnb z hxz)
+    have hpres_size : ∀ K : H₀.ConnectedComponent, (∀ y : {z // z ∉ U}, H₀.connectedComponentMk y = K → ¬ H₁.Reachable x₁ (ι y)) →
+        (compVerts H₁ (fC K)).card = (compVerts H₀ K).card := fun K hnoK => by
+      exact (Finset.card_bij (s := compVerts H₀ K) (t := compVerts H₁ (fC K)) (fun y _ => ι y)
+        (fun y hy => mem_compVerts.mpr (by
+          change fC (H₀.connectedComponentMk y) = fC K
+          rw [mem_compVerts.mp hy]))
+        (fun y₁ _ y₂ _ heq => Subtype.ext (show y₁.1 = y₂.1 from congrArg (fun z : {v : TutteVert G b u // v ∉ U.erase x} => z.1) heq))
+        (fun z hz => by
+          obtain ⟨y₀, rfl⟩ := K.exists_rep
+          have hreach : H₁.Reachable (ι y₀) z :=
+            SimpleGraph.ConnectedComponent.exact (mem_compVerts.mp hz).symm
+          have hzne : z ≠ x₁ := fun heq => hnoK y₀ rfl (by rw [← heq]; exact hreach.symm)
+          have hzU : z.1 ∉ U := fun hm => z.2 (Finset.mem_erase.mpr ⟨fun heq => hzne (Subtype.ext heq), hm⟩)
+          have hreach0 : H₀.Reachable y₀ ⟨z.1, hzU⟩ :=
+            hwalk_in hreach.some (fun w hw heq => hnoK y₀ rfl (by rw [← heq]; exact hw.symm)) y₀.2 hzU
+          exact ⟨⟨z.1, hzU⟩, mem_compVerts.mpr (SimpleGraph.ConnectedComponent.sound hreach0).symm, rfl⟩)).symm
+    -- Let `Kx := H₁.connectedComponentMk x₁`. Every vertex of `Kx` is `x₁` or lies in some `K ∈ Cset`.
+    let Kx : H₁.ConnectedComponent := H₁.connectedComponentMk x₁
+    have hKx_card : (compVerts H₁ Kx).card =
+        1 + ∑ K ∈ Cset.filter (fun K => fC K = Kx), (compVerts H₀ K).card := by
+      have hpart : compVerts H₁ Kx = {x₁} ∪
+          (Cset.filter (fun K => fC K = Kx)).biUnion fun K => (compVerts H₀ K).image ι := by
+        ext z; simp only [Finset.mem_union, Finset.mem_singleton, Finset.mem_biUnion,
+          Finset.mem_filter, Finset.mem_image, mem_compVerts]
+        constructor
+        · intro hz
+          by_cases hzx : z = x₁
+          · exact Or.inl hzx
+          · right
+            have hzU : z.1 ∉ U := fun hm => z.2 (Finset.mem_erase.mpr ⟨fun heq => hzx (Subtype.ext heq), hm⟩)
+            let K := H₀.connectedComponentMk ⟨z.1, hzU⟩
+            have hKeq : fC K = Kx := hz
+            have hKC : K ∈ Cset := by
+              by_contra hnot
+              exact hno_x ⟨z.1, hzU⟩ hnot (SimpleGraph.ConnectedComponent.exact hKeq.symm)
+            exact ⟨K, ⟨hKC, hKeq⟩, ⟨z.1, hzU⟩, rfl, rfl⟩
+        · rintro (rfl | ⟨K, ⟨_, hKeq⟩, y, hy, rfl⟩)
+          · rfl
+          · change fC (H₀.connectedComponentMk y) = Kx; rw [hy, hKeq]
+      have hdisj1 : Disjoint ({x₁} : Finset _)
+          ((Cset.filter (fun K => fC K = Kx)).biUnion fun K => (compVerts H₀ K).image ι) := by
+        rw [Finset.disjoint_left]; intro z hz1 hz2
+        rw [Finset.mem_singleton] at hz1; subst hz1
+        obtain ⟨K, _, hK2⟩ := Finset.mem_biUnion.mp hz2
+        obtain ⟨y, _, heq⟩ := Finset.mem_image.mp hK2
+        exact y.2 ((congrArg Subtype.val heq) ▸ hx)
+      have hdisj2 : ((Cset.filter (fun K => fC K = Kx)) : Set H₀.ConnectedComponent).PairwiseDisjoint
+          (fun K => (compVerts H₀ K).image ι) := fun K₁ _ K₂ _ hne => by
+        change Disjoint _ _
+        rw [Finset.disjoint_left]; intro z h1 h2
+        obtain ⟨y₁, hy₁, rfl⟩ := Finset.mem_image.mp h1
+        obtain ⟨y₂, hy₂, heq⟩ := Finset.mem_image.mp h2
+        have hyeq : y₁ = y₂ := Subtype.ext (show y₁.1 = y₂.1 from congrArg (fun z : {v : TutteVert G b u // v ∉ U.erase x} => z.1) heq.symm)
+        subst hyeq
+        exact hne ((mem_compVerts.mp hy₁).symm.trans (mem_compVerts.mp hy₂))
+      rw [hpart, Finset.card_union_of_disjoint hdisj1, Finset.card_singleton, Finset.card_biUnion hdisj2]
+      congr 1; refine Finset.sum_congr rfl fun K _ =>
+        Finset.card_image_of_injective _ (fun y₁ y₂ h => Subtype.ext (show y₁.1 = y₂.1 from congrArg (fun z : {v : TutteVert G b u // v ∉ U.erase x} => z.1) h))
+    -- Every component in `Cset` has `fC K = Kx` (since `x` is adjacent to a vertex of `K` if non-empty; WLOG prune `Cset`).
+    let Cact : Finset H₀.ConnectedComponent := Cset.filter fun K => fC K = Kx
+    let Codd := Finset.univ.filter fun K : H₀.ConnectedComponent => Odd (compVerts H₀ K).card
+    have hodd_ge : oddComponents H₀ ≤ oddComponents H₁ + 1 := by
+      -- Map `Codd \ Cact` injectively into `oddComponents H₁` (avoiding `Kx`).
+      let Cout := Codd \ Cact
+      have hmap_in : ∀ K ∈ Cout, fC K ∈ Finset.univ.filter (fun K' : H₁.ConnectedComponent =>
+          Odd (compVerts H₁ K').card) ∧ fC K ≠ Kx := by
+        intro K hK
+        obtain ⟨hKo, hKna⟩ := Finset.mem_sdiff.mp hK
+        have hneKx : fC K ≠ Kx := by
+          by_cases hKC : K ∈ Cset
+          · intro heq; exact hKna (Finset.mem_filter.mpr ⟨hKC, heq⟩)
+          · intro heq; obtain ⟨y₀, rfl⟩ := K.exists_rep
+            exact hno_x y₀ hKC (SimpleGraph.ConnectedComponent.exact heq.symm)
+        have hnoK : ∀ y : {z // z ∉ U}, H₀.connectedComponentMk y = K → ¬ H₁.Reachable x₁ (ι y) :=
+          fun y hy hr => hneKx (by
+            rw [← hy]
+            exact (SimpleGraph.ConnectedComponent.sound hr).symm)
+        exact ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+          (hpres_size K hnoK) ▸ (Finset.mem_filter.mp hKo).2⟩, hneKx⟩
+      have hmap_inj : Set.InjOn fC (Cout : Set H₀.ConnectedComponent) := by
+        intro K₁ h1 K₂ h2 heq
+        have hne1 : fC K₁ ≠ Kx := (hmap_in K₁ h1).2
+        obtain ⟨y₁, rfl⟩ := K₁.exists_rep
+        obtain ⟨y₂, rfl⟩ := K₂.exists_rep
+        have hreach : H₁.Reachable (ι y₁) (ι y₂) := SimpleGraph.ConnectedComponent.exact heq
+        have hreach0 : H₀.Reachable y₁ y₂ := hwalk_in hreach.some
+          (fun w hw heq' => hne1 (SimpleGraph.ConnectedComponent.sound (heq' ▸ hw))) y₁.2 y₂.2
+        exact SimpleGraph.ConnectedComponent.sound hreach0
+      let O1 := Finset.univ.filter fun K' : H₁.ConnectedComponent => Odd (compVerts H₁ K').card
+      have hCout_le : Cout.card ≤ (O1.erase Kx).card :=
+        Finset.card_le_card_of_injOn fC
+          (fun K hK => Finset.mem_erase.mpr ⟨(hmap_in K hK).2, (hmap_in K hK).1⟩) hmap_inj
+      have hCact_card : (Codd ∩ Cact).card ≤ 2 :=
+        (Finset.card_le_card Finset.inter_subset_right).trans
+          ((Finset.card_le_card (Finset.filter_subset _ _)).trans hCcard)
+      have hsplit : Cout.card + (Codd ∩ Cact).card = oddComponents H₀ := by
+        dsimp only [Cout, Codd]
+        rw [← Finset.card_union_of_disjoint (Finset.disjoint_sdiff_inter _ _), Finset.sdiff_union_inter]
+        unfold oddComponents; convert rfl
+      have hKx_odd : (Codd ∩ Cact).card = 0 ∨ (Codd ∩ Cact).card = 2 →
+          Odd (compVerts H₁ Kx).card := by
+        intro hpar
+        rw [hKx_card]
+        have hcap_eq : (Codd ∩ Cact).card = (Cact.filter fun K => Odd (compVerts H₀ K).card).card := by
+          congr 1; ext K
+          simp only [Finset.mem_inter, Codd, Finset.mem_filter, Finset.mem_univ, true_and]
+          exact and_comm
+        have hsum_mod : (∑ K ∈ Cact, (compVerts H₀ K).card) % 2 =
+            (Cact.filter fun K => Odd (compVerts H₀ K).card).card % 2 := by
+          have : ∑ K ∈ Cact, (compVerts H₀ K).card % 2 =
+              ∑ K ∈ Cact, if Odd (compVerts H₀ K).card then 1 else 0 :=
+            Finset.sum_congr rfl fun K _ => by
+              by_cases ho : Odd (compVerts H₀ K).card
+              · rw [ite_eq_left ho, Nat.odd_iff.mp ho]
+              · rw [ite_eq_right ho, Nat.even_iff.mp (Nat.not_odd_iff_even.mp ho)]
+          rw [Finset.sum_nat_mod, this, ← Finset.card_filter]
+        rw [Nat.odd_iff, Nat.add_mod, hsum_mod, ← hcap_eq]
+        rcases hpar with h0 | h2
+        · rw [h0]
+        · rw [h2]
+      have hO1_card : O1.card = oddComponents H₁ := by unfold oddComponents; convert rfl
+      have hodd_le' : oddComponents H₀ ≤ oddComponents H₁ + 1 := by
+        by_cases h2 : (Codd ∩ Cact).card = 2
+        · have hKxO : Kx ∈ O1 := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hKx_odd (Or.inr h2)⟩
+          have hO1_eq : (O1.erase Kx).card + 1 = oddComponents H₁ := by
+            rw [Finset.card_erase_of_mem hKxO, hO1_card]; have := Finset.card_pos.mpr ⟨Kx, hKxO⟩; omega
+          omega
+        · by_cases h0 : (Codd ∩ Cact).card = 0
+          · have hKxO : Kx ∈ O1 := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hKx_odd (Or.inl h0)⟩
+            have hO1_eq : (O1.erase Kx).card + 1 = oddComponents H₁ := by
+              rw [Finset.card_erase_of_mem hKxO, hO1_card]; have := Finset.card_pos.mpr ⟨Kx, hKxO⟩; omega
+            omega
+          · have h1 : (Codd ∩ Cact).card = 1 := by omega
+            have hle : (O1.erase Kx).card ≤ oddComponents H₁ :=
+              hO1_card ▸ Finset.card_le_card (Finset.erase_subset _ _)
+            omega
+      exact hodd_le'
+    have hcard_er : (U.erase x).card + 1 = U.card := by
+      rw [Finset.card_erase_of_mem hx]; have := Finset.card_pos.mpr ⟨x, hx⟩; omega
+    have hdef_er := hdef_max (U.erase x)
+    have hodd_ge' : oddComponents (deleteVerts H U) ≤ oddComponents (deleteVerts H (U.erase x)) + 1 := hodd_ge
+    have hopt_er : U.erase x ∈ OPT := Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega⟩
+    have hmin_le := hU_min (U.erase x) hopt_er
+    omega
+  -- Property 1: For every `v : W`, either ALL copies of `v` lie in `U`, or NONE lie in `U`.
+  have hS_all_or_none : ∀ v : W, (∀ i : Fin (b v), Sum.inl ⟨v, i⟩ ∈ U) ∨ (∀ i : Fin (b v), Sum.inl ⟨v, i⟩ ∉ U) := by
+    intro v
+    by_contra hmix
+    push Not at hmix
+    obtain ⟨⟨i₂, hi₂⟩, ⟨i₁, hi₁⟩⟩ := hmix
+    -- `v_i1 ∈ U` and `v_i2 ∉ U` have identical neighborhoods!
+    let K := (deleteVerts H U).connectedComponentMk ⟨Sum.inl ⟨v, i₂⟩, hi₂⟩
+    refine herase_contra (Sum.inl ⟨v, i₁⟩) hi₁ ⟨{K}, by simp, fun ⟨yv, hy⟩ hadj => ?_⟩
+    have hadj2 : (deleteVerts H U).Adj ⟨Sum.inl ⟨v, i₂⟩, hi₂⟩ ⟨yv, hy⟩ := by
+      cases yv with
+      | inl _ => exact False.elim hadj
+      | inr _ => exact hadj
+    simp only [Finset.mem_singleton]
+    exact (SimpleGraph.ConnectedComponent.sound (SimpleGraph.Adj.reachable hadj2)).symm
+  let S : Finset W := Finset.univ.filter fun v => ∀ i : Fin (b v), Sum.inl ⟨v, i⟩ ∈ U
+  let Tpred (v : W) : Prop := v ∉ S ∧
+    ∀ (e : {e : Sym2 W // e ∈ G.edgeFinset}) (s : Bool) (k : Fin (u e.1)),
+      edgeEnd e s = v → Sum.inr ⟨e, s, k⟩ ∈ U
+  let T : Finset W := Finset.univ.filter Tpred
+  have hmemT : ∀ v : W, v ∈ T ↔ Tpred v := fun v => by
+    simp only [T, Finset.mem_filter, Finset.mem_univ, true_and]
+  have hST_disj : Disjoint S T := Finset.disjoint_left.mpr fun v hvS hvT => ((hmemT v).mp hvT).1 hvS
+  have hinl_iff : ∀ (v : W) (i : Fin (b v)), Sum.inl ⟨v, i⟩ ∈ U ↔ v ∈ S := fun v i => by
+    constructor
+    · intro h; refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+      exact (hS_all_or_none v).resolve_right (fun hall => hall i h)
+    · intro h; exact (Finset.mem_filter.mp h).2 i
+  -- Property 2: `Sum.inr ⟨e, s, k⟩ ∈ U ↔ edgeEnd e s ∈ T`!
+  have hinr_iff : ∀ (e : {e : Sym2 W // e ∈ G.edgeFinset}) (s : Bool) (k : Fin (u e.1)),
+      Sum.inr ⟨e, s, k⟩ ∈ U ↔ edgeEnd e s ∈ T := by
+    intro e s k
+    constructor
+    · intro h
+      let v := edgeEnd e s
+      have hvnS : v ∉ S := by
+        intro hvS
+        -- `g = inr ⟨e, s, k⟩` has at most 1 neighbor outside `U` (`inr ⟨e, !s, k⟩`).
+        let g' : TutteVert G b u := Sum.inr ⟨e, !s, k⟩
+        by_cases hg' : g' ∈ U
+        · refine herase_contra _ h ⟨∅, by simp, fun ⟨yv, hy⟩ hadj => ?_⟩
+          cases yv with
+          | inl p =>
+            have hpv : v = p.1 := hadj
+            exact False.elim (hy ((hinl_iff p.1 p.2).mpr (hpv ▸ hvS)))
+          | inr q =>
+            rcases q with ⟨e', s', k'⟩; obtain ⟨he, hk, hs⟩ := hadj
+            subst he
+            have hk' : k' = k := Fin.ext hk.symm
+            have hs' : s' = !s := by cases s <;> cases s' <;> first | rfl | exact absurd rfl hs
+            subst hk' hs'; exact False.elim (hy hg')
+        · refine herase_contra _ h ⟨{(deleteVerts H U).connectedComponentMk ⟨g', hg'⟩}, by simp, fun ⟨yv, hy⟩ hadj => ?_⟩
+          simp only [Finset.mem_singleton]
+          cases yv with
+          | inl p =>
+            have hpv : v = p.1 := hadj
+            exact False.elim (hy ((hinl_iff p.1 p.2).mpr (hpv ▸ hvS)))
+          | inr q =>
+            rcases q with ⟨e', s', k'⟩; obtain ⟨he, hk, hs⟩ := hadj
+            subst he
+            have hk' : k' = k := Fin.ext hk.symm
+            have hs' : s' = !s := by cases s <;> cases s' <;> first | rfl | exact absurd rfl hs
+            subst hk' hs'; rfl
+      refine (hmemT v).mpr ⟨hvnS, ?_⟩
+      -- If `v` had ANY surviving gadget neighbor `h0 ∉ U`, all copies of `v` would share a single
+      -- component `K₁`, so `inr ⟨e, s, k⟩` would touch at most 2 components (`K₁` and `comp(g')`), contradiction!
+      by_contra hnot_all
+      push Not at hnot_all
+      obtain ⟨e₀, s₀, k₀, h0end, h0surv⟩ := hnot_all
+      let h0 : {z : TutteVert G b u // z ∉ U} := ⟨Sum.inr ⟨e₀, s₀, k₀⟩, h0surv⟩
+      let K₁ := (deleteVerts H U).connectedComponentMk h0
+      have hall_v_K1 : ∀ (i : Fin (b v)) (hi : Sum.inl ⟨v, i⟩ ∉ U),
+          (deleteVerts H U).connectedComponentMk ⟨Sum.inl ⟨v, i⟩, hi⟩ = K₁ := fun i hi =>
+        SimpleGraph.ConnectedComponent.sound (SimpleGraph.Adj.reachable (G := deleteVerts H U)
+          (show H.Adj (Sum.inl ⟨v, i⟩) (Sum.inr ⟨e₀, s₀, k₀⟩) from h0end))
+      let g' : TutteVert G b u := Sum.inr ⟨e, !s, k⟩
+      by_cases hg' : g' ∈ U
+      · refine herase_contra _ h ⟨{K₁}, by simp, fun ⟨yv, hy⟩ hadj => ?_⟩
+        simp only [Finset.mem_singleton]
+        cases yv with
+        | inl p =>
+          have hpv : p.1 = v := (show edgeEnd e s = p.1 from hadj).symm
+          rcases p with ⟨pv, pi⟩; dsimp only at hpv; subst hpv
+          exact hall_v_K1 pi hy
+        | inr q =>
+          rcases q with ⟨e', s', k'⟩; obtain ⟨he, hk, hs⟩ := hadj
+          subst he; have hk' : k' = k := Fin.ext hk.symm
+          have hs' : s' = !s := by cases s <;> cases s' <;> first | rfl | exact absurd rfl hs
+          subst hk' hs'; exact False.elim (hy hg')
+      · let K₂ := (deleteVerts H U).connectedComponentMk ⟨g', hg'⟩
+        refine herase_contra _ h ⟨{K₁, K₂}, Finset.card_le_two, fun ⟨yv, hy⟩ hadj => ?_⟩
+        simp only [Finset.mem_insert, Finset.mem_singleton]
+        cases yv with
+        | inl p =>
+          left; have hpv : p.1 = v := (show edgeEnd e s = p.1 from hadj).symm
+          rcases p with ⟨pv, pi⟩; dsimp only at hpv; subst hpv
+          exact hall_v_K1 pi hy
+        | inr q =>
+          right; rcases q with ⟨e', s', k'⟩; obtain ⟨he, hk, hs⟩ := hadj
+          subst he; have hk' : k' = k := Fin.ext hk.symm
+          have hs' : s' = !s := by cases s <;> cases s' <;> first | rfl | exact absurd rfl hs
+          subst hk' hs'; rfl
+    · intro hT; exact ((hmemT (edgeEnd e s)).mp hT).2 e s k rfl
+  -- Exact count of `U.card`.
+  have hU_card : U.card = (∑ v ∈ S, b v) + (∑ v ∈ T, ∑ e ∈ incidentEdges G v, u e) := by
+    let US : Finset (TutteVert G b u) := U.filter fun z => match z with | Sum.inl _ => True | Sum.inr _ => False
+    let UT : Finset (TutteVert G b u) := U.filter fun z => match z with | Sum.inl _ => False | Sum.inr _ => True
+    have hUS_disj : Disjoint US UT := Finset.disjoint_left.mpr fun z h1 h2 => by
+      cases z <;> simp [US, UT] at h1 h2
+    have hU_eq_u : US ∪ UT = U := by
+      ext z; cases z <;> simp [US, UT]
+    have hUS_card : US.card = ∑ v ∈ S, b v := by
+      have hsig : (S.sigma fun v => (Finset.univ : Finset (Fin (b v)))).card = ∑ v ∈ S, b v := by simp [Finset.card_sigma]
+      rw [← hsig]
+      refine Finset.card_bij
+        (fun z hz => match z with
+          | Sum.inl p => p
+          | Sum.inr _ => ⟨Classical.choice (by
+              have := (Finset.mem_filter.mp hz).2; simp at this),
+              ⟨0, hb_pos _⟩⟩)
+        (fun z hz => by
+          cases z with
+          | inl p => exact Finset.mem_sigma.mpr ⟨(hinl_iff p.1 p.2).mp (Finset.mem_filter.mp hz).1, Finset.mem_univ _⟩
+          | inr _ => simp [US] at hz)
+        (fun z₁ hz₁ z₂ hz₂ heq => by
+          cases z₁ <;> cases z₂ <;> simp only [US, Finset.mem_filter, and_false] at hz₁ hz₂
+          exact congrArg Sum.inl heq)
+        (fun p hp => ⟨Sum.inl p,
+          Finset.mem_filter.mpr ⟨(hinl_iff p.1 p.2).mpr (Finset.mem_sigma.mp hp).1, trivial⟩, rfl⟩)
+    have hUT_card : UT.card = ∑ v ∈ T, ∑ e ∈ incidentEdges G v, u e := by
+      let Tot := T.sigma fun v => (incidentEdges G v).sigma fun e => (Finset.univ : Finset (Fin (u e)))
+      have hTot_card : Tot.card = ∑ v ∈ T, ∑ e ∈ incidentEdges G v, u e := by
+        simp [Tot, Finset.card_sigma]
+      rw [← hTot_card]
+      symm
+      refine Finset.card_bij
+        (fun p hp =>
+          let hpI := (Finset.mem_sigma.mp (Finset.mem_sigma.mp hp).2).1
+          let e' : {e : Sym2 W // e ∈ G.edgeFinset} := ⟨p.2.1, (mem_incidentEdges.mp hpI).1⟩
+          let s : Bool := (mem_edge_iff_exists_side e' p.1).mp (mem_incidentEdges.mp hpI).2 |>.choose
+          (Sum.inr ⟨e', s, p.2.2⟩ : TutteVert G b u))
+        (fun p hp => by
+          obtain ⟨hpT, hp2⟩ := Finset.mem_sigma.mp hp
+          obtain ⟨hpI, _⟩ := Finset.mem_sigma.mp hp2
+          let e' : {e : Sym2 W // e ∈ G.edgeFinset} := ⟨p.2.1, (mem_incidentEdges.mp hpI).1⟩
+          have hs_spec : edgeEnd e' _ = p.1 :=
+            ((mem_edge_iff_exists_side e' p.1).mp (mem_incidentEdges.mp hpI).2).choose_spec
+          exact Finset.mem_filter.mpr ⟨(hinr_iff _ _ _).mpr (hs_spec.symm ▸ hpT), trivial⟩)
+        (fun p₁ hp₁ p₂ hp₂ heq => by
+          obtain ⟨_, h12⟩ := Finset.mem_sigma.mp hp₁; obtain ⟨h1I, _⟩ := Finset.mem_sigma.mp h12
+          obtain ⟨_, h22⟩ := Finset.mem_sigma.mp hp₂; obtain ⟨h2I, _⟩ := Finset.mem_sigma.mp h22
+          have hq := Sum.inr.inj heq
+          have he : p₁.2.1 = p₂.2.1 := congrArg (fun x => x.1.1) hq
+          have hs1 := ((mem_edge_iff_exists_side ⟨p₁.2.1, (mem_incidentEdges.mp h1I).1⟩ p₁.1).mp (mem_incidentEdges.mp h1I).2).choose_spec
+          have hs2 := ((mem_edge_iff_exists_side ⟨p₂.2.1, (mem_incidentEdges.mp h2I).1⟩ p₂.1).mp (mem_incidentEdges.mp h2I).2).choose_spec
+          rcases p₁ with ⟨v₁, e₁, k₁⟩; rcases p₂ with ⟨v₂, e₂, k₂⟩
+          dsimp only at he hq hs1 hs2; subst he
+          have hpair := Prod.mk.inj (eq_of_heq (Sigma.mk.inj hq).2)
+          have hv : v₁ = v₂ := by rw [← hs1, ← hs2, hpair.1]
+          subst hv
+          have hk : k₁ = k₂ := hpair.2
+          subst hk; rfl)
+        (fun z hz => by
+          cases z with
+          | inl _ => simp only [UT, Finset.mem_filter, and_false] at hz
+          | inr q =>
+            rcases q with ⟨e', s, k⟩
+            have hvT : edgeEnd e' s ∈ T := (hinr_iff e' s k).mp (Finset.mem_filter.mp hz).1
+            have hinc : e'.1 ∈ incidentEdges G (edgeEnd e' s) :=
+              mem_incidentEdges.mpr ⟨e'.2, (mem_edge_iff_exists_side e' _).mpr ⟨s, rfl⟩⟩
+            refine ⟨⟨edgeEnd e' s, e'.1, k⟩,
+              Finset.mem_sigma.mpr ⟨hvT, Finset.mem_sigma.mpr ⟨hinc, Finset.mem_univ _⟩⟩, ?_⟩
+            have hs_eq : ((mem_edge_iff_exists_side e' (edgeEnd e' s)).mp
+                ((mem_edge_iff_exists_side e' _).mpr ⟨s, rfl⟩)).choose = s :=
+              edgeEnd_unique_side e' (((mem_edge_iff_exists_side e' (edgeEnd e' s)).mp
+                ((mem_edge_iff_exists_side e' _).mpr ⟨s, rfl⟩)).choose_spec)
+            exact congrArg Sum.inr (Sigma.ext rfl (heq_of_eq (Prod.ext hs_eq rfl))))
+    rw [← hU_eq_u, Finset.card_union_of_disjoint hUS_disj, hUS_card, hUT_card]
+  -- Exact count of `oddComponents (deleteVerts H U)`.
+  let H₀ := deleteVerts H U
+  let G₀ := deleteVerts G (S ∪ T)
+  have hodd_count : oddComponents H₀ =
+      (∑ v ∈ T, b v) + (∑ e ∈ betweenEdges G S T, u e) +
+      (Finset.univ.filter fun K : G₀.ConnectedComponent =>
+        let UK := (compVerts G₀ K).image Subtype.val
+        Odd (∑ v ∈ UK, b v + ∑ e ∈ betweenEdges G UK T, u e)).card := by
+    let O_T := Finset.univ.filter fun K : H₀.ConnectedComponent =>
+      ∃ (v : W) (_ : v ∈ T) (i : Fin (b v)) (hi : Sum.inl ⟨v, i⟩ ∉ U), K = H₀.connectedComponentMk ⟨Sum.inl ⟨v, i⟩, hi⟩
+    let O_ST := Finset.univ.filter fun K : H₀.ConnectedComponent =>
+      ∃ (e : {e : Sym2 W // e ∈ G.edgeFinset}) (s : Bool) (k : Fin (u e.1))
+        (_ : edgeEnd e s ∈ S) (_ : edgeEnd e (!s) ∈ T) (hi : Sum.inr ⟨e, s, k⟩ ∉ U),
+        K = H₀.connectedComponentMk ⟨Sum.inr ⟨e, s, k⟩, hi⟩
+    let O_G := Finset.univ.filter fun K : H₀.ConnectedComponent =>
+      ∃ (v : W) (hv : v ∉ S ∪ T) (i : Fin (b v)) (hi : Sum.inl ⟨v, i⟩ ∉ U),
+        K = H₀.connectedComponentMk ⟨Sum.inl ⟨v, i⟩, hi⟩ ∧ Odd (compVerts H₀ K).card
+    have hOT_iso : ∀ (v : W) (hvT : v ∈ T) (i : Fin (b v)) (hi : Sum.inl ⟨v, i⟩ ∉ U) (w : {x // x ∉ U}),
+        H₀.Reachable ⟨Sum.inl ⟨v, i⟩, hi⟩ w → w = ⟨Sum.inl ⟨v, i⟩, hi⟩ := by
+      intro v hvT i hi w hr
+      obtain ⟨pw⟩ := hr
+      cases pw with
+      | nil => rfl
+      | @cons _ m _ ham _ =>
+        cases hm : m.1 with
+        | inl _ => change H.Adj (Sum.inl ⟨v, i⟩) m.1 at ham; rw [hm] at ham; exact False.elim ham
+        | inr q =>
+          rcases q with ⟨e, s, k⟩
+          have hadj_eq : edgeEnd e s = v := by change H.Adj (Sum.inl ⟨v, i⟩) m.1 at ham; rw [hm] at ham; exact ham
+          exact False.elim (m.2 (hm ▸ (hinr_iff e s k).mpr (hadj_eq ▸ hvT)))
+    have hOST_iso : ∀ (e : {e : Sym2 W // e ∈ G.edgeFinset}) (s : Bool) (k : Fin (u e.1))
+        (hS : edgeEnd e s ∈ S) (hT : edgeEnd e (!s) ∈ T) (hi : Sum.inr ⟨e, s, k⟩ ∉ U) (w : {x // x ∉ U}),
+        H₀.Reachable ⟨Sum.inr ⟨e, s, k⟩, hi⟩ w → w = ⟨Sum.inr ⟨e, s, k⟩, hi⟩ := by
+      intro e s k hS hT hi w hr
+      obtain ⟨pw⟩ := hr
+      cases pw with
+      | nil => rfl
+      | @cons _ m _ ham _ =>
+        cases hm : m.1 with
+        | inl p =>
+          have hadj_eq : edgeEnd e s = p.1 := by change H.Adj (Sum.inr ⟨e, s, k⟩) m.1 at ham; rw [hm] at ham; exact ham
+          exact False.elim (m.2 (hm ▸ (hinl_iff p.1 p.2).mpr (hadj_eq ▸ hS)))
+        | inr q =>
+          rcases q with ⟨e', s', k'⟩
+          have hrel : e = e' ∧ k.1 = k'.1 ∧ s ≠ s' := by
+            change H.Adj (Sum.inr ⟨e, s, k⟩) m.1 at ham; rw [hm] at ham; exact ham
+          obtain ⟨he, hk, hs⟩ := hrel; subst he
+          have hk' : k' = k := Fin.ext hk.symm
+          have hs' : s' = !s := by cases s <;> cases s' <;> first | rfl | exact absurd rfl hs
+          rw [hk', hs'] at hm
+          exact False.elim (m.2 (hm ▸ (hinr_iff e (!s) k).mpr hT))
+    -- Singleton size of `O_T` and `O_ST` components, and exact parity of `O_G` components.
+    have hOT_odd : ∀ K ∈ O_T, Odd (compVerts H₀ K).card := by
+      intro K hK
+      obtain ⟨v, hvT, i, hi, rfl⟩ := (Finset.mem_filter.mp hK).2
+      have hset : compVerts H₀ (H₀.connectedComponentMk ⟨Sum.inl ⟨v, i⟩, hi⟩) = {⟨Sum.inl ⟨v, i⟩, hi⟩} := by
+        ext z; rw [mem_compVerts, Finset.mem_singleton]
+        exact ⟨fun hz => hOT_iso v hvT i hi z (SimpleGraph.ConnectedComponent.exact hz).symm, fun h => h ▸ rfl⟩
+      rw [hset, Finset.card_singleton]; exact odd_one
+    have hOST_odd : ∀ K ∈ O_ST, Odd (compVerts H₀ K).card := by
+      intro K hK
+      obtain ⟨e, s, k, hS, hT, hi, rfl⟩ := (Finset.mem_filter.mp hK).2
+      have hset : compVerts H₀ (H₀.connectedComponentMk ⟨Sum.inr ⟨e, s, k⟩, hi⟩) = {⟨Sum.inr ⟨e, s, k⟩, hi⟩} := by
+        ext z; rw [mem_compVerts, Finset.mem_singleton]
+        exact ⟨fun hz => hOST_iso e s k hS hT hi z (SimpleGraph.ConnectedComponent.exact hz).symm, fun h => h ▸ rfl⟩
+      rw [hset, Finset.card_singleton]; exact odd_one
+    -- Every odd component of `H₀` lies in `O_T`, `O_ST`, or `O_G` (mutually disjoint).
+    have hcover : (Finset.univ.filter fun K : H₀.ConnectedComponent => Odd (compVerts H₀ K).card) =
+        O_T ∪ O_ST ∪ O_G := by
+      ext K; simp only [O_T, O_ST, O_G, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+      constructor
+      · intro hoddK
+        obtain ⟨z, rfl⟩ := K.exists_rep
+        cases hz : z.1 with
+        | inl p =>
+          have hpnS : p.1 ∉ S := fun h => z.2 (hz ▸ (hinl_iff p.1 p.2).mpr h)
+          by_cases hpT : p.1 ∈ T
+          · left; left; exact ⟨p.1, hpT, p.2, hz ▸ z.2, by congr 1; exact Subtype.ext hz⟩
+          · right; exact ⟨p.1, by simp [hpnS, hpT], p.2, hz ▸ z.2, by congr 1; exact Subtype.ext hz, hoddK⟩
+        | inr q =>
+          rcases q with ⟨e, s, k⟩
+          have h1nT : edgeEnd e s ∉ T := fun h => z.2 (hz ▸ (hinr_iff e s k).mpr h)
+          by_cases h1S : edgeEnd e s ∈ S
+          · by_cases h2S : edgeEnd e (!s) ∈ S
+            · exfalso
+              have hnotU2 : Sum.inr ⟨e, !s, k⟩ ∉ U := fun hm =>
+                ((hmemT _).mp ((hinr_iff e (!s) k).mp hm)).1 h2S
+              have hset : compVerts H₀ (H₀.connectedComponentMk z) =
+                  {z, ⟨Sum.inr ⟨e, !s, k⟩, hnotU2⟩} := by
+                ext w; rw [mem_compVerts]; simp only [Finset.mem_insert, Finset.mem_singleton]
+                constructor
+                · intro hw
+                  have hinv : ∀ {a c : {x // x ∉ U}}, H₀.Walk a c →
+                      (a.1 = Sum.inr ⟨e, s, k⟩ ∨ a.1 = Sum.inr ⟨e, !s, k⟩) →
+                      (c.1 = Sum.inr ⟨e, s, k⟩ ∨ c.1 = Sum.inr ⟨e, !s, k⟩) := by
+                    intro a c r; induction r with
+                    | nil => exact id
+                    | @cons a m c ham _ ihr =>
+                      intro ha; apply ihr
+                      change H.Adj a.1 m.1 at ham
+                      rcases ha with ha | ha <;> cases hm : m.1 with
+                      | inl p =>
+                        rw [ha, hm] at ham
+                        exact False.elim (m.2 (hm ▸ (hinl_iff p.1 p.2).mpr (ham ▸ (by first | exact h1S | exact h2S))))
+                      | inr q' =>
+                        rw [ha, hm] at ham; rcases q' with ⟨e', s', k'⟩; obtain ⟨he, hk, hs⟩ := ham; subst he
+                        have hk' : k' = k := Fin.ext hk.symm; subst hk'
+                        cases s <;> cases s' <;> first | (exact Or.inl rfl) | (exact Or.inr rfl)
+                  rcases hinv (SimpleGraph.ConnectedComponent.exact hw).symm.some (Or.inl hz) with h | h
+                  · left; exact Subtype.ext (h.trans hz.symm)
+                  · right; exact Subtype.ext h
+                · rintro (rfl | rfl)
+                  · rfl
+                  · apply SimpleGraph.ConnectedComponent.sound; refine SimpleGraph.Adj.reachable ?_
+                    change H.Adj _ z.1; rw [hz]; exact ⟨rfl, rfl, by cases s <;> decide⟩
+              have hne2 : z ≠ ⟨Sum.inr ⟨e, !s, k⟩, hnotU2⟩ := by
+                intro heq; have hval : z.1 = Sum.inr ⟨e, !s, k⟩ := congrArg Subtype.val heq
+                rw [hz] at hval
+                have hs_eq := (Prod.mk.inj (eq_of_heq (Sigma.mk.inj (Sum.inr.inj hval)).2)).1
+                cases s <;> cases hs_eq
+              change Odd (compVerts H₀ (H₀.connectedComponentMk z)).card at hoddK
+              rw [hset, Finset.card_pair hne2] at hoddK
+              obtain ⟨m, hm⟩ := hoddK; omega
+            · by_cases h2T : edgeEnd e (!s) ∈ T
+              · left; right; exact ⟨e, s, k, h1S, h2T, hz ▸ z.2, by congr 1; exact Subtype.ext hz⟩
+              · right
+                have h2in : Sum.inl ⟨edgeEnd e (!s), ⟨0, hb_pos _⟩⟩ ∉ U := fun hm => h2S ((hinl_iff _ _).mp hm)
+                have h2'in : Sum.inr ⟨e, !s, k⟩ ∉ U := fun hm => h2T ((hinr_iff e (!s) k).mp hm)
+                refine ⟨edgeEnd e (!s), by simp [h2S, h2T], ⟨0, hb_pos _⟩, h2in, ?_, hoddK⟩
+                apply SimpleGraph.ConnectedComponent.sound
+                have h12 : H₀.Adj z ⟨Sum.inr ⟨e, !s, k⟩, h2'in⟩ := by
+                  change H.Adj z.1 _; rw [hz]; exact ⟨rfl, rfl, by cases s <;> decide⟩
+                have h23 : H₀.Adj ⟨Sum.inr ⟨e, !s, k⟩, h2'in⟩ ⟨Sum.inl ⟨edgeEnd e (!s), ⟨0, hb_pos _⟩⟩, h2in⟩ := rfl
+                exact (SimpleGraph.Adj.reachable h12).trans (SimpleGraph.Adj.reachable h23)
+          · right
+            have h1in : Sum.inl ⟨edgeEnd e s, ⟨0, hb_pos _⟩⟩ ∉ U := fun hm => h1S ((hinl_iff _ _).mp hm)
+            refine ⟨edgeEnd e s, by simp [h1S, h1nT], ⟨0, hb_pos _⟩, h1in, ?_, hoddK⟩
+            apply SimpleGraph.ConnectedComponent.sound
+            exact SimpleGraph.Adj.reachable (by change H.Adj z.1 _; rw [hz]; rfl)
+      · rintro ((h | h) | h)
+        · exact hOT_odd K (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
+        · exact hOST_odd K (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
+        · obtain ⟨_, _, _, _, _, hoddK⟩ := h; exact hoddK
+    -- Disjointness & cardinality identities for `O_T`, `O_ST`, `O_G`.
+    have hdisj_TST : Disjoint O_T O_ST := Finset.disjoint_left.mpr fun K h1 h2 => by
+      obtain ⟨v, hvT, i, hi, rfl⟩ := (Finset.mem_filter.mp h1).2
+      obtain ⟨e, s, k, _, _, hi', heq⟩ := (Finset.mem_filter.mp h2).2
+      have := hOT_iso v hvT i hi ⟨Sum.inr ⟨e, s, k⟩, hi'⟩ (SimpleGraph.ConnectedComponent.exact heq)
+      cases congrArg Subtype.val this
+    have hdisj_TG : Disjoint O_T O_G := Finset.disjoint_left.mpr fun K h1 h2 => by
+      obtain ⟨v, hvT, i, hi, rfl⟩ := (Finset.mem_filter.mp h1).2
+      obtain ⟨v', hv', i', hi', heq, _⟩ := (Finset.mem_filter.mp h2).2
+      have := hOT_iso v hvT i hi ⟨Sum.inl ⟨v', i'⟩, hi'⟩ (SimpleGraph.ConnectedComponent.exact heq)
+      have hv_eq : v' = v := congrArg (fun x => match x.1 with | Sum.inl p => p.1 | Sum.inr _ => v) this
+      exact hv' (hv_eq ▸ Finset.mem_union_right S hvT)
+    have hdisj_STG : Disjoint O_ST O_G := Finset.disjoint_left.mpr fun K h1 h2 => by
+      obtain ⟨e, s, k, hS, hT, hi, rfl⟩ := (Finset.mem_filter.mp h1).2
+      obtain ⟨v', _, i', hi', heq, _⟩ := (Finset.mem_filter.mp h2).2
+      have := hOST_iso e s k hS hT hi ⟨Sum.inl ⟨v', i'⟩, hi'⟩ (SimpleGraph.ConnectedComponent.exact heq)
+      cases congrArg Subtype.val this
+    have hOT_card : O_T.card = ∑ v ∈ T, b v := by
+      have : (T.sigma fun v => (Finset.univ : Finset (Fin (b v)))).card = ∑ v ∈ T, b v := by simp [Finset.card_sigma]
+      rw [← this]
+      refine (Finset.card_bij
+        (fun p hp => H₀.connectedComponentMk ⟨Sum.inl p, fun hm =>
+          ((hmemT p.1).mp (Finset.mem_sigma.mp hp).1).1 ((hinl_iff p.1 p.2).mp hm)⟩)
+        (fun p hp => Finset.mem_filter.mpr ⟨Finset.mem_univ _, p.1, (Finset.mem_sigma.mp hp).1, p.2, _, rfl⟩)
+        (fun p₁ hp₁ p₂ hp₂ heq => by
+          have := hOT_iso p₁.1 (Finset.mem_sigma.mp hp₁).1 p₁.2 _ _ (SimpleGraph.ConnectedComponent.exact heq)
+          exact (Sum.inl.inj (congrArg Subtype.val this)).symm)
+        (fun K hK => by
+          obtain ⟨v, hvT, i, hi, rfl⟩ := (Finset.mem_filter.mp hK).2
+          exact ⟨⟨v, i⟩, Finset.mem_sigma.mpr ⟨hvT, Finset.mem_univ _⟩, rfl⟩)).symm
+    have hOST_card : O_ST.card = ∑ e ∈ betweenEdges G S T, u e := by
+      let B := (betweenEdges G S T).sigma fun e => (Finset.univ : Finset (Fin (u e)))
+      have hBcard : B.card = ∑ e ∈ betweenEdges G S T, u e := by simp [B, Finset.card_sigma]
+      rw [← hBcard]
+      have hside_spec : ∀ (e' : {e : Sym2 W // e ∈ G.edgeFinset}), e'.1 ∈ betweenEdges G S T →
+          let s := if edgeEnd e' false ∈ S then false else true
+          edgeEnd e' s ∈ S ∧ edgeEnd e' (!s) ∈ T := by
+        intro e' heB
+        obtain ⟨_, a, haS, c, hcT, heq⟩ := mem_betweenEdges.mp heB
+        have hspec : s(a, c) = s(edgeLo e', edgeHi e') := heq ▸ (edgeLo_hi_spec e').1
+        rcases Sym2.eq_iff.mp hspec with ⟨hlo, hhi⟩ | ⟨hhi, hlo⟩
+        · have hloS : edgeEnd e' false ∈ S := by dsimp only [edgeEnd]; rwa [← hlo]
+          have hhiT : edgeEnd e' true ∈ T := by dsimp only [edgeEnd]; rwa [← hhi]
+          exact ⟨by rwa [ite_eq_left hloS], by rwa [ite_eq_left hloS]⟩
+        · have hloT : edgeEnd e' false ∈ T := by dsimp only [edgeEnd]; rwa [← hlo]
+          have hhiS : edgeEnd e' true ∈ S := by dsimp only [edgeEnd]; rwa [← hhi]
+          have hloNS : edgeEnd e' false ∉ S := fun h => Finset.disjoint_left.mp hST_disj h hloT
+          exact ⟨by rwa [ite_eq_right hloNS], by rwa [ite_eq_right hloNS]⟩
+      refine (Finset.card_bij
+        (fun p hp =>
+          let e' : {e : Sym2 W // e ∈ G.edgeFinset} := ⟨p.1, (mem_betweenEdges.mp (Finset.mem_sigma.mp hp).1).1⟩
+          let s : Bool := if edgeEnd e' false ∈ S then false else true
+          H₀.connectedComponentMk ⟨Sum.inr ⟨e', s, p.2⟩, fun hm =>
+            Finset.disjoint_left.mp hST_disj (hside_spec e' (Finset.mem_sigma.mp hp).1).1 ((hinr_iff e' s p.2).mp hm)⟩)
+        (fun p hp => by
+          obtain ⟨hpB, _⟩ := Finset.mem_sigma.mp hp
+          let e' : {e : Sym2 W // e ∈ G.edgeFinset} := ⟨p.1, (mem_betweenEdges.mp hpB).1⟩
+          have hs := hside_spec e' hpB
+          exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, e', _, p.2, hs.1, hs.2, _, rfl⟩)
+        (fun p₁ hp₁ p₂ hp₂ heq => by
+          let e1' : {e : Sym2 W // e ∈ G.edgeFinset} := ⟨p₁.1, (mem_betweenEdges.mp (Finset.mem_sigma.mp hp₁).1).1⟩
+          have hs1 := hside_spec e1' (Finset.mem_sigma.mp hp₁).1
+          have hval := congrArg Subtype.val (hOST_iso e1' _ p₁.2 hs1.1 hs1.2 _ _ (SimpleGraph.ConnectedComponent.exact heq))
+          have hq := Sum.inr.inj hval
+          have he : p₂.1 = p₁.1 := congrArg (fun x => x.1.1) hq
+          rcases p₁ with ⟨e₁, k₁⟩; rcases p₂ with ⟨e₂, k₂⟩
+          dsimp only at he hq; subst he
+          exact Sigma.ext rfl (heq_of_eq (Prod.mk.inj (eq_of_heq (Sigma.mk.inj hq).2)).2.symm))
+        (fun K hK => by
+          obtain ⟨e', s, k, hS, hT, hi, rfl⟩ := (Finset.mem_filter.mp hK).2
+          have heB : e'.1 ∈ betweenEdges G S T := mem_betweenEdges.mpr
+            ⟨e'.2, edgeEnd e' s, hS, edgeEnd e' (!s), hT, by
+              rw [(edgeLo_hi_spec e').1]; cases s <;> simp [edgeEnd, Sym2.eq_swap]⟩
+          have hs_eq : (if edgeEnd e' false ∈ S then false else true) = s := by
+            cases s
+            · exact ite_eq_left hS
+            · exact ite_eq_right (fun h => Finset.disjoint_left.mp hST_disj h hT)
+          refine ⟨⟨e'.1, k⟩, Finset.mem_sigma.mpr ⟨heB, Finset.mem_univ _⟩, ?_⟩
+          exact congrArg H₀.connectedComponentMk (Subtype.ext
+            (congrArg Sum.inr (Sigma.ext rfl (heq_of_eq (Prod.ext hs_eq rfl))))))).symm
+    -- Exact bijection between `O_G` and odd components of `G₀` (`b(UK) + u(betweenEdges UK T)` odd).
+    have hOG_card : O_G.card =
+        (Finset.univ.filter fun K : G₀.ConnectedComponent =>
+          Odd (∑ v ∈ (compVerts G₀ K).image Subtype.val, b v +
+               ∑ e ∈ betweenEdges G ((compVerts G₀ K).image Subtype.val) T, u e)).card := by
+      -- Map each component `KG` of `G₀` to the component `KH` of `H₀` containing its vertex copies.
+      let liftG (KG : G₀.ConnectedComponent) : H₀.ConnectedComponent :=
+        let v := KG.exists_rep.choose
+        H₀.connectedComponentMk ⟨Sum.inl ⟨v.1, ⟨0, hb_pos _⟩⟩, fun hm => v.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩
+      have hsame_copies : ∀ (x : W) (hx : x ∉ S ∪ T) (i j : Fin (b x)),
+          H₀.Reachable
+            ⟨Sum.inl ⟨x, i⟩, fun hm => hx (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩
+            ⟨Sum.inl ⟨x, j⟩, fun hm => hx (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩ := by
+        intro x hx i j
+        have hxT : x ∉ T := fun h => hx (Finset.mem_union_right S h)
+        have hxnS : x ∉ S := fun h => hx (Finset.mem_union_left T h)
+        have hex : ∃ (e : {e : Sym2 W // e ∈ G.edgeFinset}) (s : Bool) (k : Fin (u e.1)),
+            edgeEnd e s = x ∧ Sum.inr ⟨e, s, k⟩ ∉ U := by
+          by_contra hno; push Not at hno
+          exact hxT (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxnS, hno⟩)
+        obtain ⟨e, s, k, hend, hsurv⟩ := hex
+        have h1 : H₀.Adj
+            ⟨Sum.inl ⟨x, i⟩, fun hm => hx (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩
+            ⟨Sum.inr ⟨e, s, k⟩, hsurv⟩ := hend
+        have h2 : H₀.Adj
+            ⟨Sum.inr ⟨e, s, k⟩, hsurv⟩
+            ⟨Sum.inl ⟨x, j⟩, fun hm => hx (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩ := hend
+        exact (SimpleGraph.Adj.reachable h1).trans (SimpleGraph.Adj.reachable h2)
+      have hreach_G_to_H : ∀ {x y : {v : W // v ∉ S ∪ T}} (i : Fin (b x.1)) (j : Fin (b y.1)),
+          G₀.Reachable x y →
+          H₀.Reachable
+            ⟨Sum.inl ⟨x.1, i⟩, fun hm => x.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩
+            ⟨Sum.inl ⟨y.1, j⟩, fun hm => y.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩ := by
+        intro x y i j ⟨w⟩
+        induction w with
+        | nil => exact hsame_copies _ _ i j
+        | @cons a m c ham _ ih =>
+          let e' : {e : Sym2 W // e ∈ G.edgeFinset} := ⟨s(a.1, m.1), mem_edgeFinset_adj.mpr ham⟩
+          have ha_mem : a.1 ∈ e'.1 := Sym2.mem_mk_left _ _
+          have hm_mem : m.1 ∈ e'.1 := Sym2.mem_mk_right _ _
+          obtain ⟨sa, hsa⟩ := (mem_edge_iff_exists_side e' a.1).mp ha_mem
+          obtain ⟨sm, hsm⟩ := (mem_edge_iff_exists_side e' m.1).mp hm_mem
+          have hne_s : sa ≠ sm := fun heq => G.ne_of_adj ham (hsa.symm.trans (heq ▸ hsm))
+          let k0 : Fin (u e'.1) := ⟨0, hu_pos e'.1 e'.2⟩
+          have hga : Sum.inr ⟨e', sa, k0⟩ ∉ U := fun hm =>
+            a.2 (Finset.mem_union_right S (hsa ▸ (hinr_iff e' sa k0).mp hm))
+          have hgm : Sum.inr ⟨e', sm, k0⟩ ∉ U := fun hm =>
+            m.2 (Finset.mem_union_right S (hsm ▸ (hinr_iff e' sm k0).mp hm))
+          have h1 : H₀.Adj ⟨Sum.inl ⟨a.1, i⟩, fun hm => a.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩
+              ⟨Sum.inr ⟨e', sa, k0⟩, hga⟩ := hsa
+          have h2 : H₀.Adj ⟨Sum.inr ⟨e', sa, k0⟩, hga⟩ ⟨Sum.inr ⟨e', sm, k0⟩, hgm⟩ := ⟨rfl, rfl, hne_s⟩
+          have h3 : H₀.Adj ⟨Sum.inr ⟨e', sm, k0⟩, hgm⟩
+              ⟨Sum.inl ⟨m.1, ⟨0, hb_pos _⟩⟩, fun hm => m.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩ := hsm
+          exact ((SimpleGraph.Adj.reachable h1).trans
+            ((SimpleGraph.Adj.reachable h2).trans (SimpleGraph.Adj.reachable h3))).trans
+            (ih ⟨0, hb_pos _⟩ j)
+      have hreach_H_to_G : ∀ {x y : {v : W // v ∉ S ∪ T}} (i : Fin (b x.1)) (j : Fin (b y.1)),
+          H₀.Reachable
+            ⟨Sum.inl ⟨x.1, i⟩, fun hm => x.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩
+            ⟨Sum.inl ⟨y.1, j⟩, fun hm => y.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩ →
+          G₀.Reachable x y := by
+        intro x y i j ⟨w⟩
+        let KG := G₀.connectedComponentMk x
+        -- Clean invariant: any vertex reachable from `x` in `H₀` satisfies `P z`.
+        let P (z : TutteVert G b u) : Prop := match z with
+          | Sum.inl p => ∃ hp : p.1 ∉ S ∪ T, G₀.connectedComponentMk ⟨p.1, hp⟩ = KG
+          | Sum.inr ⟨e, s, _⟩ =>
+              (∃ hp : edgeEnd e s ∉ S ∪ T, G₀.connectedComponentMk ⟨edgeEnd e s, hp⟩ = KG) ∨
+              (edgeEnd e s ∈ S ∧ ∃ hp : edgeEnd e (!s) ∉ S ∪ T, G₀.connectedComponentMk ⟨edgeEnd e (!s), hp⟩ = KG)
+        have hinv' : ∀ {a c : {z : TutteVert G b u // z ∉ U}}, H₀.Walk a c → P a.1 → P c.1 := by
+          intro a c p; induction p with
+          | nil => exact id
+          | @cons a m c ham _ ih =>
+            intro ha; apply ih
+            change H.Adj a.1 m.1 at ham
+            cases h1 : a.1 with
+            | inl p1 =>
+              rw [h1] at ha
+              cases h2 : m.1 with
+              | inl p2 => rw [h1, h2] at ham; exact False.elim ham
+              | inr q2 =>
+                rw [h1, h2] at ham; rcases q2 with ⟨e2, s2, k2⟩
+                change edgeEnd e2 s2 = p1.1 at ham
+                left; rw [ham]; exact ha
+            | inr q1 =>
+              rw [h1] at ha; rcases q1 with ⟨e1, s1, k1⟩
+              cases h2 : m.1 with
+              | inl p2 =>
+                rw [h1, h2] at ham
+                change edgeEnd e1 s1 = p2.1 at ham
+                rcases ha with ha | ⟨hS, _⟩
+                · rw [ham] at ha; exact ha
+                · exact False.elim (m.2 (h2 ▸ (hinl_iff p2.1 p2.2).mpr (ham ▸ hS)))
+              | inr q2 =>
+                rw [h1, h2] at ham; rcases q2 with ⟨e2, s2, k2⟩
+                obtain ⟨he, _, hs⟩ := ham; subst he
+                have hs2 : s2 = !s1 := by cases s1 <;> cases s2 <;> first | rfl | exact absurd rfl hs
+                subst hs2
+                rcases ha with ⟨hp1, hc1⟩ | ⟨hS1, hp2, hc2⟩
+                · by_cases hS2 : edgeEnd e1 (!s1) ∈ S
+                  · right; exact ⟨hS2, by rw [Bool.not_not]; exact ⟨hp1, hc1⟩⟩
+                  · have hT2 : edgeEnd e1 (!s1) ∉ T := fun hm => m.2 (h2 ▸ (hinr_iff e1 (!s1) k2).mpr hm)
+                    have hp2 : edgeEnd e1 (!s1) ∉ S ∪ T := by simp [hS2, hT2]
+                    have hadj : G₀.Adj ⟨edgeEnd e1 s1, hp1⟩ ⟨edgeEnd e1 (!s1), hp2⟩ := by
+                      change G.Adj (edgeEnd e1 s1) (edgeEnd e1 (!s1))
+                      have h := (edgeLo_hi_spec e1).2.1
+                      cases s1 <;> [exact h; exact h.symm]
+                    left; refine ⟨hp2, ?_⟩
+                    exact (SimpleGraph.ConnectedComponent.sound (SimpleGraph.Adj.reachable hadj)).symm.trans hc1
+                · left; exact ⟨hp2, hc2⟩
+        have hyP := hinv' w ⟨x.2, rfl⟩
+        obtain ⟨hy', hceq⟩ := hyP
+        exact SimpleGraph.ConnectedComponent.exact hceq.symm
+      -- Exact parity of `compVerts H₀ (liftG KG)`.
+      have hlift_parity : ∀ KG : G₀.ConnectedComponent,
+          let UK := (compVerts G₀ KG).image Subtype.val
+          (compVerts H₀ (liftG KG)).card % 2 =
+            (∑ v ∈ UK, b v + ∑ e ∈ betweenEdges G UK T, u e) % 2 := by
+        intro KG
+        let UK := (compVerts G₀ KG).image Subtype.val
+        let x₀ := KG.exists_rep.choose
+        have hx₀ : G₀.connectedComponentMk x₀ = KG := KG.exists_rep.choose_spec
+        let P (z : TutteVert G b u) : Prop := match z with
+          | Sum.inl p => p.1 ∈ UK
+          | Sum.inr ⟨e, s, _⟩ =>
+              edgeEnd e s ∈ UK ∨ (edgeEnd e s ∈ S ∧ edgeEnd e (!s) ∈ UK)
+        have hmem_iff : ∀ z : {w // w ∉ U}, H₀.connectedComponentMk z = liftG KG ↔ P z.1 := by
+          intro z
+          constructor
+          · intro hz
+            have hreach : H₀.Reachable
+                ⟨Sum.inl ⟨x₀.1, ⟨0, hb_pos _⟩⟩, fun hm => x₀.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩ z :=
+              SimpleGraph.ConnectedComponent.exact hz.symm
+            have hinv : ∀ {a c : {w // w ∉ U}}, H₀.Walk a c → P a.1 → P c.1 := by
+              intro a c p; induction p with
+              | nil => exact id
+              | @cons a m c ham _ ih =>
+                intro ha; apply ih
+                change H.Adj a.1 m.1 at ham
+                cases h1 : a.1 with
+                | inl p1 =>
+                  rw [h1] at ha
+                  cases h2 : m.1 with
+                  | inl p2 => rw [h1, h2] at ham; exact False.elim ham
+                  | inr q2 =>
+                    rw [h1, h2] at ham; rcases q2 with ⟨e2, s2, k2⟩
+                    change edgeEnd e2 s2 = p1.1 at ham; left; rw [ham]; exact ha
+                | inr q1 =>
+                  rw [h1] at ha; rcases q1 with ⟨e1, s1, k1⟩
+                  cases h2 : m.1 with
+                  | inl p2 =>
+                    rw [h1, h2] at ham; change edgeEnd e1 s1 = p2.1 at ham
+                    rcases ha with ha | ⟨hS, _⟩
+                    · rw [ham] at ha; exact ha
+                    · exact False.elim (m.2 (h2 ▸ (hinl_iff p2.1 p2.2).mpr (ham ▸ hS)))
+                  | inr q2 =>
+                    rw [h1, h2] at ham; rcases q2 with ⟨e2, s2, k2⟩
+                    obtain ⟨he, _, hs⟩ := ham; subst he
+                    have hs2 : s2 = !s1 := by cases s1 <;> cases s2 <;> first | rfl | exact absurd rfl hs
+                    subst hs2
+                    rcases ha with hUK1 | ⟨hS1, hUK2⟩
+                    · by_cases hS2 : edgeEnd e1 (!s1) ∈ S
+                      · right; exact ⟨hS2, by simpa [Bool.not_not] using hUK1⟩
+                      · have hT2 : edgeEnd e1 (!s1) ∉ T := fun hm => m.2 (h2 ▸ (hinr_iff e1 (!s1) k2).mpr hm)
+                        have hp2 : edgeEnd e1 (!s1) ∉ S ∪ T := by simp [hS2, hT2]
+                        obtain ⟨v1, hv1, hv1eq⟩ := Finset.mem_image.mp hUK1
+                        have hadj : G₀.Adj v1 ⟨edgeEnd e1 (!s1), hp2⟩ := by
+                          have h := (edgeLo_hi_spec e1).2.1
+                          change G.Adj v1.1 (edgeEnd e1 (!s1))
+                          rw [hv1eq]; cases s1 <;> [exact h; exact h.symm]
+                        left
+                        refine Finset.mem_image.mpr ⟨⟨edgeEnd e1 (!s1), hp2⟩, mem_compVerts.mpr ?_, rfl⟩
+                        exact (SimpleGraph.ConnectedComponent.sound (SimpleGraph.Adj.reachable hadj)).symm.trans
+                          (mem_compVerts.mp hv1)
+                    · left; exact hUK2
+            exact hinv hreach.some (Finset.mem_image.mpr ⟨x₀, mem_compVerts.mpr hx₀, rfl⟩)
+          · intro hP
+            cases hz : z.1 with
+            | inl p =>
+              rw [hz] at hP
+              obtain ⟨y, hy, hyeq⟩ := Finset.mem_image.mp hP
+              have hxy : G₀.Reachable x₀ y :=
+                SimpleGraph.ConnectedComponent.exact (hx₀.trans (mem_compVerts.mp hy).symm)
+              have hr := hreach_G_to_H ⟨0, hb_pos _⟩ (hyeq.symm ▸ p.2) hxy
+              have hzeq : z = ⟨Sum.inl ⟨y.1, hyeq.symm ▸ p.2⟩, fun hm => y.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))⟩ := by
+                rcases p with ⟨pv, pi⟩; dsimp only at hyeq; subst hyeq
+                exact Subtype.ext hz
+              rw [hzeq]; exact (SimpleGraph.ConnectedComponent.sound hr).symm
+            | inr q =>
+              rcases q with ⟨e, s, k⟩
+              rw [hz] at hP
+              rcases hP with hUK | ⟨hS, hUK'⟩
+              · obtain ⟨y, hy, hyeq⟩ := Finset.mem_image.mp hUK
+                have hxy : G₀.Reachable x₀ y :=
+                  SimpleGraph.ConnectedComponent.exact (hx₀.trans (mem_compVerts.mp hy).symm)
+                have hy_in : Sum.inl ⟨y.1, ⟨0, hb_pos _⟩⟩ ∉ U := fun hm =>
+                  y.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))
+                have hr1 := hreach_G_to_H ⟨0, hb_pos _⟩ ⟨0, hb_pos _⟩ hxy
+                have hstep : H₀.Adj ⟨Sum.inl ⟨y.1, ⟨0, hb_pos _⟩⟩, hy_in⟩ z := by
+                  change H.Adj _ z.1; rw [hz]; exact hyeq.symm
+                exact (SimpleGraph.ConnectedComponent.sound (hr1.trans (SimpleGraph.Adj.reachable hstep))).symm
+              · obtain ⟨y, hy, hyeq⟩ := Finset.mem_image.mp hUK'
+                have hxy : G₀.Reachable x₀ y :=
+                  SimpleGraph.ConnectedComponent.exact (hx₀.trans (mem_compVerts.mp hy).symm)
+                have hy_in : Sum.inl ⟨y.1, ⟨0, hb_pos _⟩⟩ ∉ U := fun hm =>
+                  y.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm))
+                have hg_in : Sum.inr ⟨e, !s, k⟩ ∉ U := fun hm =>
+                  y.2 (Finset.mem_union_right S (hyeq ▸ (hinr_iff e (!s) k).mp hm))
+                have hr1 := hreach_G_to_H ⟨0, hb_pos _⟩ ⟨0, hb_pos _⟩ hxy
+                have hstep1 : H₀.Adj ⟨Sum.inl ⟨y.1, ⟨0, hb_pos _⟩⟩, hy_in⟩ ⟨Sum.inr ⟨e, !s, k⟩, hg_in⟩ := hyeq.symm
+                have hstep2 : H₀.Adj ⟨Sum.inr ⟨e, !s, k⟩, hg_in⟩ z := by
+                  change H.Adj _ z.1; rw [hz]; exact ⟨rfl, rfl, by cases s <;> decide⟩
+                exact (SimpleGraph.ConnectedComponent.sound
+                  (hr1.trans ((SimpleGraph.Adj.reachable hstep1).trans (SimpleGraph.Adj.reachable hstep2)))).symm
+        -- Partition `compVerts H₀ (liftG KG)` into 3 disjoint parts: `PV`, `Pcut`, `Ppair`.
+        let PV := (compVerts H₀ (liftG KG)).filter fun z => match z.1 with | Sum.inl _ => True | Sum.inr _ => False
+        let Pcut := (compVerts H₀ (liftG KG)).filter fun z => match z.1 with
+          | Sum.inl _ => False | Sum.inr ⟨e, s, _⟩ => edgeEnd e s ∈ UK ∧ edgeEnd e (!s) ∈ T
+        let Ppair := (compVerts H₀ (liftG KG)).filter fun z => match z.1 with
+          | Sum.inl _ => False | Sum.inr ⟨e, s, _⟩ => ¬ (edgeEnd e s ∈ UK ∧ edgeEnd e (!s) ∈ T)
+        have hPV_card : PV.card = ∑ v ∈ UK, b v := by
+          have hsig : (UK.sigma fun v => (Finset.univ : Finset (Fin (b v)))).card = ∑ v ∈ UK, b v := by simp [Finset.card_sigma]
+          rw [← hsig]
+          refine Finset.card_bij
+            (fun z hz => match z.1 with
+              | Sum.inl p => p
+              | Sum.inr _ => ⟨x₀.1, ⟨0, hb_pos _⟩⟩)
+            (fun z hz => by
+              obtain ⟨hzK, hzL⟩ := Finset.mem_filter.mp hz
+              have hP := (hmem_iff z).mp (mem_compVerts.mp hzK)
+              cases hz1 : z.1 with
+              | inl p =>
+                rw [hz1] at hP
+                exact Finset.mem_sigma.mpr ⟨hP, Finset.mem_univ _⟩
+              | inr _ => simp [hz1] at hzL)
+            (fun z₁ h1 z₂ h2 heq => by
+              have hl1 := (Finset.mem_filter.mp h1).2; have hl2 := (Finset.mem_filter.mp h2).2
+              cases hz1 : z₁.1 <;> cases hz2 : z₂.1 <;> simp [hz1] at hl1 <;> simp [hz2] at hl2
+              apply Subtype.ext; rw [hz1, hz2]
+              rw [hz1, hz2] at heq; exact congrArg Sum.inl heq)
+            (fun p hp => by
+              obtain ⟨hpUK, _⟩ := Finset.mem_sigma.mp hp
+              obtain ⟨y, _, hyeq⟩ := Finset.mem_image.mp hpUK
+              have hin : Sum.inl p ∉ U := fun hm =>
+                y.2 (Finset.mem_union_left T (hyeq ▸ (hinl_iff p.1 p.2).mp hm))
+              exact ⟨⟨Sum.inl p, hin⟩, Finset.mem_filter.mpr
+                ⟨mem_compVerts.mpr ((hmem_iff _).mpr hpUK), trivial⟩, rfl⟩)
+        have hPcut_card : Pcut.card = ∑ e ∈ betweenEdges G UK T, u e := by
+          let B := (betweenEdges G UK T).sigma fun e => (Finset.univ : Finset (Fin (u e)))
+          have hBcard : B.card = ∑ e ∈ betweenEdges G UK T, u e := by simp [B, Finset.card_sigma]
+          rw [← hBcard]
+          have hsideUK : ∀ (e' : {e : Sym2 W // e ∈ G.edgeFinset}), e'.1 ∈ betweenEdges G UK T →
+              let s := if edgeEnd e' false ∈ UK then false else true
+              edgeEnd e' s ∈ UK ∧ edgeEnd e' (!s) ∈ T := by
+            intro e' heB
+            obtain ⟨_, a, haUK, c, hcT, heq⟩ := mem_betweenEdges.mp heB
+            rcases Sym2.eq_iff.mp (heq ▸ (edgeLo_hi_spec e').1) with ⟨hlo, hhi⟩ | ⟨hhi, hlo⟩
+            · have hloU : edgeEnd e' false ∈ UK := by dsimp only [edgeEnd]; rwa [← hlo]
+              have hhiT : edgeEnd e' true ∈ T := by dsimp only [edgeEnd]; rwa [← hhi]
+              exact ⟨by rwa [ite_eq_left hloU], by rwa [ite_eq_left hloU]⟩
+            · have hloT : edgeEnd e' false ∈ T := by dsimp only [edgeEnd]; rwa [← hlo]
+              have hhiU : edgeEnd e' true ∈ UK := by dsimp only [edgeEnd]; rwa [← hhi]
+              have hloN : edgeEnd e' false ∉ UK := fun h => by
+                obtain ⟨y', _, hy'⟩ := Finset.mem_image.mp h
+                exact y'.2 (Finset.mem_union_right S (hy'.symm ▸ hloT))
+              exact ⟨by rwa [ite_eq_right hloN], by rwa [ite_eq_right hloN]⟩
+          refine (Finset.card_bij
+            (fun p hp =>
+              let e' : {e : Sym2 W // e ∈ G.edgeFinset} := ⟨p.1, (mem_betweenEdges.mp (Finset.mem_sigma.mp hp).1).1⟩
+              let s : Bool := if edgeEnd e' false ∈ UK then false else true
+              (⟨Sum.inr ⟨e', s, p.2⟩, fun hm => by
+                have hT := (hinr_iff e' s p.2).mp hm
+                obtain ⟨ya, _, hya⟩ := Finset.mem_image.mp (hsideUK e' (Finset.mem_sigma.mp hp).1).1
+                exact ya.2 (Finset.mem_union_right S (hya ▸ hT))⟩ : {w // w ∉ U}))
+            (fun p hp => by
+              obtain ⟨hpB, _⟩ := Finset.mem_sigma.mp hp
+              let e' : {e : Sym2 W // e ∈ G.edgeFinset} := ⟨p.1, (mem_betweenEdges.mp hpB).1⟩
+              have hside := hsideUK e' hpB
+              exact Finset.mem_filter.mpr ⟨mem_compVerts.mpr ((hmem_iff _).mpr (Or.inl hside.1)), hside⟩)
+            (fun p₁ _ p₂ _ heq => by
+              have hq := Sum.inr.inj (congrArg Subtype.val heq)
+              have he : p₁.1 = p₂.1 := congrArg (fun x => x.1.1) hq
+              rcases p₁ with ⟨e₁, k₁⟩; rcases p₂ with ⟨e₂, k₂⟩
+              dsimp only at he hq; subst he
+              exact Sigma.ext rfl (heq_of_eq (Prod.mk.inj (eq_of_heq (Sigma.mk.inj hq).2)).2))
+            (fun z hz => by
+              obtain ⟨hzK, hzC⟩ := Finset.mem_filter.mp hz
+              cases hz1 : z.1 with
+              | inl _ => simp [hz1] at hzC
+              | inr q =>
+                rcases q with ⟨e', s, k⟩; rw [hz1] at hzC
+                have heB : e'.1 ∈ betweenEdges G UK T := mem_betweenEdges.mpr
+                  ⟨e'.2, edgeEnd e' s, hzC.1, edgeEnd e' (!s), hzC.2, by
+                    rw [(edgeLo_hi_spec e').1]; cases s <;> simp [edgeEnd, Sym2.eq_swap]⟩
+                have hs_eq : (if edgeEnd e' false ∈ UK then false else true) = s := by
+                  cases s
+                  · simp [hzC.1]
+                  · have hloN : edgeEnd e' false ∉ UK := fun h => by
+                      obtain ⟨y', _, hy'⟩ := Finset.mem_image.mp h
+                      exact y'.2 (Finset.mem_union_right S (hy'.symm ▸ hzC.2))
+                    simp [hloN]
+                refine ⟨⟨e'.1, k⟩, Finset.mem_sigma.mpr ⟨heB, Finset.mem_univ _⟩, ?_⟩
+                apply Subtype.ext; rw [hz1]
+                exact congrArg Sum.inr (Sigma.ext rfl (heq_of_eq (Prod.ext hs_eq rfl))))).symm
+        -- `Ppair` is closed under the fixed-point-free involution `inr ⟨e, s, k⟩ ↦ inr ⟨e, !s, k⟩`, so `Even Ppair.card`!
+        have hPpair_even : Even Ppair.card := by
+          have hflip_in : ∀ z ∈ Ppair, ∃ z' ∈ Ppair, z' ≠ z ∧
+              (match z.1, z'.1 with
+                | Sum.inr ⟨e₁, s₁, k₁⟩, Sum.inr ⟨e₂, s₂, k₂⟩ => e₁ = e₂ ∧ s₂ = !s₁ ∧ k₁.1 = k₂.1
+                | _, _ => False) := by
+            intro z hz
+            obtain ⟨hzK, hzP⟩ := Finset.mem_filter.mp hz
+            have hP := (hmem_iff z).mp (mem_compVerts.mp hzK)
+            cases hz1 : z.1 with
+            | inl _ => simp [hz1] at hzP
+            | inr q =>
+              rcases q with ⟨e, s, k⟩; rw [hz1] at hP hzP
+              have hnot_T : edgeEnd e (!s) ∉ T := by
+                intro hT
+                rcases hP with hUK | ⟨_, hUK'⟩
+                · exact hzP ⟨hUK, hT⟩
+                · obtain ⟨y, _, hy⟩ := Finset.mem_image.mp hUK'
+                  exact y.2 (Finset.mem_union_right S (hy ▸ hT))
+              have hin' : Sum.inr ⟨e, !s, k⟩ ∉ U := fun hm => hnot_T ((hinr_iff e (!s) k).mp hm)
+              let z' : {w // w ∉ U} := ⟨Sum.inr ⟨e, !s, k⟩, hin'⟩
+              have hz'K : z' ∈ compVerts H₀ (liftG KG) := by
+                rw [mem_compVerts]
+                have hadj : H₀.Adj z z' := by change H.Adj z.1 _; rw [hz1]; exact ⟨rfl, rfl, by cases s <;> decide⟩
+                exact (SimpleGraph.ConnectedComponent.sound (SimpleGraph.Adj.reachable hadj)).symm.trans (mem_compVerts.mp hzK)
+              have hz'P : ¬ (edgeEnd e (!s) ∈ UK ∧ edgeEnd e (!(!s)) ∈ T) := by
+                intro ⟨h1, h2⟩
+                obtain ⟨y, _, hy⟩ := Finset.mem_image.mp h1
+                rw [Bool.not_not] at h2
+                rcases hP with hUK | ⟨hS, _⟩
+                · obtain ⟨y', _, hy'⟩ := Finset.mem_image.mp hUK
+                  exact y'.2 (Finset.mem_union_right S (hy' ▸ h2))
+                · exact (Finset.mem_filter.mp h2).2.1 hS
+              have hne : z' ≠ z := fun heq => by
+                have := congrArg Subtype.val heq; rw [hz1] at this
+                have := (Prod.mk.inj (eq_of_heq (Sigma.mk.inj (Sum.inr.inj this)).2)).1
+                cases s <;> cases this
+              exact ⟨z', Finset.mem_filter.mpr ⟨hz'K, hz'P⟩, hne, rfl, rfl, rfl⟩
+          let Pf := Ppair.filter fun z => match z.1 with | Sum.inr ⟨_, false, _⟩ => True | _ => False
+          let Pt := Ppair.filter fun z => match z.1 with | Sum.inr ⟨_, true, _⟩ => True | _ => False
+          have hdisj : Disjoint Pf Pt := Finset.disjoint_left.mpr fun z h1 h2 => by
+            cases hz : z.1 with
+            | inl _ => simp [Pf, hz] at h1
+            | inr q => rcases q with ⟨_, s, _⟩; cases s <;> simp [Pf, Pt, hz] at h1 h2
+          have hu : Pf ∪ Pt = Ppair := by
+            ext z; simp only [Finset.mem_union, Pf, Pt, Finset.mem_filter]
+            constructor
+            · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
+            · intro h; cases hz : z.1 with
+              | inl _ => have := (Finset.mem_filter.mp h).2; simp [hz] at this
+              | inr q => rcases q with ⟨_, s, _⟩; cases s <;> simp [h]
+          have hbij : Pf.card = Pt.card := by
+            refine Finset.card_bij
+              (fun z hz => (hflip_in z (Finset.mem_filter.mp hz).1).choose)
+              (fun z hz => by
+                obtain ⟨hzP, hzF⟩ := Finset.mem_filter.mp hz
+                obtain ⟨hz'P, _, hrel⟩ := (hflip_in z hzP).choose_spec
+                refine Finset.mem_filter.mpr ⟨hz'P, ?_⟩
+                generalize hw_eq : (hflip_in z hzP).choose = w at hrel ⊢
+                cases hz1 : z.1 with
+                | inl _ => simp [hz1] at hzF
+                | inr q =>
+                  rcases q with ⟨e, s, k⟩; rw [hz1] at hzF hrel
+                  cases s
+                  · cases hz'1 : w.1 with
+                    | inl _ => simp [hz'1] at hrel
+                    | inr q' =>
+                      rcases q' with ⟨e', s', k'⟩; rw [hz'1] at hrel
+                      obtain ⟨_, hs', _⟩ := hrel; subst hs'; trivial
+                  · simp at hzF)
+              (fun z₁ h1 z₂ h2 heq => by
+                have hz1P := (Finset.mem_filter.mp h1).1; have hz1F := (Finset.mem_filter.mp h1).2
+                have hz2P := (Finset.mem_filter.mp h2).1; have hz2F := (Finset.mem_filter.mp h2).2
+                obtain ⟨_, _, hr1⟩ := (hflip_in z₁ hz1P).choose_spec
+                obtain ⟨_, _, hr2⟩ := (hflip_in z₂ hz2P).choose_spec
+                rw [heq] at hr1
+                generalize hw_eq : (hflip_in z₂ hz2P).choose = w at hr1 hr2
+                cases h1v : z₁.1 with
+                | inl _ => simp [h1v] at hz1F
+                | inr q1 =>
+                  cases h2v : z₂.1 with
+                  | inl _ => simp [h2v] at hz2F
+                  | inr q2 =>
+                    cases hwv : w.1 with
+                    | inl _ => rw [h1v, hwv] at hr1; exact False.elim hr1
+                    | inr qw =>
+                      rcases q1 with ⟨e₁, s₁, k₁⟩; rcases q2 with ⟨e₂, s₂, k₂⟩; rcases qw with ⟨ew, sw, kw⟩
+                      rw [h1v] at hz1F; rw [h2v] at hz2F; rw [h1v, hwv] at hr1; rw [h2v, hwv] at hr2
+                      cases s₁ <;> simp at hz1F; cases s₂ <;> simp at hz2F
+                      obtain ⟨he1, _, hk1⟩ := hr1; obtain ⟨he2, _, hk2⟩ := hr2
+                      subst he1 he2
+                      have hke : k₁ = k₂ := Fin.ext (hk1.trans hk2.symm)
+                      subst hke; exact Subtype.ext (h1v.trans h2v.symm))
+              (fun z' hz' => by
+                obtain ⟨hz'P, hz'T⟩ := Finset.mem_filter.mp hz'
+                obtain ⟨z, hzP, _, hrel⟩ := hflip_in z' hz'P
+                cases hz'1 : z'.1 with
+                | inl _ => simp [hz'1] at hz'T
+                | inr q' =>
+                  rcases q' with ⟨e', s', k'⟩; rw [hz'1] at hz'T hrel
+                  cases s'
+                  · simp at hz'T
+                  · cases hz1 : z.1 with
+                    | inl _ => rw [hz1] at hrel; exact False.elim hrel
+                    | inr q =>
+                      rcases q with ⟨e, s, k⟩; rw [hz1] at hrel
+                      obtain ⟨he, hs, hk⟩ := hrel; subst he
+                      have hs0 : s = false := by simpa using hs
+                      subst hs0
+                      refine ⟨z, Finset.mem_filter.mpr ⟨hzP, by simp [hz1]⟩, ?_⟩
+                      obtain ⟨_, _, hrel2⟩ := (hflip_in z hzP).choose_spec
+                      generalize hw_eq : (hflip_in z hzP).choose = w at hrel2 ⊢
+                      cases hwv : w.1 with
+                      | inl _ => rw [hz1, hwv] at hrel2; exact False.elim hrel2
+                      | inr qw =>
+                        rcases qw with ⟨ew, sw, kw⟩; rw [hz1, hwv] at hrel2
+                        obtain ⟨hew, hsw, hkw⟩ := hrel2; subst hew
+                        have hsw' : sw = true := by simpa using hsw
+                        have hkw' : kw = k' := Fin.ext (hkw.symm.trans hk.symm)
+                        subst hsw' hkw'; exact Subtype.ext (hwv.trans hz'1.symm))
+          rw [← hu, Finset.card_union_of_disjoint hdisj, hbij]; exact ⟨Pt.card, by ring⟩
+        have hpart : PV ∪ Pcut ∪ Ppair = compVerts H₀ (liftG KG) := by
+          ext z; simp only [Finset.mem_union, PV, Pcut, Ppair, Finset.mem_filter]
+          constructor
+          · rintro ((⟨h, _⟩ | ⟨h, _⟩) | ⟨h, _⟩) <;> exact h
+          · intro h; cases hz : z.1 with
+            | inl _ => left; left; exact ⟨h, trivial⟩
+            | inr q =>
+              rcases q with ⟨e, s, k⟩
+              by_cases hc : edgeEnd e s ∈ UK ∧ edgeEnd e (!s) ∈ T
+              · left; right; exact ⟨h, hc⟩
+              · right; exact ⟨h, hc⟩
+        have hd1 : Disjoint PV Pcut := Finset.disjoint_left.mpr fun z h1 h2 => by
+          cases hz : z.1 <;> simp [PV, Pcut, hz] at h1 h2
+        have hd2 : Disjoint (PV ∪ Pcut) Ppair := Finset.disjoint_left.mpr fun z h1 h2 => by
+          simp only [Finset.mem_union, PV, Pcut, Ppair, Finset.mem_filter] at h1 h2
+          cases hz : z.1 with
+          | inl _ => simp [hz] at h2
+          | inr q =>
+            rcases q with ⟨e, s, k⟩
+            rcases h1 with h1 | h1
+            · simp [hz] at h1
+            · rw [hz] at h1 h2
+              exact h2.2 h1.2
+        rw [← hpart, Finset.card_union_of_disjoint hd2, Finset.card_union_of_disjoint hd1, hPV_card, hPcut_card]
+        obtain ⟨m, hm⟩ := hPpair_even
+        change (∑ v ∈ UK, b v + ∑ e ∈ betweenEdges G UK T, u e + Ppair.card) % 2 =
+          (∑ v ∈ UK, b v + ∑ e ∈ betweenEdges G UK T, u e) % 2
+        rw [hm]; omega
+      refine (Finset.card_bij (fun KG _ => liftG KG)
+        (fun KG hKG => by
+          let x₀ := KG.exists_rep.choose
+          have hodd := (Finset.mem_filter.mp hKG).2
+          have hoddH : Odd (compVerts H₀ (liftG KG)).card := by
+            rw [Nat.odd_iff, hlift_parity KG, ← Nat.odd_iff]; exact hodd
+          exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, x₀.1, x₀.2, ⟨0, hb_pos _⟩,
+            fun hm => x₀.2 (Finset.mem_union_left T ((hinl_iff _ _).mp hm)), rfl, hoddH⟩)
+        (fun K₁ _ K₂ _ heq => by
+          have hr := SimpleGraph.ConnectedComponent.exact heq
+          have hgr := hreach_H_to_G ⟨0, hb_pos _⟩ ⟨0, hb_pos _⟩ hr
+          rw [← K₁.exists_rep.choose_spec, ← K₂.exists_rep.choose_spec]
+          exact SimpleGraph.ConnectedComponent.sound hgr)
+        (fun KH hKH => by
+          obtain ⟨v, hv, i, hi, rfl, hoddH⟩ := (Finset.mem_filter.mp hKH).2
+          let KG := G₀.connectedComponentMk ⟨v, hv⟩
+          have heq_KH : liftG KG = H₀.connectedComponentMk ⟨Sum.inl ⟨v, i⟩, hi⟩ := by
+            let x₀ := KG.exists_rep.choose
+            have hgr : G₀.Reachable x₀ ⟨v, hv⟩ :=
+              SimpleGraph.ConnectedComponent.exact KG.exists_rep.choose_spec
+            exact SimpleGraph.ConnectedComponent.sound (hreach_G_to_H ⟨0, hb_pos _⟩ i hgr)
+          refine ⟨KG, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, heq_KH⟩
+          rw [Nat.odd_iff, ← hlift_parity KG, heq_KH, ← Nat.odd_iff]; exact hoddH)).symm
+    rw [show oddComponents H₀ = (Finset.univ.filter fun K : H₀.ConnectedComponent => Odd (compVerts H₀ K).card).card from by
+          unfold oddComponents; convert rfl,
+      hcover, Finset.card_union_of_disjoint (Finset.disjoint_union_left.mpr ⟨hdisj_TG, hdisj_STG⟩),
+      Finset.card_union_of_disjoint hdisj_TST, hOT_card, hOST_card, hOG_card]
+  -- Assemble the exact Tutte–Berge identity for `(S, T)`.
+  have hcard_H : Fintype.card (TutteVert G b u) = (∑ v : W, b v) + 2 * (∑ e ∈ G.edgeFinset, u e) := by
+    rw [Fintype.card_sum, Fintype.card_sigma, Fintype.card_sigma]
+    simp only [Fintype.card_fin, Fintype.card_prod, Fintype.card_bool]
+    congr 1
+    rw [← Finset.sum_attach G.edgeFinset u, Finset.mul_sum]
+    exact Finset.sum_bij (fun e _ => e) (fun _ _ => Finset.mem_attach _ _) (fun _ _ _ _ h => h)
+      (fun e _ => ⟨e, Finset.mem_univ _, rfl⟩) (fun _ _ => rfl)
+  -- Partition `V(G) = S ⊔ T ⊔ ⨆_K UK`.
+  let UK (K : G₀.ConnectedComponent) := (compVerts G₀ K).image Subtype.val
+  have hUK_disj : Set.PairwiseDisjoint (Finset.univ : Finset G₀.ConnectedComponent) UK :=
+    fun K₁ _ K₂ _ hne => by
+      dsimp only [Function.onFun]; rw [Finset.disjoint_left]; intro v h1 h2
+      obtain ⟨x₁, hx₁, rfl⟩ := Finset.mem_image.mp h1
+      obtain ⟨x₂, hx₂, heq⟩ := Finset.mem_image.mp h2
+      have : x₁ = x₂ := Subtype.ext heq.symm; subst this
+      exact hne ((mem_compVerts.mp hx₁).symm.trans (mem_compVerts.mp hx₂))
+  have hV_part : (Finset.univ : Finset G₀.ConnectedComponent).biUnion UK = Finset.univ \ (S ∪ T) := by
+    ext v; simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, UK, Finset.mem_image,
+      Finset.mem_sdiff]
+    constructor
+    · rintro ⟨K, x, _, rfl⟩; exact x.2
+    · intro hv; exact ⟨G₀.connectedComponentMk ⟨v, hv⟩, ⟨v, hv⟩, mem_compVerts.mpr rfl, rfl⟩
+  have hb_part : ∑ v : W, b v = (∑ v ∈ S, b v) + (∑ v ∈ T, b v) + ∑ K : G₀.ConnectedComponent, ∑ v ∈ UK K, b v := by
+    have h1 : ∑ v ∈ S ∪ T, b v + ∑ v ∈ Finset.univ \ (S ∪ T), b v = ∑ v : W, b v := by
+      rw [← Finset.sum_union Finset.disjoint_sdiff, Finset.union_sdiff_of_subset (Finset.subset_univ _)]
+    rw [← h1, Finset.sum_union hST_disj, ← hV_part, Finset.sum_biUnion hUK_disj]
+  have hcut_T : cutEdges G T = betweenEdges G S T ∪ (Finset.univ : Finset G₀.ConnectedComponent).biUnion
+      (fun K => betweenEdges G (UK K) T) := by
+    ext e; simp only [mem_cutEdges, Finset.mem_union, Finset.mem_biUnion, Finset.mem_univ, true_and, mem_betweenEdges]
+    constructor
+    · rintro ⟨he, a, haT, c, hcT, rfl⟩
+      by_cases hcS : c ∈ S
+      · exact Or.inl ⟨he, c, hcS, a, haT, Sym2.eq_swap⟩
+      · right
+        have hcn : c ∉ S ∪ T := by simp [hcS, hcT]
+        exact ⟨G₀.connectedComponentMk ⟨c, hcn⟩, he, c,
+          Finset.mem_image.mpr ⟨⟨c, hcn⟩, mem_compVerts.mpr rfl, rfl⟩, a, haT, Sym2.eq_swap⟩
+    · rintro (⟨he, a, haS, c, hcT, rfl⟩ | ⟨K, he, a, haUK, c, hcT, rfl⟩)
+      · exact ⟨he, c, hcT, a, fun hm => Finset.disjoint_left.mp hST_disj haS hm, Sym2.eq_swap⟩
+      · obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp haUK
+        exact ⟨he, c, hcT, y.1, fun hm => y.2 (Finset.mem_union_right S hm), Sym2.eq_swap⟩
+  have hcut_disj1 : Disjoint (betweenEdges G S T)
+      ((Finset.univ : Finset G₀.ConnectedComponent).biUnion fun K => betweenEdges G (UK K) T) := by
+    rw [Finset.disjoint_left]; intro e h1 h2
+    obtain ⟨_, a1, ha1, c1, hc1, rfl⟩ := mem_betweenEdges.mp h1
+    obtain ⟨K, _, h2'⟩ := Finset.mem_biUnion.mp h2
+    obtain ⟨_, a2, ha2, c2, hc2, heq⟩ := mem_betweenEdges.mp h2'
+    obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp ha2
+    rcases Sym2.eq_iff.mp heq with ⟨h, _⟩ | ⟨h, _⟩
+    · exact y.2 (Finset.mem_union_left T (h ▸ ha1))
+    · exact Finset.disjoint_left.mp hST_disj ha1 (h ▸ hc2)
+  have hcut_disj2 : Set.PairwiseDisjoint (Finset.univ : Finset G₀.ConnectedComponent)
+      (fun K => betweenEdges G (UK K) T) := fun K₁ _ K₂ _ hne => by
+    dsimp only [Function.onFun]; rw [Finset.disjoint_left]; intro e h1 h2
+    obtain ⟨_, a1, ha1, c1, hc1, rfl⟩ := mem_betweenEdges.mp h1
+    obtain ⟨_, a2, ha2, c2, hc2, heq⟩ := mem_betweenEdges.mp h2
+    obtain ⟨y1, hy1, rfl⟩ := Finset.mem_image.mp ha1
+    obtain ⟨y2, hy2, rfl⟩ := Finset.mem_image.mp ha2
+    rcases Sym2.eq_iff.mp heq with ⟨h, _⟩ | ⟨h, _⟩
+    · have : y1 = y2 := Subtype.ext h; subst this
+      exact hne ((mem_compVerts.mp hy1).symm.trans (mem_compVerts.mp hy2))
+    · exact y1.2 (Finset.mem_union_right S (h ▸ hc2))
+  have hU_expand : U.card = (∑ v ∈ S, b v) + 2 * (∑ e ∈ innerEdges G T, u e) +
+      (∑ e ∈ betweenEdges G S T, u e) + ∑ K : G₀.ConnectedComponent, ∑ e ∈ betweenEdges G (UK K) T, u e := by
+    rw [hU_card, sum_incident_eq_two_inner_add_cut G T u, smul_eq_mul,
+      hcut_T, Finset.sum_union hcut_disj1, Finset.sum_biUnion hcut_disj2]
+    ring
+  have hsum_K : ∑ K : G₀.ConnectedComponent,
+        (if Odd (∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e)
+         then (∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e) - 1
+         else ∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e) +
+      (Finset.univ.filter fun K : G₀.ConnectedComponent =>
+        Odd (∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e)).card =
+      (∑ K : G₀.ConnectedComponent, ∑ v ∈ UK K, b v) +
+      (∑ K : G₀.ConnectedComponent, ∑ e ∈ betweenEdges G (UK K) T, u e) := by
+    rw [← Finset.sum_add_distrib, Finset.card_filter, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun K _ => ?_
+    split_ifs with ho
+    · have hpos : 1 ≤ ∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e := by
+        obtain ⟨m, hm⟩ := ho; omega
+      omega
+    · omega
+  refine ⟨S, T, fmax, hST_disj, rfl, hbmatch_le, ?_⟩
+  have hfm : 2 * fmax + oddComponents H₀ = Fintype.card (TutteVert G b u) + U.card - 2 * ∑ e ∈ G.edgeFinset, u e := by
+    have hTB' : 2 * matchingNumber H + oddComponents (deleteVerts H U) = Fintype.card (TutteVert G b u) + U.card := by
+      have h1 : (oddComponents (deleteVerts H U) : ℤ) - (U.card : ℤ) =
+          (Fintype.card (TutteVert G b u) : ℤ) - 2 * (matchingNumber H : ℤ) := hU_eq
+      omega
+    have hsu := hsum_u_le
+    dsimp only [fmax, H₀]; omega
+  have hsum_KZ : (∑ K : G₀.ConnectedComponent,
+        (if Odd (∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e)
+         then (∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e) - 1
+         else ∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e)) +
+      (Finset.univ.filter fun K : G₀.ConnectedComponent =>
+        Odd (∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e)).card =
+      (∑ K : G₀.ConnectedComponent, ∑ v ∈ UK K, b v) +
+      (∑ K : G₀.ConnectedComponent, ∑ e ∈ betweenEdges G (UK K) T, u e) := hsum_K
+  have hodd_eq_card : (Finset.univ.filter fun K : G₀.ConnectedComponent =>
+        let UK := (compVerts G₀ K).image Subtype.val
+        Odd (∑ v ∈ UK, b v + ∑ e ∈ betweenEdges G UK T, u e)).card =
+      (Finset.univ.filter fun K : G₀.ConnectedComponent =>
+        Odd (∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e)).card := by
+    congr 1
+  rw [hcard_H, hU_expand, hodd_count, hb_part, hodd_eq_card] at hfm
+  have hgoal_eq : (∑ K : G₀.ConnectedComponent,
+      let UK := (compVerts (deleteVerts G (S ∪ T)) K).image Subtype.val
+      let valK := (∑ v ∈ UK, b v) + (∑ e ∈ betweenEdges G UK T, u e)
+      if Odd valK then valK - 1 else valK) =
+      ∑ K : G₀.ConnectedComponent,
+        (if Odd (∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e)
+         then (∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e) - 1
+         else ∑ v ∈ UK K, b v + ∑ e ∈ betweenEdges G (UK K) T, u e) := rfl
+  rw [hgoal_eq]
+  omega
+
+/-- **Extraction of a `(b, u)`-Matching from a Maximum Matching in `tutteGraph`:**
+For any finite simple graph `J`, positive vertex capacities `b : W → ℕ`, and edge capacities
+`lam : Sym2 W → ℕ`, there exists a `(b, lam)`-matching `f` whose total edge multiplicity is at
+least `matchingNumber (tutteGraph J b lam) - ∑ e ∈ J.edgeFinset, lam e`. -/
+theorem tutte_exists_bMatching_ge {W : Type*} [Fintype W] [DecidableEq W]
+    (J : SimpleGraph W) (b : W → ℕ) (lam : Sym2 W → ℕ)
+    (hb_pos : ∀ v : W, 0 < b v) :
+    ∃ f : Sym2 W → ℕ, IsBMatching J b lam f ∧
+      matchingNumber (tutteGraph J b lam) - ∑ e ∈ J.edgeFinset, lam e ≤ ∑ e ∈ J.edgeFinset, f e := by
+  let H := tutteGraph J b lam
+  obtain ⟨M, hM, hMcard⟩ := exists_isMaxMatching H
+  let isUsed (e : {e : Sym2 W // e ∈ J.edgeFinset}) (k : Fin (lam e.1)) : Prop :=
+    IsCovered M (Sum.inr ⟨e, false, k⟩) ∧ IsCovered M (Sum.inr ⟨e, true, k⟩) ∧
+    s(Sum.inr ⟨e, false, k⟩, Sum.inr ⟨e, true, k⟩) ∉ M
+  let usedSet (e : Sym2 W) : Finset (Fin (lam e)) :=
+    if he : e ∈ J.edgeFinset then (Finset.univ : Finset (Fin (lam e))).filter (isUsed ⟨e, he⟩) else ∅
+  let f : Sym2 W → ℕ := fun e => (usedSet e).card
+  have hf_bm : IsBMatching J b lam f := by
+    refine ⟨fun e he => by dsimp only [f, usedSet]; rw [dite_eq_right he]; rfl,
+      fun e he => by
+        dsimp only [f, usedSet]; rw [dite_eq_left he]
+        exact (Finset.card_le_univ _).trans (by rw [Fintype.card_fin]),
+      fun v => ?_⟩
+    let S_v := (incidentEdges J v).sigma usedSet
+    have hSv_card : S_v.card = ∑ e ∈ incidentEdges J v, f e := Finset.card_sigma _ _
+    rw [← hSv_card, ← Finset.card_fin (b v)]
+    have hpartner : ∀ p ∈ S_v, ∃ i : Fin (b v),
+        ∃ (he : p.1 ∈ J.edgeFinset) (s : Bool),
+          s(Sum.inl ⟨v, i⟩, Sum.inr ⟨⟨p.1, he⟩, s, p.2⟩) ∈ M := by
+      intro p hp
+      obtain ⟨hpI, hp2⟩ := Finset.mem_sigma.mp hp
+      let e' : {e : Sym2 W // e ∈ J.edgeFinset} := ⟨p.1, (mem_incidentEdges.mp hpI).1⟩
+      have hs_spec : edgeEnd e' _ = v :=
+        ((mem_edge_iff_exists_side e' v).mp (mem_incidentEdges.mp hpI).2).choose_spec
+      let s : Bool := ((mem_edge_iff_exists_side e' v).mp (mem_incidentEdges.mp hpI).2).choose
+      dsimp only [usedSet] at hp2
+      rw [dite_eq_left e'.2] at hp2
+      obtain ⟨hcovF, hcovT, hno_mid⟩ := (Finset.mem_filter.mp hp2).2
+      have hcov : IsCovered M (Sum.inr ⟨e', s, p.2⟩) := by cases s <;> [exact hcovF; exact hcovT]
+      obtain ⟨w, hwM, _⟩ := hM.exists_partner hcov
+      have hadj := mem_edgeFinset_adj.mp (hM.1 hwM)
+      cases w with
+      | inr q =>
+        rcases q with ⟨e'', s'', k''⟩
+        generalize hs_val : s = sb at hadj hwM hno_mid ⊢
+        obtain ⟨he, hk, hs⟩ := hadj; subst he
+        have hk' : k'' = p.2 := Fin.ext hk.symm
+        have hs' : s'' = !sb := by cases sb <;> cases s'' <;> first | rfl | exact absurd rfl hs
+        rw [hk', hs'] at hwM
+        have hnm : s(Sum.inr ⟨e', false, p.2⟩, Sum.inr ⟨e', true, p.2⟩) ∉ M := hno_mid
+        cases sb
+        · rw [Bool.not_false] at hwM; exact absurd hwM hnm
+        · rw [Bool.not_true, Sym2.eq_swap] at hwM; exact absurd hwM hnm
+      | inl q =>
+        rcases q with ⟨qv, qi⟩
+        have heq_v : edgeEnd e' s = qv := hadj
+        have hqv : qv = v := heq_v.symm.trans hs_spec
+        subst hqv
+        exact ⟨qi, e'.2, s, by rwa [Sym2.eq_swap]⟩
+    refine Finset.card_le_card_of_injOn
+      (fun p => if hp : p ∈ S_v then (hpartner p hp).choose else ⟨0, hb_pos v⟩)
+      (fun _ _ => Finset.mem_univ _)
+      (fun p₁ hp₁ p₂ hp₂ heq => by
+        dsimp only at heq
+        rw [dite_eq_left (Finset.mem_coe.mp hp₁), dite_eq_left (Finset.mem_coe.mp hp₂)] at heq
+        obtain ⟨he1, s1, hm1⟩ := (hpartner p₁ hp₁).choose_spec
+        obtain ⟨he2, s2, hm2⟩ := (hpartner p₂ hp₂).choose_spec
+        rw [heq] at hm1
+        have hedge := hM.edge_unique hm1 hm2 (Sym2.mem_mk_left _ _) (Sym2.mem_mk_left _ _)
+        rcases Sym2.eq_iff.mp hedge with ⟨_, hr⟩ | ⟨hl, _⟩
+        · have hq := Sum.inr.inj hr
+          have he : p₁.1 = p₂.1 := congrArg (fun x => x.1.1) hq
+          rcases p₁ with ⟨e₁, k₁⟩; rcases p₂ with ⟨e₂, k₂⟩
+          dsimp only at he hq; subst he
+          exact Sigma.ext rfl (heq_of_eq (Prod.mk.inj (eq_of_heq (Sigma.mk.inj hq).2)).2)
+        · cases hl)
+  have hM_le : M.card ≤ ∑ e ∈ J.edgeFinset, (lam e + f e) := by
+    let part (e : {e : Sym2 W // e ∈ J.edgeFinset}) (k : Fin (lam e.1)) : Finset (Sym2 (TutteVert J b lam)) :=
+      M.filter fun g => Sum.inr ⟨e, false, k⟩ ∈ g ∨ Sum.inr ⟨e, true, k⟩ ∈ g
+    have hcov_M : M = J.edgeFinset.attach.biUnion fun e =>
+        (Finset.univ : Finset (Fin (lam e.1))).biUnion (part e) := by
+      ext g; simp only [Finset.mem_biUnion, Finset.mem_attach, true_and, Finset.mem_univ, part, Finset.mem_filter]
+      constructor
+      · intro hg
+        induction g using Sym2.ind with | h a c =>
+        have hadj := mem_edgeFinset_adj.mp (hM.1 hg)
+        cases a with
+        | inl _ => cases c with
+          | inl _ => exact False.elim hadj
+          | inr q => rcases q with ⟨e, s, k⟩; exact ⟨e, k, hg, by cases s <;> simp⟩
+        | inr q => rcases q with ⟨e, s, k⟩; exact ⟨e, k, hg, by cases s <;> simp⟩
+      · rintro ⟨_, _, hg, _⟩; exact hg
+    have hpart_le : ∀ (e : {e : Sym2 W // e ∈ J.edgeFinset}) (k : Fin (lam e.1)),
+        (part e k).card ≤ if isUsed e k then 2 else 1 := by
+      intro e k
+      by_cases hu : isUsed e k
+      · rw [ite_eq_left hu]
+        have hsub : part e k ⊆ M.filter (fun g => Sum.inr ⟨e, false, k⟩ ∈ g) ∪
+            M.filter (fun g => Sum.inr ⟨e, true, k⟩ ∈ g) := fun g hg => by
+          simp only [part, Finset.mem_filter] at hg
+          rcases hg with ⟨hgM, h | h⟩
+          · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hgM, h⟩)
+          · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hgM, h⟩)
+        calc (part e k).card ≤ (M.filter (fun g => Sum.inr ⟨e, false, k⟩ ∈ g)).card +
+              (M.filter (fun g => Sum.inr ⟨e, true, k⟩ ∈ g)).card :=
+              (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
+          _ ≤ 1 + 1 := Nat.add_le_add (hM.2 _) (hM.2 _)
+      · rw [ite_eq_right hu]
+        dsimp only [isUsed] at hu
+        by_cases hmid : s(Sum.inr ⟨e, false, k⟩, Sum.inr ⟨e, true, k⟩) ∈ M
+        · have heq : part e k = {s(Sum.inr ⟨e, false, k⟩, Sum.inr ⟨e, true, k⟩)} := by
+            ext g; simp only [part, Finset.mem_filter, Finset.mem_singleton]
+            constructor
+            · rintro ⟨hgM, hF | hT⟩
+              · exact hM.edge_unique hgM hmid hF (Sym2.mem_mk_left _ _)
+              · exact hM.edge_unique hgM hmid hT (Sym2.mem_mk_right _ _)
+            · rintro rfl; exact ⟨hmid, Or.inl (Sym2.mem_mk_left _ _)⟩
+          rw [heq, Finset.card_singleton]
+        · by_cases hF : IsCovered M (Sum.inr ⟨e, false, k⟩)
+          · have hT : ¬ IsCovered M (Sum.inr ⟨e, true, k⟩) := fun hT => hu ⟨hF, hT, hmid⟩
+            have hsub : part e k ⊆ M.filter (fun g => Sum.inr ⟨e, false, k⟩ ∈ g) := fun g hg => by
+              simp only [part, Finset.mem_filter] at hg
+              rcases hg with ⟨hgM, h1 | h2⟩
+              · exact Finset.mem_filter.mpr ⟨hgM, h1⟩
+              · exact absurd ⟨g, hgM, h2⟩ hT
+            exact (Finset.card_le_card hsub).trans (hM.2 _)
+          · have hsub : part e k ⊆ M.filter (fun g => Sum.inr ⟨e, true, k⟩ ∈ g) := fun g hg => by
+              simp only [part, Finset.mem_filter] at hg
+              rcases hg with ⟨hgM, h1 | h2⟩
+              · exact absurd ⟨g, hgM, h1⟩ hF
+              · exact Finset.mem_filter.mpr ⟨hgM, h2⟩
+            exact (Finset.card_le_card hsub).trans (hM.2 _)
+    calc M.card = (J.edgeFinset.attach.biUnion fun e =>
+          (Finset.univ : Finset (Fin (lam e.1))).biUnion (part e)).card := by rw [← hcov_M]
+      _ ≤ ∑ e ∈ J.edgeFinset.attach, ((Finset.univ : Finset (Fin (lam e.1))).biUnion (part e)).card :=
+          Finset.card_biUnion_le
+      _ ≤ ∑ e ∈ J.edgeFinset.attach, ∑ k : Fin (lam e.1), (part e k).card :=
+          Finset.sum_le_sum fun e _ => Finset.card_biUnion_le
+      _ ≤ ∑ e ∈ J.edgeFinset.attach, ∑ k : Fin (lam e.1), (if isUsed e k then 2 else 1) :=
+          Finset.sum_le_sum fun e _ => Finset.sum_le_sum fun k _ => hpart_le e k
+      _ = ∑ e ∈ J.edgeFinset.attach, (lam e.1 + f e.1) :=
+          Finset.sum_congr rfl fun e _ => by
+            have : ∑ k : Fin (lam e.1), (if isUsed e k then 2 else 1) =
+                ∑ k : Fin (lam e.1), (1 + if isUsed e k then 1 else 0) :=
+              Finset.sum_congr rfl fun k _ => by split_ifs <;> omega
+            rw [this, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+              smul_eq_mul, mul_one]
+            congr 1
+            dsimp only [f, usedSet]; rw [dite_eq_left e.2]
+            convert (Finset.card_filter (isUsed e) (Finset.univ : Finset (Fin (lam e.1)))).symm
+      _ = ∑ e ∈ J.edgeFinset, (lam e + f e) := Finset.sum_attach J.edgeFinset (fun e => lam e + f e)
+  rw [Finset.sum_add_distrib] at hM_le
+  exact ⟨f, hf_bm, by have h : M.card = matchingNumber (tutteGraph J b lam) := hMcard; omega⟩
+
+
+/-- **Cardinality Capacitated `b`-Matching Tutte–Berge Min-Max Duality:**
+For every finite simple graph `G`, positive vertex capacities `b : W → ℕ`, and edge-positive
+capacities `u : Sym2 W → ℕ`, there simultaneously exist an optimal `(b, u)`-matching `f` and
+disjoint vertex sets `S, T ⊆ W` attaining the exact Tutte–Berge cardinality barrier
+`2 * ∑ e ∈ G.edgeFinset, f e = 2 * b(S) + 2 * u(E[T]) + ∑ K, (valK - [Odd valK])`,
+where `valK = b(K) + u(E(K, T))` for each connected component `K` of `G - (S ∪ T)`. -/
+theorem tutte_bMatching_cardinality_duality {W : Type*} [Fintype W] [DecidableEq W]
+    (G : SimpleGraph W) (b : W → ℕ) (u : Sym2 W → ℕ)
+    (hb_pos : ∀ v : W, 0 < b v) (hu_pos : ∀ e ∈ G.edgeFinset, 0 < u e) :
+    ∃ (f : Sym2 W → ℕ) (S T : Finset W),
+      IsBMatching G b u f ∧
+      Disjoint S T ∧
+      (∀ f' : Sym2 W → ℕ, IsBMatching G b u f' →
+        ∑ e ∈ G.edgeFinset, f' e ≤ ∑ e ∈ G.edgeFinset, f e) ∧
+      ∑ e ∈ G.edgeFinset, f e = matchingNumber (tutteGraph G b u) - ∑ e ∈ G.edgeFinset, u e ∧
+      2 * (∑ e ∈ G.edgeFinset, f e) =
+        2 * (∑ v ∈ S, b v) + 2 * (∑ e ∈ innerEdges G T, u e) +
+        ∑ K : (deleteVerts G (S ∪ T)).ConnectedComponent,
+          let UK := (compVerts (deleteVerts G (S ∪ T)) K).image Subtype.val
+          let valK := ∑ v ∈ UK, b v + ∑ e ∈ betweenEdges G UK T, u e
+          if Odd valK then valK - 1 else valK := by
+  obtain ⟨S, T, fmax, hST, hfmax_eq, hupper, hbarrier⟩ :=
+    tutte_bMatching_barrier G b u hb_pos hu_pos
+  obtain ⟨f, hf_bm, hlower⟩ := tutte_exists_bMatching_ge G b u hb_pos
+  have hf_eq : ∑ e ∈ G.edgeFinset, f e = fmax := le_antisymm (hupper f hf_bm) (hfmax_eq ▸ hlower)
+  exact ⟨f, S, T, hf_bm, hST, fun f' hf' => hf_eq ▸ hupper f' hf', hf_eq.trans hfmax_eq,
+    hf_eq ▸ hbarrier⟩
+
 end CapacitatedBMatchings
 
 /-! ## Section 6: Petersen's Theorem (1891) -/
@@ -11290,6 +13012,193 @@ theorem bridgeless_cubic_hasPerfectMatching (G : SimpleGraph V)
     omega
   change oddComponents H ≤ U.card
   omega
+
+/-- **Regular Odd-Cut Fractional Perfect Matching:**
+in any finite `d`-regular simple graph (`d > 0`) where every odd vertex cut has size at least `d`,
+the uniform edge vector `x ≡ 1 / d` on `G.edgeFinset` lies in Edmonds's perfect matching polytope. -/
+theorem regular_oddCut_uniform_inPMPolytope (G : SimpleGraph V) {d : ℕ} (hd : 0 < d)
+    (hreg : ∀ v : V, G.degree v = d)
+    (hodd : ∀ U : Finset V, Odd U.card → d ≤ (cutEdges G U).card) :
+    InPMPolytope G (fun e => if e ∈ G.edgeFinset then (d : ℝ)⁻¹ else 0) := by
+  have hd_pos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr hd
+  refine ⟨fun e => by dsimp only; split_ifs <;> positivity,
+    fun e he => by simp [he],
+    fun v => ?_, fun U hUo => ?_⟩
+  · have hsum : ∑ e ∈ incidentEdges G v, (if e ∈ G.edgeFinset then (d : ℝ)⁻¹ else 0) =
+        ((incidentEdges G v).card : ℝ) * (d : ℝ)⁻¹ := by
+      calc ∑ e ∈ incidentEdges G v, (if e ∈ G.edgeFinset then (d : ℝ)⁻¹ else 0)
+          = ∑ _e ∈ incidentEdges G v, (d : ℝ)⁻¹ :=
+              Finset.sum_congr rfl fun e he => by simp [(mem_incidentEdges.mp he).1]
+        _ = ((incidentEdges G v).card : ℝ) * (d : ℝ)⁻¹ := by simp [nsmul_eq_mul]
+    rw [hsum, incidentEdges, card_filter_eq_degree_of_edgeSet rfl v, hreg v]
+    exact mul_inv_cancel₀ (ne_of_gt hd_pos)
+  · have hsum : ∑ e ∈ cutEdges G U, (if e ∈ G.edgeFinset then (d : ℝ)⁻¹ else 0) =
+        ((cutEdges G U).card : ℝ) * (d : ℝ)⁻¹ := by
+      calc ∑ e ∈ cutEdges G U, (if e ∈ G.edgeFinset then (d : ℝ)⁻¹ else 0)
+          = ∑ _e ∈ cutEdges G U, (d : ℝ)⁻¹ :=
+              Finset.sum_congr rfl fun e he => by simp [(mem_cutEdges.mp he).1]
+        _ = ((cutEdges G U).card : ℝ) * (d : ℝ)⁻¹ := by simp [nsmul_eq_mul]
+    rw [hsum]
+    have hle : (d : ℝ) ≤ ((cutEdges G U).card : ℝ) := Nat.cast_le.mpr (hodd U hUo)
+    calc (1 : ℝ) = (d : ℝ) * (d : ℝ)⁻¹ := (mul_inv_cancel₀ (ne_of_gt hd_pos)).symm
+      _ ≤ ((cutEdges G U).card : ℝ) * (d : ℝ)⁻¹ :=
+          mul_le_mul_of_nonneg_right hle (inv_nonneg.mpr (le_of_lt hd_pos))
+
+/-- **Regular Odd-Cut Perfect-Matching Convex Decomposition:**
+every finite `d`-regular simple graph (`d > 0`) whose odd cuts all have size `≥ d` supports a
+convex combination of perfect matchings with uniform edge marginals `1 / d`. -/
+theorem regular_oddCut_isConvCombOfPM (G : SimpleGraph V) {d : ℕ} (hd : 0 < d)
+    (hreg : ∀ v : V, G.degree v = d)
+    (hodd : ∀ U : Finset V, Odd U.card → d ≤ (cutEdges G U).card) :
+    IsConvCombOfPM G (fun e => if e ∈ G.edgeFinset then (d : ℝ)⁻¹ else 0) :=
+  mem_conv_perfectMatchings_of_inPMPolytope V G _
+    (regular_oddCut_uniform_inPMPolytope G hd hreg hodd)
+
+/-- **Regular Odd-Cut Perfect-Matching Upper-Weight Bound:**
+in every finite `d`-regular simple graph (`d > 0`) where every odd cut has size `≥ d`, for EVERY
+real edge-weight function `w : Sym2 V → ℝ` (arbitrary sign!), there exists a perfect matching `M`
+with `matchingWeight w M ≥ (∑ e ∈ G.edgeFinset, w e) / d`. -/
+theorem regular_oddCut_exists_perfectMatching_weight_ge (G : SimpleGraph V) {d : ℕ} (hd : 0 < d)
+    (hreg : ∀ v : V, G.degree v = d)
+    (hodd : ∀ U : Finset V, Odd U.card → d ≤ (cutEdges G U).card)
+    (w : Sym2 V → ℝ) :
+    ∃ M : Finset (Sym2 V), IsPerfectMatching G M ∧
+      (∑ e ∈ G.edgeFinset, w e) / (d : ℝ) ≤ matchingWeight w M := by
+  obtain ⟨L, hL, hsum, hval⟩ := regular_oddCut_isConvCombOfPM G hd hreg hodd
+  have hL_ne : L ≠ [] := by
+    intro hnil; rw [hnil] at hsum; norm_num at hsum
+  have hlin : (L.map (fun p => p.1 * matchingWeight w p.2)).sum =
+      (∑ e ∈ G.edgeFinset, w e) / (d : ℝ) := by
+    have h1 : (L.map (fun p => p.1 * matchingWeight w p.2)).sum =
+        ∑ e ∈ G.edgeFinset, w e * (L.map (fun p => p.1 * matchingIndicator p.2 e)).sum := by
+      clear hsum hval hL_ne
+      induction L with
+      | nil => simp
+      | cons p ps ih =>
+        simp only [List.map_cons, List.sum_cons, mul_add, Finset.sum_add_distrib,
+          ih (fun q hq => hL q (List.mem_cons_of_mem _ hq))]
+        congr 1
+        rw [← fracMatchingWeight_indicator (hL p (by simp)).2.1.1]
+        dsimp only [fracMatchingWeight]
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun e _ => by ring
+    rw [h1]
+    calc ∑ e ∈ G.edgeFinset, w e * (L.map (fun p => p.1 * matchingIndicator p.2 e)).sum
+        = ∑ e ∈ G.edgeFinset, w e * (d : ℝ)⁻¹ :=
+            Finset.sum_congr rfl fun e he => by rw [hval e]; simp [he]
+      _ = (∑ e ∈ G.edgeFinset, w e) / (d : ℝ) := by
+            rw [← Finset.sum_mul, div_eq_mul_inv]
+  -- Pick a term in `L` attaining at least the convex-combination average.
+  have hex : ∃ p ∈ L, (∑ e ∈ G.edgeFinset, w e) / (d : ℝ) ≤ matchingWeight w p.2 := by
+    by_contra hlt
+    push Not at hlt
+    have hstrict : ∀ (Mlist : List (ℝ × Finset (Sym2 V))),
+        (∀ p ∈ Mlist, 0 ≤ p.1 ∧ matchingWeight w p.2 < (∑ e ∈ G.edgeFinset, w e) / (d : ℝ)) →
+        0 < (Mlist.map Prod.fst).sum →
+        (Mlist.map (fun p => p.1 * matchingWeight w p.2)).sum <
+          (Mlist.map Prod.fst).sum * ((∑ e ∈ G.edgeFinset, w e) / (d : ℝ)) := by
+      intro Mlist
+      induction Mlist with
+      | nil => intro _ hpos; simp at hpos
+      | cons p ps ih =>
+        intro hp hpos
+        simp only [List.map_cons, List.sum_cons] at hpos ⊢
+        have hp0 := (hp p (by simp)).1
+        have hplt := (hp p (by simp)).2
+        have hps := fun q hq => hp q (List.mem_cons_of_mem _ hq)
+        have hps_nn : 0 ≤ (ps.map Prod.fst).sum :=
+          List.sum_nonneg fun r hr => by
+            obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hr
+            exact (hps q hq).1
+        have hps_le : ∀ (L' : List (ℝ × Finset (Sym2 V))),
+            (∀ q ∈ L', 0 ≤ q.1 ∧ matchingWeight w q.2 < (∑ e ∈ G.edgeFinset, w e) / (d : ℝ)) →
+            (L'.map (fun q => q.1 * matchingWeight w q.2)).sum ≤
+              (L'.map Prod.fst).sum * ((∑ e ∈ G.edgeFinset, w e) / (d : ℝ)) := by
+          intro L'
+          induction L' with
+          | nil => intro _; simp
+          | cons q qs ih2 =>
+            intro hq
+            simp only [List.map_cons, List.sum_cons, add_mul]
+            exact add_le_add
+              (mul_le_mul_of_nonneg_left (le_of_lt (hq q (by simp)).2) (hq q (by simp)).1)
+              (ih2 fun r hr => hq r (List.mem_cons_of_mem _ hr))
+        have hps_le' := hps_le ps hps
+        by_cases hp_pos : 0 < p.1
+        · have h1 : p.1 * matchingWeight w p.2 < p.1 * ((∑ e ∈ G.edgeFinset, w e) / (d : ℝ)) :=
+            mul_lt_mul_of_pos_left hplt hp_pos
+          linarith
+        · have hp_zero : p.1 = 0 := le_antisymm (le_of_not_gt hp_pos) hp0
+          have hps_pos : 0 < (ps.map Prod.fst).sum := by linarith
+          have h2 := ih hps hps_pos
+          rw [hp_zero]; linarith
+    have hlt' := hstrict L (fun p hp => ⟨(hL p hp).1, hlt p hp⟩) (by rw [hsum]; norm_num)
+    rw [hlin, hsum, one_mul] at hlt'
+    exact lt_irrefl _ hlt'
+  obtain ⟨p, hpL, hpw⟩ := hex
+  exact ⟨p.2, (hL p hpL).2, hpw⟩
+
+/-- **Regular Odd-Cut Perfect-Matching Lower-Weight Bound:**
+in every finite `d`-regular simple graph (`d > 0`) where every odd cut has size `≥ d`, for EVERY
+real edge-weight function `w : Sym2 V → ℝ`, there exists a perfect matching `M` with
+`matchingWeight w M ≤ (∑ e ∈ G.edgeFinset, w e) / d`. -/
+theorem regular_oddCut_exists_perfectMatching_weight_le (G : SimpleGraph V) {d : ℕ} (hd : 0 < d)
+    (hreg : ∀ v : V, G.degree v = d)
+    (hodd : ∀ U : Finset V, Odd U.card → d ≤ (cutEdges G U).card)
+    (w : Sym2 V → ℝ) :
+    ∃ M : Finset (Sym2 V), IsPerfectMatching G M ∧
+      matchingWeight w M ≤ (∑ e ∈ G.edgeFinset, w e) / (d : ℝ) := by
+  obtain ⟨M, hM, hge⟩ :=
+    regular_oddCut_exists_perfectMatching_weight_ge G hd hreg hodd (fun e => -w e)
+  refine ⟨M, hM, ?_⟩
+  simp only [matchingWeight, Finset.sum_neg_distrib, neg_div] at hge ⊢
+  linarith
+
+/-- Corollary: every finite `d`-regular simple graph (`d > 0`) whose odd cuts all have size `≥ d`
+admits a perfect matching. -/
+theorem regular_oddCut_hasPerfectMatching (G : SimpleGraph V) {d : ℕ} (hd : 0 < d)
+    (hreg : ∀ v : V, G.degree v = d)
+    (hodd : ∀ U : Finset V, Odd U.card → d ≤ (cutEdges G U).card) :
+    HasPerfectMatching G := by
+  obtain ⟨M, hM, _⟩ := regular_oddCut_exists_perfectMatching_weight_ge G hd hreg hodd (fun _ => 0)
+  exact ⟨M, hM⟩
+
+/-- **Weighted Petersen's Theorem:**
+every finite bridgeless 3-regular simple graph admits a perfect matching of weight at least
+`(∑ e ∈ G.edgeFinset, w e) / 3` (and another of weight at most `(∑ e ∈ G.edgeFinset, w e) / 3`)
+for every real edge-weight function `w : Sym2 V → ℝ`. -/
+theorem bridgeless_cubic_exists_perfectMatching_weight_ge (G : SimpleGraph V)
+    (hreg : ∀ v : V, G.degree v = 3)
+    (hnob : ∀ e ∈ G.edgeSet, ¬G.IsBridge e)
+    (w : Sym2 V → ℝ) :
+    ∃ M : Finset (Sym2 V), IsPerfectMatching G M ∧
+      (∑ e ∈ G.edgeFinset, w e) / 3 ≤ matchingWeight w M := by
+  have hne1 := (isBridgeless_iff_cutEdges_card_ne_one G).mp hnob
+  have hodd : ∀ U : Finset V, Odd U.card → 3 ≤ (cutEdges G U).card := by
+    intro U hUo
+    have hhand := sum_incident_eq_two_inner_add_cut G U (fun _ => (1 : ℕ))
+    simp only [Finset.sum_const, smul_eq_mul, mul_one] at hhand
+    have hlhs : ∑ v ∈ U, (incidentEdges G v).card = 3 * U.card := by
+      calc ∑ v ∈ U, (incidentEdges G v).card
+          = ∑ _v ∈ U, 3 := Finset.sum_congr rfl fun v _ => by
+              rw [incidentEdges, card_filter_eq_degree_of_edgeSet rfl v, hreg v]
+        _ = 3 * U.card := by simp [mul_comm]
+    rw [hlhs] at hhand
+    have h1 := hne1 U
+    obtain ⟨k, hk⟩ := hUo
+    omega
+  simpa using regular_oddCut_exists_perfectMatching_weight_ge G (by decide : 0 < 3) hreg hodd w
+
+theorem bridgeless_cubic_exists_perfectMatching_weight_le (G : SimpleGraph V)
+    (hreg : ∀ v : V, G.degree v = 3)
+    (hnob : ∀ e ∈ G.edgeSet, ¬G.IsBridge e)
+    (w : Sym2 V → ℝ) :
+    ∃ M : Finset (Sym2 V), IsPerfectMatching G M ∧
+      matchingWeight w M ≤ (∑ e ∈ G.edgeFinset, w e) / 3 := by
+  obtain ⟨M, hM, hge⟩ := bridgeless_cubic_exists_perfectMatching_weight_ge G hreg hnob (fun e => -w e)
+  refine ⟨M, hM, ?_⟩
+  simp only [matchingWeight, Finset.sum_neg_distrib, neg_div] at hge ⊢
+  linarith
 
 end PetersenTheorem
 

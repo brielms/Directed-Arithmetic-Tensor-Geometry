@@ -71,7 +71,7 @@ jobs:
         run: |
           set -o pipefail
           lake build 2>&1 | tee /tmp/lake_build.log
-          if grep -nE '^(warning: )?DATG(/|\.lean).*warning:' /tmp/lake_build.log; then
+          if grep -nE 'warning: DATG/.*:[0-9]+:[0-9]+:|DATG/.*:[0-9]+:[0-9]+: warning:' /tmp/lake_build.log; then
             echo "DATG warnings detected during lake build!"
             exit 1
           fi

@@ -208,35 +208,85 @@ lemma sum_closedOut_eq_add_weightedExpansion (G : Digraph V) (w : V → ℕ) (X 
   have hdisj : Disjoint X (outBoundary G X) := disjoint_sdiff_self_right
   rw [← hpart, Finset.sum_union hdisj, weightedExpansion]
 
-/-- Pointwise submodularity of any monotone union-preserving closure operator's weighted boundary. -/
-theorem weighted_closure_boundary_submodular (cl : Finset V → Finset V)
-    (hcl_mono : ∀ {X Y}, X ⊆ Y → cl X ⊆ cl Y)
+omit [Fintype V] in
+/-- Any union-preserving operator `cl : Finset V → Finset V` is automatically monotone. -/
+lemma mono_of_union_preserving {cl : Finset V → Finset V}
+    (hcl_union : ∀ X Y, cl (X ∪ Y) = cl X ∪ cl Y) {X Y : Finset V} (h : X ⊆ Y) :
+    cl X ⊆ cl Y := by
+  have hU : X ∪ Y = Y := Finset.union_eq_right.2 h
+  rw [← hU, hcl_union]
+  exact Finset.subset_union_left
+
+omit [Fintype V] in
+/-- **General Ordered-Monoid Closure-Boundary Submodularity (No `Fintype` Needed):**
+For any union-preserving operator `cl : Finset V → Finset V` (automatically monotone) and any
+nonnegative weight `w : V → M` valued in an ordered additive commutative monoid, the boundary sum
+`X ↦ ∑ y ∈ cl X \ X, w y` is submodular. -/
+theorem weighted_closure_boundary_submodular_monoid
+    {M : Type*} [AddCommMonoid M] [Preorder M] [IsOrderedAddMonoid M]
+    (cl : Finset V → Finset V)
     (hcl_union : ∀ X Y, cl (X ∪ Y) = cl X ∪ cl Y)
-    (w : V → ℕ) (X Y : Finset V) :
+    (w : V → M) (hw : ∀ y : V, 0 ≤ w y) (X Y : Finset V) :
     (∑ y ∈ cl (X ∩ Y) \ (X ∩ Y), w y) + (∑ y ∈ cl (X ∪ Y) \ (X ∪ Y), w y) ≤
       (∑ y ∈ cl X \ X, w y) + (∑ y ∈ cl Y \ Y, w y) := by
-  have hrewrite : ∀ A : Finset V, ∑ y ∈ A, w y = ∑ y : V, if y ∈ A then w y else 0 := fun A => by
+  let U : Finset V := cl X ∪ cl Y
+  have hcl_mono : ∀ {A B : Finset V}, A ⊆ B → cl A ⊆ cl B :=
+    fun h => mono_of_union_preserving hcl_union h
+  have hrewrite : ∀ A : Finset V, A ⊆ U →
+      ∑ y ∈ A, w y = ∑ y ∈ U, if y ∈ A then w y else 0 := fun A hAU => by
     rw [← Finset.sum_filter]
     congr 1
     ext y
-    simp
-  rw [hrewrite, hrewrite, hrewrite, hrewrite, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    simp only [Finset.mem_filter]
+    exact ⟨fun hy => ⟨hAU hy, hy⟩, fun hy => hy.2⟩
+  have hsub1 : cl (X ∩ Y) \ (X ∩ Y) ⊆ U :=
+    Finset.sdiff_subset.trans ((hcl_mono Finset.inter_subset_left).trans Finset.subset_union_left)
+  have hsub2 : cl (X ∪ Y) \ (X ∪ Y) ⊆ U :=
+    Finset.sdiff_subset.trans (by rw [hcl_union])
+  have hsub3 : cl X \ X ⊆ U := Finset.sdiff_subset.trans Finset.subset_union_left
+  have hsub4 : cl Y \ Y ⊆ U := Finset.sdiff_subset.trans Finset.subset_union_right
+  rw [hrewrite _ hsub1, hrewrite _ hsub2, hrewrite _ hsub3, hrewrite _ hsub4,
+    ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
   refine Finset.sum_le_sum fun y _ => ?_
   have h1 : y ∈ cl (X ∩ Y) → y ∈ cl X ∧ y ∈ cl Y := fun hy =>
     ⟨hcl_mono Finset.inter_subset_left hy, hcl_mono Finset.inter_subset_right hy⟩
   have h2 : y ∈ cl (X ∪ Y) ↔ y ∈ cl X ∨ y ∈ cl Y := by
     rw [hcl_union, Finset.mem_union]
+  have hwy : 0 ≤ w y := hw y
   by_cases hX : y ∈ X <;> by_cases hY : y ∈ Y <;>
     by_cases hcX : y ∈ cl X <;> by_cases hcY : y ∈ cl Y <;>
     by_cases hcI : y ∈ cl (X ∩ Y) <;>
     simp only [Finset.mem_sdiff, Finset.mem_inter, Finset.mem_union, h2,
       hX, hY, hcX, hcY, hcI, and_true, and_false,
       or_true, or_false, not_true_eq_false, not_false_eq_true,
-      ↓reduceIte] <;>
-    try omega
+      ↓reduceIte, add_zero, zero_add]
   all_goals
-    have := h1 hcI
-    tauto
+    first
+    | exact le_rfl
+    | exact hwy
+    | exact le_add_of_nonneg_left hwy
+    | (have := h1 hcI; tauto)
+
+omit [Fintype V] in
+/-- Pointwise submodularity of any monotone union-preserving closure operator's `ℕ`-weighted
+boundary (1-line specialization of `weighted_closure_boundary_submodular_monoid`, no `Fintype`). -/
+theorem weighted_closure_boundary_submodular (cl : Finset V → Finset V)
+    (_hcl_mono : ∀ {X Y}, X ⊆ Y → cl X ⊆ cl Y)
+    (hcl_union : ∀ X Y, cl (X ∪ Y) = cl X ∪ cl Y)
+    (w : V → ℕ) (X Y : Finset V) :
+    (∑ y ∈ cl (X ∩ Y) \ (X ∩ Y), w y) + (∑ y ∈ cl (X ∪ Y) \ (X ∪ Y), w y) ≤
+      (∑ y ∈ cl X \ X, w y) + (∑ y ∈ cl Y \ Y, w y) :=
+  weighted_closure_boundary_submodular_monoid cl hcl_union w (fun _ => Nat.zero_le _) X Y
+
+omit [Fintype V] in
+/-- Pointwise submodularity of any union-preserving closure operator's `ℝ≥0`-weighted boundary
+(1-line specialization of `weighted_closure_boundary_submodular_monoid`, no `Fintype`). -/
+theorem real_weighted_closure_boundary_submodular (cl : Finset V → Finset V)
+    (hcl_union : ∀ X Y, cl (X ∪ Y) = cl X ∪ cl Y)
+    (w : V → ℝ) (hw : ∀ y : V, 0 ≤ w y) (X Y : Finset V) :
+    (∑ y ∈ cl (X ∩ Y) \ (X ∩ Y), w y) + (∑ y ∈ cl (X ∪ Y) \ (X ∪ Y), w y) ≤
+      (∑ y ∈ cl X \ X, w y) + (∑ y ∈ cl Y \ Y, w y) :=
+  weighted_closure_boundary_submodular_monoid cl hcl_union w hw X Y
 
 /-- **Weighted Boundary Submodularity:** `b_w(X ∩ Y) + b_w(X ∪ Y) ≤ b_w(X) + b_w(Y)` for any
 vertex weight `w : V → ℕ`. -/
@@ -1605,6 +1655,93 @@ def RealArcMinimalQ (G : Digraph V) (q : ℕ) (w : V → ℝ) : Prop :=
 /-- Every nonempty proper subset has nonempty out-boundary (`G` is strongly connected). -/
 def NonemptyBoundary (G : Digraph V) : Prop :=
   ∀ S : Finset V, S.Nonempty → S ≠ Finset.univ → (outBoundary G S).Nonempty
+
+/-- Real-weighted boundary submodularity (1-line specialization of
+`weighted_closure_boundary_submodular_monoid`). -/
+theorem realWeightedExpansion_submodular (G : Digraph V) {w : V → ℝ} (hw : ∀ y : V, 0 ≤ w y)
+    (X Y : Finset V) :
+    realWeightedExpansion G w (X ∩ Y) + realWeightedExpansion G w (X ∪ Y) ≤
+      realWeightedExpansion G w X + realWeightedExpansion G w Y :=
+  real_weighted_closure_boundary_submodular (closedOut G) (closedOut_union G) w hw X Y
+
+/-- Real-weighted `k`-step reach-boundary submodularity (1-line specialization of
+`weighted_closure_boundary_submodular_monoid`). -/
+theorem realWeightedReachBoundary_submodular (G : Digraph V) (k : ℕ) {w : V → ℝ}
+    (hw : ∀ y : V, 0 ≤ w y) (X Y : Finset V) :
+    (∑ y ∈ reachBall G k (X ∩ Y) \ (X ∩ Y), w y) +
+      (∑ y ∈ reachBall G k (X ∪ Y) \ (X ∪ Y), w y) ≤
+      (∑ y ∈ reachBall G k X \ X, w y) + (∑ y ∈ reachBall G k Y \ Y, w y) :=
+  real_weighted_closure_boundary_submodular (reachBall G k) (reachBall_union G k) w hw X Y
+
+/-- A finite digraph has nonempty out-boundary on every proper nonempty vertex subset if and only
+if it is strongly connected. -/
+theorem nonemptyBoundary_iff_isStronglyConnected (G : Digraph V) :
+    NonemptyBoundary G ↔ G.IsStronglyConnected := by
+  constructor
+  · intro hbnd
+    by_contra hnot
+    obtain ⟨C, hCout, hCne, hClt⟩ := G.exists_proper_nonempty_outClosed_of_not_strong hnot
+    have hCprop : C ≠ Finset.univ := fun heq => by
+      rw [heq, Finset.card_univ] at hClt
+      exact lt_irrefl _ hClt
+    obtain ⟨y, hy⟩ := hbnd C hCne hCprop
+    rcases mem_outBoundary.1 hy with ⟨hyNotC, x, hxC, hxy⟩
+    exact hyNotC (hCout x hxC y hxy)
+  · intro hstrong S hSne hSprop
+    obtain ⟨u, huS⟩ := hSne
+    obtain ⟨v, hvNotS⟩ : ∃ v : V, v ∉ S := by
+      by_contra hall
+      push Not at hall
+      exact hSprop (Finset.eq_univ_iff_forall.mpr hall)
+    have hstep : ∀ a b : V, G.Reaches a b → a ∈ S → b ∉ S → (outBoundary G S).Nonempty := by
+      intro a b hab
+      induction hab using Relation.ReflTransGen.head_induction_on with
+      | refl => intro ha hb; exact (hb ha).elim
+      | @head x y hxy _ ih =>
+        intro hx hb
+        by_cases hy : y ∈ S
+        · exact ih hy hb
+        · exact ⟨y, mem_outBoundary.2 ⟨hy, x, hx, hxy⟩⟩
+    exact hstep u v (hstrong u v) huS hvNotS
+
+/-- Nonempty out-boundary on every proper nonempty subset implies strong connectivity. -/
+theorem isStronglyConnected_of_nonemptyBoundary {G : Digraph V} (hbnd : NonemptyBoundary G) :
+    G.IsStronglyConnected :=
+  (nonemptyBoundary_iff_isStronglyConnected G).1 hbnd
+
+/-- **Strict Shell Contraction Implies Strong Connectivity (Real Weights):**
+If a finite digraph with nonnegative real weights satisfies strict `q`-step shell contraction
+`w(S^{+q} \ S^+) < (q - 1) · b_w(S)` on every nonempty proper subset `S ⊆ V`, then every nonempty
+proper subset has strictly positive out-boundary, so `G` is strongly connected. -/
+theorem strict_contraction_implies_strongly_connected {G : Digraph V} {q : ℕ}
+    {w : V → ℝ} (hw : ∀ v : V, 0 ≤ w v)
+    (hcontract : ∀ S : Finset V, S.Nonempty → S ≠ Finset.univ →
+      ∑ y ∈ reachBall G q S \ closedOut G S, w y <
+        ((q - 1 : ℕ) : ℝ) * realWeightedExpansion G w S) :
+    G.IsStronglyConnected := by
+  apply isStronglyConnected_of_nonemptyBoundary
+  intro S hSne hSprop
+  by_contra hEmpty
+  rw [Finset.not_nonempty_iff_eq_empty] at hEmpty
+  have hlt := hcontract S hSne hSprop
+  have hexp0 : realWeightedExpansion G w S = 0 := by simp [realWeightedExpansion, hEmpty]
+  have hnn : 0 ≤ ∑ y ∈ reachBall G q S \ closedOut G S, w y := Finset.sum_nonneg fun y _ => hw y
+  rw [hexp0, mul_zero] at hlt
+  linarith
+
+/-- **Strict Shell Contraction Implies Strong Connectivity (`ℕ` Weights):**
+Specialization of `strict_contraction_implies_strongly_connected` to natural-number weights. -/
+theorem strict_nat_contraction_implies_strongly_connected {G : Digraph V} {q : ℕ}
+    {w : V → ℕ}
+    (hcontract : ∀ S : Finset V, S.Nonempty → S ≠ Finset.univ →
+      ∑ y ∈ reachBall G q S \ closedOut G S, w y < (q - 1) * weightedExpansion G w S) :
+    G.IsStronglyConnected := by
+  refine strict_contraction_implies_strongly_connected (q := q) (w := fun v => (w v : ℝ))
+    (fun v => Nat.cast_nonneg (w v)) fun S hSne hSprop => ?_
+  have h := hcontract S hSne hSprop
+  have hcast : ((∑ y ∈ reachBall G q S \ closedOut G S, w y : ℕ) : ℝ) <
+      (((q - 1) * weightedExpansion G w S : ℕ) : ℝ) := Nat.cast_lt.2 h
+  simpa [realWeightedExpansion, weightedExpansion] using hcast
 
 omit [Fintype V] in
 /-- Generalized real-weighted greedy subset augmentation (Seacrest, lifted to arbitrary factor `c`

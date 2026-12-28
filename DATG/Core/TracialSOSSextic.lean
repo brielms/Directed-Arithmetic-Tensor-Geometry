@@ -5,7 +5,7 @@ Released under Apache 2.0 license.
 import DATG.Core.TracialSOS
 
 /-!
-# DATG.Core.TracialSOSSextic — Zero-Diagonal Indefinite Sextic (`x⁶`) Complex Frobenius-SOS & Off-Diagonal `FENCHEL-EXACT`
+# DATG.Core.TracialSOSSextic — Zero-Diagonal Indefinite Sextic (`x⁶`) Complex Frobenius-SOS, Exact Block Fenchel Splitting & `x⁴ + x⁶` Trace Cone
 
 Pure, maximum-generality Hermitian/PSD operator inequality engine extending `DATG.Core.TracialSOS`
 (arbitrary `q ≥ 2`, arbitrary block dimension `a`, arbitrary finite core `Y`, arbitrary complex
@@ -18,7 +18,7 @@ Hermitian `B = Bᴴ` — pure finite-dimensional complex matrix analysis):
      identity for `-Esym_pow q a 6 B`.
    - `Esym_sextic_zeroDiag_nonpos`: unconditional `Esym_pow q a 6 B ≤ 0` for all `q ≥ 2`.
    - `Esym_sextic_zeroDiag_eq_zero_iff`: exact equality rigidity `Esym_pow q a 6 B = 0 ↔ B = 0`.
-2. **Exact Complex Off-Diagonal `FENCHEL-EXACT` Splitting Identities:**
+2. **Exact Complex Off-Diagonal Block Fenchel Splitting Identities:**
    - `fenchel_exact_loewner_extractable`: exact master Frobenius defect identity for dense
      off-diagonal `Z_U = ⨁_i U_i + R ⪰ 0`, yielding unconditional closure on the Loewner-dominant
      (`Z_U ⪰ ⨁_i A_i`), bounded-core-ratio, and rank-1 sectors (`fenchel_exact_loewner_dominant`,
@@ -29,6 +29,11 @@ Hermitian `B = Bᴴ` — pure finite-dimensional complex matrix analysis):
      Schur-decoupled sectors (`fenchel_exact_zero_coupling`, `fenchel_exact_empty_core`,
      `fenchel_exact_schur_orthogonal_sector`, plus the explicit PSD Schur factorization
      `schur_decomp_of_isUnit_diag`).
+3. **Positive Cone of `x⁴ + x⁶` Zero-Block-Diagonal Trace Inequalities (Uniform & Unequal Blocks):**
+   - `Esym_quartic_sextic_cone_nonpos`, `Esym_quartic_sextic_cone_eq_zero_iff`, spectral polynomial
+     identification `Esym_func_quartic_sextic_cone`, and unequal-block-dimension zero-padding
+     extension (`Esym_varBlock_quartic_sextic_cone_nonpos`,
+     `Esym_varBlock_quartic_sextic_cone_eq_zero_iff`).
 -/
 
 namespace DATG.Core.TracialSOSSextic
@@ -774,7 +779,7 @@ theorem Esym_sextic_zeroDiag_eq_zero_iff [Fintype Y] [DecidableEq Y] {q a : ℕ}
 
 end ZeroDiagSextic
 
-/-! ## Section 3: Exact Complex Off-Diagonal `FENCHEL-EXACT` Splitting Identities -/
+/-! ## Section 3: Exact Complex Off-Diagonal Block Fenchel Splitting Identities -/
 
 section OffDiagonalFenchelExact
 
@@ -930,7 +935,7 @@ lemma frobInner_block_decomp {q a : ℕ}
   rw [h1, h2, h3, h4]
   ring
 
-/-! ### Part 3A: Loewner-Extractable Off-Diagonal `FENCHEL-EXACT` -/
+/-! ### Part 3A: Loewner-Extractable Off-Diagonal Block Fenchel Splitting -/
 
 /-- Global PSD witness `W = fenchelW Z U + R` for Loewner-extractable `Z_U = ⨁_i U_i + R`. -/
 noncomputable def fenchelWLoewner {q a : ℕ}
@@ -940,7 +945,7 @@ noncomputable def fenchelWLoewner {q a : ℕ}
   fenchelW Z U + R
 
 omit [DecidableEq Y] in
-/-- **Loewner-Extractable Off-Diagonal `FENCHEL-EXACT` Master Identity:**
+/-- **Loewner-Extractable Off-Diagonal Block Fenchel Splitting Master Identity:**
     For EVERY `q ≥ 2`, arbitrary `a`, finite `Y`, PSD `Z_i` supported on `{i} ∪ Y`,
     block-diagonal lower bound `D = ⨁_i U_i ⪰ 0`, and ARBITRARY dense complex off-diagonal PSD
     residual `R ⪰ 0` supported on `U` (`Z_U = D + R`):
@@ -1104,9 +1109,9 @@ def diagBlockU {q a : ℕ}
     Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ :=
   extZero (setBlock q a Y i) (submat (Z i) (setBlock q a Y i))
 
-/-- **Loewner-Dominant Off-Diagonal `FENCHEL-EXACT` Corollary:**
+/-- **Loewner-Dominant Off-Diagonal Block Fenchel Splitting Corollary:**
     For EVERY arbitrary dense complex off-diagonal `Z_U ⪰ ⨁_i A_i` (supported on `U`),
-    setting `U_i = A_i` kills the cross-term identically and certifies `FENCHEL-EXACT` unconditionally! -/
+    setting `U_i = A_i` kills the cross-term identically and certifies exact block Fenchel splitting unconditionally! -/
 theorem fenchel_exact_loewner_dominant {q a : ℕ} (hq : 2 ≤ q)
     (Z : Fin (q + 1) → Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ)
     (ZU : Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ)
@@ -1167,10 +1172,10 @@ theorem fenchel_exact_loewner_dominant {q a : ℕ} (hq : 2 ≤ q)
     by linarith only [hdef, hdef_nn]⟩
 
 omit [DecidableEq Y] in
-/-- **Bounded Core Ratio Off-Diagonal `FENCHEL-EXACT` Corollary (Including Arbitrary Rank-1 / Dense `Z_U ⪰ 0`):**
+/-- **Bounded Core Ratio Off-Diagonal Block Fenchel Splitting Corollary (Including Arbitrary Rank-1 / Dense `Z_U ⪰ 0`):**
     For EVERY arbitrary dense complex off-diagonal `Z_U ⪰ 0` supported on `U` satisfying
     `‖(Z_U)_{ii}‖_F ≤ ((q² + q + 1) / (2 q (q + 1))) ‖A_i‖_F` for all `i`, choosing `D = 0, R = Z_U`
-    certifies `FENCHEL-EXACT` unconditionally! -/
+    certifies exact block Fenchel splitting unconditionally! -/
 theorem fenchel_exact_bounded_ratio {q a : ℕ} (hq : 2 ≤ q)
     (Z : Fin (q + 1) → Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ)
     (ZU : Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ)
@@ -1258,7 +1263,7 @@ theorem fenchel_exact_bounded_ratio {q a : ℕ} (hq : 2 ≤ q)
 omit [DecidableEq Y] in
 /-- **Rank-1 Specialization of Corollary 3.2(1b):**
     For any rank-1 PSD matrix `Z_U = u uᴴ` supported on `U` whose block energy
-    `‖u_i‖² ≤ ((q² + q + 1) / (2 q (q + 1))) ‖A_i‖_F` for all `i`, `FENCHEL-EXACT` holds unconditionally! -/
+    `‖u_i‖² ≤ ((q² + q + 1) / (2 q (q + 1))) ‖A_i‖_F` for all `i`, exact block Fenchel splitting holds unconditionally! -/
 theorem fenchel_exact_rankOne_bounded_ratio {q a : ℕ} (hq : 2 ≤ q)
     (Z : Fin (q + 1) → Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ)
     (u : BlockIdx q a Y → ℂ)
@@ -1319,7 +1324,7 @@ theorem fenchel_exact_rankOne_bounded_ratio {q a : ℕ} (hq : 2 ≤ q)
     exact hratio i
   exact fenchel_exact_bounded_ratio hq Z ZU hZ_psd hZ_supp hZU_psd hZU_supp hratio'
 
-/-! ### Part 3B: Schur-Decoupled Off-Diagonal `FENCHEL-EXACT` -/
+/-! ### Part 3B: Schur-Decoupled Off-Diagonal Block Fenchel Splitting -/
 
 /-- Schur-decoupled local witness `W_j = ∑_{i ≠ j} (Z_i^schur + (1/q) S_i^full)`. -/
 noncomputable def fenchelSchurWj {q a : ℕ}
@@ -1335,7 +1340,7 @@ noncomputable def fenchelSchurW {q a : ℕ}
   ZU + Complex.ofReal (1 / ((q : ℝ) + 1)) • ∑ i : Fin (q + 1), Sres i
 
 omit [DecidableEq Y] in
-/-- **Schur-Decoupled Off-Diagonal `FENCHEL-EXACT` Master Identity:**
+/-- **Schur-Decoupled Off-Diagonal Block Fenchel Splitting Master Identity:**
     For EVERY `q ≥ 2`, arbitrary `a`, finite `Y`, ANY PSD decomposition `Z_i = Zsch_i + Sres_i`
     (with `Zsch_i ⪰ 0` supported on `{i} ∪ Y` and `Sres_i ⪰ 0` supported on `Y`), and EVERY
     **arbitrary unbounded dense complex off-diagonal PSD matrix `Z_U ⪰ 0`** supported on `U`:
@@ -1685,8 +1690,8 @@ theorem fenchel_exact_schur_decoupled {q a : ℕ} (hq : 2 ≤ q)
     ring
   exact ⟨hWj_psd, hW_psd, hWj_supp, hlin, hdef⟩
 
-/-- **Zero-Coupling Unbounded Off-Diagonal `FENCHEL-EXACT` Corollary:**
-    Whenever `B_i = blkUY (Z i) i = 0` for all `i`, `FENCHEL-EXACT` holds unconditionally for EVERY
+/-- **Zero-Coupling Unbounded Off-Diagonal Block Fenchel Splitting Corollary:**
+    Whenever `B_i = blkUY (Z i) i = 0` for all `i`, exact block Fenchel splitting holds unconditionally for EVERY
     arbitrary unbounded dense complex off-diagonal `Z_U ⪰ 0` supported on `U`, with exact defect
     `((q³ - 1) / (q² (q + 1))) ∑_{i < k} ‖C_i - C_k‖_F² ≥ 0`. -/
 theorem fenchel_exact_zero_coupling {q a : ℕ} (hq : 2 ≤ q)
@@ -1790,7 +1795,7 @@ theorem fenchel_exact_zero_coupling {q a : ℕ} (hq : 2 ≤ q)
 
 omit [DecidableEq Y] in
 /-- **Empty-Core Exact Equality Corollary (`|Y| = 0`):**
-    When `IsEmpty Y`, `FENCHEL-EXACT` achieves exact Frobenius equality `LHS = RHS` for EVERY
+    When `IsEmpty Y`, exact block Fenchel splitting achieves exact Frobenius equality `LHS = RHS` for EVERY
     arbitrary unbounded dense complex off-diagonal `Z_U ⪰ 0`! -/
 theorem fenchel_exact_empty_core {q a : ℕ} (hq : 2 ≤ q) [IsEmpty Y]
     (Z : Fin (q + 1) → Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ)
@@ -1837,7 +1842,7 @@ omit [DecidableEq Y] in
     Whenever the Schur projections `P_i = blkYY (Zsch i)` are pairwise Frobenius-orthogonal
     (`∀ i < k, frobInner (P_i) (P_k) = 0`, in particular whenever `P_i * P_k = 0`) AND the Schur
     residuals satisfy `∀ i < k, 0 ≤ frobInner (P_i - P_k) (S_i - S_k)` (in particular whenever
-    `S_i = S_k` are balanced!), `FENCHEL-EXACT` holds unconditionally for EVERY arbitrary
+    `S_i = S_k` are balanced!), exact block Fenchel splitting holds unconditionally for EVERY arbitrary
     unbounded dense complex off-diagonal `Z_U ⪰ 0`! -/
 theorem fenchel_exact_schur_orthogonal_sector {q a : ℕ} (hq : 2 ≤ q)
     (Zsch Sres : Fin (q + 1) → Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ)
@@ -2196,7 +2201,7 @@ omit [DecidableEq Y] in
     If every `A_i = blkUU (Z i) i i` is invertible (e.g., positive definite), the couplings satisfy
     pairwise `Y`-orthogonality `B_i B_kᴴ = 0` (`∀ i ≠ k`), and the Schur residuals
     `S_i = C_i - B_iᴴ A_i⁻¹ B_i` satisfy `∀ i < k, 0 ≤ ⟨P_i - P_k, S_i - S_k⟩` (e.g. balanced
-    `S_i = S_k`), then `FENCHEL-EXACT` holds unconditionally for EVERY arbitrary unbounded dense
+    `S_i = S_k`), then exact block Fenchel splitting holds unconditionally for EVERY arbitrary unbounded dense
     complex off-diagonal `Z_U ⪰ 0`! -/
 theorem fenchel_exact_schur_isUnit_orthogonal {q a : ℕ} (hq : 2 ≤ q)
     (Z : Fin (q + 1) → Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ)
@@ -2282,5 +2287,536 @@ theorem fenchel_exact_schur_isUnit_orthogonal {q a : ℕ} (hq : 2 ≤ q)
   exact hres
 
 end OffDiagonalFenchelExact
+
+/-! ## Section 4: Positive Cone of `x⁴ + x⁶` Zero-Block-Diagonal Trace Inequalities -/
+
+section QuarticSexticCone
+
+variable {Y : Type*} [Fintype Y] [DecidableEq Y]
+
+/-- Spectral power-trace identification: for any Hermitian matrix `B`, any `S`, and any `k : ℕ`,
+`Phi_func (fun x => x ^ k) hB S = Phi_pow_re k B S`. -/
+theorem Phi_func_pow_eq_Phi_pow_re {n : Type*} [Fintype n] [DecidableEq n]
+    (k : ℕ) {B : Matrix n n ℂ} (hB : B.IsHermitian) (S : Finset n) :
+    Phi_func (fun x => x ^ k) hB S = Phi_pow_re k B S := by
+  let hBS := submat_isHermitian hB S
+  let U : Matrix S S ℂ := hBS.eigenvectorUnitary
+  have hUU : Uᴴ * U = 1 := Unitary.coe_star_mul_self hBS.eigenvectorUnitary
+  have hspec : submat B S = U * Matrix.diagonal (RCLike.ofReal ∘ hBS.eigenvalues) * Uᴴ := by
+    have h := hBS.spectral_theorem
+    rw [Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose] at h
+    exact h
+  have hpow : ∀ m : ℕ, (submat B S) ^ m =
+      U * Matrix.diagonal (fun i : S => ((hBS.eigenvalues i ^ m : ℝ) : ℂ)) * Uᴴ := by
+    intro m
+    induction m with
+    | zero =>
+      rw [pow_zero]
+      have hd1 : Matrix.diagonal (fun _ : S => (((1 : ℝ) : ℂ))) = (1 : Matrix S S ℂ) := by
+        simp [Matrix.diagonal_one]
+      have h1 : U * Matrix.diagonal (fun i : S => ((hBS.eigenvalues i ^ 0 : ℝ) : ℂ)) * Uᴴ =
+          U * Uᴴ := by
+        simp only [pow_zero, hd1, Matrix.mul_one]
+      have hUUt : U * Uᴴ = 1 := by
+        simpa [U, Matrix.star_eq_conjTranspose] using Unitary.coe_mul_star_self hBS.eigenvectorUnitary
+      rw [h1, hUUt]
+    | succ m ih =>
+      rw [pow_succ, ih]
+      conv_lhs => arg 2; rw [hspec]
+      calc U * Matrix.diagonal (fun i : S => ((hBS.eigenvalues i ^ m : ℝ) : ℂ)) * Uᴴ *
+              (U * Matrix.diagonal (RCLike.ofReal ∘ hBS.eigenvalues) * Uᴴ)
+          = U * Matrix.diagonal (fun i : S => ((hBS.eigenvalues i ^ m : ℝ) : ℂ)) * (Uᴴ * U) *
+              Matrix.diagonal (RCLike.ofReal ∘ hBS.eigenvalues) * Uᴴ := by
+            simp only [Matrix.mul_assoc]
+        _ = U * (Matrix.diagonal (fun i : S => ((hBS.eigenvalues i ^ m : ℝ) : ℂ)) *
+              Matrix.diagonal (RCLike.ofReal ∘ hBS.eigenvalues)) * Uᴴ := by
+            rw [hUU, Matrix.mul_one]; simp only [Matrix.mul_assoc]
+        _ = U * Matrix.diagonal (fun i : S => ((hBS.eigenvalues i ^ (m + 1) : ℝ) : ℂ)) * Uᴴ := by
+            congr 2
+            rw [Matrix.diagonal_mul_diagonal]
+            congr 1; funext i
+            simp [Function.comp_apply, pow_succ]
+  unfold Phi_pow_re Phi_pow Phi_func
+  rw [hpow k, Matrix.trace_mul_cycle, hUU, Matrix.one_mul, Matrix.trace_diagonal, Complex.re_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Complex.ofReal_re]
+
+omit [DecidableEq Y] in
+/-- Linearity of `Esym` under nonnegative/real linear combinations of trace functionals. -/
+lemma Esym_linear_comb {q a : ℕ} (α β : ℝ)
+    (Φ₁ Φ₂ : Finset (BlockIdx q a Y) → ℝ) :
+    Esym q a (fun S => α * Φ₁ S + β * Φ₂ S) = α * Esym q a Φ₁ + β * Esym q a Φ₂ := by
+  unfold Esym
+  simp only [Finset.sum_add_distrib, ← Finset.mul_sum]
+  ring
+
+/-- Spectral polynomial identification: for any Hermitian `B` and `α, β : ℝ`,
+`Esym_func q a (fun x => α * x ^ 4 + β * x ^ 6) hB = α * Esym_pow q a 4 B + β * Esym_pow q a 6 B`. -/
+theorem Esym_func_quartic_sextic_eq {q a : ℕ} (α β : ℝ)
+    {B : Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ} (hB : B.IsHermitian) :
+    Esym_func q a (fun x => α * x ^ 4 + β * x ^ 6) hB =
+      α * Esym_pow q a 4 B + β * Esym_pow q a 6 B := by
+  have hphi : Phi_func (fun x => α * x ^ 4 + β * x ^ 6) hB =
+      fun S => α * Phi_pow_re 4 B S + β * Phi_pow_re 6 B S := by
+    funext S
+    unfold Phi_func
+    simp only [Finset.sum_add_distrib, ← Finset.mul_sum]
+    rw [← Phi_func_pow_eq_Phi_pow_re 4 hB S, ← Phi_func_pow_eq_Phi_pow_re 6 hB S]
+    rfl
+  unfold Esym_func Esym_pow
+  rw [hphi, Esym_linear_comb]
+
+/-- **Positive Cone of `x⁴ + x⁶` Zero-Block-Diagonal Trace Inequalities:**
+for ALL `q ≥ 2`, arbitrary block dimension `a`, finite core `Y`, EVERY zero-block-diagonal
+complex Hermitian matrix `B = Bᴴ` (arbitrary indefinite signature), and ALL `α, β ≥ 0`,
+`α * Esym^(x⁴)(B) + β * Esym^(x⁶)(B) ≤ 0`. -/
+theorem Esym_quartic_sextic_cone_nonpos {q a : ℕ} (hq : 2 ≤ q)
+    {B : Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ} (hB : B.IsHermitian)
+    (hZD : IsZeroBlockDiag B) {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β) :
+    α * Esym_pow q a 4 B + β * Esym_pow q a 6 B ≤ 0 := by
+  have h4 : Esym_pow q a 4 B ≤ 0 := Esym_quartic_hermitian_nonpos hq hB
+  have h6 : Esym_pow q a 6 B ≤ 0 := Esym_sextic_zeroDiag_nonpos hq hB hZD
+  nlinarith
+
+/-- **Exact Rigidity of the `x⁴ + x⁶` Zero-Block-Diagonal Trace Cone:**
+for ALL `q ≥ 2`, arbitrary `a`, finite `Y`, EVERY zero-block-diagonal complex Hermitian `B`,
+and ALL `α, β ≥ 0` with `α + β > 0`,
+`α * Esym^(x⁴)(B) + β * Esym^(x⁶)(B) = 0 ↔ B = 0`. -/
+theorem Esym_quartic_sextic_cone_eq_zero_iff {q a : ℕ} (hq : 2 ≤ q)
+    {B : Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ} (hB : B.IsHermitian)
+    (hZD : IsZeroBlockDiag B) {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β) (hpos : 0 < α + β) :
+    α * Esym_pow q a 4 B + β * Esym_pow q a 6 B = 0 ↔ B = 0 := by
+  have h4 : Esym_pow q a 4 B ≤ 0 := Esym_quartic_hermitian_nonpos hq hB
+  have h6 : Esym_pow q a 6 B ≤ 0 := Esym_sextic_zeroDiag_nonpos hq hB hZD
+  constructor
+  · intro hzero
+    have ha4 : α * Esym_pow q a 4 B = 0 := by nlinarith
+    have hb6 : β * Esym_pow q a 6 B = 0 := by nlinarith
+    by_cases hβpos : 0 < β
+    · have h6z : Esym_pow q a 6 B = 0 := (mul_eq_zero.mp hb6).resolve_left (ne_of_gt hβpos)
+      exact (Esym_sextic_zeroDiag_eq_zero_iff hq hB hZD).mp h6z
+    · have hαpos : 0 < α := by linarith
+      have h4z : Esym_pow q a 4 B = 0 := (mul_eq_zero.mp ha4).resolve_left (ne_of_gt hαpos)
+      have hBD : IsBlockDiagonal B := (Esym_quartic_eq_zero_iff hq hB).mp h4z
+      ext x y
+      cases x with
+      | inl p =>
+        rcases p with ⟨i, r⟩
+        cases y with
+        | inl s =>
+          rcases s with ⟨k, t⟩
+          by_cases hik : i = k
+          · subst hik
+            exact congr_fun (congr_fun (hZD.1 i) r) t
+          · exact congr_fun (congr_fun (hBD.1 i k hik) r) t
+        | inr y0 =>
+          exact congr_fun (congr_fun (hBD.2 i) r) y0
+      | inr y1 =>
+        cases y with
+        | inl s =>
+          rcases s with ⟨k, t⟩
+          have hYU : blkYU B k = 0 := by
+            rw [← blkUY_conjTranspose hB k, hBD.2 k, Matrix.conjTranspose_zero]
+          exact congr_fun (congr_fun hYU y1) t
+        | inr y2 =>
+          exact congr_fun (congr_fun hZD.2 y1) y2
+  · rintro rfl
+    have h4z : Esym_pow q a 4 (0 : Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ) = 0 := by
+      have hzeroS : ∀ S : Finset (BlockIdx q a Y), Phi_pow_re 4 (0 : Matrix _ _ ℂ) S = 0 := fun S => by
+        unfold Phi_pow_re Phi_pow
+        have hsub0 : submat (0 : Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ) S = 0 := rfl
+        rw [hsub0, zero_pow (by norm_num), Matrix.trace_zero, Complex.zero_re]
+      unfold Esym_pow Esym; simp [hzeroS]
+    have h6z : Esym_pow q a 6 (0 : Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ) = 0 :=
+      (Esym_sextic_zeroDiag_eq_zero_iff hq Matrix.isHermitian_zero
+        ⟨fun _ => rfl, rfl⟩).mpr rfl
+    rw [h4z, h6z]; ring
+
+/-- Spectral-functional form of the `x⁴ + x⁶` zero-block-diagonal trace cone and rigidity. -/
+theorem Esym_func_quartic_sextic_cone {q a : ℕ} (hq : 2 ≤ q)
+    {B : Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ} (hB : B.IsHermitian)
+    (hZD : IsZeroBlockDiag B) {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β) (hpos : 0 < α + β) :
+    Esym_func q a (fun x => α * x ^ 4 + β * x ^ 6) hB ≤ 0 ∧
+    (Esym_func q a (fun x => α * x ^ 4 + β * x ^ 6) hB = 0 ↔ B = 0) := by
+  rw [Esym_func_quartic_sextic_eq α β hB]
+  exact ⟨Esym_quartic_sextic_cone_nonpos hq hB hZD hα hβ,
+    Esym_quartic_sextic_cone_eq_zero_iff hq hB hZD hα hβ hpos⟩
+
+/-! ### Unequal Finite Block Sizes via Zero-Padding Compression Invariance -/
+
+/-- General zero-padding of a complex matrix `B` along an embedding `ι : α ↪ β`. -/
+noncomputable def padMatrix {α β : Type*} [Fintype α] [DecidableEq β]
+    (ι : α ↪ β) (B : Matrix α α ℂ) : Matrix β β ℂ :=
+  fun x y =>
+    if hx : ∃ a : α, ι a = x then
+      if hy : ∃ b : α, ι b = y then B hx.choose hy.choose else 0
+    else 0
+
+lemma padMatrix_apply_embed {α β : Type*} [Fintype α] [DecidableEq β]
+    (ι : α ↪ β) (B : Matrix α α ℂ) (a b : α) :
+    padMatrix ι B (ι a) (ι b) = B a b := by
+  have hx : ∃ a' : α, ι a' = ι a := ⟨a, rfl⟩
+  have hy : ∃ b' : α, ι b' = ι b := ⟨b, rfl⟩
+  simp only [padMatrix, hx, hy, ↓reduceDIte]
+  rw [ι.injective hx.choose_spec, ι.injective hy.choose_spec]
+
+lemma padMatrix_apply_not_mem_range_left {α β : Type*} [Fintype α] [DecidableEq β]
+    (ι : α ↪ β) (B : Matrix α α ℂ) {x : β} (hx : ¬ ∃ a : α, ι a = x) (y : β) :
+    padMatrix ι B x y = 0 := by
+  simp [padMatrix, hx]
+
+lemma padMatrix_apply_not_mem_range_right {α β : Type*} [Fintype α] [DecidableEq β]
+    (ι : α ↪ β) (B : Matrix α α ℂ) (x : β) {y : β} (hy : ¬ ∃ b : α, ι b = y) :
+    padMatrix ι B x y = 0 := by
+  simp [padMatrix, hy]
+
+lemma padMatrix_isHermitian {α β : Type*} [Fintype α] [DecidableEq β]
+    (ι : α ↪ β) {B : Matrix α α ℂ} (hB : B.IsHermitian) :
+    (padMatrix ι B).IsHermitian := by
+  ext x y
+  simp only [Matrix.conjTranspose_apply, padMatrix]
+  by_cases hx : ∃ a : α, ι a = x <;> by_cases hy : ∃ b : α, ι b = y
+  · simp only [hx, hy, ↓reduceDIte]
+    have h := congr_fun (congr_fun hB.eq hx.choose) hy.choose
+    simpa [Matrix.conjTranspose_apply] using h
+  · simp [hx, hy]
+  · simp [hx, hy]
+  · simp [hx, hy]
+
+lemma padMatrix_eq_zero_iff {α β : Type*} [Fintype α] [DecidableEq β]
+    (ι : α ↪ β) (B : Matrix α α ℂ) :
+    padMatrix ι B = 0 ↔ B = 0 := by
+  constructor
+  · intro h
+    ext a b
+    have h1 := congr_fun (congr_fun h (ι a)) (ι b)
+    simpa [padMatrix_apply_embed] using h1
+  · rintro rfl
+    ext x y
+    simp only [padMatrix, Matrix.zero_apply]
+    split_ifs <;> rfl
+
+/-- **Zero-Padding Compression Trace Invariance:**
+if `T ⊆ β` contains `S.map ι` and contains no other points of `range ι`, then for EVERY `k ≥ 1`,
+`Phi_pow k (padMatrix ι B) T = Phi_pow k B S`. -/
+theorem Phi_pow_padMatrix_eq {α β : Type*} [Fintype α] [Fintype β]
+    [DecidableEq α] [DecidableEq β]
+    (ι : α ↪ β) (B : Matrix α α ℂ) {S : Finset α} {T : Finset β}
+    (hsub : S.map ι ⊆ T)
+    (honly : ∀ a : α, ι a ∈ T → a ∈ S) {k : ℕ} (hk : 1 ≤ k) :
+    Phi_pow k (padMatrix ι B) T = Phi_pow k B S := by
+  have hpow : ∀ m : ℕ, 1 ≤ m → ∀ x y : T,
+      ((submat (padMatrix ι B) T) ^ m) x y =
+        if hx : ∃ a : S, ι a.1 = x.1 then
+          if hy : ∃ b : S, ι b.1 = y.1 then ((submat B S) ^ m) hx.choose hy.choose else 0
+        else 0 := by
+    intro m hm
+    induction m with
+    | zero => omega
+    | succ m ih =>
+      intro x y
+      cases m with
+      | zero =>
+        rw [pow_one, pow_one]
+        by_cases hx : ∃ a : S, ι a.1 = x.1
+        · by_cases hy : ∃ b : S, ι b.1 = y.1
+          · simp only [hx, hy, ↓reduceDIte, submat, Matrix.submatrix_apply]
+            let a := hx.choose
+            let b := hy.choose
+            have ha : x.1 = ι a.1 := hx.choose_spec.symm
+            have hb : y.1 = ι b.1 := hy.choose_spec.symm
+            change padMatrix ι B x.1 y.1 = B a.1 b.1
+            rw [ha, hb, padMatrix_apply_embed]
+          · simp only [hx, hy, ↓reduceDIte, submat, Matrix.submatrix_apply]
+            have hny : ¬ ∃ b : α, ι b = y.1 := fun ⟨b, hb⟩ => hy ⟨⟨b, honly b (hb ▸ y.2)⟩, hb⟩
+            exact padMatrix_apply_not_mem_range_right ι B x.1 hny
+        · simp only [hx, ↓reduceDIte, submat, Matrix.submatrix_apply]
+          have hnx : ¬ ∃ a : α, ι a = x.1 := fun ⟨a, ha⟩ => hx ⟨⟨a, honly a (ha ▸ x.2)⟩, ha⟩
+          exact padMatrix_apply_not_mem_range_left ι B hnx y.1
+      | succ m' =>
+        rw [pow_succ (submat (padMatrix ι B) T) (m' + 1), Matrix.mul_apply]
+        by_cases hx : ∃ a : S, ι a.1 = x.1
+        · by_cases hy : ∃ b : S, ι b.1 = y.1
+          · simp only [hx, hy, ↓reduceDIte]
+            rw [pow_succ (submat B S) (m' + 1), Matrix.mul_apply]
+            have hterm : ∀ z : T,
+                ((submat (padMatrix ι B) T) ^ (m' + 1)) x z * submat (padMatrix ι B) T z y =
+                  if hz : ∃ c : S, ι c.1 = z.1 then
+                    ((submat B S) ^ (m' + 1)) hx.choose hz.choose * submat B S hz.choose hy.choose
+                  else 0 := by
+              intro z
+              rw [ih (Nat.succ_pos _) x z]
+              simp only [hx, ↓reduceDIte]
+              by_cases hz : ∃ c : S, ι c.1 = z.1
+              · simp only [hz, ↓reduceDIte, submat, Matrix.submatrix_apply]
+                let c := hz.choose
+                let b := hy.choose
+                have hc : z.1 = ι c.1 := hz.choose_spec.symm
+                have hb : y.1 = ι b.1 := hy.choose_spec.symm
+                change ((submat B S) ^ (m' + 1)) hx.choose c * padMatrix ι B z.1 y.1 =
+                  ((submat B S) ^ (m' + 1)) hx.choose c * B c.1 b.1
+                rw [hc, hb, padMatrix_apply_embed]
+              · simp only [hz, ↓reduceDIte, zero_mul]
+            simp_rw [hterm]
+            let embS : S ↪ T := ⟨fun c => ⟨ι c.1, hsub (Finset.mem_map.mpr ⟨c.1, c.2, rfl⟩)⟩,
+              fun c₁ c₂ h => Subtype.ext (ι.injective (congrArg Subtype.val h))⟩
+            have hsum : ∑ z : T,
+                (if hz : ∃ c : S, ι c.1 = z.1 then
+                  ((submat B S) ^ (m' + 1)) hx.choose hz.choose * submat B S hz.choose hy.choose
+                else 0) =
+                ∑ z ∈ Finset.univ.map embS,
+                  (if hz : ∃ c : S, ι c.1 = z.1 then
+                    ((submat B S) ^ (m' + 1)) hx.choose hz.choose * submat B S hz.choose hy.choose
+                  else 0) := by
+              symm
+              refine Finset.sum_subset (Finset.subset_univ _) fun z _ hnot => ?_
+              split_ifs with hz
+              · exfalso
+                obtain ⟨c, hc⟩ := hz
+                exact hnot (Finset.mem_map.mpr ⟨c, Finset.mem_univ c, Subtype.ext hc⟩)
+              · rfl
+            rw [hsum, Finset.sum_map]
+            refine Finset.sum_congr rfl fun c _ => ?_
+            have hzc : ∃ c' : S, ι c'.1 = (embS c).1 := ⟨c, rfl⟩
+            simp only [hzc, ↓reduceDIte]
+            have hceq : hzc.choose = c := Subtype.ext (ι.injective hzc.choose_spec)
+            rw [hceq]
+          · simp only [hx, hy, ↓reduceDIte]
+            refine Finset.sum_eq_zero fun z _ => ?_
+            have hny : ¬ ∃ b : α, ι b = y.1 := fun ⟨b, hb⟩ => hy ⟨⟨b, honly b (hb ▸ y.2)⟩, hb⟩
+            have h0 : submat (padMatrix ι B) T z y = 0 :=
+              padMatrix_apply_not_mem_range_right ι B z.1 hny
+            rw [h0, mul_zero]
+        · simp only [hx, ↓reduceDIte]
+          refine Finset.sum_eq_zero fun z _ => ?_
+          rw [ih (Nat.succ_pos _) x z]
+          simp [hx]
+  unfold Phi_pow
+  simp only [Matrix.trace, Matrix.diag_apply]
+  have hdiag : ∀ x : T, ((submat (padMatrix ι B) T) ^ k) x x =
+      if hx : ∃ a : S, ι a.1 = x.1 then ((submat B S) ^ k) hx.choose hx.choose else 0 := by
+    intro x
+    rw [hpow k hk x x]
+    split_ifs <;> rfl
+  simp_rw [hdiag]
+  let embS : S ↪ T := ⟨fun c => ⟨ι c.1, hsub (Finset.mem_map.mpr ⟨c.1, c.2, rfl⟩)⟩,
+    fun c₁ c₂ h => Subtype.ext (ι.injective (congrArg Subtype.val h))⟩
+  have hsum : ∑ x : T,
+      (if hx : ∃ a : S, ι a.1 = x.1 then ((submat B S) ^ k) hx.choose hx.choose else 0) =
+      ∑ x ∈ Finset.univ.map embS,
+        (if hx : ∃ a : S, ι a.1 = x.1 then ((submat B S) ^ k) hx.choose hx.choose else 0) := by
+    symm
+    refine Finset.sum_subset (Finset.subset_univ _) fun x _ hnot => ?_
+    split_ifs with hx
+    · exfalso
+      obtain ⟨c, hc⟩ := hx
+      exact hnot (Finset.mem_map.mpr ⟨c, Finset.mem_univ c, Subtype.ext hc⟩)
+    · rfl
+  rw [hsum, Finset.sum_map]
+  refine Finset.sum_congr rfl fun c _ => ?_
+  have hxc : ∃ a : S, ι a.1 = (embS c).1 := ⟨c, rfl⟩
+  simp only [hxc, ↓reduceDIte]
+  have hceq : hxc.choose = c := Subtype.ext (ι.injective hxc.choose_spec)
+  rw [hceq]
+
+/-- Coordinate index for unequal finite distinguished block sizes `dims : Fin (q + 1) → ℕ` plus core `Y`. -/
+abbrev VarBlockIdx (q : ℕ) (dims : Fin (q + 1) → ℕ) (Y : Type*) :=
+  (Σ i : Fin (q + 1), Fin (dims i)) ⊕ Y
+
+/-- Coordinate subsets for `VarBlockIdx q dims Y`. -/
+def varSetU (q : ℕ) (dims : Fin (q + 1) → ℕ) (Y : Type*) [Fintype Y] :
+    Finset (VarBlockIdx q dims Y) :=
+  Finset.univ.filter fun x => x.isLeft = true
+
+def varSetUY (q : ℕ) (dims : Fin (q + 1) → ℕ) (Y : Type*) [Fintype Y] :
+    Finset (VarBlockIdx q dims Y) :=
+  Finset.univ
+
+def varSetLocal (q : ℕ) (dims : Fin (q + 1) → ℕ) (Y : Type*) [Fintype Y] (i : Fin (q + 1)) :
+    Finset (VarBlockIdx q dims Y) :=
+  Finset.univ.filter fun x => (match x with | Sum.inl ⟨k, _⟩ => decide (k = i) | Sum.inr _ => true) = true
+
+def varSetEj (q : ℕ) (dims : Fin (q + 1) → ℕ) (Y : Type*) [Fintype Y] (j : Fin (q + 1)) :
+    Finset (VarBlockIdx q dims Y) :=
+  Finset.univ.filter fun x => (match x with | Sum.inl ⟨k, _⟩ => decide (k ≠ j) | Sum.inr _ => true) = true
+
+/-- Symmetric compression power-trace functional for unequal block dimensions `dims : Fin (q + 1) → ℕ`. -/
+noncomputable def Esym_varBlock_pow (q : ℕ) (dims : Fin (q + 1) → ℕ) (k : ℕ)
+    (B : Matrix (VarBlockIdx q dims Y) (VarBlockIdx q dims Y) ℂ) : ℝ :=
+  ((q : ℝ) / ((q : ℝ) + 1)) * ∑ i : Fin (q + 1), Phi_pow_re k B (varSetLocal q dims Y i)
+  - (1 / ((q : ℝ) + 1)) * ∑ j : Fin (q + 1), Phi_pow_re k B (varSetEj q dims Y j)
+  - ((q : ℝ) - 1) * (Phi_pow_re k B (varSetUY q dims Y) - Phi_pow_re k B (varSetU q dims Y))
+
+/-- Zero-block-diagonal condition for unequal block dimensions `dims : Fin (q + 1) → ℕ`. -/
+def IsZeroVarBlockDiag {q : ℕ} {dims : Fin (q + 1) → ℕ}
+    (B : Matrix (VarBlockIdx q dims Y) (VarBlockIdx q dims Y) ℂ) : Prop :=
+  (∀ (i : Fin (q + 1)) (α β : Fin (dims i)), B (Sum.inl ⟨i, α⟩) (Sum.inl ⟨i, β⟩) = 0) ∧
+  (∀ y₁ y₂ : Y, B (Sum.inr y₁) (Sum.inr y₂) = 0)
+
+/-- Canonical embedding of unequal-dimension blocks `VarBlockIdx q dims Y` into uniform blocks
+`BlockIdx q (Finset.univ.sup dims) Y`. -/
+def varBlockEmbed (q : ℕ) (dims : Fin (q + 1) → ℕ) (Y : Type*) :
+    VarBlockIdx q dims Y ↪ BlockIdx q (Finset.univ.sup dims) Y where
+  toFun
+    | Sum.inl ⟨i, α⟩ =>
+        Sum.inl (i, ⟨α.val, lt_of_lt_of_le α.isLt (Finset.le_sup (f := dims) (Finset.mem_univ i))⟩)
+    | Sum.inr y => Sum.inr y
+  inj' := by
+    intro x₁ x₂ h
+    cases x₁ with
+    | inl p₁ =>
+      rcases p₁ with ⟨i₁, α₁⟩
+      cases x₂ with
+      | inl p₂ =>
+        rcases p₂ with ⟨i₂, α₂⟩
+        have hpair := Sum.inl.inj h
+        have hi : i₁ = i₂ := congrArg Prod.fst hpair
+        subst hi
+        have hα : α₁.val = α₂.val := congrArg (fun p => p.2.val) hpair
+        exact congrArg Sum.inl (Sigma.ext rfl (heq_of_eq (Fin.ext hα)))
+      | inr _ => cases h
+    | inr y₁ =>
+      cases x₂ with
+      | inl _ => cases h
+      | inr y₂ => exact congrArg Sum.inr (Sum.inr.inj h)
+
+/-- Exact zero-padding invariance of `Esym_varBlock_pow` for every exponent `k ≥ 1`. -/
+theorem Esym_varBlock_pow_eq_pad {q : ℕ} {dims : Fin (q + 1) → ℕ} {k : ℕ} (hk : 1 ≤ k)
+    (B : Matrix (VarBlockIdx q dims Y) (VarBlockIdx q dims Y) ℂ) :
+    Esym_varBlock_pow q dims k B =
+      Esym_pow q (Finset.univ.sup dims) k (padMatrix (varBlockEmbed q dims Y) B) := by
+  let a := Finset.univ.sup dims
+  let ι := varBlockEmbed q dims Y
+  have hι_inl : ∀ (r : Fin (q + 1)) (α : Fin (dims r)),
+      ι (Sum.inl ⟨r, α⟩) =
+        Sum.inl (r, ⟨α.val, lt_of_lt_of_le α.isLt (Finset.le_sup (f := dims) (Finset.mem_univ r))⟩) :=
+    fun _ _ => rfl
+  have hι_inr : ∀ y : Y, ι (Sum.inr y) = Sum.inr y := fun _ => rfl
+  have hloc : ∀ i : Fin (q + 1),
+      Phi_pow_re k (padMatrix ι B) (setLocal q a Y i) = Phi_pow_re k B (varSetLocal q dims Y i) := by
+    intro i
+    unfold Phi_pow_re
+    congr 1
+    refine Phi_pow_padMatrix_eq ι B ?_ ?_ hk
+    · intro x hx
+      obtain ⟨z, hz, rfl⟩ := Finset.mem_map.mp hx
+      cases z with
+      | inl p => rcases p with ⟨r, α⟩; rw [hι_inl]; simpa [varSetLocal, setLocal] using hz
+      | inr y => rw [hι_inr]; simp [setLocal]
+    · intro z hz
+      cases z with
+      | inl p => rcases p with ⟨r, α⟩; rw [hι_inl] at hz; simpa [varSetLocal, setLocal] using hz
+      | inr y => simp [varSetLocal]
+  have hEj : ∀ j : Fin (q + 1),
+      Phi_pow_re k (padMatrix ι B) (setEj q a Y j) = Phi_pow_re k B (varSetEj q dims Y j) := by
+    intro j
+    unfold Phi_pow_re
+    congr 1
+    refine Phi_pow_padMatrix_eq ι B ?_ ?_ hk
+    · intro x hx
+      obtain ⟨z, hz, rfl⟩ := Finset.mem_map.mp hx
+      cases z with
+      | inl p => rcases p with ⟨r, α⟩; rw [hι_inl]; simpa [varSetEj, setEj] using hz
+      | inr y => rw [hι_inr]; simp [setEj]
+    · intro z hz
+      cases z with
+      | inl p => rcases p with ⟨r, α⟩; rw [hι_inl] at hz; simpa [varSetEj, setEj] using hz
+      | inr y => simp [varSetEj]
+  have hUY : Phi_pow_re k (padMatrix ι B) (setUY q a Y) = Phi_pow_re k B (varSetUY q dims Y) := by
+    unfold Phi_pow_re
+    congr 1
+    refine Phi_pow_padMatrix_eq ι B (fun _ _ => Finset.mem_univ _) (fun _ _ => Finset.mem_univ _) hk
+  have hU : Phi_pow_re k (padMatrix ι B) (setU q a Y) = Phi_pow_re k B (varSetU q dims Y) := by
+    unfold Phi_pow_re
+    congr 1
+    refine Phi_pow_padMatrix_eq ι B ?_ ?_ hk
+    · intro x hx
+      obtain ⟨z, hz, rfl⟩ := Finset.mem_map.mp hx
+      cases z with
+      | inl p => rcases p with ⟨r, α⟩; rw [hι_inl]; simp [setU]
+      | inr y => simp [varSetU] at hz
+    · intro z hz
+      cases z with
+      | inl p => simp [varSetU]
+      | inr y => rw [hι_inr] at hz; simp [setU] at hz
+  change Esym_varBlock_pow q dims k B = Esym_pow q a k (padMatrix ι B)
+  unfold Esym_varBlock_pow Esym_pow Esym
+  simp_rw [hloc, hEj, hUY, hU]
+
+lemma padMatrix_varBlock_isZeroBlockDiag {q : ℕ} {dims : Fin (q + 1) → ℕ}
+    {B : Matrix (VarBlockIdx q dims Y) (VarBlockIdx q dims Y) ℂ}
+    (hZD : IsZeroVarBlockDiag B) :
+    IsZeroBlockDiag (padMatrix (varBlockEmbed q dims Y) B) := by
+  constructor
+  · intro i
+    ext α β
+    simp only [blkUU, Matrix.zero_apply]
+    by_cases hα : α.val < dims i
+    · by_cases hβ : β.val < dims i
+      · have he1 : varBlockEmbed q dims Y (Sum.inl ⟨i, ⟨α.val, hα⟩⟩) = Sum.inl (i, α) := rfl
+        have he2 : varBlockEmbed q dims Y (Sum.inl ⟨i, ⟨β.val, hβ⟩⟩) = Sum.inl (i, β) := rfl
+        rw [← he1, ← he2, padMatrix_apply_embed]
+        exact hZD.1 i ⟨α.val, hα⟩ ⟨β.val, hβ⟩
+      · refine padMatrix_apply_not_mem_range_right _ B _ ?_
+        rintro ⟨z, hz⟩
+        cases z with
+        | inl p =>
+          rcases p with ⟨k, γ⟩
+          have hpair := Sum.inl.inj hz
+          have hi : k = i := congrArg Prod.fst hpair
+          subst hi
+          have hv : γ.val = β.val := congrArg (fun q => q.2.val) hpair
+          exact hβ (hv ▸ γ.isLt)
+        | inr _ => cases hz
+    · refine padMatrix_apply_not_mem_range_left _ B ?_ _
+      rintro ⟨z, hz⟩
+      cases z with
+      | inl p =>
+        rcases p with ⟨k, γ⟩
+        have hpair := Sum.inl.inj hz
+        have hi : k = i := congrArg Prod.fst hpair
+        subst hi
+        have hv : γ.val = α.val := congrArg (fun q => q.2.val) hpair
+        exact hα (hv ▸ γ.isLt)
+      | inr _ => cases hz
+  · ext y₁ y₂
+    have he1 : varBlockEmbed q dims Y (Sum.inr y₁) = Sum.inr y₁ := rfl
+    have he2 : varBlockEmbed q dims Y (Sum.inr y₂) = Sum.inr y₂ := rfl
+    simp only [blkYY, Matrix.zero_apply]
+    rw [← he1, ← he2, padMatrix_apply_embed]
+    exact hZD.2 y₁ y₂
+
+/-- **Unequal-Block-Size Cone of `x⁴ + x⁶` Zero-Block-Diagonal Trace Inequalities:**
+for ALL `q ≥ 2`, arbitrary finite block dimensions `dims : Fin (q + 1) → ℕ`, finite core `Y`,
+EVERY zero-block-diagonal complex Hermitian matrix `B = Bᴴ`, and ALL `α, β ≥ 0`,
+`α * Esym_varBlock^(x⁴)(B) + β * Esym_varBlock^(x⁶)(B) ≤ 0`. -/
+theorem Esym_varBlock_quartic_sextic_cone_nonpos {q : ℕ} (hq : 2 ≤ q)
+    {dims : Fin (q + 1) → ℕ}
+    {B : Matrix (VarBlockIdx q dims Y) (VarBlockIdx q dims Y) ℂ}
+    (hB : B.IsHermitian) (hZD : IsZeroVarBlockDiag B)
+    {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β) :
+    α * Esym_varBlock_pow q dims 4 B + β * Esym_varBlock_pow q dims 6 B ≤ 0 := by
+  rw [Esym_varBlock_pow_eq_pad (by norm_num : 1 ≤ 4) B,
+    Esym_varBlock_pow_eq_pad (by norm_num : 1 ≤ 6) B]
+  exact Esym_quartic_sextic_cone_nonpos hq (padMatrix_isHermitian _ hB)
+    (padMatrix_varBlock_isZeroBlockDiag hZD) hα hβ
+
+/-- **Unequal-Block-Size Exact Rigidity of the `x⁴ + x⁶` Zero-Block-Diagonal Trace Cone:**
+for ALL `q ≥ 2`, arbitrary `dims : Fin (q + 1) → ℕ`, finite `Y`, zero-block-diagonal Hermitian `B`,
+and ALL `α, β ≥ 0` with `α + β > 0`,
+`α * Esym_varBlock^(x⁴)(B) + β * Esym_varBlock^(x⁶)(B) = 0 ↔ B = 0`. -/
+theorem Esym_varBlock_quartic_sextic_cone_eq_zero_iff {q : ℕ} (hq : 2 ≤ q)
+    {dims : Fin (q + 1) → ℕ}
+    {B : Matrix (VarBlockIdx q dims Y) (VarBlockIdx q dims Y) ℂ}
+    (hB : B.IsHermitian) (hZD : IsZeroVarBlockDiag B)
+    {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β) (hpos : 0 < α + β) :
+    α * Esym_varBlock_pow q dims 4 B + β * Esym_varBlock_pow q dims 6 B = 0 ↔ B = 0 := by
+  rw [Esym_varBlock_pow_eq_pad (by norm_num : 1 ≤ 4) B,
+    Esym_varBlock_pow_eq_pad (by norm_num : 1 ≤ 6) B,
+    Esym_quartic_sextic_cone_eq_zero_iff hq (padMatrix_isHermitian _ hB)
+      (padMatrix_varBlock_isZeroBlockDiag hZD) hα hβ hpos,
+    padMatrix_eq_zero_iff]
+
+end QuarticSexticCone
 
 end DATG.Core.TracialSOSSextic

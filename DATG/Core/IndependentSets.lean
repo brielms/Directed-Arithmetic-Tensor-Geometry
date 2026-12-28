@@ -13,10 +13,18 @@ Maximum-generality sovereign independent set engine for Directed Arithmetic Tens
 
 1. **Independence Number Primitives (Section 1):**
    - indepNum, card_le_indepNum, exists_maxIndep.
-2. **Staton's 5 / 14 Theorem (1979) via Heckman–Thomas (2001) (Section 2):**
+2. **Staton's 5 / 14 Theorem (1979) & Deficit-Sensitive Refinement via Heckman–Thomas (2001) (Section 2):**
    - Complete self-contained formalization of the Heckman–Thomas linear-deficit induction on finite
-     triangle-free subcubic simple graphs (staton_subcubic_triangleFree_indep: every finite
-     triangle-free graph G with maximum degree ≤ 3 satisfies 5 * |V(G)| ≤ 14 * α(G)).
+     triangle-free subcubic simple graphs (`triangleFree_subcubic_indep_deficit`:
+     `13 * |V(G)| ≤ 28 * α(G) + 2 * |E(G)|`; `staton_subcubic_triangleFree_indep`:
+     `5 * |V(G)| ≤ 14 * α(G)`).
+3. **Matching-vs-Independence Duality & Deficit-3 / `C₅` Refinement (Section 3):**
+   - General Tutte–Berge odd-component independence decomposition (`tutte_berge_component_indep_decomp`).
+   - General triangle-free subcubic matching-vs-independence bound
+     `2 * (|V(G)| - ν(G)) ≤ 3 * α(G)` (`triangleFree_subcubic_two_card_sub_matching_le_three_indep`)
+     and perfect-matching specialization `5 * (|V(G)| - ν(G)) ≤ 7 * α(G)`.
+   - Exact `C₅` characterization of 5-vertex triangle-free graphs with `α ≤ 2` and the
+     deficit-`≥ 3` pentagon-counting refinement `7 * (|V(G)| - ν(G)) ≤ 10 * α(G) + t`.
 -/
 
 namespace DATG.Core.IndependentSets
@@ -5895,14 +5903,15 @@ private lemma heckman_thomas_bound_fin : ∀ (n : ℕ) (G : SimpleGraph (Fin n))
       obtain ⟨ha, he, hnd⟩ := union_comps_add G S hcut0
       omega
 
-/-- **Staton's `5 / 14` Theorem (via Heckman–Thomas 2001):**
-Every finite triangle-free graph `G` with maximum degree `≤ 3` satisfies
-`5 * |V(G)| ≤ 14 * α(G)`. -/
-theorem staton_subcubic_triangleFree_indep {W : Type*} [Fintype W] [DecidableEq W]
-    (G : SimpleGraph W) (htf : G.CliqueFree 3) (hdeg : ∀ v : W, G.degree v ≤ 3) :
-    5 * Fintype.card W ≤ 14 * indepNum G := by
-  let e : W ≃ Fin (Fintype.card W) := Fintype.equivFin W
-  let G' : SimpleGraph (Fin (Fintype.card W)) := {
+/-- **Heckman–Thomas Linear-Deficit Independent-Set Bound (2001):**
+Every finite triangle-free simple graph `G` with maximum degree `≤ 3` satisfies
+`13 * |V(G)| ≤ 28 * α(G) + 2 * |E(G)|` (equivalently `28 * α(G) ≥ 10 * |V(G)| + (3 * |V(G)| - 2 * |E(G)|)`),
+retaining the full degree-deficit slack discarded by Staton's `5 / 14` bound. -/
+theorem triangleFree_subcubic_indep_deficit {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) (ht : G.CliqueFree 3) (hd : ∀ v : V, G.degree v ≤ 3) :
+    13 * Fintype.card V ≤ 28 * indepNum G + 2 * G.edgeFinset.card := by
+  let e : V ≃ Fin (Fintype.card V) := Fintype.equivFin V
+  let G' : SimpleGraph (Fin (Fintype.card V)) := {
     Adj := fun i j => G.Adj (e.symm i) (e.symm j)
     symm := ⟨fun _ _ h => h.symm⟩
     loopless := ⟨fun i h => G.loopless.irrefl _ h⟩
@@ -5911,15 +5920,635 @@ theorem staton_subcubic_triangleFree_indep {W : Type*} [Fintype W] [DecidableEq 
     toEquiv := e
     map_rel_iff' := fun {_ _} => by change G.Adj (e.symm (e _)) (e.symm (e _)) ↔ _; simp
   }
-  have htf' : G'.CliqueFree 3 := cliqueFree_three_congr eIso htf
-  have hdeg' : ∀ i : Fin (Fintype.card W), G'.degree i ≤ 3 := fun i => by
-    have := hdeg (e.symm i)
+  have htf' : G'.CliqueFree 3 := cliqueFree_three_congr eIso ht
+  have hdeg' : ∀ i : Fin (Fintype.card V), G'.degree i ≤ 3 := fun i => by
+    have := hd (e.symm i)
     rwa [← degree_congr eIso (e.symm i), show eIso (e.symm i) = i from e.apply_symm_apply i] at this
-  have hHT := heckman_thomas_bound_fin (Fintype.card W) G' htf' hdeg'
+  have hHT := heckman_thomas_bound_fin (Fintype.card V) G' htf' hdeg'
   have hdef := subcubic_deficit_bound G' hdeg'
-  rw [← indepNum_congr eIso] at hHT
+  rw [← indepNum_congr eIso, ← edgeFinset_card_congr eIso] at hHT
+  rw [← edgeFinset_card_congr eIso] at hdef
+  omega
+
+/-- **Staton's `5 / 14` Theorem (via Heckman–Thomas 2001):**
+Every finite triangle-free graph `G` with maximum degree `≤ 3` satisfies
+`5 * |V(G)| ≤ 14 * α(G)`. -/
+theorem staton_subcubic_triangleFree_indep {W : Type*} [Fintype W] [DecidableEq W]
+    (G : SimpleGraph W) (htf : G.CliqueFree 3) (hdeg : ∀ v : W, G.degree v ≤ 3) :
+    5 * Fintype.card W ≤ 14 * indepNum G := by
+  have hdef := triangleFree_subcubic_indep_deficit G htf hdeg
+  have hhand : 2 * G.edgeFinset.card ≤ 3 * Fintype.card W := by
+    have hsum := sum_degree_eq_two_edges G
+    have hle : ∑ v : W, G.degree v ≤ ∑ _v : W, 3 := Finset.sum_le_sum fun v _ => hdeg v
+    simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul] at hle
+    omega
   omega
 
 end StatonFiveFourteenths
+
+/-! ## Section 3: Matching-vs-Independence Duality & Deficit-`≥ 3` / `C₅` Refinement -/
+
+section MatchingVsIndependence
+
+/-- Canonical undirected 5-cycle `C₅` on `Fin 5`. -/
+def cycleGraph5 : SimpleGraph (Fin 5) where
+  Adj i j := (i.val + 1) % 5 = j.val ∨ (j.val + 1) % 5 = i.val
+  symm := ⟨fun _ _ h => h.symm⟩
+  loopless := ⟨fun i h => by omega⟩
+
+/-- **General Tutte–Berge Odd-Component Independence Decomposition:**
+for EVERY finite simple graph `G`, there exists a barrier `U ⊆ V` such that
+`2 * (|V| - ν(G)) = ∑_{C ∈ comps(G - U)} (|C| + [|C| odd])` and
+`∑_{C ∈ comps(G - U)} α(G[C]) ≤ α(G)`. -/
+theorem tutte_berge_component_indep_decomp {W : Type*} [Fintype W] [DecidableEq W]
+    (G : SimpleGraph W) :
+    ∃ U : Finset W,
+      2 * (Fintype.card W - matchingNumber G) =
+        ∑ C : (deleteVerts G U).ConnectedComponent,
+          (if Odd (compVerts (deleteVerts G U) C).card
+           then (compVerts (deleteVerts G U) C).card + 1
+           else (compVerts (deleteVerts G U) C).card) ∧
+      ∑ C : (deleteVerts G U).ConnectedComponent,
+          indepNum (G.induce (((compVerts (deleteVerts G U) C).image Subtype.val : Finset W) : Set W)) ≤
+        indepNum G := by
+  obtain ⟨U, hTB⟩ := tutte_berge_formula G
+  let HU := deleteVerts G U
+  refine ⟨U, ?_, ?_⟩
+  · have hcard_U : Fintype.card {v : W // v ∉ U} + U.card = Fintype.card W := by
+      have hle : U.card ≤ Fintype.card W := Finset.card_le_univ U
+      have h := Finset.card_compl U
+      simp only [Fintype.card_subtype_compl]
+      rw [Fintype.card_coe]; omega
+    have hsum_v : ∑ C : HU.ConnectedComponent, (compVerts HU C).card = Fintype.card {v : W // v ∉ U} :=
+      sum_compVerts_card HU
+    have hsum_odd : oddComponents HU =
+        ∑ C : HU.ConnectedComponent, (if Odd (compVerts HU C).card then 1 else 0) := by
+      dsimp only [oddComponents]; rw [Finset.card_filter]
+    have hsplit : ∑ C : HU.ConnectedComponent,
+        (if Odd (compVerts HU C).card then (compVerts HU C).card + 1 else (compVerts HU C).card) =
+        (∑ C : HU.ConnectedComponent, (compVerts HU C).card) +
+        (∑ C : HU.ConnectedComponent, (if Odd (compVerts HU C).card then 1 else 0)) := by
+      rw [← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun C _ => by split_ifs <;> omega
+    rw [hsplit, hsum_v, ← hsum_odd]
+    have h2m : 2 * matchingNumber G + oddComponents HU = Fintype.card W + U.card := hTB
+    omega
+  · have hpick : ∀ C : HU.ConnectedComponent,
+        ∃ I : Finset W,
+          (∀ v ∈ I, ∃ hn : v ∉ U, HU.connectedComponentMk ⟨v, hn⟩ = C) ∧
+          (∀ u ∈ I, ∀ v ∈ I, ¬ G.Adj u v) ∧
+          I.card = indepNum (G.induce (((compVerts HU C).image Subtype.val : Finset W) : Set W)) := by
+      intro C
+      let S : Finset W := (compVerts HU C).image Subtype.val
+      obtain ⟨J, hJind, hJcard⟩ := exists_maxIndep (G.induce (S : Set W))
+      refine ⟨J.image Subtype.val, fun v hv => ?_, fun u hu v hv hadj => ?_, ?_⟩
+      · obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hv
+        obtain ⟨x, hx, hxe⟩ := Finset.mem_image.mp a.2
+        exact ⟨hxe ▸ x.2, by
+          have : (⟨a.1, hxe ▸ x.2⟩ : {w : W // w ∉ U}) = x := Subtype.ext hxe.symm
+          rw [this]; exact mem_compVerts.mp hx⟩
+      · obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hu
+        obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp hv
+        exact hJind a ha b hb hadj
+      · exact (Finset.card_image_of_injective J Subtype.val_injective).trans hJcard
+    let IC (C : HU.ConnectedComponent) := (hpick C).choose
+    have hIC_disj : Set.PairwiseDisjoint (Finset.univ : Finset HU.ConnectedComponent) IC :=
+      fun C₁ _ C₂ _ hne => Finset.disjoint_left.mpr fun v h1 h2 => by
+        obtain ⟨_, hc1⟩ := (hpick C₁).choose_spec.1 v h1
+        obtain ⟨_, hc2⟩ := (hpick C₂).choose_spec.1 v h2
+        exact hne (hc1.symm.trans hc2)
+    let Iall : Finset W := Finset.univ.biUnion IC
+    have hIall_ind : ∀ u ∈ Iall, ∀ v ∈ Iall, ¬ G.Adj u v := fun u h1 v h2 hadj => by
+      obtain ⟨C₁, _, hu1⟩ := Finset.mem_biUnion.mp h1
+      obtain ⟨C₂, _, hv2⟩ := Finset.mem_biUnion.mp h2
+      obtain ⟨hn1, hc1⟩ := (hpick C₁).choose_spec.1 u hu1
+      obtain ⟨hn2, hc2⟩ := (hpick C₂).choose_spec.1 v hv2
+      by_cases hC : C₁ = C₂
+      · subst hC; exact (hpick C₁).choose_spec.2.1 u hu1 v hv2 hadj
+      · have hsame : HU.connectedComponentMk ⟨u, hn1⟩ = HU.connectedComponentMk ⟨v, hn2⟩ :=
+          adj_same_comp (show HU.Adj ⟨u, hn1⟩ ⟨v, hn2⟩ from hadj)
+        exact hC (hc1.symm.trans (hsame.trans hc2))
+    calc ∑ C : HU.ConnectedComponent,
+            indepNum (G.induce (((compVerts HU C).image Subtype.val : Finset W) : Set W))
+        = ∑ C : HU.ConnectedComponent, (IC C).card :=
+            Finset.sum_congr rfl fun C _ => (hpick C).choose_spec.2.2.symm
+      _ = Iall.card := (Finset.card_biUnion hIC_disj).symm
+      _ ≤ indepNum G := card_le_indepNum hIall_ind
+
+/-- **General Triangle-Free Subcubic Matching-vs-Independence Bound:**
+for every finite triangle-free subcubic simple graph `G`,
+`2 * (|V(G)| - ν(G)) ≤ 3 * α(G)`. -/
+theorem triangleFree_subcubic_two_card_sub_matching_le_three_indep
+    {W : Type*} [Fintype W] [DecidableEq W] (G : SimpleGraph W)
+    (htf : G.CliqueFree 3) (hdeg : ∀ v : W, G.degree v ≤ 3) :
+    2 * (Fintype.card W - matchingNumber G) ≤ 3 * indepNum G := by
+  obtain ⟨U, h2tau, hsum_ind⟩ := tutte_berge_component_indep_decomp G
+  let HU := deleteVerts G U
+  have harith : ∀ m a : ℕ, 5 * m ≤ 14 * a → (if Odd m then m + 1 else m) ≤ 3 * a := fun m a h => by
+    by_cases ho : Odd m
+    · rw [ite_eq_left ho]
+      by_cases hlt : m < 14
+      · interval_cases m
+        all_goals
+          first
+          | omega
+          | (obtain ⟨k, hk⟩ := ho; omega)
+      · omega
+    · rw [ite_eq_right ho]; omega
+  have hcomp : ∀ C : HU.ConnectedComponent,
+      (if Odd (compVerts HU C).card then (compVerts HU C).card + 1 else (compVerts HU C).card) ≤
+        3 * indepNum (G.induce (((compVerts HU C).image Subtype.val : Finset W) : Set W)) := by
+    intro C
+    let S : Finset W := (compVerts HU C).image Subtype.val
+    let HS : SimpleGraph {v : W // v ∈ S} := G.induce (S : Set W)
+    have hScard : Fintype.card {v : W // v ∈ S} = (compVerts HU C).card := by
+      rw [Fintype.card_coe, Finset.card_image_of_injective _ Subtype.val_injective]
+    have htfS : HS.CliqueFree 3 := fun s hs => by
+      obtain ⟨a, b, c, hab, hac, hbc, _⟩ := SimpleGraph.is3Clique_iff.mp hs
+      exact htf {a.1, b.1, c.1} (SimpleGraph.is3Clique_iff.mpr ⟨a.1, b.1, c.1, hab, hac, hbc, rfl⟩)
+    have hdegS : ∀ a : {v : W // v ∈ S}, HS.degree a ≤ 3 := fun a => by
+      rw [← SimpleGraph.card_neighborFinset_eq_degree (G := HS)]
+      calc (HS.neighborFinset a).card
+          ≤ (G.neighborFinset a.1).card := Finset.card_le_card_of_injOn Subtype.val
+              (fun b hb => (SimpleGraph.mem_neighborFinset G _ _).mpr
+                ((SimpleGraph.mem_neighborFinset HS _ _).mp hb))
+              (fun _ _ _ _ h => Subtype.ext h)
+        _ = G.degree a.1 := by convert SimpleGraph.card_neighborFinset_eq_degree (G := G) a.1
+        _ ≤ 3 := hdeg a.1
+    have hstat := staton_subcubic_triangleFree_indep HS htfS hdegS
+    rw [hScard] at hstat
+    exact harith _ _ hstat
+  calc 2 * (Fintype.card W - matchingNumber G)
+      = ∑ C : HU.ConnectedComponent,
+          (if Odd (compVerts HU C).card then (compVerts HU C).card + 1 else (compVerts HU C).card) := h2tau
+    _ ≤ ∑ C : HU.ConnectedComponent,
+          3 * indepNum (G.induce (((compVerts HU C).image Subtype.val : Finset W) : Set W)) :=
+        Finset.sum_le_sum fun C _ => hcomp C
+    _ = 3 * ∑ C : HU.ConnectedComponent,
+          indepNum (G.induce (((compVerts HU C).image Subtype.val : Finset W) : Set W)) := by
+        rw [← Finset.mul_sum]
+    _ ≤ 3 * indepNum G := Nat.mul_le_mul_left 3 hsum_ind
+
+/-- **Perfect-Matching `7 / 5` Specialization:**
+if a finite triangle-free subcubic graph `G` has a perfect matching, then
+`5 * (|V(G)| - ν(G)) ≤ 7 * α(G)`. -/
+theorem triangleFree_subcubic_perfectMatching_five_sub_le_seven_indep
+    {W : Type*} [Fintype W] [DecidableEq W] (G : SimpleGraph W)
+    (htf : G.CliqueFree 3) (hdeg : ∀ v : W, G.degree v ≤ 3)
+    (hpm : HasPerfectMatching G) :
+    5 * (Fintype.card W - matchingNumber G) ≤ 7 * indepNum G := by
+  have h2m : 2 * matchingNumber G = Fintype.card W :=
+    (hasPerfectMatching_iff_two_mul_matchingNumber_eq G).mp hpm
+  have hstat := staton_subcubic_triangleFree_indep G htf hdeg
+  omega
+
+/-- **Bridgeless Cubic `7 / 5` Specialization (Petersen + Staton):**
+every finite triangle-free bridgeless 3-regular graph satisfies `5 * (|V(G)| - ν(G)) ≤ 7 * α(G)`. -/
+theorem triangleFree_bridgeless_cubic_five_sub_le_seven_indep
+    {W : Type*} [Fintype W] [DecidableEq W] (G : SimpleGraph W)
+    (htf : G.CliqueFree 3) (hreg : ∀ v : W, G.degree v = 3)
+    (hnob : ∀ e ∈ G.edgeSet, ¬G.IsBridge e) :
+    5 * (Fintype.card W - matchingNumber G) ≤ 7 * indepNum G :=
+  triangleFree_subcubic_perfectMatching_five_sub_le_seven_indep G htf
+    (fun v => le_of_eq (hreg v)) (bridgeless_cubic_hasPerfectMatching G hreg hnob)
+
+/-- Every 5-vertex triangle-free simple graph with independence number `≤ 2` is isomorphic to `C₅`. -/
+theorem triangleFree_card_five_indepNum_le_two_iso_cycle5
+    {W : Type*} [Fintype W] [DecidableEq W] (G : SimpleGraph W)
+    (hcard : Fintype.card W = 5) (htf : G.CliqueFree 3) (hind : indepNum G ≤ 2) :
+    Nonempty (G ≃g cycleGraph5) := by
+  have hdeg_le : ∀ v : W, G.degree v ≤ 2 := by
+    intro v
+    rw [← SimpleGraph.card_neighborFinset_eq_degree]
+    have hnb_ind : ∀ a ∈ G.neighborFinset v, ∀ b ∈ G.neighborFinset v, ¬ G.Adj a b := fun a ha b hb hab =>
+      htf {v, a, b} (SimpleGraph.is3Clique_iff.mpr ⟨v, a, b,
+        (SimpleGraph.mem_neighborFinset G v a).mp ha,
+        (SimpleGraph.mem_neighborFinset G v b).mp hb, hab, rfl⟩)
+    exact (card_le_indepNum hnb_ind).trans hind
+  have hdeg_ge : ∀ v : W, 2 ≤ G.degree v := by
+    intro v
+    by_contra hlt
+    let NonNb : Finset W := (Finset.univ.erase v) \ G.neighborFinset v
+    have hNN_card : 3 ≤ NonNb.card := by
+      have h1 : (Finset.univ.erase v).card = 4 := by
+        rw [Finset.card_erase_of_mem (Finset.mem_univ v), Finset.card_univ, hcard]
+      have hsub : G.neighborFinset v ⊆ Finset.univ.erase v := fun w hw =>
+        Finset.mem_erase.mpr ⟨(G.ne_of_adj ((SimpleGraph.mem_neighborFinset G v w).mp hw)).symm,
+          Finset.mem_univ w⟩
+      rw [Finset.card_sdiff_of_subset hsub, h1, SimpleGraph.card_neighborFinset_eq_degree]
+      omega
+    by_cases hpair : ∃ a ∈ NonNb, ∃ b ∈ NonNb, a ≠ b ∧ ¬ G.Adj a b
+    · obtain ⟨a, ha, b, hb, hab, hnadj⟩ := hpair
+      have hav : a ≠ v := (Finset.mem_erase.mp (Finset.mem_sdiff.mp ha).1).1
+      have hbv : b ≠ v := (Finset.mem_erase.mp (Finset.mem_sdiff.mp hb).1).1
+      have hna : ¬ G.Adj v a := fun h => (Finset.mem_sdiff.mp ha).2 ((SimpleGraph.mem_neighborFinset G v a).mpr h)
+      have hnb : ¬ G.Adj v b := fun h => (Finset.mem_sdiff.mp hb).2 ((SimpleGraph.mem_neighborFinset G v b).mpr h)
+      have h3 : ({v, a, b} : Finset W).card = 3 := by
+        rw [Finset.card_insert_of_notMem (by simp [hav.symm, hbv.symm]), Finset.card_pair hab]
+      have hi3 : ∀ x ∈ ({v, a, b} : Finset W), ∀ y ∈ ({v, a, b} : Finset W), ¬ G.Adj x y := by
+        intro x hx y hy
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hx hy
+        rcases hx with rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl
+        · exact G.loopless.irrefl _
+        · exact hna
+        · exact hnb
+        · exact fun h => hna h.symm
+        · exact G.loopless.irrefl _
+        · exact hnadj
+        · exact fun h => hnb h.symm
+        · exact fun h => hnadj h.symm
+        · exact G.loopless.irrefl _
+      have := card_le_indepNum hi3
+      omega
+    · push Not at hpair
+      obtain ⟨T, hTsub, hTcard⟩ := Finset.exists_subset_card_eq hNN_card
+      obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hTcard
+      exact htf {a, b, c} (SimpleGraph.is3Clique_iff.mpr ⟨a, b, c,
+        hpair a (hTsub (by simp)) b (hTsub (by simp)) hab,
+        hpair a (hTsub (by simp)) c (hTsub (by simp)) hac,
+        hpair b (hTsub (by simp)) c (hTsub (by simp)) hbc, rfl⟩)
+  have hdeg2 : ∀ v : W, G.degree v = 2 := fun v => le_antisymm (hdeg_le v) (hdeg_ge v)
+  have hne : Nonempty W := Fintype.card_pos_iff.mp (by omega)
+  obtain ⟨v0⟩ := hne
+  obtain ⟨v1, v4, h14, hN0⟩ := Finset.card_eq_two.mp
+    (by rw [SimpleGraph.card_neighborFinset_eq_degree (G := G) v0, hdeg2 v0])
+  have h01 : G.Adj v0 v1 := (SimpleGraph.mem_neighborFinset G v0 v1).mp (hN0 ▸ by simp)
+  have h04 : G.Adj v0 v4 := (SimpleGraph.mem_neighborFinset G v0 v4).mp (hN0 ▸ by simp)
+  have h01_ne : v0 ≠ v1 := G.ne_of_adj h01
+  have h04_ne : v0 ≠ v4 := G.ne_of_adj h04
+  have hn14 : ¬ G.Adj v1 v4 := fun h =>
+    htf {v0, v1, v4} (SimpleGraph.is3Clique_iff.mpr ⟨v0, v1, v4, h01, h04, h, rfl⟩)
+  have hN1_er : ((G.neighborFinset v1).erase v0).card = 1 := by
+    rw [Finset.card_erase_of_mem ((SimpleGraph.mem_neighborFinset G v1 v0).mpr h01.symm),
+      SimpleGraph.card_neighborFinset_eq_degree, hdeg2 v1]
+  obtain ⟨v2, hN1_eq⟩ := Finset.card_eq_one.mp hN1_er
+  have h12 : G.Adj v1 v2 := by
+    have hm : v2 ∈ (G.neighborFinset v1).erase v0 := hN1_eq ▸ Finset.mem_singleton_self v2
+    exact (SimpleGraph.mem_neighborFinset G v1 v2).mp (Finset.mem_of_mem_erase hm)
+  have h20_ne : v2 ≠ v0 := by
+    have hm : v2 ∈ (G.neighborFinset v1).erase v0 := hN1_eq ▸ Finset.mem_singleton_self v2
+    exact (Finset.mem_erase.mp hm).1
+  have h21_ne : v2 ≠ v1 := (G.ne_of_adj h12).symm
+  have h24_ne : v2 ≠ v4 := fun h => hn14 (h ▸ h12)
+  have hN2_er : ((G.neighborFinset v2).erase v1).card = 1 := by
+    rw [Finset.card_erase_of_mem ((SimpleGraph.mem_neighborFinset G v2 v1).mpr h12.symm),
+      SimpleGraph.card_neighborFinset_eq_degree, hdeg2 v2]
+  obtain ⟨v3, hN2_eq⟩ := Finset.card_eq_one.mp hN2_er
+  have h23 : G.Adj v2 v3 := by
+    have hm : v3 ∈ (G.neighborFinset v2).erase v1 := hN2_eq ▸ Finset.mem_singleton_self v3
+    exact (SimpleGraph.mem_neighborFinset G v2 v3).mp (Finset.mem_of_mem_erase hm)
+  have h31_ne : v3 ≠ v1 := by
+    have hm : v3 ∈ (G.neighborFinset v2).erase v1 := hN2_eq ▸ Finset.mem_singleton_self v3
+    exact (Finset.mem_erase.mp hm).1
+  have h32_ne : v3 ≠ v2 := (G.ne_of_adj h23).symm
+  have h30_ne : v3 ≠ v0 := fun h => by
+    have h20 : G.Adj v0 v2 := (h ▸ h23).symm
+    have hm : v2 ∈ ({v1, v4} : Finset W) := hN0 ▸ (SimpleGraph.mem_neighborFinset G v0 v2).mpr h20
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+    exact hm.elim h21_ne h24_ne
+  have h34_ne : v3 ≠ v4 := by
+    intro h34
+    subst h34
+    -- Then `{v0, v1, v2, v3}` is a 4-cycle; the 5th vertex `w` has no available neighbor!
+    have h4card : ({v0, v1, v2, v3} : Finset W).card = 4 := by
+      rw [Finset.card_insert_of_notMem (by simp [h01_ne, h20_ne.symm, h30_ne.symm]),
+        Finset.card_insert_of_notMem (by simp [h21_ne.symm, h31_ne.symm]), Finset.card_pair h32_ne.symm]
+    obtain ⟨w, -, hw_not⟩ := Finset.exists_mem_notMem_of_card_lt_card
+      (show ({v0, v1, v2, v3} : Finset W).card < (Finset.univ : Finset W).card by
+        rw [Finset.card_univ, hcard, h4card]; omega)
+    have hNw_pos : 0 < (G.neighborFinset w).card := by
+      rw [SimpleGraph.card_neighborFinset_eq_degree, hdeg2 w]; omega
+    obtain ⟨u, hu⟩ := Finset.card_pos.mp hNw_pos
+    have hwu : G.Adj w u := (SimpleGraph.mem_neighborFinset G w u).mp hu
+    have hu_in : u ∈ ({v0, v1, v2, v3} : Finset W) := by
+      by_contra hun
+      have hsub : ({w, u, v0, v1, v2, v3} : Finset W).card ≤ 5 :=
+        (Finset.card_le_univ _).trans (by rw [hcard])
+      have hwu_ne : w ≠ u := G.ne_of_adj hwu
+      have h6 : ({w, u, v0, v1, v2, v3} : Finset W).card = 6 := by
+        rw [Finset.card_insert_of_notMem (by simpa [Finset.mem_insert, hwu_ne] using hw_not),
+          Finset.card_insert_of_notMem hun, h4card]
+      omega
+    have hN1_full : G.neighborFinset v1 = {v0, v2} := by
+      rw [← Finset.insert_erase ((SimpleGraph.mem_neighborFinset G v1 v0).mpr h01.symm), hN1_eq]
+    have hN2_full : G.neighborFinset v2 = {v1, v3} := by
+      rw [← Finset.insert_erase ((SimpleGraph.mem_neighborFinset G v2 v1).mpr h12.symm), hN2_eq]
+    have hN3_full : G.neighborFinset v3 = {v0, v2} := by
+      have hsub : ({v0, v2} : Finset W) ⊆ G.neighborFinset v3 := fun z hz => by
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+        rcases hz with hz | hz
+        · rw [hz]; exact (SimpleGraph.mem_neighborFinset G v3 v0).mpr h04.symm
+        · rw [hz]; exact (SimpleGraph.mem_neighborFinset G v3 v2).mpr h23.symm
+      exact (Finset.eq_of_subset_of_card_le hsub (by
+        rw [SimpleGraph.card_neighborFinset_eq_degree, hdeg2 v3, Finset.card_pair h20_ne.symm])).symm
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hu_in
+    rcases hu_in with hu | hu | hu | hu
+    · rw [hu] at hwu
+      have : w ∈ ({v1, v3} : Finset W) := hN0 ▸ (SimpleGraph.mem_neighborFinset G v0 w).mpr hwu.symm
+      simp only [Finset.mem_insert, Finset.mem_singleton] at this
+      exact hw_not (by rcases this with hw' | hw' <;> simp [hw'])
+    · rw [hu] at hwu
+      have : w ∈ ({v0, v2} : Finset W) := hN1_full ▸ (SimpleGraph.mem_neighborFinset G v1 w).mpr hwu.symm
+      simp only [Finset.mem_insert, Finset.mem_singleton] at this
+      exact hw_not (by rcases this with hw' | hw' <;> simp [hw'])
+    · rw [hu] at hwu
+      have : w ∈ ({v1, v3} : Finset W) := hN2_full ▸ (SimpleGraph.mem_neighborFinset G v2 w).mpr hwu.symm
+      simp only [Finset.mem_insert, Finset.mem_singleton] at this
+      exact hw_not (by rcases this with hw' | hw' <;> simp [hw'])
+    · rw [hu] at hwu
+      have : w ∈ ({v0, v2} : Finset W) := hN3_full ▸ (SimpleGraph.mem_neighborFinset G v3 w).mpr hwu.symm
+      simp only [Finset.mem_insert, Finset.mem_singleton] at this
+      exact hw_not (by rcases this with hw' | hw' <;> simp [hw'])
+  -- Now `{v0, v1, v2, v3, v4}` are all 5 distinct vertices! Show `G.Adj v3 v4`.
+  have h5card : ({v0, v1, v2, v3, v4} : Finset W).card = 5 := by
+    rw [Finset.card_insert_of_notMem (by simp [h01_ne, h20_ne.symm, h30_ne.symm, h04_ne]),
+      Finset.card_insert_of_notMem (by simp [h21_ne.symm, h31_ne.symm, h14]),
+      Finset.card_insert_of_notMem (by simp [h32_ne.symm, h24_ne]),
+      Finset.card_pair h34_ne]
+  have huniv : ({v0, v1, v2, v3, v4} : Finset W) = Finset.univ :=
+    Finset.eq_univ_of_card _ (by rw [h5card, hcard])
+  have hN1_full : G.neighborFinset v1 = {v0, v2} := by
+    rw [← Finset.insert_erase ((SimpleGraph.mem_neighborFinset G v1 v0).mpr h01.symm), hN1_eq]
+  have hN2_full : G.neighborFinset v2 = {v1, v3} := by
+    rw [← Finset.insert_erase ((SimpleGraph.mem_neighborFinset G v2 v1).mpr h12.symm), hN2_eq]
+  have h34 : G.Adj v3 v4 := by
+    have hN3_er : ((G.neighborFinset v3).erase v2).card = 1 := by
+      rw [Finset.card_erase_of_mem ((SimpleGraph.mem_neighborFinset G v3 v2).mpr h23.symm),
+        SimpleGraph.card_neighborFinset_eq_degree, hdeg2 v3]
+    obtain ⟨u, hu_eq⟩ := Finset.card_eq_one.mp hN3_er
+    have h3u : G.Adj v3 u :=
+      (SimpleGraph.mem_neighborFinset G v3 u).mp
+        (Finset.mem_of_mem_erase (hu_eq ▸ Finset.mem_singleton_self u))
+    have hu2 : u ≠ v2 := (Finset.mem_erase.mp (hu_eq ▸ Finset.mem_singleton_self u)).1
+    have hu3 : u ≠ v3 := (G.ne_of_adj h3u).symm
+    have hu_mem : u ∈ ({v0, v1, v2, v3, v4} : Finset W) := huniv ▸ Finset.mem_univ u
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hu_mem
+    rcases hu_mem with hu | hu | hu | hu | hu
+    · rw [hu] at h3u
+      have : v3 ∈ ({v1, v4} : Finset W) := hN0 ▸ (SimpleGraph.mem_neighborFinset G v0 v3).mpr h3u.symm
+      simp only [Finset.mem_insert, Finset.mem_singleton] at this
+      exact (this.elim h31_ne h34_ne).elim
+    · rw [hu] at h3u
+      have : v3 ∈ ({v0, v2} : Finset W) := hN1_full ▸ (SimpleGraph.mem_neighborFinset G v1 v3).mpr h3u.symm
+      simp only [Finset.mem_insert, Finset.mem_singleton] at this
+      exact (this.elim h30_ne h32_ne).elim
+    · exact (hu2 hu).elim
+    · exact (hu3 hu).elim
+    · rw [hu] at h3u; exact h3u
+  have hN3_full : G.neighborFinset v3 = {v2, v4} := by
+    have hsub : ({v2, v4} : Finset W) ⊆ G.neighborFinset v3 := fun z hz => by
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+      rcases hz with hz | hz
+      · rw [hz]; exact (SimpleGraph.mem_neighborFinset G v3 v2).mpr h23.symm
+      · rw [hz]; exact (SimpleGraph.mem_neighborFinset G v3 v4).mpr h34
+    exact (Finset.eq_of_subset_of_card_le hsub (by
+      rw [SimpleGraph.card_neighborFinset_eq_degree, hdeg2 v3, Finset.card_pair h24_ne])).symm
+  have hN4_full : G.neighborFinset v4 = {v0, v3} := by
+    have hsub : ({v0, v3} : Finset W) ⊆ G.neighborFinset v4 := fun z hz => by
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+      rcases hz with hz | hz
+      · rw [hz]; exact (SimpleGraph.mem_neighborFinset G v4 v0).mpr h04.symm
+      · rw [hz]; exact (SimpleGraph.mem_neighborFinset G v4 v3).mpr h34.symm
+    exact (Finset.eq_of_subset_of_card_le hsub (by
+      rw [SimpleGraph.card_neighborFinset_eq_degree, hdeg2 v4, Finset.card_pair h30_ne.symm])).symm
+  let f : Fin 5 → W
+    | 0 => v0
+    | 1 => v1
+    | 2 => v2
+    | 3 => v3
+    | 4 => v4
+  have hf_inj : Function.Injective f := by
+    intro i j hij
+    fin_cases i <;> fin_cases j <;> simp [f] at hij ⊢
+    all_goals
+      first
+      | exact absurd hij h01_ne
+      | exact absurd hij h20_ne.symm
+      | exact absurd hij h30_ne.symm
+      | exact absurd hij h04_ne
+      | exact absurd hij h01_ne.symm
+      | exact absurd hij h21_ne.symm
+      | exact absurd hij h31_ne.symm
+      | exact absurd hij h14
+      | exact absurd hij h20_ne
+      | exact absurd hij h21_ne
+      | exact absurd hij h32_ne.symm
+      | exact absurd hij h24_ne
+      | exact absurd hij h30_ne
+      | exact absurd hij h31_ne
+      | exact absurd hij h32_ne
+      | exact absurd hij h34_ne
+      | exact absurd hij h04_ne.symm
+      | exact absurd hij h14.symm
+      | exact absurd hij h24_ne.symm
+      | exact absurd hij h34_ne.symm
+  have hf_bij : Function.Bijective f :=
+    (Fintype.bijective_iff_injective_and_card f).mpr ⟨hf_inj, by rw [Fintype.card_fin, hcard]⟩
+  let e : Fin 5 ≃ W := Equiv.ofBijective f hf_bij
+  have hrel : ∀ i j : Fin 5, G.Adj (e i) (e j) ↔ cycleGraph5.Adj i j := by
+    intro i j
+    have hadj_iff : ∀ u v : W, G.Adj u v ↔ v ∈ G.neighborFinset u := fun u v =>
+      (SimpleGraph.mem_neighborFinset G u v).symm
+    change G.Adj (f i) (f j) ↔ cycleGraph5.Adj i j
+    fin_cases i <;> fin_cases j <;>
+      simp only [f, cycleGraph5, hadj_iff, hN0, hN1_full, hN2_full, hN3_full, hN4_full,
+        Finset.mem_insert, Finset.mem_singleton]
+    all_goals
+      simp [h01_ne, h01_ne.symm, h04_ne, h04_ne.symm, h14, h14.symm,
+        h20_ne, h20_ne.symm, h21_ne, h21_ne.symm, h24_ne, h24_ne.symm,
+        h30_ne, h30_ne.symm, h31_ne, h31_ne.symm, h32_ne, h32_ne.symm, h34_ne, h34_ne.symm]
+  refine ⟨{ toEquiv := e.symm, map_rel_iff' := ?_ }⟩
+  intro a b
+  simpa [e.apply_symm_apply] using (hrel (e.symm a) (e.symm b)).symm
+
+/-- **Deficit-`≥ 3` Pentagon-Counting Matching-vs-Independence Refinement:**
+if `G` is finite, triangle-free, subcubic, and every odd-order connected induced subgraph `S` has
+degree deficit at least `3` (`3 + 2 * |E(G[S])| ≤ 3 * |S|`), then there exists a family `Cs` of
+pairwise disjoint, pairwise nonadjacent induced `C₅`-subgraphs of `G` such that
+`7 * (|V(G)| - ν(G)) ≤ 10 * α(G) + |Cs|`. -/
+theorem triangleFree_subcubic_noDeficitOne_seven_sub_le_ten_indep_add_c5
+    {W : Type*} [Fintype W] [DecidableEq W] (G : SimpleGraph W)
+    (htf : G.CliqueFree 3) (hdeg : ∀ v : W, G.degree v ≤ 3)
+    (hdef3 : ∀ S : Finset W, Odd S.card → (G.induce (S : Set W)).Connected →
+      3 + 2 * (innerEdges G S).card ≤ 3 * S.card) :
+    ∃ Cs : Finset (Finset W),
+      (∀ S ∈ Cs, Nonempty (G.induce (S : Set W) ≃g cycleGraph5)) ∧
+      (∀ S₁ ∈ Cs, ∀ S₂ ∈ Cs, S₁ ≠ S₂ → Disjoint S₁ S₂ ∧ ∀ u ∈ S₁, ∀ v ∈ S₂, ¬ G.Adj u v) ∧
+      7 * (Fintype.card W - matchingNumber G) ≤ 10 * indepNum G + Cs.card := by
+  obtain ⟨U, h2tau, hsum_ind⟩ := tutte_berge_component_indep_decomp G
+  let HU := deleteVerts G U
+  let liftC : HU.ConnectedComponent → Finset W := fun C => (compVerts HU C).image Subtype.val
+  have hlift_inj : Function.Injective liftC := by
+    intro C₁ C₂ heq
+    obtain ⟨x, hx⟩ := C₁.exists_rep
+    have hmem : x.1 ∈ liftC C₂ := heq ▸ Finset.mem_image.mpr ⟨x, mem_compVerts.mpr hx, rfl⟩
+    obtain ⟨y, hy, hyx⟩ := Finset.mem_image.mp hmem
+    have hxy : y = x := Subtype.ext hyx
+    subst hxy
+    exact hx.symm.trans (mem_compVerts.mp hy)
+  have hlift_conn : ∀ C : HU.ConnectedComponent, (G.induce (liftC C : Set W)).Connected := by
+    intro C
+    obtain ⟨x₀, hx₀⟩ := C.exists_rep
+    refine @SimpleGraph.Connected.mk _ _ (fun a b => ?_)
+      ⟨⟨x₀.1, Finset.mem_image.mpr ⟨x₀, mem_compVerts.mpr hx₀, rfl⟩⟩⟩
+    obtain ⟨xa, hxa, hae⟩ := Finset.mem_image.mp a.2
+    obtain ⟨xb, hxb, hbe⟩ := Finset.mem_image.mp b.2
+    obtain ⟨w⟩ := SimpleGraph.ConnectedComponent.exact
+      ((mem_compVerts.mp hxa).trans (mem_compVerts.mp hxb).symm)
+    have hlift_w : ∀ {p q : {v : W // v ∉ U}} (wl : HU.Walk p q)
+        (hp : p ∈ compVerts HU C) (hq : q ∈ compVerts HU C),
+        (G.induce (liftC C : Set W)).Reachable
+          ⟨p.1, Finset.mem_image.mpr ⟨p, hp, rfl⟩⟩
+          ⟨q.1, Finset.mem_image.mpr ⟨q, hq, rfl⟩⟩ := by
+      intro p q wl
+      induction wl with
+      | nil => intro _ _; exact SimpleGraph.Reachable.refl _
+      | @cons p r q hadj rest ih =>
+        intro hp hq
+        have hr : r ∈ compVerts HU C :=
+          mem_compVerts.mpr ((adj_same_comp hadj).symm.trans (mem_compVerts.mp hp))
+        have hstep : (G.induce (liftC C : Set W)).Adj
+            ⟨p.1, Finset.mem_image.mpr ⟨p, hp, rfl⟩⟩
+            ⟨r.1, Finset.mem_image.mpr ⟨r, hr, rfl⟩⟩ := hadj
+        exact (SimpleGraph.Adj.reachable hstep).trans (ih hr hq)
+    have hr := hlift_w w hxa hxb
+    have ha_eq : (⟨xa.1, Finset.mem_image.mpr ⟨xa, hxa, rfl⟩⟩ : (liftC C : Set W)) = a :=
+      Subtype.ext hae
+    have hb_eq : (⟨xb.1, Finset.mem_image.mpr ⟨xb, hxb, rfl⟩⟩ : (liftC C : Set W)) = b :=
+      Subtype.ext hbe
+    rwa [ha_eq, hb_eq] at hr
+  have harith_odd : ∀ m a : ℕ, Odd m → 10 * m + 3 ≤ 28 * a →
+      7 * (m + 1) ≤ 20 * a ∨ (m = 5 ∧ a = 2) := by
+    intro m a ho h
+    by_cases hle : 7 * (m + 1) ≤ 20 * a
+    · exact Or.inl hle
+    · right
+      obtain ⟨k, rfl⟩ := ho
+      have hk_le : k ≤ 9 := by omega
+      interval_cases k <;> omega
+  let BadC : Finset HU.ConnectedComponent :=
+    Finset.univ.filter fun C =>
+      (liftC C).card = 5 ∧ indepNum (G.induce (liftC C : Set W)) = 2
+  let Cs : Finset (Finset W) := BadC.image liftC
+  have hCs_card : Cs.card = BadC.card := Finset.card_image_of_injective BadC hlift_inj
+  have hcomp_bound : ∀ C : HU.ConnectedComponent,
+      7 * (if Odd (compVerts HU C).card then (compVerts HU C).card + 1 else (compVerts HU C).card) ≤
+        20 * indepNum (G.induce (liftC C : Set W)) + (if C ∈ BadC then 2 else 0) := by
+    intro C
+    let S := liftC C
+    let HS := G.induce (S : Set W)
+    have hScard : S.card = (compVerts HU C).card :=
+      Finset.card_image_of_injective _ Subtype.val_injective
+    have hFcard : Fintype.card (S : Set W) = S.card := Fintype.card_coe S
+    have htfS : HS.CliqueFree 3 := fun s hs => by
+      obtain ⟨a, b, c, hab, hac, hbc, _⟩ := SimpleGraph.is3Clique_iff.mp hs
+      exact htf {a.1, b.1, c.1} (SimpleGraph.is3Clique_iff.mpr ⟨a.1, b.1, c.1, hab, hac, hbc, rfl⟩)
+    have hdegS : ∀ a : (S : Set W), HS.degree a ≤ 3 := fun a => by
+      rw [← SimpleGraph.card_neighborFinset_eq_degree (G := HS)]
+      calc (HS.neighborFinset a).card
+          ≤ (G.neighborFinset a.1).card := Finset.card_le_card_of_injOn Subtype.val
+              (fun b hb => (SimpleGraph.mem_neighborFinset G _ _).mpr
+                ((SimpleGraph.mem_neighborFinset HS _ _).mp hb))
+              (fun _ _ _ _ h => Subtype.ext h)
+        _ = G.degree a.1 := by convert SimpleGraph.card_neighborFinset_eq_degree (G := G) a.1
+        _ ≤ 3 := hdeg a.1
+    by_cases ho : Odd (compVerts HU C).card
+    · rw [ite_eq_left ho]
+      have hoS : Odd S.card := hScard.symm ▸ ho
+      have hdef := triangleFree_subcubic_indep_deficit HS htfS hdegS
+      have hEdgeEq : ∀ {inst : Fintype HS.edgeSet},
+          (@SimpleGraph.edgeFinset _ HS inst).card = (innerEdges G S).card := by
+        intro inst
+        refine Finset.card_bij (fun e _ => e.map Subtype.val)
+          (fun e he => by
+            induction e using Sym2.ind with | h u v =>
+            have huv : G.Adj u.1 v.1 := SimpleGraph.mem_edgeFinset.mp he
+            exact mem_innerEdges.mpr ⟨SimpleGraph.mem_edgeFinset.mpr huv,
+              fun w hw => by rcases Sym2.mem_iff.mp hw with rfl | rfl <;> exact Subtype.prop _⟩)
+          (fun _ _ _ _ h => Sym2.map.injective Subtype.val_injective h)
+          (fun f hf => by
+            obtain ⟨hfG, hsub⟩ := mem_innerEdges.mp hf
+            induction f using Sym2.ind with | h u v =>
+            have huv : G.Adj u v := SimpleGraph.mem_edgeFinset.mp hfG
+            refine ⟨s(⟨u, hsub u (Sym2.mem_mk_left _ _)⟩, ⟨v, hsub v (Sym2.mem_mk_right _ _)⟩),
+              SimpleGraph.mem_edgeFinset.mpr huv, rfl⟩)
+      rw [hFcard, hEdgeEq] at hdef
+      have hd3 := hdef3 S hoS (hlift_conn C)
+      have h10 : 10 * S.card + 3 ≤ 28 * indepNum HS := by omega
+      have hHS_eq : indepNum HS = indepNum (G.induce (liftC C : Set W)) := rfl
+      rcases harith_odd S.card (indepNum HS) hoS h10 with hok | ⟨h5, h2⟩
+      · rw [← hScard]; omega
+      · have hCbad : C ∈ BadC := Finset.mem_filter.mpr ⟨Finset.mem_univ C, h5, h2⟩
+        rw [ite_eq_left hCbad, ← hScard, h5, ← hHS_eq, h2]
+    · rw [ite_eq_right ho]
+      have hstat := staton_subcubic_triangleFree_indep HS htfS hdegS
+      have hHS_eq : indepNum HS = indepNum (G.induce (liftC C : Set W)) := rfl
+      rw [hFcard, hScard, hHS_eq] at hstat
+      omega
+  refine ⟨Cs, ?_, ?_, ?_⟩
+  · intro S hS
+    obtain ⟨C, hCbad, rfl⟩ := Finset.mem_image.mp hS
+    obtain ⟨_, h5, h2⟩ := Finset.mem_filter.mp hCbad
+    have htfS : (G.induce (liftC C : Set W)).CliqueFree 3 := fun s hs => by
+      obtain ⟨a, b, c, hab, hac, hbc, _⟩ := SimpleGraph.is3Clique_iff.mp hs
+      exact htf {a.1, b.1, c.1} (SimpleGraph.is3Clique_iff.mpr ⟨a.1, b.1, c.1, hab, hac, hbc, rfl⟩)
+    exact triangleFree_card_five_indepNum_le_two_iso_cycle5 (G.induce (liftC C : Set W))
+      ((Fintype.card_coe (liftC C)).trans h5) htfS (le_of_eq h2)
+  · intro S₁ h1 S₂ h2 hne
+    obtain ⟨C₁, _, rfl⟩ := Finset.mem_image.mp h1
+    obtain ⟨C₂, _, rfl⟩ := Finset.mem_image.mp h2
+    have hCne : C₁ ≠ C₂ := fun h => hne (h ▸ rfl)
+    refine ⟨Finset.disjoint_left.mpr fun v hv1 hv2 => ?_, fun u hu v hv hadj => ?_⟩
+    · obtain ⟨x₁, hx1, rfl⟩ := Finset.mem_image.mp hv1
+      obtain ⟨x₂, hx2, hxEq⟩ := Finset.mem_image.mp hv2
+      have : x₁ = x₂ := Subtype.ext hxEq.symm
+      subst this
+      exact hCne ((mem_compVerts.mp hx1).symm.trans (mem_compVerts.mp hx2))
+    · obtain ⟨x₁, hx1, rfl⟩ := Finset.mem_image.mp hu
+      obtain ⟨x₂, hx2, rfl⟩ := Finset.mem_image.mp hv
+      have hsame : HU.connectedComponentMk x₁ = HU.connectedComponentMk x₂ :=
+        adj_same_comp (show HU.Adj x₁ x₂ from hadj)
+      exact hCne ((mem_compVerts.mp hx1).symm.trans (hsame.trans (mem_compVerts.mp hx2)))
+  · have hdouble : 14 * (Fintype.card W - matchingNumber G) ≤ 20 * indepNum G + 2 * Cs.card := by
+      calc 14 * (Fintype.card W - matchingNumber G)
+          = 7 * (2 * (Fintype.card W - matchingNumber G)) := by omega
+        _ = ∑ C : HU.ConnectedComponent,
+              7 * (if Odd (compVerts HU C).card
+                   then (compVerts HU C).card + 1 else (compVerts HU C).card) := by
+              rw [h2tau, Finset.mul_sum]
+        _ ≤ ∑ C : HU.ConnectedComponent,
+              (20 * indepNum (G.induce (liftC C : Set W)) + (if C ∈ BadC then 2 else 0)) :=
+              Finset.sum_le_sum fun C _ => hcomp_bound C
+        _ = 20 * (∑ C : HU.ConnectedComponent, indepNum (G.induce (liftC C : Set W))) +
+              2 * BadC.card := by
+              rw [Finset.sum_add_distrib, ← Finset.mul_sum]
+              congr 1
+              have hflt : Finset.univ.filter (fun C : HU.ConnectedComponent => C ∈ BadC) = BadC := by
+                ext C; simp
+              rw [← Finset.sum_filter, hflt, Finset.sum_const, smul_eq_mul, mul_comm]
+        _ ≤ 20 * indepNum G + 2 * Cs.card := by
+              have hsum_ind' : ∑ C : HU.ConnectedComponent,
+                  indepNum (G.induce (liftC C : Set W)) ≤ indepNum G := hsum_ind
+              rw [hCs_card]; omega
+    omega
+
+/-- **No-Induced-`C₅` `7 / 10` Specialization:**
+if a finite triangle-free subcubic graph `G` has no odd connected induced subgraph of deficit `1`
+and no induced 5-cycle, then `7 * (|V(G)| - ν(G)) ≤ 10 * α(G)`. -/
+theorem triangleFree_subcubic_noDeficitOne_noC5_seven_sub_le_ten_indep
+    {W : Type*} [Fintype W] [DecidableEq W] (G : SimpleGraph W)
+    (htf : G.CliqueFree 3) (hdeg : ∀ v : W, G.degree v ≤ 3)
+    (hdef3 : ∀ S : Finset W, Odd S.card → (G.induce (S : Set W)).Connected →
+      3 + 2 * (innerEdges G S).card ≤ 3 * S.card)
+    (hnoC5 : ∀ S : Finset W, IsEmpty (G.induce (S : Set W) ≃g cycleGraph5)) :
+    7 * (Fintype.card W - matchingNumber G) ≤ 10 * indepNum G := by
+  obtain ⟨Cs, hC5, _, hle⟩ :=
+    triangleFree_subcubic_noDeficitOne_seven_sub_le_ten_indep_add_c5 G htf hdeg hdef3
+  have hCs0 : Cs = ∅ := Finset.eq_empty_of_forall_notMem fun S hS =>
+    (hnoC5 S).elim (hC5 S hS).some
+  rw [hCs0, Finset.card_empty, add_zero] at hle
+  exact hle
+
+end MatchingVsIndependence
 
 end DATG.Core.IndependentSets

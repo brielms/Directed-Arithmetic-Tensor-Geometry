@@ -38,10 +38,18 @@ Geometry (DATG).
 5. **Minimal-Failure Strong-Connectivity & Primality Metatheorem**:
    Quotient-by-module isomorphism and reduction of minimal counterexamples to strongly connected
    module-prime digraphs under `(A1)+(A2)+(A3)`.
-6. **Universal Weighted-Lorentzian = `ℓ_∞`–Burg Minimax & `Test LBW`**:
+6. **Universal Weighted-Lorentzian = `ℓ_∞`–Burg Minimax & Burg–Thompson Projective Packing Iteration**:
    Gibbs inequality, weak and exact fixed-`w` strong weighted-Lorentzian = `ℓ_∞`–Burg duality,
    zero-gap global infimum, exact attainment at positive optimal duals, and soundness/monotone
    ascent of the Burg–Thompson projective packing operator.
+7. **Finite-Group Equivariant Minimax Averaging & Transitive-Action Collapse**:
+   Orbit-averaged simplex distributions, monotonicity of primal/dual objectives, existence of
+   group-invariant minimax saddle points, and exact transitive-action reduction to uniform dual
+   and maximum column mean.
+8. **Projective-Incidence / `(v, k, λ)`-Design Independent-Set Bounds**:
+   Pure double-counting and Cauchy–Schwarz upper bounds on independent sets in `(v, k, λ)`-regular
+   incidence systems, yielding the sharp `(q² + q + 1, q + 1, 1)` projective-plane / Singer-type
+   polynomial and square-root bounds `(|S| + q)² ≤ (q + 1)² q` and `|S| ≤ (q + 1) √q - q`.
 -/
 
 namespace DATG.Core.DPCG
@@ -3410,7 +3418,7 @@ theorem target_of_strong_prime
 
 end PrimalityMetatheorem
 
-/-! ### Section 6: Universal Weighted-Lorentzian = `ℓ_∞`–Burg Minimax & `Test LBW` -/
+/-! ### Section 6: Universal Weighted-Lorentzian = `ℓ_∞`–Burg Minimax & Burg–Thompson Projective Packing Iteration -/
 
 section WeightedLorentzianBurg
 
@@ -3930,7 +3938,7 @@ theorem iInf_gammaLor_eq_vPrimal {M : R → A → ℝ}
     linarith
   · exact le_csInf hne hlb
 
-/-! #### Generalized Burg–Thompson Projective Packing Operator (`Test LBW`) -/
+/-! #### Generalized Burg–Thompson Projective Packing Operator -/
 
 /-- Row-local maximum column load `Λ̄_r^M(p) = max_{a : M r a > 0} (Mᵀ p)_a`. -/
 noncomputable def burgRowMax (M : R → A → ℝ) (hM : ∀ r a, 0 ≤ M r a)
@@ -4018,7 +4026,7 @@ theorem burgOp_isPack {M : R → A → ℝ} (hM : ∀ r a, 0 ≤ M r a)
       _ = 1 := div_self (ne_of_gt hcol_pos)
 
 omit [Nonempty R] [Nonempty A] in
-/-- **Entrywise Monotone Ascent of `Test LBW`:**
+/-- **Entrywise Monotone Ascent of the Burg–Thompson Projective Packing Operator:**
 `B_M(p) ≤ B_M(B_M(p))` entrywise for every `p > 0`. -/
 theorem burgOp_le_burgOp_sq {M : R → A → ℝ} (hM : ∀ r a, 0 ≤ M r a)
     (hrow : ∀ r : R, 0 < ∑ a : A, M r a) {p : R → ℝ} (hp : ∀ r, 0 < p r) (r : R) :
@@ -4037,7 +4045,7 @@ theorem burgOp_le_burgOp_sq {M : R → A → ℝ} (hM : ∀ r a, 0 ≤ M r a)
     burgOp M hM hrow p r / burgRowMax M hM hrow (burgOp M hM hrow p) r
   exact (le_div_iff₀ hden_pos).mpr (by nlinarith)
 
-/-- **Universal Soundness of `Test LBW`:**
+/-- **Universal Soundness of the Burg–Thompson Projective Packing Operator:**
 `vPrimal M ≤ (∑ r, B_M(p)_r)⁻¹` for every strictly positive seed `p > 0`. -/
 theorem vPrimal_le_inv_sum_burgOp {M : R → A → ℝ} (hM : ∀ r a, 0 ≤ M r a)
     (hrow : ∀ r : R, 0 < ∑ a : A, M r a) {p : R → ℝ} (hp : ∀ r, 0 < p r) :
@@ -4073,5 +4081,598 @@ theorem vPrimal_le_inv_sum_burgOp {M : R → A → ℝ} (hM : ∀ r a, 0 ≤ M r
   linarith
 
 end WeightedLorentzianBurg
+
+/-! ### Section 7: Finite-Group Equivariant Minimax Averaging & Transitive-Action Collapse -/
+
+section EquivariantMinimax
+
+variable {G R A : Type*} [Group G] [Fintype G] [Fintype R] [Fintype A]
+
+/-- Orbit-averaged simplex distribution `(1 / |G|) ∑_{g : G} x(g⁻¹ • a)` for a finite group `G`
+acting on a finite type `α`. -/
+noncomputable def Simplex.orbitAvg {α : Type*} [Fintype α] [MulAction G α]
+    (x : Simplex α) : Simplex α where
+  toFun a := (Fintype.card G : ℝ)⁻¹ * ∑ g : G, x (g⁻¹ • a)
+  nonneg a := mul_nonneg (by positivity) (Finset.sum_nonneg fun g _ => x.nonneg (g⁻¹ • a))
+  sum_eq_one := by
+    have hGpos : (0 : ℝ) < (Fintype.card G : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
+    rw [← Finset.mul_sum, Finset.sum_comm]
+    have hinner : ∀ g : G, ∑ a : α, x (g⁻¹ • a) = 1 := fun g => by
+      have hcomp := Equiv.sum_comp (MulAction.toPerm g⁻¹) (fun a : α => x a)
+      simpa [MulAction.toPerm_apply, x.sum_eq_one] using hcomp
+    simp_rw [hinner, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
+    exact inv_mul_cancel₀ (ne_of_gt hGpos)
+
+@[simp]
+theorem Simplex.orbitAvg_apply {α : Type*} [Fintype α] [MulAction G α]
+    (x : Simplex α) (a : α) :
+    Simplex.orbitAvg (G := G) x a = (Fintype.card G : ℝ)⁻¹ * ∑ g : G, x (g⁻¹ • a) :=
+  rfl
+
+/-- Orbit-averaged distributions are `G`-invariant. -/
+theorem Simplex.orbitAvg_invariant {α : Type*} [Fintype α] [MulAction G α]
+    (x : Simplex α) (h : G) (a : α) :
+    Simplex.orbitAvg (G := G) x (h • a) = Simplex.orbitAvg (G := G) x a := by
+  simp only [Simplex.orbitAvg_apply]
+  congr 1
+  have heq : ∀ g : G, x (g⁻¹ • (h • a)) = x ((h⁻¹ * g)⁻¹ • a) := fun g => by
+    rw [smul_smul, mul_inv_rev, inv_inv]
+  simp_rw [heq]
+  exact Equiv.sum_comp (Equiv.mulLeft h⁻¹) (fun g : G => x (g⁻¹ • a))
+
+omit [Fintype G] in
+/-- Any `G`-invariant simplex distribution under a transitive `G`-action is `Simplex.uniform`. -/
+theorem Simplex.eq_uniform_of_invariant_of_transitive {α : Type*} [Fintype α] [Nonempty α]
+    [MulAction G α] (htrans : ∀ a₁ a₂ : α, ∃ g : G, g • a₁ = a₂)
+    {x : Simplex α} (hinv : ∀ g : G, ∀ a : α, x (g • a) = x a) :
+    x = Simplex.uniform := by
+  ext a
+  have hconst : ∀ b : α, x b = x a := fun b => by
+    obtain ⟨g, rfl⟩ := htrans a b
+    exact hinv g a
+  have hsum : (Fintype.card α : ℝ) * x a = 1 := by
+    have h1 : ∑ b : α, x b = ∑ _b : α, x a := Finset.sum_congr rfl fun b _ => hconst b
+    rw [x.sum_eq_one, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at h1
+    exact h1.symm
+  have hpos : (Fintype.card α : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  rw [Simplex.uniform_apply]
+  exact eq_inv_of_mul_eq_one_right (by linarith)
+
+/-- Under a transitive `G`-action, orbit-averaging any distribution produces `Simplex.uniform`. -/
+theorem Simplex.orbitAvg_eq_uniform_of_transitive {α : Type*} [Fintype α] [Nonempty α]
+    [MulAction G α] (htrans : ∀ a₁ a₂ : α, ∃ g : G, g • a₁ = a₂) (x : Simplex α) :
+    Simplex.orbitAvg (G := G) x = Simplex.uniform :=
+  Simplex.eq_uniform_of_invariant_of_transitive (G := G) htrans
+    (Simplex.orbitAvg_invariant (G := G) x)
+
+/-- Orbit-averaging a nonnegative vector `f : α → ℝ` preserves its total sum. -/
+theorem sum_orbitAvg_fun {α : Type*} [Fintype α] [MulAction G α] (f : α → ℝ) :
+    ∑ a : α, ((Fintype.card G : ℝ)⁻¹ * ∑ g : G, f (g⁻¹ • a)) = ∑ a : α, f a := by
+  have hGpos : (0 : ℝ) < (Fintype.card G : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
+  rw [← Finset.mul_sum, Finset.sum_comm]
+  have hinner : ∀ g : G, ∑ a : α, f (g⁻¹ • a) = ∑ a : α, f a := fun g =>
+    Equiv.sum_comp (MulAction.toPerm g⁻¹) f
+  simp_rw [hinner, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  rw [← mul_assoc, inv_mul_cancel₀ (ne_of_gt hGpos), one_mul]
+
+omit [Fintype R] in
+/-- **Equivariant Matrix–Vector Averaging Identity:**
+for a `G`-equivariant payoff matrix `M (g • r) (g • a) = M r a`,
+`(M (orbitAvg x))_r = (1 / |G|) ∑_{g : G} (M x)_{g⁻¹ • r}`. -/
+theorem matVec_orbitAvg [MulAction G R] [MulAction G A]
+    {M : R → A → ℝ} (hEq : ∀ g : G, ∀ r : R, ∀ a : A, M (g • r) (g • a) = M r a)
+    (x : Simplex A) (r : R) :
+    matVec M (Simplex.orbitAvg (G := G) x) r =
+      (Fintype.card G : ℝ)⁻¹ * ∑ g : G, matVec M x (g⁻¹ • r) := by
+  simp only [matVec, Simplex.orbitAvg_apply]
+  have hpull : ∑ a : A, M r a * ((Fintype.card G : ℝ)⁻¹ * ∑ g : G, x (g⁻¹ • a)) =
+      (Fintype.card G : ℝ)⁻¹ * ∑ g : G, ∑ a : A, M r a * x (g⁻¹ • a) := by
+    rw [Finset.mul_sum]
+    conv_rhs => arg 2; ext g; rw [Finset.mul_sum]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [← mul_assoc, mul_comm (M r a), mul_assoc, Finset.mul_sum, Finset.mul_sum]
+  rw [hpull]
+  congr 1
+  refine Finset.sum_congr rfl fun g _ => ?_
+  have hcomp := Equiv.sum_comp (MulAction.toPerm g) (fun a : A => M r a * x (g⁻¹ • a))
+  rw [← hcomp]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  simp only [MulAction.toPerm_apply, inv_smul_smul]
+  have hM : M r (g • a) = M (g⁻¹ • r) a := by
+    have h1 := hEq g (g⁻¹ • r) a
+    simpa [smul_inv_smul] using h1
+  rw [hM]
+
+omit [Fintype A] in
+/-- **Equivariant Transpose Matrix–Vector Averaging Identity:**
+`(Mᵀ (orbitAvg y))_a = (1 / |G|) ∑_{g : G} (Mᵀ y)_{g⁻¹ • a}`. -/
+theorem matTVec_orbitAvg [MulAction G R] [MulAction G A]
+    {M : R → A → ℝ} (hEq : ∀ g : G, ∀ r : R, ∀ a : A, M (g • r) (g • a) = M r a)
+    (y : Simplex R) (a : A) :
+    matTVec M (Simplex.orbitAvg (G := G) y) a =
+      (Fintype.card G : ℝ)⁻¹ * ∑ g : G, matTVec M y (g⁻¹ • a) := by
+  simp only [matTVec, Simplex.orbitAvg_apply]
+  have hpull : ∑ r : R, M r a * ((Fintype.card G : ℝ)⁻¹ * ∑ g : G, y (g⁻¹ • r)) =
+      (Fintype.card G : ℝ)⁻¹ * ∑ g : G, ∑ r : R, M r a * y (g⁻¹ • r) := by
+    rw [Finset.mul_sum]
+    conv_rhs => arg 2; ext g; rw [Finset.mul_sum]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun r _ => ?_
+    rw [← mul_assoc, mul_comm (M r a), mul_assoc, Finset.mul_sum, Finset.mul_sum]
+  rw [hpull]
+  congr 1
+  refine Finset.sum_congr rfl fun g _ => ?_
+  have hcomp := Equiv.sum_comp (MulAction.toPerm g) (fun r : R => M r a * y (g⁻¹ • r))
+  rw [← hcomp]
+  refine Finset.sum_congr rfl fun r _ => ?_
+  simp only [MulAction.toPerm_apply, inv_smul_smul]
+  have hM : M (g • r) a = M r (g⁻¹ • a) := by
+    have h1 := hEq g r (g⁻¹ • a)
+    simpa [smul_inv_smul] using h1
+  rw [hM]
+
+omit [Fintype R] in
+/-- Orbit-averaging preserves fractional covering feasibility and exact total mass. -/
+theorem isCover_orbitAvg [MulAction G R] [MulAction G A]
+    {M : R → A → ℝ} (hEq : ∀ g : G, ∀ r : R, ∀ a : A, M (g • r) (g • a) = M r a)
+    {x : A → ℝ} (hx : IsCover M x) :
+    let xbar : A → ℝ := fun a => (Fintype.card G : ℝ)⁻¹ * ∑ g : G, x (g⁻¹ • a)
+    IsCover M xbar ∧ (∀ g : G, ∀ a : A, xbar (g • a) = xbar a) ∧ ∑ a : A, xbar a = ∑ a : A, x a := by
+  intro xbar
+  have hGpos : (0 : ℝ) < (Fintype.card G : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
+  have hmv : ∀ r : R, matVec M xbar r = (Fintype.card G : ℝ)⁻¹ * ∑ g : G, matVec M x (g⁻¹ • r) := by
+    intro r
+    simp only [matVec, xbar]
+    have hpull : ∑ a : A, M r a * ((Fintype.card G : ℝ)⁻¹ * ∑ g : G, x (g⁻¹ • a)) =
+        (Fintype.card G : ℝ)⁻¹ * ∑ g : G, ∑ a : A, M r a * x (g⁻¹ • a) := by
+      rw [Finset.mul_sum]
+      conv_rhs => arg 2; ext g; rw [Finset.mul_sum]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun a _ => ?_
+      rw [← mul_assoc, mul_comm (M r a), mul_assoc, Finset.mul_sum, Finset.mul_sum]
+    rw [hpull]; congr 1
+    refine Finset.sum_congr rfl fun g _ => ?_
+    rw [← Equiv.sum_comp (MulAction.toPerm g) (fun a : A => M r a * x (g⁻¹ • a))]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    simp only [MulAction.toPerm_apply, inv_smul_smul]
+    have hM : M r (g • a) = M (g⁻¹ • r) a := by simpa [smul_inv_smul] using hEq g (g⁻¹ • r) a
+    rw [hM]
+  refine ⟨⟨fun a => mul_nonneg (by positivity) (Finset.sum_nonneg fun g _ => hx.1 _), fun r => ?_⟩,
+    fun h a => ?_, sum_orbitAvg_fun (G := G) x⟩
+  · rw [hmv r]
+    calc (1 : ℝ) = (Fintype.card G : ℝ)⁻¹ * ∑ _g : G, (1 : ℝ) := by
+          rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one,
+            inv_mul_cancel₀ (ne_of_gt hGpos)]
+      _ ≤ (Fintype.card G : ℝ)⁻¹ * ∑ g : G, matVec M x (g⁻¹ • r) :=
+          mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun g _ => hx.2 _) (by positivity)
+  · simp only [xbar]; congr 1
+    have heq : ∀ g : G, x (g⁻¹ • (h • a)) = x ((h⁻¹ * g)⁻¹ • a) := fun g => by
+      rw [smul_smul, mul_inv_rev, inv_inv]
+    simp_rw [heq]
+    exact Equiv.sum_comp (Equiv.mulLeft h⁻¹) (fun g : G => x (g⁻¹ • a))
+
+omit [Fintype A] in
+/-- Orbit-averaging preserves fractional packing feasibility and exact total mass. -/
+theorem isPack_orbitAvg [MulAction G R] [MulAction G A]
+    {M : R → A → ℝ} (hEq : ∀ g : G, ∀ r : R, ∀ a : A, M (g • r) (g • a) = M r a)
+    {y : R → ℝ} (hy : IsPack M y) :
+    let ybar : R → ℝ := fun r => (Fintype.card G : ℝ)⁻¹ * ∑ g : G, y (g⁻¹ • r)
+    IsPack M ybar ∧ (∀ g : G, ∀ r : R, ybar (g • r) = ybar r) ∧ ∑ r : R, ybar r = ∑ r : R, y r := by
+  intro ybar
+  have hGpos : (0 : ℝ) < (Fintype.card G : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
+  have hmv : ∀ a : A, matTVec M ybar a = (Fintype.card G : ℝ)⁻¹ * ∑ g : G, matTVec M y (g⁻¹ • a) := by
+    intro a
+    simp only [matTVec, ybar]
+    have hpull : ∑ r : R, M r a * ((Fintype.card G : ℝ)⁻¹ * ∑ g : G, y (g⁻¹ • r)) =
+        (Fintype.card G : ℝ)⁻¹ * ∑ g : G, ∑ r : R, M r a * y (g⁻¹ • r) := by
+      rw [Finset.mul_sum]
+      conv_rhs => arg 2; ext g; rw [Finset.mul_sum]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun r _ => ?_
+      rw [← mul_assoc, mul_comm (M r a), mul_assoc, Finset.mul_sum, Finset.mul_sum]
+    rw [hpull]; congr 1
+    refine Finset.sum_congr rfl fun g _ => ?_
+    rw [← Equiv.sum_comp (MulAction.toPerm g) (fun r : R => M r a * y (g⁻¹ • r))]
+    refine Finset.sum_congr rfl fun r _ => ?_
+    simp only [MulAction.toPerm_apply, inv_smul_smul]
+    have hM : M (g • r) a = M r (g⁻¹ • a) := by simpa [smul_inv_smul] using hEq g r (g⁻¹ • a)
+    rw [hM]
+  refine ⟨⟨fun r => mul_nonneg (by positivity) (Finset.sum_nonneg fun g _ => hy.1 _), fun a => ?_⟩,
+    fun h r => ?_, sum_orbitAvg_fun (G := G) y⟩
+  · rw [hmv a]
+    calc (Fintype.card G : ℝ)⁻¹ * ∑ g : G, matTVec M y (g⁻¹ • a)
+        ≤ (Fintype.card G : ℝ)⁻¹ * ∑ _g : G, (1 : ℝ) :=
+          mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun g _ => hy.2 _) (by positivity)
+      _ = 1 := by
+          rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one,
+            inv_mul_cancel₀ (ne_of_gt hGpos)]
+  · simp only [ybar]; congr 1
+    have heq : ∀ g : G, y (g⁻¹ • (h • r)) = y ((h⁻¹ * g)⁻¹ • r) := fun g => by
+      rw [smul_smul, mul_inv_rev, inv_inv]
+    simp_rw [heq]
+    exact Equiv.sum_comp (Equiv.mulLeft h⁻¹) (fun g : G => y (g⁻¹ • r))
+
+/-- Orbit-averaging does not decrease the primal objective `rowMin M`. -/
+theorem rowMin_le_rowMin_orbitAvg [Nonempty R] [MulAction G R] [MulAction G A]
+    {M : R → A → ℝ} (hEq : ∀ g : G, ∀ r : R, ∀ a : A, M (g • r) (g • a) = M r a)
+    (x : Simplex A) :
+    rowMin M x ≤ rowMin M (Simplex.orbitAvg (G := G) x) := by
+  have hGpos : (0 : ℝ) < (Fintype.card G : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
+  rw [le_rowMin_iff]
+  intro r
+  rw [matVec_orbitAvg (G := G) hEq x r]
+  calc rowMin M x
+      = (Fintype.card G : ℝ)⁻¹ * ∑ _g : G, rowMin M x := by
+        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← mul_assoc,
+          inv_mul_cancel₀ (ne_of_gt hGpos), one_mul]
+    _ ≤ (Fintype.card G : ℝ)⁻¹ * ∑ g : G, matVec M x (g⁻¹ • r) :=
+        mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun g _ => rowMin_le M x _) (by positivity)
+
+/-- Orbit-averaging does not increase the dual objective `colMax M`. -/
+theorem colMax_orbitAvg_le_colMax [Nonempty A] [MulAction G R] [MulAction G A]
+    {M : R → A → ℝ} (hEq : ∀ g : G, ∀ r : R, ∀ a : A, M (g • r) (g • a) = M r a)
+    (y : Simplex R) :
+    colMax M (Simplex.orbitAvg (G := G) y) ≤ colMax M y := by
+  have hGpos : (0 : ℝ) < (Fintype.card G : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
+  rw [colMax_le_iff]
+  intro a
+  rw [matTVec_orbitAvg (G := G) hEq y a]
+  calc (Fintype.card G : ℝ)⁻¹ * ∑ g : G, matTVec M y (g⁻¹ • a)
+      ≤ (Fintype.card G : ℝ)⁻¹ * ∑ _g : G, colMax M y :=
+        mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun g _ => le_colMax M y _) (by positivity)
+    _ = colMax M y := by
+        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← mul_assoc,
+          inv_mul_cancel₀ (ne_of_gt hGpos), one_mul]
+
+/-- **Finite-Group Equivariant Minimax Theorem:**
+every `G`-equivariant finite game admits a pair `(x*, y*)` of `G`-invariant primal and dual optimal
+strategies achieving `rowMin M x* = vPrimal M = vDual M = colMax M y*`. -/
+theorem exists_invariant_saddle_point [Nonempty R] [Nonempty A] [MulAction G R] [MulAction G A]
+    {M : R → A → ℝ} (hEq : ∀ g : G, ∀ r : R, ∀ a : A, M (g • r) (g • a) = M r a) :
+    ∃ (x : Simplex A) (y : Simplex R),
+      (∀ g : G, ∀ a : A, x (g • a) = x a) ∧
+      (∀ g : G, ∀ r : R, y (g • r) = y r) ∧
+      rowMin M x = vPrimal M ∧ colMax M y = vDual M ∧ rowMin M x = colMax M y := by
+  obtain ⟨x₀, hx₀⟩ := exists_rowMin_eq_vPrimal M
+  obtain ⟨y₀, hy₀⟩ := exists_colMax_eq_vDual M
+  let x := Simplex.orbitAvg (G := G) x₀
+  let y := Simplex.orbitAvg (G := G) y₀
+  have hx_ge : vPrimal M ≤ rowMin M x := hx₀ ▸ rowMin_le_rowMin_orbitAvg (G := G) hEq x₀
+  have hx_le : rowMin M x ≤ vPrimal M := rowMin_le_vPrimal M x
+  have hy_le : colMax M y ≤ vDual M := hy₀ ▸ colMax_orbitAvg_le_colMax (G := G) hEq y₀
+  have hy_ge : vDual M ≤ colMax M y := vDual_le_colMax M y
+  have hx_eq : rowMin M x = vPrimal M := le_antisymm hx_le hx_ge
+  have hy_eq : colMax M y = vDual M := le_antisymm hy_le hy_ge
+  exact ⟨x, y, Simplex.orbitAvg_invariant (G := G) x₀, Simplex.orbitAvg_invariant (G := G) y₀,
+    hx_eq, hy_eq, by rw [hx_eq, hy_eq, vonNeumann_minimax M]⟩
+
+/-- Under a transitive `G`-action on rows `R`, orbit-averaging any primal strategy `x` produces a
+constant row payoff equal to the row mean `(1 / |R|) ∑_{r' : R} (Mx)_{r'}` on every row `r`. -/
+theorem matVec_orbitAvg_eq_rowMean_of_transitive [Nonempty R] [MulAction G R] [MulAction G A]
+    {M : R → A → ℝ} (hEq : ∀ g : G, ∀ r : R, ∀ a : A, M (g • r) (g • a) = M r a)
+    (htrans : ∀ r₁ r₂ : R, ∃ g : G, g • r₁ = r₂) (x : Simplex A) (r : R) :
+    matVec M (Simplex.orbitAvg (G := G) x) r =
+      (Fintype.card R : ℝ)⁻¹ * ∑ r' : R, matVec M x r' := by
+  have hRpos : (0 : ℝ) < (Fintype.card R : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
+  have hinv : ∀ h : G, ∀ r' : R,
+      matVec M (Simplex.orbitAvg (G := G) x) (h • r') =
+        matVec M (Simplex.orbitAvg (G := G) x) r' := by
+    intro h r'
+    rw [matVec_orbitAvg (G := G) hEq x (h • r'), matVec_orbitAvg (G := G) hEq x r']
+    congr 1
+    have heq : ∀ g : G, matVec M x (g⁻¹ • (h • r')) = matVec M x ((h⁻¹ * g)⁻¹ • r') := fun g => by
+      rw [smul_smul, mul_inv_rev, inv_inv]
+    simp_rw [heq]
+    exact Equiv.sum_comp (Equiv.mulLeft h⁻¹) (fun g : G => matVec M x (g⁻¹ • r'))
+  have hconst : ∀ r' : R,
+      matVec M (Simplex.orbitAvg (G := G) x) r' = matVec M (Simplex.orbitAvg (G := G) x) r := by
+    intro r'
+    obtain ⟨g, rfl⟩ := htrans r r'
+    exact hinv g r
+  have hsum : ∑ r' : R, matVec M (Simplex.orbitAvg (G := G) x) r' =
+      ∑ r' : R, matVec M x r' := by
+    simp_rw [matVec_orbitAvg (G := G) hEq x]
+    exact sum_orbitAvg_fun (G := G) (matVec M x)
+  have hconst_sum : ∑ r' : R, matVec M (Simplex.orbitAvg (G := G) x) r' =
+      (Fintype.card R : ℝ) * matVec M (Simplex.orbitAvg (G := G) x) r := by
+    rw [Finset.sum_congr rfl fun r' _ => hconst r', Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  rw [← hsum, hconst_sum, ← mul_assoc, inv_mul_cancel₀ (ne_of_gt hRpos), one_mul]
+
+/-- **Transitive-Action Equivariant Minimax Theorem (Row-Transitive Form):**
+if a finite group `G` acts transitively on rows `R` and equivariantly on `(R, A, M)`, then:
+1. the uniform dual `Simplex.uniform : Simplex R` is dual-optimal (`vPrimal M = vDual M = colMax M uniform`),
+2. the minimax value equals the maximum column mean `max_{a : A} (1 / |R|) ∑_{r : R} M r a`, and
+3. orbit-averaging any maximizing pure column `a₀` gives an explicit `G`-invariant primal optimizer
+   attaining that exact constant value on every row `r`. -/
+theorem transitive_equivariant_minimax [Nonempty R] [Nonempty A] [DecidableEq A]
+    [MulAction G R] [MulAction G A]
+    {M : R → A → ℝ} (hEq : ∀ g : G, ∀ r : R, ∀ a : A, M (g • r) (g • a) = M r a)
+    (htrans : ∀ r₁ r₂ : R, ∃ g : G, g • r₁ = r₂) :
+    vPrimal M = colMax M Simplex.uniform ∧
+    vPrimal M = Finset.univ.sup' Finset.univ_nonempty
+      (fun a : A => (Fintype.card R : ℝ)⁻¹ * ∑ r : R, M r a) ∧
+    ∃ a₀ : A, ∀ r : R,
+      matVec M (Simplex.orbitAvg (G := G) (Simplex.dirac a₀)) r = vPrimal M := by
+  obtain ⟨x, y, _, hy_inv, hx_opt, hy_opt, hxy⟩ := exists_invariant_saddle_point (G := G) hEq
+  have hy_unif : y = Simplex.uniform :=
+    Simplex.eq_uniform_of_invariant_of_transitive (G := G) htrans hy_inv
+  have hv_unif : vPrimal M = colMax M Simplex.uniform := by
+    rw [← hx_opt, hxy, hy_unif]
+  have hcol_unif : ∀ a : A, matTVec M Simplex.uniform a =
+      (Fintype.card R : ℝ)⁻¹ * ∑ r : R, M r a := fun a => by
+    simp only [matTVec, Simplex.uniform_apply, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun r _ => mul_comm _ _
+  have hsup_eq : colMax M Simplex.uniform =
+      Finset.univ.sup' Finset.univ_nonempty
+        (fun a : A => (Fintype.card R : ℝ)⁻¹ * ∑ r : R, M r a) := by
+    unfold colMax
+    exact Finset.sup'_congr Finset.univ_nonempty rfl fun a _ => hcol_unif a
+  obtain ⟨a₀, ha₀⟩ := exists_colMax_eq M Simplex.uniform
+  refine ⟨hv_unif, hv_unif.trans hsup_eq, a₀, fun r => ?_⟩
+  rw [matVec_orbitAvg_eq_rowMean_of_transitive (G := G) hEq htrans (Simplex.dirac a₀) r]
+  have hdir : ∑ r' : R, matVec M (Simplex.dirac a₀) r' = ∑ r' : R, M r' a₀ :=
+    Finset.sum_congr rfl fun r' _ => matVec_dirac M a₀ r'
+  rw [hdir, ← hcol_unif a₀, ha₀, hv_unif]
+
+/-- Single-column orbit-averaging lower bound under a transitive row action:
+for any column `a₀ : A`, `orbitAvg (dirac a₀)` achieves exact constant payoff
+`(1 / |R|) ∑_r M r a₀` on every row, certifying `(1 / |R|) ∑_r M r a₀ ≤ vPrimal M`. -/
+theorem colMean_le_vPrimal_of_transitive [Nonempty R] [Nonempty A] [DecidableEq A]
+    [MulAction G R] [MulAction G A]
+    {M : R → A → ℝ} (hEq : ∀ g : G, ∀ r : R, ∀ a : A, M (g • r) (g • a) = M r a)
+    (htrans : ∀ r₁ r₂ : R, ∃ g : G, g • r₁ = r₂) (a₀ : A) :
+    (Fintype.card R : ℝ)⁻¹ * ∑ r : R, M r a₀ ≤ vPrimal M := by
+  have hrow : ∀ r : R,
+      matVec M (Simplex.orbitAvg (G := G) (Simplex.dirac a₀)) r =
+        (Fintype.card R : ℝ)⁻¹ * ∑ r' : R, M r' a₀ := fun r => by
+    rw [matVec_orbitAvg_eq_rowMean_of_transitive (G := G) hEq htrans (Simplex.dirac a₀) r]
+    congr 1
+    exact Finset.sum_congr rfl fun r' _ => matVec_dirac M a₀ r'
+  have hmin : (Fintype.card R : ℝ)⁻¹ * ∑ r' : R, M r' a₀ ≤
+      rowMin M (Simplex.orbitAvg (G := G) (Simplex.dirac a₀)) := by
+    rw [le_rowMin_iff]
+    intro r
+    exact le_of_eq (hrow r).symm
+  exact le_trans hmin (rowMin_le_vPrimal M _)
+
+/-- Column-transitive dual form: if `G` acts transitively on columns `A` and equivariantly on
+`(R, A, M)`, then `Simplex.uniform : Simplex A` is primal-optimal (`vPrimal M = kappa M`). -/
+theorem vPrimal_eq_kappa_of_col_transitive [Nonempty R] [Nonempty A]
+    [MulAction G R] [MulAction G A]
+    {M : R → A → ℝ} (hEq : ∀ g : G, ∀ r : R, ∀ a : A, M (g • r) (g • a) = M r a)
+    (htransA : ∀ a₁ a₂ : A, ∃ g : G, g • a₁ = a₂) :
+    vPrimal M = kappa M := by
+  obtain ⟨x, _, hx_inv, _, hx_opt, _, _⟩ := exists_invariant_saddle_point (G := G) hEq
+  have hx_unif : x = Simplex.uniform :=
+    Simplex.eq_uniform_of_invariant_of_transitive (G := G) htransA hx_inv
+  rw [← hx_opt, hx_unif, kappa]
+
+/-- Permutation-homomorphism wrapper for `transitive_equivariant_minimax`:
+accepts explicit group homomorphisms `ρR : G →* Equiv.Perm R` and `ρA : G →* Equiv.Perm A`
+without requiring external `MulAction` instances. -/
+theorem transitive_equivariant_minimax_of_hom [Nonempty R] [Nonempty A] [DecidableEq A]
+    (ρR : G →* Equiv.Perm R) (ρA : G →* Equiv.Perm A)
+    {M : R → A → ℝ} (hEq : ∀ g : G, ∀ r : R, ∀ a : A, M (ρR g r) (ρA g a) = M r a)
+    (htrans : ∀ r₁ r₂ : R, ∃ g : G, ρR g r₁ = r₂) :
+    vPrimal M = colMax M Simplex.uniform ∧
+    vPrimal M = Finset.univ.sup' Finset.univ_nonempty
+      (fun a : A => (Fintype.card R : ℝ)⁻¹ * ∑ r : R, M r a) := by
+  let _ : MulAction G R := MulAction.compHom R ρR
+  let _ : MulAction G A := MulAction.compHom A ρA
+  have h := transitive_equivariant_minimax (G := G) (M := M) hEq htrans
+  exact ⟨h.1, h.2.1⟩
+
+end EquivariantMinimax
+
+/-! ### Section 8: Projective-Incidence / `(v, k, λ)`-Design Independent-Set Bounds -/
+
+section ProjectiveIncidenceBounds
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+
+/-- **General `(n, k, λ)`-Incidence Cauchy–Schwarz Independent-Set Inequality:**
+for any finite incidence relation `R : V → V → Prop` where every vertex in `S` has degree `k`,
+every pair of distinct vertices in `S` shares at most `lam` common neighbors (`lam ≤ k`), and
+`S` is `R`-independent (`∀ u ∈ S, ∀ v ∈ S, ¬ R u v`), double counting over `Sᶜ` yields
+`(k * |S|)² ≤ (|V| - |S|) * (|S| * (k - lam) + lam * |S|²)`. -/
+theorem design_indep_cauchy_schwarz (R : V → V → Prop) [DecidableRel R]
+    {k lam : ℕ} (hlam_le : lam ≤ k) {S : Finset V}
+    (hind : ∀ u ∈ S, ∀ v ∈ S, ¬ R u v)
+    (hdeg : ∀ u ∈ S, (Finset.univ.filter (fun w => R u w)).card = k)
+    (hinter : ∀ u ∈ S, ∀ v ∈ S, u ≠ v →
+      (Finset.univ.filter (fun w => R u w ∧ R v w)).card ≤ lam) :
+    (k * S.card) ^ 2 ≤
+      (Fintype.card V - S.card) * (S.card * (k - lam) + lam * S.card ^ 2) := by
+  let c : V → ℕ := fun w => (S.filter (fun u => R u w)).card
+  have hsub_compl : ∀ u ∈ S, Finset.univ.filter (fun w => R u w) ⊆ Sᶜ := by
+    intro u hu w hw
+    rw [Finset.mem_compl]
+    intro hwS
+    exact hind u hu w hwS (Finset.mem_filter.mp hw).2
+  have hfirst : ∑ w ∈ Sᶜ, c w = k * S.card := by
+    calc ∑ w ∈ Sᶜ, c w
+        = ∑ w ∈ Sᶜ, ∑ u ∈ S, if R u w then 1 else 0 :=
+            Finset.sum_congr rfl fun w _ => by simp [c]
+      _ = ∑ u ∈ S, ∑ w ∈ Sᶜ, if R u w then 1 else 0 := Finset.sum_comm
+      _ = ∑ u ∈ S, (Sᶜ.filter (fun w => R u w)).card :=
+            Finset.sum_congr rfl fun u _ => by simp
+      _ = ∑ u ∈ S, (Finset.univ.filter (fun w => R u w)).card :=
+            Finset.sum_congr rfl fun u hu => by
+              congr 1; ext w
+              simp only [Finset.mem_filter, Finset.mem_univ, true_and, and_iff_right_iff_imp]
+              intro hR
+              exact hsub_compl u hu (Finset.mem_filter.mpr ⟨Finset.mem_univ w, hR⟩)
+      _ = ∑ _u ∈ S, k := Finset.sum_congr rfl fun u hu => hdeg u hu
+      _ = k * S.card := by simp [mul_comm]
+  have hsecond : ∑ w ∈ Sᶜ, (c w) ^ 2 ≤ S.card * (k - lam) + lam * S.card ^ 2 := by
+    have hsq_expand : ∑ w ∈ Sᶜ, (c w) ^ 2 =
+        ∑ u ∈ S, ∑ v ∈ S, (Finset.univ.filter (fun w => R u w ∧ R v w)).card := by
+      have hterm : ∀ w : V, (c w) ^ 2 =
+          ∑ u ∈ S, ∑ v ∈ S, if R u w ∧ R v w then 1 else 0 := fun w => by
+        rw [sq]
+        simp only [c, Finset.card_filter, Finset.sum_mul, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => ?_
+        by_cases h1 : R u w <;> by_cases h2 : R v w <;> simp [h1, h2]
+      simp_rw [hterm]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun u hu => ?_
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun v _ => ?_
+      rw [← Finset.card_filter]
+      congr 1; ext w
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, and_iff_right_iff_imp]
+      intro hR
+      exact hsub_compl u hu (Finset.mem_filter.mpr ⟨Finset.mem_univ w, hR.1⟩)
+    rw [hsq_expand]
+    have hsplit : ∀ u ∈ S,
+        ∑ v ∈ S, (Finset.univ.filter (fun w => R u w ∧ R v w)).card ≤
+          k + lam * (S.card - 1) := by
+      intro u hu
+      rw [← Finset.add_sum_erase S _ hu]
+      have hdiag : (Finset.univ.filter (fun w => R u w ∧ R u w)).card = k := by
+        simpa [and_self] using hdeg u hu
+      have hoff : ∑ v ∈ S.erase u, (Finset.univ.filter (fun w => R u w ∧ R v w)).card ≤
+          lam * (S.card - 1) := by
+        calc ∑ v ∈ S.erase u, (Finset.univ.filter (fun w => R u w ∧ R v w)).card
+            ≤ ∑ _v ∈ S.erase u, lam := Finset.sum_le_sum fun v hv =>
+                hinter u hu v (Finset.mem_of_mem_erase hv) (Finset.ne_of_mem_erase hv).symm
+          _ = lam * (S.erase u).card := by simp [mul_comm]
+          _ = lam * (S.card - 1) := by rw [Finset.card_erase_of_mem hu]
+      omega
+    calc ∑ u ∈ S, ∑ v ∈ S, (Finset.univ.filter (fun w => R u w ∧ R v w)).card
+        ≤ ∑ _u ∈ S, (k + lam * (S.card - 1)) := Finset.sum_le_sum hsplit
+      _ = S.card * (k + lam * (S.card - 1)) := by simp
+      _ ≤ S.card * (k - lam) + lam * S.card ^ 2 := by
+          cases hSc : S.card with
+          | zero => simp
+          | succ m =>
+            have h1 : (m + 1) * (k + lam * m) = (m + 1) * (k - lam) + lam * (m + 1) ^ 2 := by
+              zify [hlam_le]
+              ring
+            simpa [hSc] using le_of_eq h1
+  have hcs : (∑ w ∈ Sᶜ, c w) ^ 2 ≤ Sᶜ.card * ∑ w ∈ Sᶜ, (c w) ^ 2 := by
+    have hnonneg : (0 : ℤ) ≤ ∑ x ∈ Sᶜ, ∑ y ∈ Sᶜ, ((c x : ℤ) - (c y : ℤ)) ^ 2 :=
+      Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
+    have hexpand : ∑ x ∈ Sᶜ, ∑ y ∈ Sᶜ, ((c x : ℤ) - (c y : ℤ)) ^ 2 =
+        2 * (Sᶜ.card : ℤ) * (∑ x ∈ Sᶜ, (c x : ℤ) ^ 2) - 2 * (∑ x ∈ Sᶜ, (c x : ℤ)) ^ 2 := by
+      have hterm : ∀ x y : V, ((c x : ℤ) - (c y : ℤ)) ^ 2 =
+          (c x : ℤ) ^ 2 + (c y : ℤ) ^ 2 - 2 * ((c x : ℤ) * (c y : ℤ)) := fun x y => by ring
+      simp_rw [hterm, Finset.sum_sub_distrib, Finset.sum_add_distrib, Finset.sum_const,
+        nsmul_eq_mul, ← Finset.mul_sum, ← Finset.sum_mul, sq]
+      ring
+    have hZ : (∑ w ∈ Sᶜ, (c w : ℤ)) ^ 2 ≤ (Sᶜ.card : ℤ) * ∑ w ∈ Sᶜ, (c w : ℤ) ^ 2 := by
+      linarith
+    exact_mod_cast hZ
+  have hcompl_card : Sᶜ.card = Fintype.card V - S.card := by
+    rw [Finset.card_compl]
+  rw [hfirst, hcompl_card] at hcs
+  exact le_trans hcs (Nat.mul_le_mul_left _ hsecond)
+
+/-- **Projective-Incidence (Singer-Type) Independent-Set Polynomial Bound:**
+in any `(q² + q + 1, q + 1, 1)`-incidence system (every vertex has `q + 1` out-neighbors and any
+two distinct vertices share at most `1` common out-neighbor), every independent set `S` satisfies
+`(|S| + q)² ≤ (q + 1)² * q`. -/
+theorem projective_incidence_indep_poly_bound (R : V → V → Prop) [DecidableRel R]
+    {q : ℕ} (hcard : Fintype.card V = q ^ 2 + q + 1) {S : Finset V}
+    (hind : ∀ u ∈ S, ∀ v ∈ S, ¬ R u v)
+    (hdeg : ∀ u ∈ S, (Finset.univ.filter (fun w => R u w)).card = q + 1)
+    (hinter : ∀ u ∈ S, ∀ v ∈ S, u ≠ v →
+      (Finset.univ.filter (fun w => R u w ∧ R v w)).card ≤ 1) :
+    (S.card + q) ^ 2 ≤ (q + 1) ^ 2 * q := by
+  by_cases hS0 : S.card = 0
+  · rw [hS0, zero_add]
+    nlinarith
+  · have hSpos : 0 < S.card := Nat.pos_of_ne_zero hS0
+    have hcs := design_indep_cauchy_schwarz R (k := q + 1) (lam := 1) (by omega) hind hdeg hinter
+    rw [hcard] at hcs
+    have hSle : S.card ≤ q ^ 2 + q + 1 := hcard ▸ Finset.card_le_univ S
+    have hcsZ : (((q + 1) * S.card : ℕ) : ℤ) ^ 2 ≤
+        (((q ^ 2 + q + 1 - S.card) * (S.card * (q + 1 - 1) + 1 * S.card ^ 2) : ℕ) : ℤ) := by
+      exact_mod_cast hcs
+    have hsubZ : ((q ^ 2 + q + 1 - S.card : ℕ) : ℤ) = (q : ℤ) ^ 2 + q + 1 - S.card := by
+      rw [Nat.cast_sub hSle]; push_cast; ring
+    have hposZ : (0 : ℤ) < (S.card : ℤ) := by exact_mod_cast hSpos
+    have hlinZ : (S.card : ℤ) * ((q : ℤ) + 1) ^ 2 ≤
+        ((q : ℤ) ^ 2 + q + 1 - S.card) * ((q : ℤ) + S.card) := by
+      have hmul : (S.card : ℤ) * ((S.card : ℤ) * ((q : ℤ) + 1) ^ 2) ≤
+          (S.card : ℤ) * (((q : ℤ) ^ 2 + q + 1 - S.card) * ((q : ℤ) + S.card)) := by
+        push_cast [hsubZ] at hcsZ
+        linarith
+      exact le_of_mul_le_mul_left hmul hposZ
+    have hpolyZ : ((S.card : ℤ) + q) ^ 2 ≤ ((q : ℤ) + 1) ^ 2 * q := by
+      nlinarith
+    exact_mod_cast hpolyZ
+
+/-- **Projective-Incidence (Singer-Type) Independent-Set Square-Root Bound:**
+every independent set `S` in a `(q² + q + 1, q + 1, 1)`-incidence system satisfies
+`|S| ≤ (q + 1) * √q - q`. -/
+theorem projective_incidence_indep_sqrt_bound (R : V → V → Prop) [DecidableRel R]
+    {q : ℕ} (hcard : Fintype.card V = q ^ 2 + q + 1) {S : Finset V}
+    (hind : ∀ u ∈ S, ∀ v ∈ S, ¬ R u v)
+    (hdeg : ∀ u ∈ S, (Finset.univ.filter (fun w => R u w)).card = q + 1)
+    (hinter : ∀ u ∈ S, ∀ v ∈ S, u ≠ v →
+      (Finset.univ.filter (fun w => R u w ∧ R v w)).card ≤ 1) :
+    (S.card : ℝ) ≤ ((q : ℝ) + 1) * Real.sqrt (q : ℝ) - (q : ℝ) := by
+  have hpoly : ((S.card : ℝ) + (q : ℝ)) ^ 2 ≤ (((q : ℝ) + 1) * Real.sqrt (q : ℝ)) ^ 2 := by
+    rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg q)]
+    exact_mod_cast projective_incidence_indep_poly_bound R hcard hind hdeg hinter
+  have hnn : 0 ≤ ((q : ℝ) + 1) * Real.sqrt (q : ℝ) := by positivity
+  have hle : (S.card : ℝ) + (q : ℝ) ≤ ((q : ℝ) + 1) * Real.sqrt (q : ℝ) := by
+    nlinarith
+  linarith
+
+/-- In-neighborhood dual form of `projective_incidence_indep_poly_bound` (for systems where
+in-degrees are `q + 1` and distinct vertices share at most `1` common in-neighbor). -/
+theorem projective_incidence_inN_indep_poly_bound (R : V → V → Prop) [DecidableRel R]
+    {q : ℕ} (hcard : Fintype.card V = q ^ 2 + q + 1) {S : Finset V}
+    (hind : ∀ u ∈ S, ∀ v ∈ S, ¬ R u v)
+    (hdeg : ∀ u ∈ S, (Finset.univ.filter (fun w => R w u)).card = q + 1)
+    (hinter : ∀ u ∈ S, ∀ v ∈ S, u ≠ v →
+      (Finset.univ.filter (fun w => R w u ∧ R w v)).card ≤ 1) :
+    (S.card + q) ^ 2 ≤ (q + 1) ^ 2 * q :=
+  projective_incidence_indep_poly_bound (fun u w => R w u) hcard
+    (fun u hu v hv => hind v hv u hu) hdeg hinter
+
+/-- In-neighborhood dual form of `projective_incidence_indep_sqrt_bound`:
+`|S| ≤ (q + 1) * √q - q`. -/
+theorem projective_incidence_inN_indep_sqrt_bound (R : V → V → Prop) [DecidableRel R]
+    {q : ℕ} (hcard : Fintype.card V = q ^ 2 + q + 1) {S : Finset V}
+    (hind : ∀ u ∈ S, ∀ v ∈ S, ¬ R u v)
+    (hdeg : ∀ u ∈ S, (Finset.univ.filter (fun w => R w u)).card = q + 1)
+    (hinter : ∀ u ∈ S, ∀ v ∈ S, u ≠ v →
+      (Finset.univ.filter (fun w => R w u ∧ R w v)).card ≤ 1) :
+    (S.card : ℝ) ≤ ((q : ℝ) + 1) * Real.sqrt (q : ℝ) - (q : ℝ) :=
+  projective_incidence_indep_sqrt_bound (fun u w => R w u) hcard
+    (fun u hu v hv => hind v hv u hu) hdeg hinter
+
+/-- `SimpleDigraph` wrapper for projective-incidence independent-set bounds:
+every independent set (and hence every `t`-step quasi-kernel) in a `(q² + q + 1, q + 1, 1)`
+projective-incidence digraph satisfies `(|S| + q)² ≤ (q + 1)² q` and `|S| ≤ (q + 1) √q - q`. -/
+theorem SimpleDigraph.projective_indep_bound (D : SimpleDigraph V) [DecidableRel D.adj]
+    {q : ℕ} (hcard : Fintype.card V = q ^ 2 + q + 1)
+    (hdeg : ∀ u : V, (Finset.univ.filter (fun w => D.adj w u)).card = q + 1)
+    (hinter : ∀ u v : V, u ≠ v →
+      (Finset.univ.filter (fun w => D.adj w u ∧ D.adj w v)).card ≤ 1)
+    {S : Finset V} (hS : D.IsIndep S) :
+    (S.card + q) ^ 2 ≤ (q + 1) ^ 2 * q ∧
+    (S.card : ℝ) ≤ ((q : ℝ) + 1) * Real.sqrt (q : ℝ) - (q : ℝ) :=
+  ⟨projective_incidence_inN_indep_poly_bound D.adj hcard hS (fun u _ => hdeg u)
+      (fun u _ v _ h => hinter u v h),
+   projective_incidence_inN_indep_sqrt_bound D.adj hcard hS (fun u _ => hdeg u)
+      (fun u _ v _ h => hinter u v h)⟩
+
+/-- Corollary for `t`-step quasi-kernels in a `(q² + q + 1, q + 1, 1)` projective-incidence digraph. -/
+theorem SimpleDigraph.projective_qk_bound (D : SimpleDigraph V) [DecidableRel D.adj]
+    {q t : ℕ} (hcard : Fintype.card V = q ^ 2 + q + 1)
+    (hdeg : ∀ u : V, (Finset.univ.filter (fun w => D.adj w u)).card = q + 1)
+    (hinter : ∀ u v : V, u ≠ v →
+      (Finset.univ.filter (fun w => D.adj w u ∧ D.adj w v)).card ≤ 1)
+    {Q : Finset V} (hQ : D.IsQuasiKernel t Q) :
+    (Q.card + q) ^ 2 ≤ (q + 1) ^ 2 * q ∧
+    (Q.card : ℝ) ≤ ((q : ℝ) + 1) * Real.sqrt (q : ℝ) - (q : ℝ) :=
+  D.projective_indep_bound hcard hdeg hinter hQ.1
+
+end ProjectiveIncidenceBounds
 
 end DATG.Core.DPCG

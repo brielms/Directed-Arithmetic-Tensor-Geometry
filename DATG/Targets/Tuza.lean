@@ -21,8 +21,14 @@ Target pillar instantiating `DATG.Core.TotalUnimodularity` for oriented `C₃`-T
    algebraically discharged on every simple planar `CombMap` via
    `DATG.Core.PlanarDuality.CombMap.planarKempeGraph`), exact `K₅`-triple 2-orientation
    partition (`k5_triple_two_orientation_partition`), exact factor-1 3-colorable planar Tuza
-   (`three_colorable_planar_tuza_exact`), `zero_4ct_weighted_planar_tuza`, and
-   `zero_4ct_weighted_planar_tuza_combMap` (zero abstract `PlanarKempeGraph` assumption).
+   (`three_colorable_planar_tuza_exact`, `three_colorable_planar_tuza_exact_unconditional`),
+   `zero_4ct_weighted_planar_tuza`, `zero_4ct_weighted_planar_tuza_combMap`, and the **completely
+   unconditional** zero-4CT weighted planar Tuza theorems discharging BOTH `PlanarTriangleSystem`
+   and `hPlanarPullback` purely algebraically via odd global mincut laminarity & TU on every
+   finite simple planar `CombMap` (`planarTriangleSystem_of_tournament`,
+   `planarPullback_of_simple_planar`, `planar_oriented_c3_tuza_unconditional`,
+   `zero_4ct_weighted_planar_tuza_of_tu`, `zero_4ct_weighted_planar_tuza_unconditional`,
+   `zero_4ct_weighted_planar_tuza_combMap_edge`).
 3. **Unified Sharp Piecewise-Linear `φ`-Rounding:**
    Exact `φ(x)` rounding for BOTH oriented `C₃` (`oriented_phi_rounding`) and undirected `K₃`
    (`undirected_phi_rounding`), sharpening Krivelevich's `2 τ*` to `⌊(3/2) τ*⌋` whenever `x_e ≤ 1/3`.
@@ -794,6 +800,767 @@ theorem zero_4ct_weighted_planar_tuza_combMap {D : Type*} [Fintype D] [Decidable
   zero_4ct_weighted_planar_tuza (M.planarKempeGraph hP hS) hPlanarPullback c
 
 end Zero4CTPlanarTuza
+
+/-! ## Section 3b: Unconditional Algebraic Discharging of `PlanarTriangleSystem` & `hPlanarPullback` -/
+
+section UnconditionalPlanarTuza
+
+open DATG.Core.PlanarDuality
+
+/-- Pull back a tournament `R` along a proper vertex coloring `χ` to orient every simple
+combinatorial map `M` into an `OrientedCombMap`. -/
+noncomputable def orientCombMapOfTournament {D κ : Type*} [Fintype D] [DecidableEq D]
+    (M : CombMap D) (hS : M.IsSimpleMap)
+    (χ : M.Vertex → κ) (hχ : ∀ u v : M.Vertex, M.toSimpleGraph.Adj u v → χ u ≠ χ v)
+    (R : κ → κ → Prop) (hRasym : ∀ a b, R a b → ¬ R b a)
+    (hRtot : ∀ a b, a ≠ b → R a b ∨ R b a) :
+    OrientedCombMap D where
+  toCombMap := M
+  dir d := decide (R (χ (M.vertOf d)) (χ (M.vertOf (M.α d))))
+  dir_α d := by
+    have hadj : M.toSimpleGraph.Adj (M.vertOf d) (M.vertOf (M.α d)) :=
+      (M.toSimpleGraph_adj_iff_of_simple hS).mpr ⟨d, rfl, rfl⟩
+    have hne : χ (M.vertOf d) ≠ χ (M.vertOf (M.α d)) := hχ _ _ hadj
+    rw [M.α_invol]
+    rcases hRtot _ _ hne with h | h
+    · have hnot : ¬ R (χ (M.vertOf (M.α d))) (χ (M.vertOf d)) := hRasym _ _ h
+      simp [h, hnot]
+    · have hnot : ¬ R (χ (M.vertOf d)) (χ (M.vertOf (M.α d))) := hRasym _ _ h
+      simp [h, hnot]
+
+/-- Canonical bijection between forward darts of a simple `OrientedCombMap` and undirected edges
+of its underlying simple graph `M.toSimpleGraph`. -/
+noncomputable def fwdDartsEquivUndirEdge {D : Type*} [Fintype D] [DecidableEq D]
+    (M : OrientedCombMap D) (hS : M.IsSimpleMap) :
+    M.FwdDarts ≃ UndirEdge M.toSimpleGraph :=
+  Equiv.ofBijective
+    (fun e : M.FwdDarts =>
+      ⟨{M.vertOf e.1, M.vertOf (M.α e.1)}, Finset.card_pair (hS.1 e.1), fun u hu v hv huv => by
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hu hv
+        rw [M.toCombMap.toSimpleGraph_adj_iff_of_simple hS]
+        rcases hu with rfl | rfl <;> rcases hv with rfl | rfl
+        · exact absurd rfl huv
+        · exact ⟨e.1, rfl, rfl⟩
+        · exact ⟨M.α e.1, rfl, by rw [M.α_invol]⟩
+        · exact absurd rfl huv⟩)
+    ⟨fun e₁ e₂ h => by
+      have hset : ({M.vertOf e₁.1, M.vertOf (M.α e₁.1)} : Finset M.Vertex) =
+          {M.vertOf e₂.1, M.vertOf (M.α e₂.1)} := congrArg Subtype.val h
+      have hmem1 : M.vertOf e₁.1 ∈ ({M.vertOf e₂.1, M.vertOf (M.α e₂.1)} : Finset M.Vertex) := by
+        rw [← hset]; simp
+      have hmem2 : M.vertOf (M.α e₁.1) ∈ ({M.vertOf e₂.1, M.vertOf (M.α e₂.1)} : Finset M.Vertex) := by
+        rw [← hset]; simp
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hmem1 hmem2
+      rcases hmem1 with h1 | h1 <;> rcases hmem2 with h2 | h2
+      · exact absurd (h1.trans h2.symm) (hS.1 e₁.1)
+      · exact Subtype.ext (hS.2 e₁.1 e₂.1 h1 h2)
+      · exfalso
+        have hdart : e₁.1 = M.α e₂.1 := hS.2 e₁.1 (M.α e₂.1) h1 (by rw [M.α_invol]; exact h2)
+        have hdir := M.dir_α e₂.1
+        rw [← hdart, e₁.2, e₂.2] at hdir
+        exact Bool.noConfusion hdir
+      · exact absurd (h1.trans h2.symm) (hS.1 e₁.1),
+    fun E => by
+      obtain ⟨u, v, huv, hEeq⟩ := Finset.card_eq_two.mp E.2.1
+      have hadj : M.toSimpleGraph.Adj u v :=
+        E.2.2 u (by rw [hEeq]; simp) v (by rw [hEeq]; simp) huv
+      obtain ⟨d, hd1, hd2⟩ := (M.toCombMap.toSimpleGraph_adj_iff_of_simple hS).mp hadj
+      cases hd : M.dir d
+      · have hd' : M.dir (M.α d) = true := by rw [M.dir_α, hd]; rfl
+        refine ⟨⟨M.α d, hd'⟩, Subtype.ext ?_⟩
+        change ({M.vertOf (M.α d), M.vertOf (M.α (M.α d))} : Finset M.Vertex) = E.1
+        rw [M.α_invol, hd1, hd2, Finset.pair_comm, hEeq]
+      · refine ⟨⟨d, hd⟩, Subtype.ext ?_⟩
+        change ({M.vertOf d, M.vertOf (M.α d)} : Finset M.Vertex) = E.1
+        rw [hd1, hd2, hEeq]⟩
+
+lemma fwdDartsEquivUndirEdge_val {D : Type*} [Fintype D] [DecidableEq D]
+    (M : OrientedCombMap D) (hS : M.IsSimpleMap) (e : M.FwdDarts) :
+    (fwdDartsEquivUndirEdge M hS e).1 = {M.vertOf e.1, M.vertOf (M.α e.1)} := rfl
+
+/-- Canonical bijection between combinatorial-map edges `M.Edge` and `UndirEdge M.toSimpleGraph`
+for any simple `CombMap`. -/
+noncomputable def combMapEdgeEquivUndirEdge {D : Type*} [Fintype D] [DecidableEq D]
+    (M : CombMap D) (hS : M.IsSimpleMap) :
+    M.Edge ≃ UndirEdge M.toSimpleGraph :=
+  Equiv.ofBijective
+    (Quotient.lift
+      (fun d : D =>
+        (⟨{M.vertOf d, M.vertOf (M.α d)}, Finset.card_pair (hS.1 d), fun u hu v hv huv => by
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hu hv
+          rw [M.toSimpleGraph_adj_iff_of_simple hS]
+          rcases hu with rfl | rfl <;> rcases hv with rfl | rfl
+          · exact absurd rfl huv
+          · exact ⟨d, rfl, rfl⟩
+          · exact ⟨M.α d, rfl, by rw [M.α_invol]⟩
+          · exact absurd rfl huv⟩ : UndirEdge M.toSimpleGraph))
+      (fun d₁ d₂ h => by
+        obtain ⟨n, hn⟩ := (sameCycle_iff_exists_nat_pow M.α d₁ d₂).mp h
+        have hor : ∀ m : ℕ, (M.α ^ m) d₁ = d₁ ∨ (M.α ^ m) d₁ = M.α d₁ := fun m => by
+          induction m with
+          | zero => left; simp
+          | succ m ih =>
+            rw [pow_succ', Equiv.Perm.mul_apply]
+            rcases ih with h' | h'
+            · right; rw [h']
+            · left; rw [h', M.α_invol]
+        apply Subtype.ext
+        change ({M.vertOf d₁, M.vertOf (M.α d₁)} : Finset M.Vertex) =
+          {M.vertOf d₂, M.vertOf (M.α d₂)}
+        rcases hn ▸ hor n with heq | heq
+        · rw [heq]
+        · rw [heq, M.α_invol, Finset.pair_comm]))
+    ⟨fun e₁ e₂ h => by
+      obtain ⟨d₁, rfl⟩ := orbitOf_surjective M.α e₁
+      obtain ⟨d₂, rfl⟩ := orbitOf_surjective M.α e₂
+      have hset : ({M.vertOf d₁, M.vertOf (M.α d₁)} : Finset M.Vertex) =
+          {M.vertOf d₂, M.vertOf (M.α d₂)} := congrArg Subtype.val h
+      have hmem1 : M.vertOf d₁ ∈ ({M.vertOf d₂, M.vertOf (M.α d₂)} : Finset M.Vertex) := by
+        rw [← hset]; simp
+      have hmem2 : M.vertOf (M.α d₁) ∈ ({M.vertOf d₂, M.vertOf (M.α d₂)} : Finset M.Vertex) := by
+        rw [← hset]; simp
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hmem1 hmem2
+      rcases hmem1 with h1 | h1 <;> rcases hmem2 with h2 | h2
+      · exact absurd (h1.trans h2.symm) (hS.1 d₁)
+      · rw [hS.2 d₁ d₂ h1 h2]
+      · have hdart : d₁ = M.α d₂ := hS.2 d₁ (M.α d₂) h1 (by rw [M.α_invol]; exact h2)
+        rw [hdart]; exact orbitOf_apply M.α d₂
+      · exact absurd (h1.trans h2.symm) (hS.1 d₁),
+    fun E => by
+      obtain ⟨u, v, huv, hEeq⟩ := Finset.card_eq_two.mp E.2.1
+      have hadj : M.toSimpleGraph.Adj u v :=
+        E.2.2 u (by rw [hEeq]; simp) v (by rw [hEeq]; simp) huv
+      obtain ⟨d, hd1, hd2⟩ := (M.toSimpleGraph_adj_iff_of_simple hS).mp hadj
+      refine ⟨M.edgeOf d, Subtype.ext ?_⟩
+      change ({M.vertOf d, M.vertOf (M.α d)} : Finset M.Vertex) = E.1
+      rw [hd1, hd2, hEeq]⟩
+
+/-- Triangle–edge incidence matrix directly indexed by `M.Edge`. -/
+noncomputable def combMapEdgeTriMatrix {D : Type*} [Fintype D] [DecidableEq D]
+    (M : CombMap D) : Matrix (UndirTriangle M.toSimpleGraph) M.Edge ℤ :=
+  fun t e => if ∃ d : D, M.edgeOf d = e ∧ M.vertOf d ∈ t.1 ∧ M.vertOf (M.α d) ∈ t.1 then 1 else 0
+
+lemma combMapEdgeTriMatrix_eq_reindex {D : Type*} [Fintype D] [DecidableEq D]
+    (M : CombMap D) (hS : M.IsSimpleMap)
+    (t : UndirTriangle M.toSimpleGraph) (e : M.Edge) :
+    combMapEdgeTriMatrix M t e = undirTriMatrix M.toSimpleGraph t (combMapEdgeEquivUndirEdge M hS e) := by
+  obtain ⟨d₀, rfl⟩ := orbitOf_surjective M.α e
+  have hval : (combMapEdgeEquivUndirEdge M hS (M.edgeOf d₀)).1 =
+      {M.vertOf d₀, M.vertOf (M.α d₀)} := rfl
+  dsimp only [combMapEdgeTriMatrix, undirTriMatrix]
+  have hiff : (∃ d : D, M.edgeOf d = M.edgeOf d₀ ∧ M.vertOf d ∈ t.1 ∧ M.vertOf (M.α d) ∈ t.1) ↔
+      (combMapEdgeEquivUndirEdge M hS (M.edgeOf d₀)).1 ⊆ t.1 := by
+    rw [hval]
+    constructor
+    · rintro ⟨d, hde, hd1, hd2⟩
+      have hsc : M.α.SameCycle d d₀ := orbitOf_eq_iff.mp hde
+      obtain ⟨n, hn⟩ := (sameCycle_iff_exists_nat_pow M.α d d₀).mp hsc
+      have hor : ∀ m : ℕ, (M.α ^ m) d = d ∨ (M.α ^ m) d = M.α d := fun m => by
+        induction m with
+        | zero => left; simp
+        | succ m ih =>
+          rw [pow_succ', Equiv.Perm.mul_apply]
+          rcases ih with h' | h'
+          · right; rw [h']
+          · left; rw [h', M.α_invol]
+      rcases hn ▸ hor n with heq | heq
+      · rw [heq]; intro v hv; simp only [Finset.mem_insert, Finset.mem_singleton] at hv
+        rcases hv with rfl | rfl <;> assumption
+      · rw [heq, M.α_invol]; intro v hv; simp only [Finset.mem_insert, Finset.mem_singleton] at hv
+        rcases hv with rfl | rfl <;> assumption
+    · intro hsub
+      exact ⟨d₀, rfl, hsub (by simp), hsub (by simp)⟩
+  have hiff' : (∃ d : D, M.edgeOf d = orbitOf M.α d₀ ∧ M.vertOf d ∈ t.1 ∧ M.vertOf (M.α d) ∈ t.1) ↔
+      (combMapEdgeEquivUndirEdge M hS (orbitOf M.α d₀)).1 ⊆ t.1 := hiff
+  by_cases h : ∃ d : D, M.edgeOf d = orbitOf M.α d₀ ∧ M.vertOf d ∈ t.1 ∧ M.vertOf (M.α d) ∈ t.1
+  · simp [h, hiff'.mp h]
+  · simp [h, mt hiff'.mpr h]
+
+/-- Internal helper: map each directed triangle of `(M, χ, R)` to its 3-arc simple directed cycle
+in `orientCombMapOfTournament M hS χ hχ R hRasym hRtot`. -/
+private lemma dirTri_to_dicycle3_aux {D κ : Type*} [Fintype D] [DecidableEq D]
+    (M : CombMap D) (hS : M.IsSimpleMap)
+    (χ : M.Vertex → κ) (hχ : ∀ u v : M.Vertex, M.toSimpleGraph.Adj u v → χ u ≠ χ v)
+    (R : κ → κ → Prop) (hRasym : ∀ a b, R a b → ¬ R b a)
+    (hRtot : ∀ a b, a ≠ b → R a b ∨ R b a) :
+    let M_or := orientCombMapOfTournament M hS χ hχ R hRasym hRtot
+    let toC : {t : UndirTriangle M.toSimpleGraph // IsDirTriUnder χ R t} → Finset M_or.FwdDarts :=
+      fun t => Finset.univ.filter fun e => M.vertOf e.1 ∈ t.1.1 ∧ M.vertOf (M.α e.1) ∈ t.1.1
+    (∀ t, toC t ∈ M_or.dicycles3) ∧
+    Function.Injective toC ∧
+    (∀ t (e : M_or.FwdDarts), e ∈ toC t ↔ (fwdDartsEquivUndirEdge M_or hS e).1 ⊆ t.1.1) := by
+  intro M_or toC
+  -- For every directed triangle `t`, extract its 3 vertices in cyclic `R`-order `x → y → z → x`
+  -- and show `toC t = {e₁, e₂, e₃}` with sources `x, y, z`.
+  have htriple : ∀ t : {t : UndirTriangle M.toSimpleGraph // IsDirTriUnder χ R t},
+      ∃ (x y z : M.Vertex) (e₁ e₂ e₃ : M_or.FwdDarts),
+        x ≠ y ∧ y ≠ z ∧ z ≠ x ∧
+        t.1.1 = {x, y, z} ∧
+        M_or.src e₁ = x ∧ M_or.tgt e₁ = y ∧
+        M_or.src e₂ = y ∧ M_or.tgt e₂ = z ∧
+        M_or.src e₃ = z ∧ M_or.tgt e₃ = x ∧
+        toC t = {e₁, e₂, e₃} := by
+    intro t
+    obtain ⟨a, b, c, ha, hb, hc, hab, hbc, hca, hcyc⟩ := t.2
+    have htri_eq : t.1.1 = {a, b, c} := by
+      have hsub : ({a, b, c} : Finset M.Vertex) ⊆ t.1.1 := by
+        intro v hv; simp only [Finset.mem_insert, Finset.mem_singleton] at hv
+        rcases hv with rfl | rfl | rfl <;> assumption
+      have hcard3 : ({a, b, c} : Finset M.Vertex).card = 3 := by
+        rw [Finset.card_insert_of_notMem (by simp [hab, hca.symm]), Finset.card_pair hbc]
+      exact (Finset.eq_of_subset_of_card_le hsub (by rw [t.1.2.1, hcard3])).symm
+    have hbuild : ∀ (x y z : M.Vertex), x ≠ y → y ≠ z → z ≠ x → t.1.1 = {x, y, z} →
+        R (χ x) (χ y) → R (χ y) (χ z) → R (χ z) (χ x) →
+        ∃ (e₁ e₂ e₃ : M_or.FwdDarts),
+          M_or.src e₁ = x ∧ M_or.tgt e₁ = y ∧
+          M_or.src e₂ = y ∧ M_or.tgt e₂ = z ∧
+          M_or.src e₃ = z ∧ M_or.tgt e₃ = x ∧
+          toC t = {e₁, e₂, e₃} := by
+      intro x y z hxy hyz hzx htxyz hRxy hRyz hRzx
+      have hx : x ∈ t.1.1 := by rw [htxyz]; simp
+      have hy : y ∈ t.1.1 := by rw [htxyz]; simp
+      have hz : z ∈ t.1.1 := by rw [htxyz]; simp
+      obtain ⟨d₁, hd1s, hd1t⟩ := (M.toSimpleGraph_adj_iff_of_simple hS).mp (t.1.2.2 x hx y hy hxy)
+      obtain ⟨d₂, hd2s, hd2t⟩ := (M.toSimpleGraph_adj_iff_of_simple hS).mp (t.1.2.2 y hy z hz hyz)
+      obtain ⟨d₃, hd3s, hd3t⟩ := (M.toSimpleGraph_adj_iff_of_simple hS).mp (t.1.2.2 z hz x hx hzx)
+      have hdir1 : M_or.dir d₁ = true := by simp [M_or, orientCombMapOfTournament, hd1s, hd1t, hRxy]
+      have hdir2 : M_or.dir d₂ = true := by simp [M_or, orientCombMapOfTournament, hd2s, hd2t, hRyz]
+      have hdir3 : M_or.dir d₃ = true := by simp [M_or, orientCombMapOfTournament, hd3s, hd3t, hRzx]
+      let e₁ : M_or.FwdDarts := ⟨d₁, hdir1⟩
+      let e₂ : M_or.FwdDarts := ⟨d₂, hdir2⟩
+      let e₃ : M_or.FwdDarts := ⟨d₃, hdir3⟩
+      refine ⟨e₁, e₂, e₃, hd1s, hd1t, hd2s, hd2t, hd3s, hd3t, ?_⟩
+      ext e
+      simp only [toC, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
+        Finset.mem_singleton]
+      constructor
+      · rintro ⟨hu, hv⟩
+        have hRe : R (χ (M.vertOf e.1)) (χ (M.vertOf (M.α e.1))) := by
+          simpa [M_or, orientCombMapOfTournament] using e.2
+        rw [htxyz] at hu hv
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hu hv
+        rcases hu with hu | hu | hu <;> rcases hv with hv | hv | hv
+        · exact absurd (hu.trans hv.symm) (hS.1 e.1)
+        · exact Or.inl (Subtype.ext (hS.2 e.1 d₁ (hu.trans hd1s.symm) (hv.trans hd1t.symm)))
+        · exact absurd (hu ▸ hv ▸ hRe) (hRasym _ _ hRzx)
+        · exact absurd (hu ▸ hv ▸ hRe) (hRasym _ _ hRxy)
+        · exact absurd (hu.trans hv.symm) (hS.1 e.1)
+        · exact Or.inr (Or.inl (Subtype.ext (hS.2 e.1 d₂ (hu.trans hd2s.symm) (hv.trans hd2t.symm))))
+        · exact Or.inr (Or.inr (Subtype.ext (hS.2 e.1 d₃ (hu.trans hd3s.symm) (hv.trans hd3t.symm))))
+        · exact absurd (hu ▸ hv ▸ hRe) (hRasym _ _ hRyz)
+        · exact absurd (hu.trans hv.symm) (hS.1 e.1)
+      · rintro (rfl | rfl | rfl)
+        · exact ⟨hd1s.symm ▸ hx, hd1t.symm ▸ hy⟩
+        · exact ⟨hd2s.symm ▸ hy, hd2t.symm ▸ hz⟩
+        · exact ⟨hd3s.symm ▸ hz, hd3t.symm ▸ hx⟩
+    rcases hcyc with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩
+    · obtain ⟨e₁, e₂, e₃, hs1, ht1, hs2, ht2, hs3, ht3, hCeq⟩ :=
+        hbuild a b c hab hbc hca htri_eq h1 h2 h3
+      exact ⟨a, b, c, e₁, e₂, e₃, hab, hbc, hca, htri_eq, hs1, ht1, hs2, ht2, hs3, ht3, hCeq⟩
+    · have htri_swap : t.1.1 = {a, c, b} := by
+        rw [htri_eq]; ext v; simp only [Finset.mem_insert, Finset.mem_singleton]; tauto
+      obtain ⟨e₁, e₂, e₃, hs1, ht1, hs2, ht2, hs3, ht3, hCeq⟩ :=
+        hbuild a c b hca.symm hbc.symm hab.symm htri_swap h1 h2 h3
+      exact ⟨a, c, b, e₁, e₂, e₃, hca.symm, hbc.symm, hab.symm, htri_swap, hs1, ht1, hs2, ht2,
+        hs3, ht3, hCeq⟩
+  refine ⟨?_, ?_, ?_⟩
+  · -- 1. `toC t ∈ M_or.dicycles3`
+    intro t
+    obtain ⟨x, y, z, e₁, e₂, e₃, hxy, hyz, hzx, _, hs1, ht1, hs2, ht2, hs3, ht3, hCeq⟩ := htriple t
+    have hne12 : e₁ ≠ e₂ := fun h => hxy (hs1.symm.trans ((congrArg M_or.src h).trans hs2))
+    have hne13 : e₁ ≠ e₃ := fun h => hzx.symm (hs1.symm.trans ((congrArg M_or.src h).trans hs3))
+    have hne23 : e₂ ≠ e₃ := fun h => hyz (hs2.symm.trans ((congrArg M_or.src h).trans hs3))
+    have hcard : (toC t).card = 3 := by
+      rw [hCeq, Finset.card_insert_of_notMem (by simp [hne12, hne13]), Finset.card_pair hne23]
+    have hdeg : ∀ v : M_or.Vertex, M_or.outDegC (toC t) v = M_or.inDegC (toC t) v ∧
+        M_or.outDegC (toC t) v ≤ 1 := by
+      intro v
+      by_cases hvx : v = x
+      · subst hvx
+        have ho : (toC t).filter (fun e => M_or.src e = v) = {e₁} := by
+          ext e; simp only [hCeq, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
+          constructor
+          · rintro ⟨rfl | rfl | rfl, hs⟩
+            · rfl
+            · exact absurd (hs2.symm.trans hs) hxy.symm
+            · exact absurd (hs3.symm.trans hs) hzx
+          · rintro rfl; exact ⟨Or.inl rfl, hs1⟩
+        have hi : (toC t).filter (fun e => M_or.tgt e = v) = {e₃} := by
+          ext e; simp only [hCeq, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
+          constructor
+          · rintro ⟨rfl | rfl | rfl, ht⟩
+            · exact absurd (ht1.symm.trans ht) hxy.symm
+            · exact absurd (ht2.symm.trans ht) hzx
+            · rfl
+          · rintro rfl; exact ⟨Or.inr (Or.inr rfl), ht3⟩
+        simp [OrientedCombMap.outDegC, OrientedCombMap.inDegC, ho, hi]
+      · by_cases hvy : v = y
+        · subst hvy
+          have ho : (toC t).filter (fun e => M_or.src e = v) = {e₂} := by
+            ext e; simp only [hCeq, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
+            constructor
+            · rintro ⟨rfl | rfl | rfl, hs⟩
+              · exact absurd (hs1.symm.trans hs) hxy
+              · rfl
+              · exact absurd (hs3.symm.trans hs) hyz.symm
+            · rintro rfl; exact ⟨Or.inr (Or.inl rfl), hs2⟩
+          have hi : (toC t).filter (fun e => M_or.tgt e = v) = {e₁} := by
+            ext e; simp only [hCeq, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
+            constructor
+            · rintro ⟨rfl | rfl | rfl, ht⟩
+              · rfl
+              · exact absurd (ht2.symm.trans ht) hyz.symm
+              · exact absurd (ht3.symm.trans ht) hxy
+            · rintro rfl; exact ⟨Or.inl rfl, ht1⟩
+          simp [OrientedCombMap.outDegC, OrientedCombMap.inDegC, ho, hi]
+        · by_cases hvz : v = z
+          · subst hvz
+            have ho : (toC t).filter (fun e => M_or.src e = v) = {e₃} := by
+              ext e; simp only [hCeq, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
+              constructor
+              · rintro ⟨rfl | rfl | rfl, hs⟩
+                · exact absurd (hs1.symm.trans hs) hzx.symm
+                · exact absurd (hs2.symm.trans hs) hyz
+                · rfl
+              · rintro rfl; exact ⟨Or.inr (Or.inr rfl), hs3⟩
+            have hi : (toC t).filter (fun e => M_or.tgt e = v) = {e₂} := by
+              ext e; simp only [hCeq, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
+              constructor
+              · rintro ⟨rfl | rfl | rfl, ht⟩
+                · exact absurd (ht1.symm.trans ht) hyz
+                · rfl
+                · exact absurd (ht3.symm.trans ht) hzx.symm
+              · rintro rfl; exact ⟨Or.inr (Or.inl rfl), ht2⟩
+            simp [OrientedCombMap.outDegC, OrientedCombMap.inDegC, ho, hi]
+          · have ho : (toC t).filter (fun e => M_or.src e = v) = ∅ := by
+              rw [Finset.eq_empty_iff_forall_notMem]
+              intro e he; rcases Finset.mem_filter.mp he with ⟨heC, hs⟩
+              rw [hCeq] at heC; simp only [Finset.mem_insert, Finset.mem_singleton] at heC
+              rcases heC with rfl | rfl | rfl
+              · exact hvx (hs.symm.trans hs1)
+              · exact hvy (hs.symm.trans hs2)
+              · exact hvz (hs.symm.trans hs3)
+            have hi : (toC t).filter (fun e => M_or.tgt e = v) = ∅ := by
+              rw [Finset.eq_empty_iff_forall_notMem]
+              intro e he; rcases Finset.mem_filter.mp he with ⟨heC, ht⟩
+              rw [hCeq] at heC; simp only [Finset.mem_insert, Finset.mem_singleton] at heC
+              rcases heC with rfl | rfl | rfl
+              · exact hvy (ht.symm.trans ht1)
+              · exact hvz (ht.symm.trans ht2)
+              · exact hvx (ht.symm.trans ht3)
+            simp [OrientedCombMap.outDegC, OrientedCombMap.inDegC, ho, hi]
+    have hmin : ∀ C' : Finset M_or.FwdDarts, C' ⊆ toC t → M_or.IsDicycle C' → C' = toC t := by
+      intro C' hC'sub hC'dc
+      have h12 : e₁ ∈ C' → e₂ ∈ C' := fun h1 => by
+        have hin : 0 < M_or.inDegC C' y := by
+          unfold OrientedCombMap.inDegC
+          exact Finset.card_pos.mpr ⟨e₁, by simp [h1, ht1]; rfl⟩
+        have hout : 0 < M_or.outDegC C' y := by rw [hC'dc.2 y]; exact hin
+        obtain ⟨e, he⟩ := Finset.card_pos.mp hout
+        simp only [Finset.mem_filter] at he
+        rcases he with ⟨heC', hsrc⟩
+        have he3 := hC'sub heC'; rw [hCeq] at he3
+        simp only [Finset.mem_insert, Finset.mem_singleton] at he3
+        rcases he3 with rfl | rfl | rfl
+        · exact absurd (hs1.symm.trans hsrc) hxy
+        · exact heC'
+        · exact absurd (hs3.symm.trans hsrc) hyz.symm
+      have h23 : e₂ ∈ C' → e₃ ∈ C' := fun h2 => by
+        have hin : 0 < M_or.inDegC C' z := by
+          unfold OrientedCombMap.inDegC
+          exact Finset.card_pos.mpr ⟨e₂, by simp [h2, ht2]; rfl⟩
+        have hout : 0 < M_or.outDegC C' z := by rw [hC'dc.2 z]; exact hin
+        obtain ⟨e, he⟩ := Finset.card_pos.mp hout
+        simp only [Finset.mem_filter] at he
+        rcases he with ⟨heC', hsrc⟩
+        have he3 := hC'sub heC'; rw [hCeq] at he3
+        simp only [Finset.mem_insert, Finset.mem_singleton] at he3
+        rcases he3 with rfl | rfl | rfl
+        · exact absurd (hs1.symm.trans hsrc) hzx.symm
+        · exact absurd (hs2.symm.trans hsrc) hyz
+        · exact heC'
+      have h31 : e₃ ∈ C' → e₁ ∈ C' := fun h3 => by
+        have hin : 0 < M_or.inDegC C' x := by
+          unfold OrientedCombMap.inDegC
+          exact Finset.card_pos.mpr ⟨e₃, by simp [h3, ht3]; rfl⟩
+        have hout : 0 < M_or.outDegC C' x := by rw [hC'dc.2 x]; exact hin
+        obtain ⟨e, he⟩ := Finset.card_pos.mp hout
+        simp only [Finset.mem_filter] at he
+        rcases he with ⟨heC', hsrc⟩
+        have he3 := hC'sub heC'; rw [hCeq] at he3
+        simp only [Finset.mem_insert, Finset.mem_singleton] at he3
+        rcases he3 with rfl | rfl | rfl
+        · exact heC'
+        · exact absurd (hs2.symm.trans hsrc) hxy.symm
+        · exact absurd (hs3.symm.trans hsrc) hzx
+      obtain ⟨e₀, he₀⟩ := hC'dc.1
+      have he₀' := hC'sub he₀; rw [hCeq] at he₀'
+      simp only [Finset.mem_insert, Finset.mem_singleton] at he₀'
+      have hall : e₁ ∈ C' ∧ e₂ ∈ C' ∧ e₃ ∈ C' := by
+        rcases he₀' with rfl | rfl | rfl
+        · exact ⟨he₀, h12 he₀, h23 (h12 he₀)⟩
+        · exact ⟨h31 (h23 he₀), he₀, h23 he₀⟩
+        · exact ⟨h31 he₀, h12 (h31 he₀), he₀⟩
+      refine Finset.Subset.antisymm hC'sub fun e he => ?_
+      rw [hCeq] at he; simp only [Finset.mem_insert, Finset.mem_singleton] at he
+      rcases he with rfl | rfl | rfl
+      · exact hall.1
+      · exact hall.2.1
+      · exact hall.2.2
+    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨⟨⟨e₁, by rw [hCeq]; simp⟩, fun v => (hdeg v).1⟩,
+      fun v => (hdeg v).2, hmin⟩, hcard⟩
+  · -- 2. Injectivity of `toC`
+    intro t₁ t₂ heq
+    have hverts : ∀ (t : {t : UndirTriangle M.toSimpleGraph // IsDirTriUnder χ R t}) (v : M.Vertex),
+        v ∈ t.1.1 ↔ ∃ e ∈ toC t, M_or.src e = v := fun t v => by
+      obtain ⟨x, y, z, e₁, e₂, e₃, _, _, _, htxyz, hs1, _, hs2, _, hs3, _, hCeq⟩ := htriple t
+      rw [htxyz, hCeq]
+      simp only [Finset.mem_insert, Finset.mem_singleton]
+      constructor
+      · rintro (rfl | rfl | rfl)
+        · exact ⟨e₁, Or.inl rfl, hs1⟩
+        · exact ⟨e₂, Or.inr (Or.inl rfl), hs2⟩
+        · exact ⟨e₃, Or.inr (Or.inr rfl), hs3⟩
+      · rintro ⟨e, rfl | rfl | rfl, rfl⟩
+        · exact Or.inl hs1
+        · exact Or.inr (Or.inl hs2)
+        · exact Or.inr (Or.inr hs3)
+    apply Subtype.ext; apply Subtype.ext
+    ext v
+    rw [hverts t₁ v, hverts t₂ v, heq]
+  · -- 3. Exact edge-membership equivalence
+    intro t e
+    change e ∈ toC t ↔ ({M.vertOf e.1, M.vertOf (M.α e.1)} : Finset M.Vertex) ⊆ t.1.1
+    simp only [toC, Finset.mem_filter, Finset.mem_univ, true_and]
+    constructor
+    · rintro ⟨h1, h2⟩ v hv
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hv
+      rcases hv with rfl | rfl <;> assumption
+    · intro hsub
+      exact ⟨hsub (by simp), hsub (by simp)⟩
+
+/-- **Algebraic Zero-Topology Construction of `PlanarTriangleSystem` on Every Simple Planar `CombMap`:**
+Completely discharges `PlanarTriangleSystem` for any tournament pullback `(χ, R)` on any finite
+simple planar combinatorial map `M` (connected or disconnected!) via odd global mincut laminarity
+(`OrientedCombMap.simple_planar_dicycle3_laminar_nesting`). -/
+noncomputable def planarTriangleSystem_of_tournament {D κ : Type*} [Fintype D] [DecidableEq D]
+    (M : CombMap D) (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
+    (χ : M.Vertex → κ) (hχ : ∀ u v : M.Vertex, M.toSimpleGraph.Adj u v → χ u ≠ χ v)
+    (R : κ → κ → Prop) (hRasym : ∀ a b, R a b → ¬ R b a)
+    (hRtot : ∀ a b, a ≠ b → R a b ∨ R b a) :
+    {sys : PlanarTriangleSystem
+        {t : UndirTriangle M.toSimpleGraph // IsDirTriUnder χ R t}
+        (UndirEdge M.toSimpleGraph) //
+      ∀ t e, sys.mem t e ↔ e.1 ⊆ t.1.1} := by
+  let M_or := orientCombMapOfTournament M hS χ hχ R hRasym hRtot
+  have haux := dirTri_to_dicycle3_aux M hS χ hχ R hRasym hRtot
+  let toC : {t : UndirTriangle M.toSimpleGraph // IsDirTriUnder χ R t} →
+      {C : Finset M_or.FwdDarts // C ∈ M_or.dicycles3} :=
+    fun t => ⟨Finset.univ.filter fun e => M.vertOf e.1 ∈ t.1.1 ∧ M.vertOf (M.α e.1) ∈ t.1.1,
+      haux.1 t⟩
+  have htoC_inj : Function.Injective toC := fun t₁ t₂ h => haux.2.1 (congrArg Subtype.val h)
+  let hnest := M_or.simple_planar_dicycle3_laminar_nesting hP hS
+  let orient₀ := hnest.choose
+  let enclosed₀ := hnest.choose_spec.choose
+  have hax := hnest.choose_spec.choose_spec
+  let eEquiv := fwdDartsEquivUndirEdge M_or hS
+  refine ⟨{
+    mem := fun t e => eEquiv.symm e ∈ (toC t).1
+    orient := fun t => orient₀ (toC t)
+    enclosed := fun t₁ t₂ => enclosed₀ (toC t₁) (toC t₂)
+    enclosed_irrefl := fun t => hax.1 (toC t)
+    enclosed_trans := fun h1 h2 => hax.2.1 h1 h2
+    laminar_ancestors := fun h1 h2 hne =>
+      hax.2.2.1 h1 h2 (fun h => hne (htoC_inj h))
+    same_side_comparable := fun hne h1 h2 ho =>
+      hax.2.2.2.1 (fun h => hne (htoC_inj h)) h1 h2 ho
+    opp_side_incomparable := fun h1 h2 ho =>
+      hax.2.2.2.2.1 h1 h2 ho
+    no_gap_between_same_side := fun h1 h2 ho h13 h32 =>
+      hax.2.2.2.2.2.1 h1 h2 ho h13 h32
+    opp_side_enclose_transfer := fun h1 h2 ho h13 hnot =>
+      hax.2.2.2.2.2.2 h1 h2 ho h13 hnot
+  }, fun t e => ?_⟩
+  have h := haux.2.2 t (eEquiv.symm e)
+  have heq : (fwdDartsEquivUndirEdge M_or hS (eEquiv.symm e)) = e := eEquiv.apply_symm_apply e
+  rw [heq] at h
+  exact h
+
+/-- **Complete Discharging of `hPlanarPullback` on Every Simple Planar `CombMap`:**
+For EVERY finite simple planar combinatorial map `M` (connected or disconnected!) and EVERY proper
+5-coloring `χ` of `M.toSimpleGraph`, both tournament pullbacks `I(5, 2)` and `σ(I(5, 2))` carry
+verified `PlanarTriangleSystem`s with exact edge incidence. -/
+theorem planarPullback_of_simple_planar {D : Type*} [Fintype D] [DecidableEq D]
+    (M : CombMap D) (hP : M.IsPlanarMap) (hS : M.IsSimpleMap) :
+    ∀ (χ : M.Vertex → Fin 5),
+      (∀ u v : M.Vertex, M.toSimpleGraph.Adj u v → χ u ≠ χ v) →
+      (∃ sys₁ : PlanarTriangleSystem
+          {t : UndirTriangle M.toSimpleGraph // IsDirTriUnder χ tourI52 t}
+          (UndirEdge M.toSimpleGraph),
+        ∀ t e, sys₁.mem t e ↔ e.1 ⊆ t.1.1) ∧
+      (∃ sys₂ : PlanarTriangleSystem
+          {t : UndirTriangle M.toSimpleGraph // IsDirTriUnder χ tourI52Sigma t}
+          (UndirEdge M.toSimpleGraph),
+        ∀ t e, sys₂.mem t e ↔ e.1 ⊆ t.1.1) := fun χ hχ =>
+  let s₁ := planarTriangleSystem_of_tournament M hP hS χ hχ tourI52 tourI52_asym tourI52_total
+  let s₂ := planarTriangleSystem_of_tournament M hP hS χ hχ tourI52Sigma tourI52Sigma_asym tourI52Sigma_total
+  ⟨⟨s₁.1, s₁.2⟩, ⟨s₂.1, s₂.2⟩⟩
+
+/-- **Unconditional Planar Oriented `C₃`-Tuza Exact Weighted Minimax on `OrientedCombMap`:**
+For EVERY finite simple planar oriented combinatorial map `M` (connected or disconnected, ZERO
+`PlanarTriangleSystem` hypothesis!), `M.dicycle3Matrix` is totally unimodular and satisfies exact
+weighted integral-fractional minimax `τ = τ* = ν* = ν` for all `c, w`. -/
+theorem planar_oriented_c3_tuza_unconditional {D : Type*} [Fintype D] [DecidableEq D]
+    (M : OrientedCombMap D) (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
+    (c : M.FwdDarts → ℕ) (w : {C : Finset M.FwdDarts // C ∈ M.dicycles3} → ℕ) :
+    IsTotallyUnimodular M.dicycle3Matrix ∧
+    (∃ (x : M.FwdDarts → ℕ) (y : {C : Finset M.FwdDarts // C ∈ M.dicycles3} → ℕ),
+      IsIntCover M.dicycle3Matrix w x ∧ IsIntPacking M.dicycle3Matrix c y ∧
+      ∑ e : M.FwdDarts, c e * x e = ∑ t : {C : Finset M.FwdDarts // C ∈ M.dicycles3}, w t * y t) ∧
+    (tauInt M.dicycle3Matrix c w : ℝ) = tauStar M.dicycle3Matrix c w ∧
+    tauStar M.dicycle3Matrix c w = nuStar M.dicycle3Matrix c w ∧
+    nuStar M.dicycle3Matrix c w = (nuInt M.dicycle3Matrix c w : ℝ) := by
+  have hTU := M.simple_planar_dicycle3_isTotallyUnimodular hP hS
+  have hmin := tu_integral_packing_covering hTU
+    (fun C e => by dsimp only [OrientedCombMap.dicycle3Matrix]; split_ifs <;> norm_num)
+    c w
+    (fun C _ => by
+      obtain ⟨e, he⟩ := (Finset.mem_filter.mp C.2).2.1.1.1
+      exact ⟨e, by simp [OrientedCombMap.dicycle3Matrix, he]⟩)
+  exact ⟨hTU, hmin⟩
+
+/-- **Unconditional Exact Factor-1 Weighted Tuza for All 3-Colorable Simple Planar `CombMap`s:**
+Discharges `PlanarTriangleSystem` completely via `tourC3` and odd global mincut laminarity! -/
+theorem three_colorable_planar_tuza_exact_unconditional {D : Type*} [Fintype D] [DecidableEq D]
+    (M : CombMap D) (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
+    (χ : M.Vertex → Fin 3) (hχ : ∀ u v : M.Vertex, M.toSimpleGraph.Adj u v → χ u ≠ χ v)
+    (c : UndirEdge M.toSimpleGraph → ℕ) (w : UndirTriangle M.toSimpleGraph → ℕ) :
+    IsTotallyUnimodular (undirTriMatrix M.toSimpleGraph) ∧
+    (tauInt (undirTriMatrix M.toSimpleGraph) c w : ℝ) =
+      tauStar (undirTriMatrix M.toSimpleGraph) c w ∧
+    tauStar (undirTriMatrix M.toSimpleGraph) c w = nuStar (undirTriMatrix M.toSimpleGraph) c w ∧
+    nuStar (undirTriMatrix M.toSimpleGraph) c w =
+      (nuInt (undirTriMatrix M.toSimpleGraph) c w : ℝ) := by
+  have hC3_asym : ∀ a b : Fin 3, tourC3 a b → ¬ tourC3 b a := by decide
+  have hC3_tot : ∀ a b : Fin 3, a ≠ b → tourC3 a b ∨ tourC3 b a := by decide
+  have hall_dir : ∀ t : UndirTriangle M.toSimpleGraph, IsDirTriUnder χ tourC3 t := fun t => by
+    obtain ⟨a, b, c', hab, hac, hbc, hteq⟩ := Finset.card_eq_three.mp t.2.1
+    have ha : a ∈ t.1 := by rw [hteq]; simp
+    have hb : b ∈ t.1 := by rw [hteq]; simp
+    have hc' : c' ∈ t.1 := by rw [hteq]; simp
+    exact ⟨a, b, c', ha, hb, hc', hab, hbc, hac.symm,
+      tourC3_all_triples _ _ _ (hχ a b (t.2.2 a ha b hb hab))
+        (hχ b c' (t.2.2 b hb c' hc' hbc)) (hχ c' a (t.2.2 c' hc' a ha hac.symm))⟩
+  let s := planarTriangleSystem_of_tournament M hP hS χ hχ tourC3 hC3_asym hC3_tot
+  let sys : PlanarTriangleSystem (UndirTriangle M.toSimpleGraph) (UndirEdge M.toSimpleGraph) :=
+    { mem := fun t e => s.1.mem ⟨t, hall_dir t⟩ e
+      orient := fun t => s.1.orient ⟨t, hall_dir t⟩
+      enclosed := fun t₁ t₂ => s.1.enclosed ⟨t₁, hall_dir t₁⟩ ⟨t₂, hall_dir t₂⟩
+      enclosed_irrefl := fun t => s.1.enclosed_irrefl ⟨t, hall_dir t⟩
+      enclosed_trans := fun h1 h2 => s.1.enclosed_trans h1 h2
+      laminar_ancestors := fun h1 h2 hne =>
+        s.1.laminar_ancestors h1 h2 (fun h => hne (congrArg Subtype.val h))
+      same_side_comparable := fun hne h1 h2 ho =>
+        s.1.same_side_comparable (fun h => hne (congrArg Subtype.val h)) h1 h2 ho
+      opp_side_incomparable := fun h1 h2 ho => s.1.opp_side_incomparable h1 h2 ho
+      no_gap_between_same_side := fun h1 h2 ho h13 h32 =>
+        s.1.no_gap_between_same_side h1 h2 ho h13 h32
+      opp_side_enclose_transfer := fun h1 h2 ho h13 hnot =>
+        s.1.opp_side_enclose_transfer h1 h2 ho h13 hnot }
+  exact (three_colorable_planar_tuza_exact χ hχ sys (fun t e => s.2 ⟨t, hall_dir t⟩ e) c w).2
+
+/-- **TU-Only Zero-4CT Weighted Planar Tuza (Zero `PlanarTriangleSystem` Needed):**
+Requires only total unimodularity of the two 5-coloring tournament pullback matrices `M₁, M₂`
+(directly bypassing `PlanarTriangleSystem` via `tu_integral_packing_covering`). -/
+theorem zero_4ct_weighted_planar_tuza_of_tu {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V}
+    (χ : V → Fin 5) (hχ : ∀ u v : V, G.Adj u v → χ u ≠ χ v)
+    (hTU₁ : IsTotallyUnimodular
+      (fun (t : {t : UndirTriangle G // IsDirTriUnder χ tourI52 t}) (e : UndirEdge G) =>
+        if e.1 ⊆ t.1.1 then (1 : ℤ) else 0))
+    (hTU₂ : IsTotallyUnimodular
+      (fun (t : {t : UndirTriangle G // IsDirTriUnder χ tourI52Sigma t}) (e : UndirEdge G) =>
+        if e.1 ⊆ t.1.1 then (1 : ℤ) else 0))
+    (c : UndirEdge G → ℕ) :
+    tauInt (undirTriMatrix G) c (fun _ => 1) ≤ 2 * nuInt (undirTriMatrix G) c (fun _ => 1) := by
+  have hcover_part : ∀ t : UndirTriangle G,
+      IsDirTriUnder χ tourI52 t ∨ IsDirTriUnder χ tourI52Sigma t := fun t => by
+    obtain ⟨a, b, c', hab, hac, hbc, hteq⟩ := Finset.card_eq_three.mp t.2.1
+    have ha : a ∈ t.1 := by rw [hteq]; simp
+    have hb : b ∈ t.1 := by rw [hteq]; simp
+    have hc' : c' ∈ t.1 := by rw [hteq]; simp
+    have hpart := k5_triple_two_orientation_partition (χ a) (χ b) (χ c')
+      (hχ a b (t.2.2 a ha b hb hab)) (hχ b c' (t.2.2 b hb c' hc' hbc))
+      (hχ c' a (t.2.2 c' hc' a ha hac.symm))
+    by_cases h1 : IsDirCycle3 tourI52 (χ a) (χ b) (χ c')
+    · exact Or.inl ⟨a, b, c', ha, hb, hc', hab, hbc, hac.symm, h1⟩
+    · exact Or.inr ⟨a, b, c', ha, hb, hc', hab, hbc, hac.symm, by
+        by_contra h2; exact h1 (hpart.mpr h2)⟩
+  obtain ⟨⟨x₁, y₁, hx₁, hy₁, heq₁⟩, _, _, _⟩ := tu_integral_packing_covering hTU₁
+    (fun t e => by split_ifs <;> norm_num) c (fun _ => 1)
+    (fun t _ => by obtain ⟨e, he⟩ := undirTriangle_exists_edge t.1; exact ⟨e, by simp [he]⟩)
+  obtain ⟨⟨x₂, y₂, hx₂, hy₂, heq₂⟩, _, _, _⟩ := tu_integral_packing_covering hTU₂
+    (fun t e => by split_ifs <;> norm_num) c (fun _ => 1)
+    (fun t _ => by obtain ⟨e, he⟩ := undirTriangle_exists_edge t.1; exact ⟨e, by simp [he]⟩)
+  let xSum : UndirEdge G → ℕ := fun e => x₁ e + x₂ e
+  have hxSum_cov : IsIntCover (undirTriMatrix G) (fun _ => 1) xSum := fun t => by
+    rcases hcover_part t with h1 | h2
+    · refine (hx₁ ⟨t, h1⟩).trans (Finset.sum_le_sum fun e _ => ?_)
+      have hmeq : (if e.1 ⊆ t.1 then (1 : ℤ) else 0) = undirTriMatrix G t e := by
+        dsimp only [undirTriMatrix]; by_cases h : e.1 ⊆ t.1 <;> simp [h]
+      dsimp only [xSum]
+      rw [hmeq]
+      exact mul_le_mul_of_nonneg_left (by omega)
+        (by dsimp only [undirTriMatrix]; split_ifs <;> norm_num)
+    · refine (hx₂ ⟨t, h2⟩).trans (Finset.sum_le_sum fun e _ => ?_)
+      have hmeq : (if e.1 ⊆ t.1 then (1 : ℤ) else 0) = undirTriMatrix G t e := by
+        dsimp only [undirTriMatrix]; by_cases h : e.1 ⊆ t.1 <;> simp [h]
+      dsimp only [xSum]
+      rw [hmeq]
+      exact mul_le_mul_of_nonneg_left (by omega)
+        (by dsimp only [undirTriMatrix]; split_ifs <;> norm_num)
+  have htau_le : tauInt (undirTriMatrix G) c (fun _ => 1) ≤
+      ∑ e : UndirEdge G, c e * x₁ e + ∑ e : UndirEdge G, c e * x₂ e := by
+    have hcost : ∑ e : UndirEdge G, c e * xSum e =
+        ∑ e : UndirEdge G, c e * x₁ e + ∑ e : UndirEdge G, c e * x₂ e := by
+      dsimp only [xSum]; rw [← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun e _ => by ring
+    rw [← hcost]
+    exact Nat.sInf_le ⟨xSum, hxSum_cov, rfl⟩
+  have hbdd_G : BddAbove {v : ℕ | ∃ y : UndirTriangle G → ℕ,
+      IsIntPacking (undirTriMatrix G) c y ∧ ∑ t : UndirTriangle G, 1 * y t = v} := by
+    refine ⟨∑ e : UndirEdge G, c e * xSum e, ?_⟩
+    rintro _ ⟨y, hy, rfl⟩
+    have h1 := weak_packing_covering_le (isFracCover_of_isIntCover hxSum_cov)
+      (isFracPacking_of_isIntPacking hy)
+    have h2 : ((∑ t : UndirTriangle G, 1 * y t : ℕ) : ℝ) ≤
+        ((∑ e : UndirEdge G, c e * xSum e : ℕ) : ℝ) := by simpa using h1
+    exact_mod_cast h2
+  have hlift_le : ∀ (P : UndirTriangle G → Prop)
+      (y : {t : UndirTriangle G // P t} → ℕ),
+      IsIntPacking (fun (t : {t : UndirTriangle G // P t}) (e : UndirEdge G) =>
+        if e.1 ⊆ t.1.1 then (1 : ℤ) else 0) c y →
+      ∑ t : {t : UndirTriangle G // P t}, 1 * y t ≤ nuInt (undirTriMatrix G) c (fun _ => 1) := by
+    intro P y hy
+    let y' : UndirTriangle G → ℕ := fun t => if h : P t then y ⟨t, h⟩ else 0
+    have hy'_pak : IsIntPacking (undirTriMatrix G) c y' := fun e => by
+      have hsum : ∑ t : UndirTriangle G, undirTriMatrix G t e * (y' t : ℤ) =
+          ∑ t : {t : UndirTriangle G // P t}, (if e.1 ⊆ t.1.1 then (1 : ℤ) else 0) * (y t : ℤ) := by
+        have h1 : ∑ t : {t : UndirTriangle G // P t}, (if e.1 ⊆ t.1.1 then (1 : ℤ) else 0) * (y t : ℤ) =
+            ∑ t ∈ (Finset.univ : Finset {t : UndirTriangle G // P t}).image Subtype.val,
+              undirTriMatrix G t e * (y' t : ℤ) := by
+          rw [Finset.sum_image (fun a _ b _ hab => Subtype.ext hab)]
+          refine Finset.sum_congr rfl fun t _ => ?_
+          have hyeq : y' t.1 = y t := by simp [y', t.2]
+          rw [hyeq]; dsimp only [undirTriMatrix]; by_cases h : e.1 ⊆ t.1.1 <;> simp [h]
+        rw [h1]; symm
+        refine Finset.sum_subset (Finset.subset_univ _) fun t _ hnot => ?_
+        dsimp only [y']
+        split_ifs with h
+        · exfalso; exact hnot (Finset.mem_image.mpr ⟨⟨t, h⟩, Finset.mem_univ _, rfl⟩)
+        · simp
+      rw [hsum]; exact hy e
+    have hval : ∑ t : UndirTriangle G, 1 * y' t = ∑ t : {t : UndirTriangle G // P t}, 1 * y t := by
+      have h1 : ∑ t : {t : UndirTriangle G // P t}, 1 * y t =
+          ∑ t ∈ (Finset.univ : Finset {t : UndirTriangle G // P t}).image Subtype.val, 1 * y' t := by
+        rw [Finset.sum_image (fun a _ b _ hab => Subtype.ext hab)]
+        refine Finset.sum_congr rfl fun t _ => by simp [y', t.2]
+      rw [h1]; symm
+      refine Finset.sum_subset (Finset.subset_univ _) fun t _ hnot => ?_
+      dsimp only [y']
+      split_ifs with h
+      · exfalso; exact hnot (Finset.mem_image.mpr ⟨⟨t, h⟩, Finset.mem_univ _, rfl⟩)
+      · simp
+    rw [← hval]
+    exact le_csSup hbdd_G ⟨y', hy'_pak, rfl⟩
+  have hnu1 := hlift_le (IsDirTriUnder χ tourI52) y₁ hy₁
+  have hnu2 := hlift_le (IsDirTriUnder χ tourI52Sigma) y₂ hy₂
+  omega
+
+/-- **CROWN JEWEL — Completely Unconditional Zero-4CT Weighted Undirected Planar Tuza on `CombMap`:**
+For EVERY finite simple planar combinatorial map `M` (connected or disconnected!) and EVERY
+nonnegative integer edge weight `c : UndirEdge M.toSimpleGraph → ℕ`:
+`τ_△(M; c) ≤ 2 * ν_△(M; c)`.
+ZERO `PlanarTriangleSystem`, ZERO `hPlanarPullback`, ZERO `PlanarKempeGraph`, ZERO 4CT! -/
+theorem zero_4ct_weighted_planar_tuza_unconditional {D : Type*} [Fintype D] [DecidableEq D]
+    (M : CombMap D) (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
+    (c : UndirEdge M.toSimpleGraph → ℕ) :
+    tauInt (undirTriMatrix M.toSimpleGraph) c (fun _ => 1) ≤
+      2 * nuInt (undirTriMatrix M.toSimpleGraph) c (fun _ => 1) :=
+  zero_4ct_weighted_planar_tuza_combMap M hP hS (planarPullback_of_simple_planar M hP hS) c
+
+/-- **Unconditional Zero-4CT Weighted Planar Tuza Directly Indexed by `M.Edge`:**
+For EVERY finite simple planar combinatorial map `M` and EVERY edge weight `c : M.Edge → ℕ`:
+`τ_△(M; c) ≤ 2 * ν_△(M; c)` directly on the `M.Edge`-indexed triangle incidence matrix
+`combMapEdgeTriMatrix M`! -/
+theorem zero_4ct_weighted_planar_tuza_combMap_edge {D : Type*} [Fintype D] [DecidableEq D]
+    (M : CombMap D) (hP : M.IsPlanarMap) (hS : M.IsSimpleMap)
+    (c : M.Edge → ℕ) :
+    tauInt (combMapEdgeTriMatrix M) c (fun _ => 1) ≤
+      2 * nuInt (combMapEdgeTriMatrix M) c (fun _ => 1) := by
+  let eEq : M.Edge ≃ UndirEdge M.toSimpleGraph := combMapEdgeEquivUndirEdge M hS
+  let c' : UndirEdge M.toSimpleGraph → ℕ := fun u => c (eEq.symm u)
+  have htau_eq : tauInt (combMapEdgeTriMatrix M) c (fun _ => 1) =
+      tauInt (undirTriMatrix M.toSimpleGraph) c' (fun _ => 1) := by
+    unfold tauInt
+    congr 1
+    ext v
+    simp only [Set.mem_ofPred_eq]
+    constructor
+    · rintro ⟨x, hx, rfl⟩
+      refine ⟨fun u => x (eEq.symm u), fun t => ?_, ?_⟩
+      · have hxt := hx t
+        have hsum : ∑ e : M.Edge, combMapEdgeTriMatrix M t e * (x e : ℤ) =
+            ∑ u : UndirEdge M.toSimpleGraph, undirTriMatrix M.toSimpleGraph t u * (x (eEq.symm u) : ℤ) := by
+          rw [← eEq.sum_comp]
+          refine Finset.sum_congr rfl fun e _ => ?_
+          rw [eEq.symm_apply_apply, combMapEdgeTriMatrix_eq_reindex M hS t e]
+        linarith
+      · rw [← eEq.sum_comp]
+        exact Finset.sum_congr rfl fun e _ => by simp [c']
+    · rintro ⟨x, hx, rfl⟩
+      refine ⟨fun e => x (eEq e), fun t => ?_, ?_⟩
+      · have hxt := hx t
+        have hsum : ∑ e : M.Edge, combMapEdgeTriMatrix M t e * (x (eEq e) : ℤ) =
+            ∑ u : UndirEdge M.toSimpleGraph, undirTriMatrix M.toSimpleGraph t u * (x u : ℤ) := by
+          rw [← eEq.sum_comp]
+          refine Finset.sum_congr rfl fun e _ => ?_
+          rw [combMapEdgeTriMatrix_eq_reindex M hS t e]
+        linarith
+      · rw [← eEq.sum_comp]
+        exact Finset.sum_congr rfl fun e _ => by simp [c']
+  have hnu_eq : nuInt (combMapEdgeTriMatrix M) c (fun _ => 1) =
+      nuInt (undirTriMatrix M.toSimpleGraph) c' (fun _ => 1) := by
+    unfold nuInt
+    congr 1
+    ext v
+    simp only [Set.mem_ofPred_eq]
+    constructor
+    · rintro ⟨y, hy, rfl⟩
+      refine ⟨y, fun u => ?_, rfl⟩
+      have hyu := hy (eEq.symm u)
+      have hsum : ∑ t : UndirTriangle M.toSimpleGraph,
+          undirTriMatrix M.toSimpleGraph t u * (y t : ℤ) =
+          ∑ t : UndirTriangle M.toSimpleGraph,
+          combMapEdgeTriMatrix M t (eEq.symm u) * (y t : ℤ) := by
+        refine Finset.sum_congr rfl fun t _ => ?_
+        rw [combMapEdgeTriMatrix_eq_reindex M hS t (eEq.symm u), eEq.apply_symm_apply]
+      rw [hsum]; exact hyu
+    · rintro ⟨y, hy, rfl⟩
+      refine ⟨y, fun e => ?_, rfl⟩
+      have hye := hy (eEq e)
+      have hsum : ∑ t : UndirTriangle M.toSimpleGraph,
+          combMapEdgeTriMatrix M t e * (y t : ℤ) =
+          ∑ t : UndirTriangle M.toSimpleGraph,
+          undirTriMatrix M.toSimpleGraph t (eEq e) * (y t : ℤ) := by
+        refine Finset.sum_congr rfl fun t _ => ?_
+        rw [combMapEdgeTriMatrix_eq_reindex M hS t e]
+      rw [hsum]
+      simpa [c'] using hye
+  rw [htau_eq, hnu_eq]
+  exact zero_4ct_weighted_planar_tuza_unconditional M hP hS c'
+
+end UnconditionalPlanarTuza
 
 /-! ## Section 4: Unified Sharp Piecewise-Linear `φ`-Rounding (`Neon #11 Thm 3.3`) -/
 

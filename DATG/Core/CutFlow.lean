@@ -14,6 +14,7 @@ import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
+import DATG.Core.TotalUnimodularity
 
 /-!
 # DATG.Core.CutFlow — Cut–Flow Integrality, Arborescence Packing & Periodic Ehrhart Dilation
@@ -41,9 +42,14 @@ dilation engine for Directed Arithmetic Tensor Geometry (DATG):
 6. **General Clutter Periodic Ehrhart Dilation Theory:**
    Superadditivity of dilated packing, subadditivity of dilation rounding loss, zero-gap at
    multiples of any optimal denominator `Q`, monotone stabilization and eventual periodicity
-   with `P_asym ∣ Q`, Sylvester's Frobenius coin theorem, Frobenius period-collapse law, and
+   with `P_asym ∣ Q`, exact denominator spectrum (`HasOptDenom ↔ Δ = 0`, `P_asym` as exact gcd of
+   all optimal denominators, dyadic and general base-`b` optimal packing criteria), basic-solution
+   rationality & support bound (`|supp| ≤ |E|`), sharp strict rounding bound
+   `Δ(c) < max 1 |E|`, Sylvester's Frobenius coin theorem, Frobenius period-collapse law, and
    canonical bridge to the dijoin clutter.
-7. **Undirected Connectivity, Bridges, & Bridge-Component Decomposition:**
+7. **Box-Polyhedron Extreme-Point Kernel & Basic Solutions:**
+   `boxPoly_exists_min_trivial_tight_kernel` for compact integer-bounded box polyhedra.
+8. **Undirected Connectivity, Bridges, & Bridge-Component Decomposition:**
    Undirected adjacency and reachability (`UndirAdj`, `UndirReach`), connected components
    (`undirComp`, `undirComps`), bridges (`IsBridge`), bridge-containing components (`bridgeComps`),
    non-bridge simple-cycle extraction (`exists_simple_cycle_through_nonBridge`), and monotonicity of
@@ -4864,7 +4870,309 @@ theorem eulerian_half_packing {D : MultiDigraph V A} (hD : HasDicut D)
 
 end CircularFlowPacker
 
-/-! ## Section 6: General Clutter Periodic Ehrhart Dilation Theory -/
+/-! ## Section 6: Box-Polyhedron Extreme Points & General Clutter Periodic Ehrhart Dilation Theory -/
+
+section BoxPolyExtremePoint
+
+open scoped Classical Matrix
+
+/-- **Extreme-Point Trivial-Kernel Theorem for General Box Polyhedra:**
+On any nonempty compact box polyhedron `TotalUnimodularity.BoxPoly M l u L U`, any linear
+functional `w · x` attains its minimum at an extreme point `xStar` whose tight box and row
+constraints have trivial right kernel. -/
+theorem boxPoly_exists_min_trivial_tight_kernel {R C : Type*} [Fintype R] [Fintype C]
+    [DecidableEq R] [DecidableEq C]
+    (M : Matrix R C ℤ) (l u : C → ℤ) (L U : R → ℤ) (w : C → ℝ)
+    (hne : (TotalUnimodularity.BoxPoly M l u L U).Nonempty) :
+    ∃ xStar ∈ TotalUnimodularity.BoxPoly M l u L U,
+      (∀ x ∈ TotalUnimodularity.BoxPoly M l u L U,
+        ∑ c : C, w c * xStar c ≤ ∑ c : C, w c * x c) ∧
+      ∀ d : C → ℝ,
+        (∀ c : C, (xStar c = (l c : ℝ) ∨ xStar c = (u c : ℝ)) → d c = 0) →
+        (∀ r : R, ((∑ c : C, (M r c : ℝ) * xStar c = (L r : ℝ)) ∨
+                   (∑ c : C, (M r c : ℝ) * xStar c = (U r : ℝ))) →
+          ∑ c : C, (M r c : ℝ) * d c = 0) →
+        d = 0 := by
+  let P := TotalUnimodularity.BoxPoly M l u L U
+  let obj : (C → ℝ) → ℝ := fun x => ∑ c : C, w c * x c
+  have hcont_obj : Continuous obj :=
+    continuous_finsetSum _ fun c _ => continuous_const.mul (continuous_apply c)
+  obtain ⟨x₀, hx₀P, hx₀min⟩ :=
+    (TotalUnimodularity.isCompact_boxPoly M l u L U).exists_isMinOn hne hcont_obj.continuousOn
+  let m : ℝ := obj x₀
+  let Pmin : Set (C → ℝ) := {x | x ∈ P ∧ obj x = m}
+  let val : ((C ⊕ C) ⊕ (R ⊕ R)) → (C → ℝ) → ℝ
+    | Sum.inl (Sum.inl c), x => -x c
+    | Sum.inl (Sum.inr c), x => x c
+    | Sum.inr (Sum.inl r), x => -(∑ c : C, (M r c : ℝ) * x c)
+    | Sum.inr (Sum.inr r), x => ∑ c : C, (M r c : ℝ) * x c
+  let rhs : ((C ⊕ C) ⊕ (R ⊕ R)) → ℝ
+    | Sum.inl (Sum.inl c) => -(l c : ℝ)
+    | Sum.inl (Sum.inr c) => (u c : ℝ)
+    | Sum.inr (Sum.inl r) => -(L r : ℝ)
+    | Sum.inr (Sum.inr r) => (U r : ℝ)
+  have hmem_P_iff : ∀ x : C → ℝ, x ∈ P ↔ ∀ α, val α x ≤ rhs α := by
+    intro x
+    constructor
+    · intro hx α
+      rcases α with (c | c) | (r | r)
+      · exact neg_le_neg (hx.1 c).1
+      · exact (hx.1 c).2
+      · exact neg_le_neg (hx.2 r).1
+      · exact (hx.2 r).2
+    · intro h
+      refine ⟨fun c => ⟨?_, h (Sum.inl (Sum.inr c))⟩, fun r => ⟨?_, h (Sum.inr (Sum.inr r))⟩⟩
+      · linarith [h (Sum.inl (Sum.inl c))]
+      · linarith [h (Sum.inr (Sum.inl r))]
+  have hval_add : ∀ α x d, val α (fun c => x c + d c) = val α x + val α d := by
+    intro α x d
+    rcases α with (c | c) | (r | r)
+    · simp [val]; ring
+    · simp [val]
+    · simp only [val, mul_add, Finset.sum_add_distrib]; ring
+    · simp only [val, mul_add, Finset.sum_add_distrib]
+  have hval_smul : ∀ α (t : ℝ) d, val α (fun c => t * d c) = t * val α d := by
+    intro α t d
+    rcases α with (c | c) | (r | r)
+    · simp only [val]; ring
+    · rfl
+    · simp only [val, mul_neg]
+      congr 1; rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun c _ => by ring
+    · simp only [val, Finset.mul_sum]; refine Finset.sum_congr rfl fun c _ => by ring
+  let tight (x : C → ℝ) : Finset ((C ⊕ C) ⊕ (R ⊕ R)) :=
+    Finset.univ.filter fun α => val α x = rhs α
+  let N_max : ℕ := Fintype.card ((C ⊕ C) ⊕ (R ⊕ R))
+  obtain ⟨xStar, hxStar_min, hxStar_card⟩ :=
+    Nat.findGreatest_spec (P := fun k => ∃ x ∈ Pmin, (tight x).card = k)
+      (m := (tight x₀).card) (Finset.card_le_univ _) ⟨x₀, ⟨hx₀P, rfl⟩, rfl⟩
+  have hxStar_max : ∀ x ∈ Pmin, (tight x).card ≤ (tight xStar).card := fun x hx => by
+    rw [hxStar_card]
+    exact Nat.le_findGreatest (Finset.card_le_univ _) ⟨x, hx, rfl⟩
+  have hker_tight : ∀ d : C → ℝ, (∀ α ∈ tight xStar, val α d = 0) → d = 0 := by
+    intro d hd_tight
+    by_contra hd_ne
+    obtain ⟨c₀, hc₀⟩ : ∃ c₀ : C, d c₀ ≠ 0 := by
+      by_contra hall; push Not at hall; exact hd_ne (funext hall)
+    let d₁ : C → ℝ := if 0 < d c₀ then d else fun c => -d c
+    have hd₁_pos : 0 < d₁ c₀ := by
+      dsimp only [d₁]
+      split_ifs with h
+      · exact h
+      · linarith [lt_of_le_of_ne (not_lt.mp h) hc₀]
+    have hd₁_tight : ∀ α ∈ tight xStar, val α d₁ = 0 := by
+      intro α hα
+      dsimp only [d₁]
+      split_ifs
+      · exact hd_tight α hα
+      · have hneg := hval_smul α (-1) d
+        have hfun : (fun c => -d c) = (fun c => (-1 : ℝ) * d c) := by funext c; ring
+        rw [hfun, hneg, hd_tight α hα, mul_zero]
+    have hobj_d₁ : obj d₁ = 0 := by
+      let nonTight := Finset.univ.filter fun α => α ∉ tight xStar
+      have hslack_pos : ∀ α ∈ nonTight, 0 < rhs α - val α xStar := by
+        intro α hα
+        have hle := (hmem_P_iff xStar).mp hxStar_min.1 α
+        have hne' : val α xStar ≠ rhs α := fun heq =>
+          (Finset.mem_filter.mp hα).2 (Finset.mem_filter.mpr ⟨Finset.mem_univ α, heq⟩)
+        linarith [lt_of_le_of_ne hle hne']
+      let ε : ℝ := if hnt : nonTight.Nonempty then
+          nonTight.inf' hnt (fun α => (rhs α - val α xStar) / (|val α d₁| + 1))
+        else 1
+      have hε_pos : 0 < ε := by
+        dsimp only [ε]
+        split_ifs with hnt
+        · rw [Finset.lt_inf'_iff]; intro α hα; exact div_pos (hslack_pos α hα) (by positivity)
+        · norm_num
+      have hpm_mem : ∀ s : ℝ, |s| ≤ ε → (fun c => xStar c + s * d₁ c) ∈ P := by
+        intro s hs
+        rw [hmem_P_iff]
+        intro α
+        rw [hval_add, hval_smul]
+        by_cases hα : α ∈ tight xStar
+        · rw [hd₁_tight α hα, mul_zero, add_zero]
+          exact le_of_eq (Finset.mem_filter.mp hα).2
+        · have hα_nt : α ∈ nonTight := Finset.mem_filter.mpr ⟨Finset.mem_univ α, hα⟩
+          have hnt : nonTight.Nonempty := ⟨α, hα_nt⟩
+          have hε_le : ε ≤ (rhs α - val α xStar) / (|val α d₁| + 1) := by
+            dsimp only [ε]; simp only [hnt, dite_true]; exact Finset.inf'_le _ hα_nt
+          have hden : 0 < |val α d₁| + 1 := by positivity
+          have h1 : |s| * (|val α d₁| + 1) ≤ rhs α - val α xStar := by
+            have := (le_div_iff₀ hden).mp (hs.trans hε_le); linarith
+          have h2 : s * val α d₁ ≤ |s| * |val α d₁| := by
+            calc s * val α d₁ ≤ |s * val α d₁| := le_abs_self _
+              _ = |s| * |val α d₁| := abs_mul _ _
+          nlinarith [abs_nonneg s]
+      have hplus : m ≤ obj (fun c => xStar c + ε * d₁ c) :=
+        hx₀min (hpm_mem ε (by rw [abs_of_pos hε_pos]))
+      have hminus : m ≤ obj (fun c => xStar c + (-ε) * d₁ c) :=
+        hx₀min (hpm_mem (-ε) (by rw [abs_neg, abs_of_pos hε_pos]))
+      have hlin_obj : ∀ s : ℝ, obj (fun c => xStar c + s * d₁ c) = m + s * obj d₁ := by
+        intro s
+        have hxStar_m : ∑ c : C, w c * xStar c = m := hxStar_min.2
+        dsimp only [obj]
+        calc ∑ c, w c * (xStar c + s * d₁ c)
+            = (∑ c, w c * xStar c) + s * (∑ c, w c * d₁ c) := by
+                rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+                refine Finset.sum_congr rfl fun c _ => by ring
+          _ = m + s * ∑ c, w c * d₁ c := by rw [hxStar_m]
+      rw [hlin_obj ε] at hplus
+      rw [hlin_obj (-ε)] at hminus
+      nlinarith
+    let appr := Finset.univ.filter fun α => α ∉ tight xStar ∧ 0 < val α d₁
+    have happr_ne : appr.Nonempty := by
+      refine ⟨Sum.inl (Sum.inr c₀), Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, hd₁_pos⟩⟩
+      intro ht
+      have := hd₁_tight (Sum.inl (Sum.inr c₀)) ht
+      dsimp only [val] at this; linarith
+    let ratio : ((C ⊕ C) ⊕ (R ⊕ R)) → ℝ := fun α => (rhs α - val α xStar) / val α d₁
+    obtain ⟨αStar, hαStar_mem, hαStar_min⟩ := appr.exists_min_image ratio happr_ne
+    let tStar : ℝ := ratio αStar
+    have htStar_pos : 0 < tStar := by
+      rcases (Finset.mem_filter.mp hαStar_mem).2 with ⟨hnot, hpos⟩
+      have hle := (hmem_P_iff xStar).mp hxStar_min.1 αStar
+      have hne' : val αStar xStar ≠ rhs αStar := fun heq =>
+        hnot (Finset.mem_filter.mpr ⟨Finset.mem_univ _, heq⟩)
+      exact div_pos (by linarith [lt_of_le_of_ne hle hne']) hpos
+    let x' : C → ℝ := fun c => xStar c + tStar * d₁ c
+    have hx'_P : x' ∈ P := by
+      rw [hmem_P_iff]; intro α; rw [hval_add, hval_smul]
+      by_cases hα : α ∈ tight xStar
+      · rw [hd₁_tight α hα, mul_zero, add_zero]; exact le_of_eq (Finset.mem_filter.mp hα).2
+      · by_cases hpos : 0 < val α d₁
+        · have hmem : α ∈ appr := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hα, hpos⟩
+          have := (le_div_iff₀ hpos).mp (hαStar_min α hmem); linarith
+        · have hle0 : val α d₁ ≤ 0 := not_lt.mp hpos
+          have hbase := (hmem_P_iff xStar).mp hxStar_min.1 α; nlinarith
+    have hx'_min : x' ∈ Pmin := by
+      refine ⟨hx'_P, ?_⟩
+      have hxStar_m : ∑ c : C, w c * xStar c = m := hxStar_min.2
+      have hd₁_0 : ∑ c : C, w c * d₁ c = 0 := hobj_d₁
+      dsimp only [obj, x']
+      calc ∑ c, w c * (xStar c + tStar * d₁ c)
+          = (∑ c, w c * xStar c) + tStar * (∑ c, w c * d₁ c) := by
+              rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+              refine Finset.sum_congr rfl fun c _ => by ring
+        _ = m + tStar * 0 := by rw [hxStar_m, hd₁_0]
+        _ = m := by ring
+    have htight_sub : tight xStar ⊆ tight x' := by
+      intro α hα; refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+      rw [hval_add, hval_smul, hd₁_tight α hα, mul_zero, add_zero]
+      exact (Finset.mem_filter.mp hα).2
+    have hαStar_tight : αStar ∈ tight x' := by
+      refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+      rw [hval_add, hval_smul]
+      have hpos : 0 < val αStar d₁ := (Finset.mem_filter.mp hαStar_mem).2.2
+      dsimp only [tStar, ratio]; rw [div_mul_cancel₀ _ (ne_of_gt hpos)]; ring
+    have hcard_lt : (tight xStar).card < (tight x').card :=
+      Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
+        ⟨htight_sub, fun heq => (Finset.mem_filter.mp hαStar_mem).2.1 (heq ▸ hαStar_tight)⟩)
+    exact absurd (hxStar_max x' hx'_min) (not_le.mpr hcard_lt)
+  refine ⟨xStar, hxStar_min.1, fun x hx => ?_, fun d hd_box hd_row => ?_⟩
+  · change obj xStar ≤ obj x; rw [hxStar_min.2]; exact hx₀min hx
+  · apply hker_tight
+    intro α hα
+    have heq : val α xStar = rhs α := (Finset.mem_filter.mp hα).2
+    rcases α with (c | c) | (r | r)
+    · have hc : xStar c = (l c : ℝ) := by dsimp only [val, rhs] at heq; linarith
+      simp [val, hd_box c (Or.inl hc)]
+    · have hc : xStar c = (u c : ℝ) := by dsimp only [val, rhs] at heq; exact heq
+      simp [val, hd_box c (Or.inr hc)]
+    · have hr : ∑ c : C, (M r c : ℝ) * xStar c = (L r : ℝ) := by
+        dsimp only [val, rhs] at heq; linarith
+      simp [val, hd_row r (Or.inl hr)]
+    · have hr : ∑ c : C, (M r c : ℝ) * xStar c = (U r : ℝ) := by
+        dsimp only [val, rhs] at heq; exact heq
+      simp [val, hd_row r (Or.inr hr)]
+
+/-- Linear-algebra basis extraction: if a finite family of row vectors in `C → ℝ` has trivial
+right-kernel, then `|C|` rows form a nonsingular square submatrix. -/
+private lemma exists_nonsingular_row_subset_box {ι C : Type*} [Fintype ι] [Fintype C] [DecidableEq C]
+    (row : ι → C → ℝ)
+    (hker : ∀ d : C → ℝ, (∀ i : ι, ∑ c : C, row i c * d c = 0) → d = 0) :
+    ∃ (f : Fin (Fintype.card C) → ι),
+      (Matrix.of fun k j => row (f k) ((Fintype.equivFin C).symm j)).det ≠ 0 := by
+  have hspan : Submodule.span ℝ (Set.range row) = ⊤ := by
+    by_contra hne
+    obtain ⟨W, hcompl⟩ := Submodule.exists_isCompl (Submodule.span ℝ (Set.range row))
+    have hW_ne : W ≠ ⊥ := by
+      intro hbot
+      apply hne
+      have htop : Submodule.span ℝ (Set.range row) ⊔ W = ⊤ := hcompl.codisjoint.eq_top
+      rw [hbot, sup_bot_eq] at htop
+      exact htop
+    obtain ⟨w₀, hw₀W, hw₀_ne⟩ : ∃ w ∈ W, w ≠ 0 := by
+      by_contra hall
+      push Not at hall
+      exact hW_ne (le_antisymm (fun w hw => (Submodule.mem_bot ℝ).mpr (hall w hw)) bot_le)
+    let projW : (C → ℝ) →ₗ[ℝ] W := Submodule.projectionOnto _ _ hcompl.symm
+    obtain ⟨c₀, hc₀⟩ : ∃ c₀ : C, w₀ c₀ ≠ 0 := by
+      by_contra hall
+      push Not at hall
+      exact hw₀_ne (funext hall)
+    let evalC₀ : W →ₗ[ℝ] ℝ := (LinearMap.proj c₀).comp W.subtype
+    let φ : (C → ℝ) →ₗ[ℝ] ℝ := evalC₀.comp projW
+    let d : C → ℝ := fun c => φ (Pi.single c 1)
+    have hφ_eq : ∀ v : C → ℝ, φ v = ∑ c : C, v c * d c := by
+      intro v
+      have hv : v = ∑ c : C, v c • Pi.single c (1 : ℝ) := by
+        ext c'
+        simp [Finset.sum_apply, Pi.single_apply]
+      conv_lhs => rw [hv]
+      rw [map_sum]
+      refine Finset.sum_congr rfl fun c _ => by simp [d]
+    have hd_zero : d = 0 := by
+      apply hker
+      intro i
+      rw [← hφ_eq (row i)]
+      have hmem : row i ∈ Submodule.span ℝ (Set.range row) :=
+        Submodule.subset_span ⟨i, rfl⟩
+      have hproj0 : projW (row i) = 0 :=
+        Submodule.projectionOnto_apply_right hcompl.symm ⟨row i, hmem⟩
+      simp [φ, hproj0]
+    have hφw₀ : φ w₀ = w₀ c₀ := by
+      have hprojw : projW w₀ = ⟨w₀, hw₀W⟩ :=
+        Submodule.projectionOnto_apply_left hcompl.symm ⟨w₀, hw₀W⟩
+      simp [φ, evalC₀, hprojw]
+    have h0 : φ w₀ = 0 := by
+      rw [hφ_eq w₀, hd_zero]
+      simp
+    exact hc₀ (hφw₀.symm.trans h0)
+  obtain ⟨t, ht_sub, ht_span, ht_li⟩ := exists_linearIndependent ℝ (Set.range row)
+  rw [hspan] at ht_span
+  have hrange_t : Set.range ((↑) : t → C → ℝ) = t := Subtype.range_coe
+  let b : Module.Basis t ℝ (C → ℝ) := Module.Basis.mk ht_li (by rw [hrange_t, ht_span])
+  have ht_fin : Set.Finite t := (Set.finite_range row).subset ht_sub
+  let _instFin : Fintype t := ht_fin.fintype
+  have hcard : Fintype.card t = Fintype.card C := by
+    have h1 := Module.finrank_eq_card_basis b
+    have h2 : Module.finrank ℝ (C → ℝ) = Fintype.card C := Module.finrank_pi ℝ
+    linarith
+  let et : Fin (Fintype.card C) ≃ t := (Fintype.equivFinOfCardEq hcard).symm
+  have hpre : ∀ k : Fin (Fintype.card C), ∃ i : ι, row i = (et k).1 := fun k => ht_sub (et k).2
+  choose f hf using hpre
+  refine ⟨f, ?_⟩
+  let e := (Fintype.equivFin C).symm
+  let B : Matrix (Fin (Fintype.card C)) (Fin (Fintype.card C)) ℝ :=
+    Matrix.of fun k j => row (f k) (e j)
+  intro hdet0
+  have hdetT : Bᵀ.det = 0 := by rw [Matrix.det_transpose]; exact hdet0
+  obtain ⟨v, hv_ne, hv_mul⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdetT
+  have hlin : ∑ k : Fin (Fintype.card C), v k • (et k).1 = 0 := by
+    ext c
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
+    have hc := congrFun hv_mul (e.symm c)
+    simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, B, Matrix.of_apply,
+      Equiv.apply_symm_apply, Pi.zero_apply] at hc
+    calc ∑ k, v k * (et k).1 c
+        = ∑ k, row (f k) c * v k := Finset.sum_congr rfl fun k _ => by rw [← hf k, mul_comm]
+      _ = 0 := hc
+  have hli_f : LinearIndependent ℝ (fun k : Fin (Fintype.card C) => (et k).1) :=
+    ht_li.comp et et.injective
+  have hv0 : ∀ k, v k = 0 := fun k =>
+    (Fintype.linearIndependent_iff.mp hli_f v hlin) k
+  exact hv_ne (funext hv0)
+
+end BoxPolyExtremePoint
 
 section ClutterEhrhartDilation
 
@@ -5365,6 +5673,560 @@ theorem frobenius_period_collapse {ℋ : FinClutter E} {w : E → ℕ} {νs : �
   have hPgcd : asymPeriod ℋ w νs ∣ Nat.gcd Q₁ Q₂ := Nat.dvd_gcd hP1 hP2
   rw [hcop.gcd_eq_one] at hPgcd
   exact ⟨hzero, Nat.dvd_one.mp hPgcd⟩
+
+/-! #### Exact Fractional-Optimum Denominator Spectrum, Base-`b` Criterion & Basic-Solution Rounding -/
+
+/-- **Automatic Existence of an Optimal Common Denominator:**
+Every rational fractional optimum `IsFracOpt ℋ w νs` automatically admits a positive common
+denominator `Q > 0` (`HasOptDenom ℋ w νs Q`). -/
+theorem isFracOpt_exists_hasOptDenom {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ}
+    (hOpt : IsFracOpt ℋ w νs) :
+    ∃ Q : ℕ, HasOptDenom ℋ w νs Q := by
+  obtain ⟨y, hy, hval⟩ := hOpt.1
+  let Q : ℕ := ∏ H ∈ ℋ.edges, (y H).den
+  have hQpos : 0 < Q := Finset.prod_pos fun H _ => (y H).den_pos
+  refine ⟨Q, hQpos, y, hy, hval, fun H hH => ?_⟩
+  have hdvd : (y H).den ∣ Q := Finset.dvd_prod_of_mem (fun H' => (y H').den) hH
+  let k : ℕ := Q / (y H).den
+  have hk_mul : (y H).den * k = Q := Nat.mul_div_cancel' hdvd
+  have hk_ne : (k : ℚ) ≠ 0 := by
+    have hk_pos : 0 < k := by
+      by_contra h0
+      have hk0 : k = 0 := Nat.eq_zero_of_not_pos h0
+      rw [hk0, mul_zero] at hk_mul
+      omega
+    exact Nat.cast_ne_zero.mpr (Nat.ne_of_gt hk_pos)
+  have hnum_nn : 0 ≤ (y H).num := Rat.num_nonneg.mpr (hy.1 H)
+  refine ⟨(y H).num.toNat * k, ?_⟩
+  have hnum_cast : (((y H).num.toNat : ℕ) : ℚ) = ((y H).num : ℚ) := by
+    exact_mod_cast Int.toNat_of_nonneg hnum_nn
+  have hQ_cast : (Q : ℚ) = ((y H).den : ℚ) * (k : ℚ) := by exact_mod_cast hk_mul.symm
+  rw [Nat.cast_mul, hnum_cast, hQ_cast, mul_div_mul_right _ _ hk_ne, Rat.num_div_den]
+
+/-- **Exact Characterization of Optimal Denominators:**
+For every positive `Q > 0`, `HasOptDenom ℋ w νs Q` holds iff `dilationLoss ℋ w νs Q = 0`. -/
+theorem hasOptDenom_iff_dilationLoss_eq_zero {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ}
+    (hOpt : IsFracOpt ℋ w νs) {Q : ℕ} (hQ : 0 < Q) :
+    HasOptDenom ℋ w νs Q ↔ dilationLoss ℋ w νs Q = 0 := by
+  constructor
+  · intro hDen
+    simpa [one_mul] using dilationLoss_mul_denom_eq_zero hOpt hDen 1
+  · intro hloss
+    have hQpos_rat : (0 : ℚ) < (Q : ℚ) := Nat.cast_pos.mpr hQ
+    have hQne : (Q : ℚ) ≠ 0 := ne_of_gt hQpos_rat
+    obtain ⟨x, hx, hval⟩ := exists_opt_intPacking hOpt Q
+    have hnu_eq : (nuDilated ℋ w Q : ℚ) = (Q : ℚ) * νs := by
+      dsimp only [dilationLoss] at hloss
+      linarith
+    let y : Finset E → ℚ := fun H => (x H : ℚ) / (Q : ℚ)
+    refine ⟨hQ, y, ⟨fun H => div_nonneg (Nat.cast_nonneg _) hQpos_rat.le,
+      fun H hH => by simp [y, hx.1 H hH], fun e => ?_⟩, ?_, fun H _ => ⟨x H, rfl⟩⟩
+    · have hsum : (∑ H ∈ ℋ.edges, if e ∈ H then y H else 0) =
+          ((∑ H ∈ ℋ.edges, if e ∈ H then x H else 0 : ℕ) : ℚ) / (Q : ℚ) := by
+        rw [Nat.cast_sum, div_eq_mul_inv, Finset.sum_mul]
+        refine Finset.sum_congr rfl fun H _ => by split_ifs <;> simp [y, div_eq_mul_inv]
+      rw [hsum, div_le_iff₀ hQpos_rat]
+      have hnat : (∑ H ∈ ℋ.edges, if e ∈ H then x H else 0) ≤ Q * w e := hx.2 e
+      have hq : ((∑ H ∈ ℋ.edges, if e ∈ H then x H else 0 : ℕ) : ℚ) ≤ (Q : ℚ) * (w e : ℚ) := by
+        exact_mod_cast hnat
+      linarith
+    · calc fracPackingVal ℋ y
+          = (packingVal ℋ x : ℚ) / (Q : ℚ) := by
+            simp only [fracPackingVal, packingVal, y, Nat.cast_sum, div_eq_mul_inv, Finset.sum_mul]
+        _ = (nuDilated ℋ w Q : ℚ) / (Q : ℚ) := by rw [hval]
+        _ = ((Q : ℚ) * νs) / (Q : ℚ) := by rw [hnu_eq]
+        _ = νs := mul_div_cancel_left₀ νs hQne
+
+/-- **Unconditional Period Specification (`IsFracOpt` Alone):**
+Without any external denominator assumption, `asymPeriod ℋ w νs` is positive, is an eventual
+period of `dilationLoss`, and divides EVERY optimal denominator `Q`. -/
+theorem asymPeriod_spec_of_isFracOpt {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ}
+    (hOpt : IsFracOpt ℋ w νs) :
+    0 < asymPeriod ℋ w νs ∧
+    (∃ C : ℕ, ∀ c ≥ C,
+      dilationLoss ℋ w νs (c + asymPeriod ℋ w νs) = dilationLoss ℋ w νs c) ∧
+    ∀ Q : ℕ, HasOptDenom ℋ w νs Q → asymPeriod ℋ w νs ∣ Q := by
+  obtain ⟨Q₀, hDen₀⟩ := isFracOpt_exists_hasOptDenom hOpt
+  obtain ⟨hPpos, hper, _⟩ := asymPeriod_dvd_denom hOpt hDen₀
+  exact ⟨hPpos, hper, fun Q hDen => (asymPeriod_dvd_denom hOpt hDen).2.2⟩
+
+/-- **Eventual Saturation of Multiples of `asymPeriod`:**
+Every sufficiently large positive multiple of `asymPeriod ℋ w νs` is an optimal common
+denominator (`HasOptDenom ℋ w νs c`). -/
+theorem exists_threshold_dvd_asymPeriod_hasOptDenom {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ}
+    (hOpt : IsFracOpt ℋ w νs) :
+    ∃ C : ℕ, ∀ c : ℕ, C ≤ c → 0 < c → asymPeriod ℋ w νs ∣ c →
+      HasOptDenom ℋ w νs c := by
+  obtain ⟨Q₀, hDen₀⟩ := isFracOpt_exists_hasOptDenom hOpt
+  obtain ⟨hPpos, ⟨C_P, hper_P⟩, _⟩ := asymPeriod_spec_of_isFracOpt hOpt
+  set P := asymPeriod ℋ w νs
+  have hiter : ∀ k c : ℕ, C_P ≤ c → dilationLoss ℋ w νs (c + k * P) = dilationLoss ℋ w νs c := by
+    intro k
+    induction k with
+    | zero => intro c _; simp
+    | succ k ih =>
+      intro c hc
+      have hrew : c + (k + 1) * P = (c + k * P) + P := by ring
+      rw [hrew, hper_P (c + k * P) (by omega), ih c hc]
+  refine ⟨C_P, fun c hc hc_pos hdvd => ?_⟩
+  rcases hdvd with ⟨m, rfl⟩
+  have hQ₀_pos : 0 < Q₀ := hDen₀.1
+  have hmul : P * m + (m * (Q₀ - 1)) * P = (P * m) * Q₀ := by
+    have h1 : Q₀ = 1 + (Q₀ - 1) := by omega
+    calc P * m + (m * (Q₀ - 1)) * P
+        = (P * m) * (1 + (Q₀ - 1)) := by ring
+      _ = (P * m) * Q₀ := by rw [← h1]
+  have hloss0 : dilationLoss ℋ w νs (P * m) = 0 := by
+    calc dilationLoss ℋ w νs (P * m)
+        = dilationLoss ℋ w νs (P * m + (m * (Q₀ - 1)) * P) := (hiter (m * (Q₀ - 1)) (P * m) hc).symm
+      _ = dilationLoss ℋ w νs ((P * m) * Q₀) := by rw [hmul]
+      _ = 0 := dilationLoss_mul_denom_eq_zero hOpt hDen₀ (P * m)
+  exact (hasOptDenom_iff_dilationLoss_eq_zero hOpt hc_pos).mpr hloss0
+
+/-- **Exact GCD Characterization of `asymPeriod`:**
+`asymPeriod ℋ w νs` is the EXACT greatest common divisor of all optimal denominators:
+a natural number `d` divides `asymPeriod ℋ w νs` iff `d` divides every optimal denominator `Q`. -/
+theorem dvd_asymPeriod_iff_forall_hasOptDenom_dvd {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ}
+    (hOpt : IsFracOpt ℋ w νs) (d : ℕ) :
+    d ∣ asymPeriod ℋ w νs ↔ ∀ Q : ℕ, HasOptDenom ℋ w νs Q → d ∣ Q := by
+  obtain ⟨hPpos, _, hdvd_all⟩ := asymPeriod_spec_of_isFracOpt hOpt
+  constructor
+  · intro hdP Q hDen
+    exact dvd_trans hdP (hdvd_all Q hDen)
+  · intro hforall
+    obtain ⟨C, hsat⟩ := exists_threshold_dvd_asymPeriod_hasOptDenom hOpt
+    set P := asymPeriod ℋ w νs
+    let m : ℕ := max C 1
+    have hm1 : 1 ≤ m := le_max_right C 1
+    have hCm : C ≤ m * P := by
+      have h1 : C ≤ m := le_max_left C 1
+      have h2 : m ≤ m * P := Nat.le_mul_of_pos_right m hPpos
+      omega
+    have hDen1 : HasOptDenom ℋ w νs (m * P) :=
+      hsat (m * P) hCm (Nat.mul_pos (by omega) hPpos) (dvd_mul_left P m)
+    have hDen2 : HasOptDenom ℋ w νs ((m + 1) * P) :=
+      hsat ((m + 1) * P) (by nlinarith) (Nat.mul_pos (by omega) hPpos) (dvd_mul_left P (m + 1))
+    have hd1 : d ∣ m * P := hforall (m * P) hDen1
+    have hd2 : d ∣ m * P + P := by
+      have heq : (m + 1) * P = m * P + P := by ring
+      rw [← heq]
+      exact hforall ((m + 1) * P) hDen2
+    exact (Nat.dvd_add_right hd1).mp hd2
+
+/-- **Two-Witness Realization of `asymPeriod` as a Pairwise GCD:**
+There exist two optimal common denominators `Q₁, Q₂` with `Nat.gcd Q₁ Q₂ = asymPeriod ℋ w νs`. -/
+theorem exists_two_optDenoms_gcd_eq_asymPeriod {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ}
+    (hOpt : IsFracOpt ℋ w νs) :
+    ∃ Q₁ Q₂ : ℕ, HasOptDenom ℋ w νs Q₁ ∧ HasOptDenom ℋ w νs Q₂ ∧
+      Nat.gcd Q₁ Q₂ = asymPeriod ℋ w νs := by
+  obtain ⟨hPpos, _, _⟩ := asymPeriod_spec_of_isFracOpt hOpt
+  obtain ⟨C, hsat⟩ := exists_threshold_dvd_asymPeriod_hasOptDenom hOpt
+  set P := asymPeriod ℋ w νs
+  let m : ℕ := max C 1
+  have hm1 : 1 ≤ m := le_max_right C 1
+  have hCm : C ≤ m * P := le_trans (le_max_left C 1) (Nat.le_mul_of_pos_right m hPpos)
+  refine ⟨m * P, (m + 1) * P,
+    hsat (m * P) hCm (Nat.mul_pos (by omega) hPpos) (dvd_mul_left P m),
+    hsat ((m + 1) * P) (by nlinarith) (Nat.mul_pos (by omega) hPpos) (dvd_mul_left P (m + 1)), ?_⟩
+  rw [Nat.gcd_mul_right, Nat.coprime_self_add_right.mpr (Nat.coprime_one_right m), one_mul]
+
+/-- **General Base-`b` Optimal Packing Criterion:**
+For any base `b ≥ 2`, an optimal packing with denominator `b ^ k` exists iff `asymPeriod ℋ w νs`
+divides some power `b ^ k`. -/
+theorem hasOptDenom_base_pow_iff {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ}
+    (hOpt : IsFracOpt ℋ w νs) {b : ℕ} (hb : 2 ≤ b) :
+    (∃ k : ℕ, HasOptDenom ℋ w νs (b ^ k)) ↔
+    (∃ k : ℕ, asymPeriod ℋ w νs ∣ b ^ k) := by
+  constructor
+  · rintro ⟨k, hDen⟩
+    exact ⟨k, (asymPeriod_spec_of_isFracOpt hOpt).2.2 (b ^ k) hDen⟩
+  · rintro ⟨k₀, hdvd⟩
+    obtain ⟨C, hsat⟩ := exists_threshold_dvd_asymPeriod_hasOptDenom hOpt
+    let k : ℕ := max k₀ C
+    have hk_le : C ≤ b ^ k := by
+      have hlt : k < b ^ k := Nat.lt_pow_self (by omega : 1 < b)
+      have hCk : C ≤ k := le_max_right k₀ C
+      omega
+    have hpow_pos : 0 < b ^ k := pow_pos (by omega) k
+    have hpow_dvd : asymPeriod ℋ w νs ∣ b ^ k :=
+      dvd_trans hdvd (Nat.pow_dvd_pow b (le_max_left k₀ C))
+    exact ⟨k, hsat (b ^ k) hk_le hpow_pos hpow_dvd⟩
+
+/-- **Dyadic Optimal Packing Criterion (Divisibility Form):**
+An optimal dyadic packing (denominator `2 ^ k`) exists iff `asymPeriod ℋ w νs ∣ 2 ^ k` for some `k`. -/
+theorem hasOptDenom_dyadic_iff_dvd {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ}
+    (hOpt : IsFracOpt ℋ w νs) :
+    (∃ k : ℕ, HasOptDenom ℋ w νs (2 ^ k)) ↔
+    (∃ k : ℕ, asymPeriod ℋ w νs ∣ 2 ^ k) :=
+  hasOptDenom_base_pow_iff hOpt le_rfl
+
+/-- **Dyadic Optimal Packing Criterion (Exact Power-of-2 Form):**
+An optimal dyadic packing (denominator `2 ^ k`) exists iff `asymPeriod ℋ w νs` is a power of `2`
+(including `1 = 2 ^ 0`). -/
+theorem hasOptDenom_dyadic_iff {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ}
+    (hOpt : IsFracOpt ℋ w νs) :
+    (∃ k : ℕ, HasOptDenom ℋ w νs (2 ^ k)) ↔
+    (∃ k : ℕ, asymPeriod ℋ w νs = 2 ^ k) := by
+  rw [hasOptDenom_dyadic_iff_dvd hOpt]
+  constructor
+  · rintro ⟨k, hdvd⟩
+    obtain ⟨j, _, hj⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hdvd
+    exact ⟨j, hj⟩
+  · rintro ⟨k, heq⟩
+    exact ⟨k, heq ▸ dvd_refl _⟩
+
+/-- **Basic Rational Optimal Packing Theorem (`|supp| ≤ |E|`):**
+Every finite clutter `(ℋ, w)` on a finite ground set `E` attains its fractional packing optimum at
+a **rational** basic solution `y : Finset E → ℚ` whose positive support has cardinality at most
+`Fintype.card E`. -/
+theorem exists_basic_opt_fracPacking [Fintype E] (ℋ : FinClutter E) (w : E → ℕ) :
+    ∃ y : Finset E → ℚ,
+      IsFracPacking ℋ w y ∧
+      IsFracOpt ℋ w (fracPackingVal ℋ y) ∧
+      (ℋ.edges.filter fun H => 0 < y H).card ≤ Fintype.card E := by
+  classical
+  let C := {H : Finset E // H ∈ ℋ.edges}
+  let M : Matrix E C ℤ := fun e H => if e ∈ H.1 then 1 else 0
+  let Wmax : ℕ := (∑ e : E, w e) + 1
+  have hM_nn : ∀ (e : E) (H : C), (0 : ℝ) ≤ (M e H : ℝ) := fun e H => by
+    dsimp only [M]; split_ifs <;> norm_num
+  have hP_ne : (TotalUnimodularity.BoxPoly M (fun _ => 0) (fun _ => (Wmax : ℤ))
+      (fun _ => -1) (fun e => (w e : ℤ))).Nonempty := by
+    refine ⟨fun _ => 0, fun _ => ⟨by simp, by positivity⟩, fun e => ?_⟩
+    simp only [mul_zero, Finset.sum_const_zero, Int.cast_neg, Int.cast_one, Int.cast_natCast]
+    exact ⟨by norm_num, Nat.cast_nonneg _⟩
+  obtain ⟨xStar, hxStarP, hxStar_min, hker⟩ :=
+    boxPoly_exists_min_trivial_tight_kernel M (fun _ => 0) (fun _ => (Wmax : ℤ))
+      (fun _ => -1) (fun e => (w e : ℤ)) (fun _ => (-1 : ℝ)) hP_ne
+  -- Strict slack at upper box bound `Wmax` and lower row bound `-1` for every point of `BoxPoly`.
+  have hxStar_lt_Wmax : ∀ H : C, xStar H < (Wmax : ℝ) := by
+    intro H
+    obtain ⟨e₀, he₀⟩ := ℋ.nonempty_edge H.1 H.2
+    have hle1 : xStar H ≤ ∑ H' : C, (M e₀ H' : ℝ) * xStar H' := by
+      have hterm : (M e₀ H : ℝ) * xStar H = xStar H := by simp [M, he₀]
+      rw [← hterm]
+      exact Finset.single_le_sum (f := fun H' : C => (M e₀ H' : ℝ) * xStar H')
+        (fun H' _ => mul_nonneg (hM_nn e₀ H') (by simpa using (hxStarP.1 H').1))
+        (Finset.mem_univ H)
+    have hle2 : ∑ H' : C, (M e₀ H' : ℝ) * xStar H' ≤ (w e₀ : ℝ) := by
+      simpa using (hxStarP.2 e₀).2
+    have hle3 : w e₀ ≤ ∑ e : E, w e :=
+      Finset.single_le_sum (f := w) (fun _ _ => Nat.zero_le _) (Finset.mem_univ e₀)
+    have hle3R : (w e₀ : ℝ) ≤ (∑ e : E, w e : ℕ) := by exact_mod_cast hle3
+    have hW : (Wmax : ℝ) = ((∑ e : E, w e : ℕ) : ℝ) + 1 := by simp [Wmax]
+    linarith
+  have hrow_gt_neg1 : ∀ e : E, ((-1 : ℤ) : ℝ) < ∑ H : C, (M e H : ℝ) * xStar H := by
+    intro e
+    have hnn : (0 : ℝ) ≤ ∑ H : C, (M e H : ℝ) * xStar H :=
+      Finset.sum_nonneg fun H _ => mul_nonneg (hM_nn e H) (by simpa using (hxStarP.1 H).1)
+    simp only [Int.cast_neg, Int.cast_one]
+    linarith
+  let S : Finset C := Finset.univ.filter fun H => 0 < xStar H
+  let T : Finset E := Finset.univ.filter fun e => ∑ H : C, (M e H : ℝ) * xStar H = (w e : ℝ)
+  have hzero_off_S : ∀ H : C, H ∉ S → xStar H = 0 := by
+    intro H hH
+    have hge : 0 ≤ xStar H := by simpa using (hxStarP.1 H).1
+    have hle : xStar H ≤ 0 := not_lt.mp fun hpos => hH (Finset.mem_filter.mpr ⟨Finset.mem_univ H, hpos⟩)
+    exact le_antisymm hle hge
+  -- Trivial kernel restricted to positive support `S` and tight rows `T`.
+  have hker_ST : ∀ dS : {H : C // H ∈ S} → ℝ,
+      (∀ e : {e : E // e ∈ T}, ∑ H : {H : C // H ∈ S}, (M e.1 H.1 : ℝ) * dS H = 0) → dS = 0 := by
+    intro dS hdS
+    let d : C → ℝ := fun H => if h : H ∈ S then dS ⟨H, h⟩ else 0
+    have hd_zero : d = 0 := by
+      apply hker d
+      · intro H hH
+        rcases hH with h0 | hW
+        · have hnotS : H ∉ S := fun h => by
+            have := (Finset.mem_filter.mp h).2; simp only [Int.cast_zero] at h0; linarith
+          simp [d, hnotS]
+        · exfalso
+          have hlt := hxStar_lt_Wmax H
+          simp only [Int.cast_natCast] at hW
+          linarith
+      · intro e he
+        rcases he with hL | hU
+        · exact False.elim ((ne_of_gt (hrow_gt_neg1 e)) hL)
+        · have heT : e ∈ T := Finset.mem_filter.mpr ⟨Finset.mem_univ e, by simpa using hU⟩
+          have hsum : ∑ H : C, (M e H : ℝ) * d H =
+              ∑ H : {H : C // H ∈ S}, (M e H.1 : ℝ) * dS H := by
+            trans ∑ H ∈ S, (M e H : ℝ) * d H
+            · symm
+              refine Finset.sum_subset (Finset.subset_univ S) fun H _ hnot => by simp [d, hnot]
+            · rw [← Finset.sum_attach S]
+              refine Finset.sum_congr rfl fun H _ => by simp [d, H.2]
+          rw [hsum]
+          exact hdS ⟨e, heT⟩
+    funext H
+    have := congrFun hd_zero H.1
+    simpa [d, H.2] using this
+  -- Part 1: Support size bound `|S| ≤ |T| ≤ |E|` by injectivity of the tight-row linear map.
+  have hS_le_E : S.card ≤ Fintype.card E := by
+    let φ : ({H : C // H ∈ S} → ℝ) →ₗ[ℝ] ({e : E // e ∈ T} → ℝ) :=
+      { toFun := fun v e => ∑ H : {H : C // H ∈ S}, (M e.1 H.1 : ℝ) * v H
+        map_add' := fun v₁ v₂ => by
+          funext e; simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
+        map_smul' := fun r v => by
+          funext e
+          simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
+          refine Finset.sum_congr rfl fun H _ => by ring }
+    have hφ_inj : Function.Injective φ := by
+      rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+      intro v hv
+      exact hker_ST v (fun e => congrFun hv e)
+    have hfr := LinearMap.finrank_le_finrank_of_injective hφ_inj
+    rw [Module.finrank_pi ℝ, Module.finrank_pi ℝ, Fintype.card_coe, Fintype.card_coe] at hfr
+    exact hfr.trans (Finset.card_le_univ T)
+  -- Part 2: Rationality of `xStar` via Cramer's rule on a nonsingular `|S| × |S|` submatrix.
+  obtain ⟨f, hdet_real_ne⟩ := exists_nonsingular_row_subset_box
+    (fun (e : {e : E // e ∈ T}) (H : {H : C // H ∈ S}) => (M e.1 H.1 : ℝ)) hker_ST
+  let eS : Fin (Fintype.card {H : C // H ∈ S}) ≃ {H : C // H ∈ S} :=
+    (Fintype.equivFin {H : C // H ∈ S}).symm
+  let B_int : Matrix (Fin (Fintype.card {H : C // H ∈ S}))
+      (Fin (Fintype.card {H : C // H ∈ S})) ℤ :=
+    Matrix.of fun k j => M (f k).1 (eS j).1
+  have hB_map : B_int.map (Int.cast : ℤ → ℝ) =
+      Matrix.of (fun k j => (M (f k).1 (eS j).1 : ℝ)) := by
+    ext k j; simp [B_int]
+  have hdet_int_ne : B_int.det ≠ 0 := by
+    intro h0
+    apply hdet_real_ne
+    rw [← hB_map]
+    change ((Int.castRingHom ℝ).mapMatrix B_int).det = 0
+    rw [← RingHom.map_det, h0, map_zero]
+  have hdet_R_ne : (B_int.det : ℝ) ≠ 0 := Int.cast_ne_zero.mpr hdet_int_ne
+  let b_int : Fin (Fintype.card {H : C // H ∈ S}) → ℤ := fun k => (w (f k).1 : ℤ)
+  let q_fin : Fin (Fintype.card {H : C // H ∈ S}) → ℚ := fun j =>
+    ((∑ k, B_int.adjugate j k * b_int k : ℤ) : ℚ) / (B_int.det : ℚ)
+  have hxStar_eq_q : ∀ j : Fin (Fintype.card {H : C // H ∈ S}),
+      xStar (eS j).1 = (q_fin j : ℝ) := by
+    intro j
+    have hBx : ∀ k : Fin (Fintype.card {H : C // H ∈ S}),
+        ∑ l : Fin (Fintype.card {H : C // H ∈ S}), (B_int k l : ℝ) * xStar (eS l).1 =
+          (b_int k : ℝ) := by
+      intro k
+      have htight := (Finset.mem_filter.mp (f k).2).2
+      have hsub : ∑ H : C, (M (f k).1 H : ℝ) * xStar H =
+          ∑ H : {H : C // H ∈ S}, (M (f k).1 H.1 : ℝ) * xStar H.1 := by
+        trans ∑ H ∈ S, (M (f k).1 H : ℝ) * xStar H
+        · symm
+          refine Finset.sum_subset (Finset.subset_univ S) fun H _ hnot => by
+            rw [hzero_off_S H hnot, mul_zero]
+        · rw [← Finset.sum_attach S]; rfl
+      rw [hsub, ← Equiv.sum_comp eS] at htight
+      simpa [B_int, b_int] using htight
+    have hmul : (B_int.det : ℝ) * xStar (eS j).1 =
+        ∑ k, (B_int.adjugate j k : ℝ) * (b_int k : ℝ) := by
+      calc (B_int.det : ℝ) * xStar (eS j).1
+          = ∑ l, (if j = l then (B_int.det : ℝ) else 0) * xStar (eS l).1 := by
+              rw [Finset.sum_eq_single j (fun l _ hl => by simp [Ne.symm hl])
+                (fun h => absurd (Finset.mem_univ j) h)]
+              simp
+        _ = ∑ l, (∑ k, (B_int.adjugate j k : ℝ) * (B_int k l : ℝ)) * xStar (eS l).1 := by
+              refine Finset.sum_congr rfl fun l _ => ?_
+              have h1 := congrFun (congrFun (Matrix.adjugate_mul B_int) j) l
+              simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
+                mul_ite, mul_one, mul_zero] at h1
+              have h1R : ∑ k, (B_int.adjugate j k : ℝ) * (B_int k l : ℝ) =
+                  if j = l then (B_int.det : ℝ) else 0 := by
+                have hc := congrArg (Int.cast : ℤ → ℝ) h1
+                simpa using hc
+              rw [h1R]
+        _ = ∑ k, (B_int.adjugate j k : ℝ) * ∑ l, (B_int k l : ℝ) * xStar (eS l).1 := by
+              simp_rw [Finset.sum_mul, mul_assoc]
+              rw [Finset.sum_comm]
+              refine Finset.sum_congr rfl fun k _ => by rw [Finset.mul_sum]
+        _ = ∑ k, (B_int.adjugate j k : ℝ) * (b_int k : ℝ) :=
+              Finset.sum_congr rfl fun k _ => by rw [hBx k]
+    have hq_cast : (q_fin j : ℝ) =
+        (∑ k, (B_int.adjugate j k : ℝ) * (b_int k : ℝ)) / (B_int.det : ℝ) := by
+      simp [q_fin]
+    rw [hq_cast, eq_div_iff hdet_R_ne, mul_comm]
+    exact hmul
+  -- Assemble the rational basic vector `y : Finset E → ℚ`.
+  let y : Finset E → ℚ := fun H =>
+    if hH : H ∈ ℋ.edges then
+      if hS : ⟨H, hH⟩ ∈ S then q_fin (eS.symm ⟨⟨H, hH⟩, hS⟩) else 0
+    else 0
+  have hy_cast : ∀ H : C, (y H.1 : ℝ) = xStar H := by
+    intro H
+    dsimp only [y]
+    rw [dite_eq_left H.2]
+    by_cases hS : H ∈ S
+    · rw [dite_eq_left hS]
+      have := hxStar_eq_q (eS.symm ⟨H, hS⟩)
+      simpa using this.symm
+    · rw [dite_eq_right hS, Rat.cast_zero, hzero_off_S H hS]
+  have hy_pack : IsFracPacking ℋ w y := by
+    refine ⟨fun H => ?_, fun H hH => by simp [y, hH], fun e => ?_⟩
+    · by_cases hH : H ∈ ℋ.edges
+      · have hnnR : (0 : ℝ) ≤ (y H : ℝ) := by
+          rw [hy_cast ⟨H, hH⟩]; simpa using (hxStarP.1 ⟨H, hH⟩).1
+        exact_mod_cast hnnR
+      · simp [y, hH]
+    · have hleR : ((∑ H ∈ ℋ.edges, if e ∈ H then y H else 0 : ℚ) : ℝ) ≤ ((w e : ℚ) : ℝ) := by
+        rw [Rat.cast_sum]
+        have h1 : (∑ H ∈ ℋ.edges, ((if e ∈ H then y H else 0 : ℚ) : ℝ)) =
+            ∑ H : C, (M e H : ℝ) * xStar H := by
+          rw [← Finset.sum_attach ℋ.edges]
+          refine Finset.sum_congr rfl fun H _ => ?_
+          dsimp only [M]
+          split_ifs with heH
+          · simp [hy_cast H]
+          · simp
+        rw [h1]
+        simpa using (hxStarP.2 e).2
+      exact_mod_cast hleR
+  have hy_opt : IsFracOpt ℋ w (fracPackingVal ℋ y) := by
+    refine ⟨⟨y, hy_pack, rfl⟩, fun y' hy' => ?_⟩
+    let x' : C → ℝ := fun H => (y' H.1 : ℝ)
+    have hx'_P : x' ∈ TotalUnimodularity.BoxPoly M (fun _ => 0) (fun _ => (Wmax : ℤ))
+        (fun _ => -1) (fun e => (w e : ℤ)) := by
+      refine ⟨fun H => ⟨by dsimp only [x']; simp only [Int.cast_zero]; exact Rat.cast_nonneg.mpr (hy'.1 H.1), ?_⟩, fun e => ?_⟩
+      · obtain ⟨e₀, he₀⟩ := ℋ.nonempty_edge H.1 H.2
+        have h1 : y' H.1 ≤ ∑ H' ∈ ℋ.edges, if e₀ ∈ H' then y' H' else 0 := by
+          have := Finset.single_le_sum (f := fun H' => if e₀ ∈ H' then y' H' else 0)
+            (fun H' _ => by split_ifs; exact hy'.1 H'; exact le_rfl) H.2
+          simpa [he₀] using this
+        have h2 : y' H.1 ≤ (w e₀ : ℚ) := h1.trans (hy'.2.2 e₀)
+        have h3 : w e₀ ≤ Wmax := by
+          have := Finset.single_le_sum (f := w) (fun _ _ => Nat.zero_le _) (Finset.mem_univ e₀)
+          omega
+        have h2R : x' H ≤ (w e₀ : ℝ) := by dsimp only [x']; exact_mod_cast h2
+        have h3R : (w e₀ : ℝ) ≤ ((Wmax : ℤ) : ℝ) := by exact_mod_cast h3
+        exact h2R.trans h3R
+      · have hsum_eq : ∑ H : C, (M e H : ℝ) * x' H =
+            ((∑ H ∈ ℋ.edges, if e ∈ H then y' H else 0 : ℚ) : ℝ) := by
+          rw [Rat.cast_sum, ← Finset.sum_attach ℋ.edges]
+          refine Finset.sum_congr rfl fun H _ => ?_
+          dsimp only [M, x']; split_ifs <;> simp
+        rw [hsum_eq]
+        refine ⟨?_, ?_⟩
+        · have hnn : (0 : ℝ) ≤ ((∑ H ∈ ℋ.edges, if e ∈ H then y' H else 0 : ℚ) : ℝ) := by
+            exact_mod_cast Finset.sum_nonneg fun H _ => by
+              split_ifs; exact hy'.1 H; exact le_rfl
+          simp only [Int.cast_neg, Int.cast_one]; linarith
+        · exact_mod_cast hy'.2.2 e
+    have hmin := hxStar_min x' hx'_P
+    have hL : ∑ H : C, (-1 : ℝ) * xStar H = -((fracPackingVal ℋ y : ℚ) : ℝ) := by
+      rw [fracPackingVal, Rat.cast_sum, ← Finset.sum_attach ℋ.edges, ← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun H _ => by rw [hy_cast H]; ring
+    have hR : ∑ H : C, (-1 : ℝ) * x' H = -((fracPackingVal ℋ y' : ℚ) : ℝ) := by
+      rw [fracPackingVal, Rat.cast_sum, ← Finset.sum_attach ℋ.edges, ← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun H _ => by dsimp only [x']; ring
+    rw [hL, hR] at hmin
+    have hleR : ((fracPackingVal ℋ y' : ℚ) : ℝ) ≤ ((fracPackingVal ℋ y : ℚ) : ℝ) := by linarith
+    exact_mod_cast hleR
+  have hsupp_card : (ℋ.edges.filter fun H => 0 < y H).card = S.card := by
+    refine Finset.card_bij (fun H hH => (⟨H, (Finset.mem_filter.mp hH).1⟩ : C))
+      (fun H hH => ?_) (fun _ _ _ _ h => congrArg Subtype.val h) (fun H hH => ?_)
+    · refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+      rw [← hy_cast ⟨H, (Finset.mem_filter.mp hH).1⟩]
+      exact_mod_cast (Finset.mem_filter.mp hH).2
+    · refine ⟨H.1, Finset.mem_filter.mpr ⟨H.2, ?_⟩, Subtype.ext rfl⟩
+      have hposR : (0 : ℝ) < (y H.1 : ℝ) := by
+        rw [hy_cast H]; exact (Finset.mem_filter.mp hH).2
+      exact_mod_cast hposR
+  exact ⟨y, hy_pack, hy_opt, hsupp_card ▸ hS_le_E⟩
+
+/-- Any known fractional optimum `IsFracOpt ℋ w νs` on a finite ground set `E` is attained by a
+basic rational packing `y` with positive support cardinality `≤ Fintype.card E`. -/
+theorem isFracOpt_exists_basic_packing [Fintype E] {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ}
+    (hOpt : IsFracOpt ℋ w νs) :
+    ∃ y : Finset E → ℚ,
+      IsFracPacking ℋ w y ∧
+      fracPackingVal ℋ y = νs ∧
+      (ℋ.edges.filter fun H => 0 < y H).card ≤ Fintype.card E := by
+  obtain ⟨y, hy_pack, hy_opt, hsupp⟩ := exists_basic_opt_fracPacking ℋ w
+  obtain ⟨y₀, hy₀_pack, hy₀_val⟩ := hOpt.1
+  have hval : fracPackingVal ℋ y = νs :=
+    le_antisymm (hOpt.2 y hy_pack) (hy₀_val ▸ hy_opt.2 y₀ hy₀_pack)
+  exact ⟨y, hy_pack, hval, hsupp⟩
+
+/-- **Sharp Strict Basic-Solution Rounding Bound (`Δ(c) < max 1 |E|`):**
+For EVERY finite clutter `(ℋ, w)` on a finite ground set `E` and EVERY dilation scale `c : ℕ`,
+the dilation rounding loss satisfies the strict inequality `dilationLoss ℋ w νs c < max 1 |E|`
+(strictly `< |E|` whenever `E` is nonempty, and `= 0 < 1` when `E` is empty). -/
+theorem dilationLoss_lt_max_one_card [Fintype E] {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ}
+    (hOpt : IsFracOpt ℋ w νs) (c : ℕ) :
+    dilationLoss ℋ w νs c < (max 1 (Fintype.card E) : ℚ) := by
+  obtain ⟨y, hy_pack, hy_val, hsupp_le⟩ := isFracOpt_exists_basic_packing hOpt
+  let S : Finset (Finset E) := ℋ.edges.filter fun H => 0 < y H
+  by_cases hS : S.Nonempty
+  · let x : Finset E → ℕ := fun H => if H ∈ ℋ.edges then ⌊(c : ℚ) * y H⌋.toNat else 0
+    have hx_cast : ∀ H ∈ ℋ.edges, (x H : ℚ) = (⌊(c : ℚ) * y H⌋ : ℚ) := by
+      intro H hH
+      have hnn : 0 ≤ (c : ℚ) * y H := mul_nonneg (Nat.cast_nonneg c) (hy_pack.1 H)
+      have hfl_nn : 0 ≤ ⌊(c : ℚ) * y H⌋ := Int.floor_nonneg.mpr hnn
+      simp only [x, hH, ite_true]
+      exact_mod_cast Int.toNat_of_nonneg hfl_nn
+    have hx_pack : IsIntPacking ℋ (dilatedCap w c) x := by
+      refine ⟨fun H hH => by simp [x, hH], fun e => ?_⟩
+      have hq : ((∑ H ∈ ℋ.edges, if e ∈ H then x H else 0 : ℕ) : ℚ) ≤
+          ((dilatedCap w c e : ℕ) : ℚ) := by
+        rw [Nat.cast_sum]
+        calc ∑ H ∈ ℋ.edges, ((if e ∈ H then x H else 0 : ℕ) : ℚ)
+            ≤ ∑ H ∈ ℋ.edges, if e ∈ H then (c : ℚ) * y H else 0 := by
+              refine Finset.sum_le_sum fun H hH => ?_
+              split_ifs
+              · rw [hx_cast H hH]; exact Int.floor_le _
+              · simp
+          _ = (c : ℚ) * ∑ H ∈ ℋ.edges, if e ∈ H then y H else 0 := by
+              rw [Finset.mul_sum]
+              refine Finset.sum_congr rfl fun H _ => by split_ifs <;> simp
+          _ ≤ (c : ℚ) * (w e : ℚ) := mul_le_mul_of_nonneg_left (hy_pack.2.2 e) (Nat.cast_nonneg c)
+          _ = ((dilatedCap w c e : ℕ) : ℚ) := by simp [dilatedCap]
+      exact Nat.cast_le.mp hq
+    have hnu_ge : (packingVal ℋ x : ℚ) ≤ (nuDilated ℋ w c : ℚ) := by
+      exact_mod_cast le_nuDilated hOpt c hx_pack
+    have hdiff_eq : (c : ℚ) * νs - (packingVal ℋ x : ℚ) =
+        ∑ H ∈ S, ((c : ℚ) * y H - (⌊(c : ℚ) * y H⌋ : ℚ)) := by
+      rw [← hy_val, fracPackingVal, packingVal, Finset.mul_sum, Nat.cast_sum,
+        ← Finset.sum_sub_distrib]
+      have hsub : S ⊆ ℋ.edges := Finset.filter_subset _ _
+      rw [← Finset.sum_subset hsub]
+      · refine Finset.sum_congr rfl fun H hH => by rw [hx_cast H (hsub hH)]
+      · intro H hH hnotS
+        have hy0 : y H = 0 := le_antisymm
+          (not_lt.mp fun hpos => hnotS (Finset.mem_filter.mpr ⟨hH, hpos⟩)) (hy_pack.1 H)
+        rw [hx_cast H hH, hy0, mul_zero, Int.floor_zero, Int.cast_zero, sub_self]
+    have hdiff_lt : ∑ H ∈ S, ((c : ℚ) * y H - (⌊(c : ℚ) * y H⌋ : ℚ)) < (S.card : ℚ) := by
+      have hlt := Finset.sum_lt_sum_of_nonempty hS (f := fun H => (c : ℚ) * y H - (⌊(c : ℚ) * y H⌋ : ℚ))
+        (g := fun _ => (1 : ℚ)) (fun H _ => by
+          have := Int.lt_floor_add_one ((c : ℚ) * y H)
+          linarith)
+      simpa using hlt
+    have hcard_le : (S.card : ℚ) ≤ (max 1 (Fintype.card E) : ℚ) := by
+      have h1 : S.card ≤ Fintype.card E := hsupp_le
+      have h2 : (S.card : ℚ) ≤ (Fintype.card E : ℚ) := by exact_mod_cast h1
+      exact h2.trans (le_max_right _ _)
+    dsimp only [dilationLoss]
+    linarith
+  · rw [Finset.not_nonempty_iff_eq_empty] at hS
+    have hy0 : ∀ H ∈ ℋ.edges, y H = 0 := fun H hH =>
+      le_antisymm (not_lt.mp fun hpos => by
+        have : H ∈ S := Finset.mem_filter.mpr ⟨hH, hpos⟩
+        rw [hS] at this
+        exact Finset.notMem_empty H this) (hy_pack.1 H)
+    have hν0 : νs = 0 := by
+      rw [← hy_val, fracPackingVal]
+      exact Finset.sum_eq_zero hy0
+    have hloss0 : dilationLoss ℋ w νs c = 0 := by
+      have hnn := dilationLoss_nonneg hOpt c
+      dsimp only [dilationLoss] at hnn ⊢
+      rw [hν0, mul_zero] at hnn ⊢
+      have hnu_nn : (0 : ℚ) ≤ (nuDilated ℋ w c : ℚ) := Nat.cast_nonneg _
+      linarith
+    rw [hloss0]
+    exact lt_of_lt_of_le zero_lt_one (le_max_left _ _)
+
+/-- **Sharp Strict Basic-Solution Rounding Bound on Nonempty Ground Sets (`Δ(c) < |E|`):** -/
+theorem dilationLoss_lt_card [Fintype E] [Nonempty E] {ℋ : FinClutter E} {w : E → ℕ} {νs : ℚ}
+    (hOpt : IsFracOpt ℋ w νs) (c : ℕ) :
+    dilationLoss ℋ w νs c < (Fintype.card E : ℚ) := by
+  have h := dilationLoss_lt_max_one_card hOpt c
+  have hpos : (1 : ℚ) ≤ (Fintype.card E : ℚ) := by exact_mod_cast Fintype.card_pos (α := E)
+  rwa [max_eq_right hpos] at h
 
 /-! #### Canonical Bridge from `MultiDigraph` Dijoin Packing to `FinClutter` -/
 

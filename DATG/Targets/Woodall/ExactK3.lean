@@ -1921,7 +1921,7 @@ theorem strong_crossing_orientation_le_two_bridge_comps :
       have hcut2' : ∀ X ∈ 𝒞', 2 ≤ (undirCut G' X).card := fun X hX => by
         have hmap : (undirCut G' X).map ⟨Subtype.val, Subtype.val_injective⟩ = undirCut G (expand X) := by
           ext a
-          simp only [undirCut, Finset.mem_map, Function.Embedding.coeFn_mk, Finset.mem_union,
+          simp only [Core.CutFlow.undirCut, Finset.mem_map, Function.Embedding.coeFn_mk, Finset.mem_union,
             mem_outArcs, mem_inArcs, expand, Finset.mem_filter, Finset.mem_univ, true_and]
           constructor
           · rintro ⟨⟨a', _⟩, h, rfl⟩; exact h
@@ -2046,7 +2046,7 @@ theorem twoComponent_bridge_peel_woodall_k3 [Fintype A] [DecidableEq A]
   have hcut2 : ∀ U ∈ dicutShores D, 2 ≤ (undirCut G U).card := fun U hU => by
     have hU' := mem_dicutShores.mp hU
     have hmap : (undirCut G U).map ⟨Subtype.val, Subtype.val_injective⟩ = (dicut D U) \ J₁ := by
-      ext a; simp only [undirCut, Finset.mem_map, Function.Embedding.coeFn_mk, Finset.mem_union,
+      ext a; simp only [Core.CutFlow.undirCut, Finset.mem_map, Function.Embedding.coeFn_mk, Finset.mem_union,
         mem_outArcs, mem_inArcs, Finset.mem_sdiff]
       constructor
       · rintro ⟨⟨a', hna⟩, h1 | h2, rfl⟩
@@ -2119,7 +2119,7 @@ theorem twoComponent_bridge_peel_weighted_woodall_k3 [Fintype A] [DecidableEq A]
     have hU' := mem_dicutShores.mp hU
     have hcard_eq : (undirCut G U).card = ∑ a ∈ dicut D U, (w a - f₁ a) := by
       have hfilt : undirCut G U = Finset.univ.filter fun p : A_res => p.1.1 ∈ dicut D U := by
-        ext p; simp only [undirCut, Finset.mem_union, mem_outArcs, mem_inArcs, Finset.mem_filter, Finset.mem_univ, true_and]
+        ext p; simp only [Core.CutFlow.undirCut, Finset.mem_union, mem_outArcs, mem_inArcs, Finset.mem_filter, Finset.mem_univ, true_and]
         constructor
         · rintro (h | h); exact h
           exfalso; have hm : p.1.1 ∈ inArcs D U := mem_inArcs.mpr h; rw [hU'.2.2] at hm; exact Finset.notMem_empty _ hm

@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Tactic
 
 /-!
-# DATG.Core.TracialSOS — Pure Hermitian Block-Compression Tracial SOS, Grassmann-Angle Loewner & `FENCHEL-EXACT`
+# DATG.Core.TracialSOS — Pure Hermitian Block-Compression Tracial SOS, Grassmann-Angle Loewner & Exact Block Fenchel Splitting
 
 Pure, maximum-generality Hermitian/PSD operator inequality engine for Directed Arithmetic Tensor
 Geometry (DATG) — pure finite-dimensional complex matrix analysis:
@@ -29,7 +29,7 @@ Geometry (DATG) — pure finite-dimensional complex matrix analysis:
    Exact rational tracial SOS for `Esym_cubic_psd_nonpos`, exact 5-block rational Frobenius-SOS
    identity for arbitrary indefinite Hermitian `B` (`Esym_quartic_hermitian_nonpos`), and exact
    block-diagonal equality rigidity (`Esym_quartic_eq_zero_iff`).
-4. **Exact Block-Diagonal `FENCHEL-EXACT` Convex Splitting:**
+4. **Exact Block-Diagonal Fenchel Convex Splitting:**
    Explicit PSD splitting `(W_j, W)` with exact nonnegative Frobenius variance defect identity
    (`fenchel_exact_block_diagonal`) and unbounded-spread `(x)_+²` closure on block-diagonal `B[U]`.
 -/
@@ -4981,7 +4981,7 @@ theorem Esym_quartic_eq_zero_iff {q a : ℕ} (hq : 2 ≤ q)
 
 end CubicAndQuarticSOS
 
-/-! ## Section 5: Exact Block-Diagonal `FENCHEL-EXACT` Convex Splitting -/
+/-! ## Section 5: Exact Block-Diagonal Fenchel Convex Splitting -/
 
 section FenchelExact
 
@@ -5262,7 +5262,7 @@ private lemma frobSq_fenchelW {q a : ℕ}
   ring
 
 omit [DecidableEq Y] in
-/-- **Unconditional Block-Diagonal-Core `FENCHEL-EXACT` Convex Splitting Theorem:**
+/-- **Unconditional Block-Diagonal-Core Exact Fenchel Convex Splitting Theorem:**
     For every `q ≥ 2`, block dimension `a`, finite core `Y`, every tuple of complex PSD matrices
     `Z_i ⪰ 0` supported on `{i} ∪ Y` (`i ∈ Fin (q+1)`), and every block-diagonal PSD matrix
     `Z_U = ⨁_i U_i ⪰ 0` (`U_i ⪰ 0` supported on `{i}`):
@@ -5272,7 +5272,7 @@ omit [DecidableEq Y] in
     4. Exact nonnegative Frobenius variance defect identity:
        `(q ∑_i ‖Z_i‖_F² + (q² - 1) ‖Z_U‖_F²) - (∑_j ‖W_j‖_F² + (q² - 1) ‖W‖_F²)`
        `= ((q³ - 1) / (q (q + 1))) * (∑_i (‖A_i - U_i‖_F² + 2 ‖B_i‖_F²) + (1/q) ∑_{i < k} ‖C_i - C_k‖_F²)`.
-    5. `FENCHEL-EXACT` Frobenius inequality:
+    5. Exact block Fenchel Frobenius inequality:
        `∑_j ‖W_j‖_F² + (q² - 1) ‖W‖_F² ≤ q ∑_i ‖Z_i‖_F² + (q² - 1) ‖Z_U‖_F²`. -/
 theorem fenchel_exact_block_diagonal {q a : ℕ} (hq : 2 ≤ q)
     (Z U : Fin (q + 1) → Matrix (BlockIdx q a Y) (BlockIdx q a Y) ℂ)

@@ -617,17 +617,23 @@ lemma outBall_sdiff_one_eq_qOutShell (u : V) (q : ℕ) :
   rw [outBall_eq_reachBall, outBall_one]
   rfl
 
-/-- No vertex in `outLayer G u k` (`1 ≤ k < q`) can send an arc back to `u` in a `QFree G q`
-digraph. -/
-theorem no_arc_outLayer_to_root_of_qFree {q k : ℕ} (hQ : QFree G q)
-    (hk1 : 1 ≤ k) (hkq : k < q) {u x : V} (hx : x ∈ outLayer G u k) :
+/-- No vertex in `outLayer G u k` (`k < q`) can send an arc back to `u` in a `QFree G q`
+digraph (at `k = 0`, this simply excludes a self-loop at `u`). -/
+theorem no_arc_outLayer_to_root_of_lt {q k : ℕ} (hQ : QFree G q)
+    (hkq : k < q) {u x : V} (hx : x ∈ outLayer G u k) :
     ¬ G.adj x u := by
-  have _ := hk1
   rw [mem_outLayer] at hx
   apply no_back_arc_of_qFree G hQ (u := u)
   rw [hx, dirDist_self, add_zero]
   have : k + 1 ≤ q := Nat.succ_le_of_lt hkq
   exact_mod_cast this
+
+/-- No vertex in `outLayer G u k` (`1 ≤ k < q`) can send an arc back to `u` in a `QFree G q`
+digraph (backward-compatible wrapper for `no_arc_outLayer_to_root_of_lt`). -/
+theorem no_arc_outLayer_to_root_of_qFree {q k : ℕ} (hQ : QFree G q)
+    (_hk1 : 1 ≤ k) (hkq : k < q) {u x : V} (hx : x ∈ outLayer G u k) :
+    ¬ G.adj x u :=
+  no_arc_outLayer_to_root_of_lt G hQ hkq hx
 
 /-- No vertex in `outBall G u (q - 1)` can send an arc to `u` in a `QFree G q` digraph
 (`1 ≤ q`). -/
@@ -2017,16 +2023,15 @@ lemma compl_closedOut_op_frag (G : Digraph V) {A : Finset V} (hA : IsPosFrag G A
     omega
   exact ⟨hfrag', hcl_sub, hbd_sub, Finset.card_le_card hbd_sub, hcard⟩
 
-/-- Atom Disjointness Lemma: in a vertex-transitive digraph with minimum fragment expansion
-`κ`, any positive `κ`-atom `A` satisfying `2 * |A| ≤ |V| - κ` is either disjoint from or
-equal to every automorphism translate `A.image φ`. -/
-private lemma atom_disjoint_or_eq {G : Digraph V} (hVT : IsVertexTransitive G) {κ : ℕ}
+/-- Atom Disjointness Lemma: in any digraph with minimum fragment expansion `κ`, any positive
+`κ`-atom `A` satisfying `2 * |A| ≤ |V| - κ` is either disjoint from or equal to its translate
+`A.image φ` under any automorphism `φ` (no global vertex-transitivity hypothesis required). -/
+private lemma atom_disjoint_or_eq {G : Digraph V} {κ : ℕ}
     (hmin : ∀ B : Finset V, IsPosFrag G B → κ ≤ expansion G B)
     {A : Finset V} (hA_frag : IsPosFrag G A) (hA_exp : expansion G A = κ)
     (hA_min : ∀ B : Finset V, IsPosFrag G B → expansion G B = κ → A.card ≤ B.card)
     (hsmall : 2 * A.card ≤ Fintype.card V - κ) (φ : DigraphIso G G) :
     Disjoint A (A.image φ.toEquiv) ∨ A.image φ.toEquiv = A := by
-  have _ := hVT
   set A' := A.image φ.toEquiv with hA'def
   by_cases hdisj : Disjoint A A'
   · exact Or.inl hdisj
@@ -2092,7 +2097,7 @@ private lemma atom_induce_structure {G : Digraph V} (hVT : IsVertexTransitive G)
     intro ⟨x, hx⟩ ⟨y, hy⟩
     rcases hVT x y with ⟨φ, hφ⟩
     have hEq : A.image φ.toEquiv = A := by
-      rcases atom_disjoint_or_eq hVT hmin hA_frag hA_exp hA_min hsmall φ with hdisj | hEq
+      rcases atom_disjoint_or_eq hmin hA_frag hA_exp hA_min hsmall φ with hdisj | hEq
       · exfalso
         exact (Finset.disjoint_left.1 hdisj hy) (Finset.mem_image.2 ⟨x, hx, hφ⟩)
       · exact hEq
@@ -2167,7 +2172,7 @@ private lemma atom_induce_structure {G : Digraph V} (hVT : IsVertexTransitive G)
   have hblock_disj_or_eq : ∀ v w : V, Disjoint (block v) (block w) ∨ block v = block w := by
     intro v w
     let ψ := (φv w).trans (φv v).symm
-    rcases atom_disjoint_or_eq hVT hmin hA_frag hA_exp hA_min hsmall ψ with hdisj | hEq
+    rcases atom_disjoint_or_eq hmin hA_frag hA_exp hA_min hsmall ψ with hdisj | hEq
     · left
       rw [Finset.disjoint_left]
       intro x hxv hxw
@@ -2202,7 +2207,7 @@ private lemma atom_induce_structure {G : Digraph V} (hVT : IsVertexTransitive G)
       have := hφv (ψ.toEquiv v)
       exact (φv (ψ.toEquiv v)).toEquiv.symm_apply_eq.2 this.symm
     have hEq : A.image η.toEquiv = A := by
-      rcases atom_disjoint_or_eq hVT hmin hA_frag hA_exp hA_min hsmall η with hdisj | hEq
+      rcases atom_disjoint_or_eq hmin hA_frag hA_exp hA_min hsmall η with hdisj | hEq
       · exact absurd hmem_u₀ (Finset.disjoint_left.1 hdisj hu₀)
       · exact hEq
     ext x
@@ -4413,26 +4418,63 @@ lemma digraphPower_walk_to_walk (G : Digraph V) {t m : ℕ} {u v : V}
       omega
 
 omit [Fintype V] in
-/-- If `G` has no directed cycle of length `≤ q`, then `digraphPower G t` (`1 ≤ t`) has no
-directed cycle of length `≤ q / t`. -/
-theorem digraphPower_qFree (G : Digraph V) {q t : ℕ} (hQ : QFree G q) (ht : 1 ≤ t) :
-    QFree (digraphPower G t) (q / t) := by
-  intro m hm1 hmle ⟨v, hcyc⟩
+lemma digraphPower_adj_iff (G : Digraph V) (t : ℕ) (u v : V) :
+    (digraphPower G t).adj u v ↔ u ≠ v ∧ ReachLe G t u v := by
+  simp only [digraphPower, ← dirDist_le_coe_iff]
+  constructor
+  · rintro ⟨h1, hle⟩
+    refine ⟨?_, hle⟩
+    rintro rfl
+    rw [dirDist_self] at h1
+    exact absurd h1 (by simp)
+  · rintro ⟨hne, hle⟩
+    refine ⟨?_, hle⟩
+    cases hd : dirDist G u v with
+    | top => simp
+    | coe d =>
+      have hd0 : d ≠ 0 := by
+        rintro rfl
+        exact hne ((dirDist_eq_zero_iff G u v).1 hd)
+      exact_mod_cast (show 1 ≤ d by omega)
+
+omit [Fintype V] in
+/-- **Hypothesis-Free Power-Girth Law:**
+If `G` has no directed cycle of length `≤ q` and `s * t ≤ q`, then the `t`-th directed distance
+power `digraphPower G t` has no directed cycle of length `≤ s` (no `1 ≤ t` or `1 ≤ s` assumption
+needed). -/
+theorem digraphPower_qFree_of_mul_le (G : Digraph V) {q s t : ℕ}
+    (hQ : QFree G q) (hst : s * t ≤ q) :
+    QFree (digraphPower G t) s := by
+  intro m hm1 hms ⟨v, hcyc⟩
   rcases digraphPower_walk_to_walk G hcyc with ⟨ℓ, hℓ1, hℓle, hwalk⟩
-  have hℓq : ℓ ≤ q := by
-    have h1 : m * t ≤ (q / t) * t := Nat.mul_le_mul_right t hmle
-    have h2 : (q / t) * t ≤ q := Nat.div_mul_le_self q t
-    omega
-  have _ := ht
-  exact hQ ℓ (by omega) hℓq ⟨v, hwalk⟩
+  have hmt : m * t ≤ s * t := Nat.mul_le_mul_right t hms
+  exact hQ ℓ (by omega) (by omega) ⟨v, hwalk⟩
+
+omit [Fintype V] in
+/-- Quotient form of the Power-Girth Law (no `1 ≤ t` hypothesis required):
+`QFree G q → QFree (digraphPower G t) (q / t)`. -/
+theorem digraphPower_qFree_div (G : Digraph V) {q t : ℕ} (hQ : QFree G q) :
+    QFree (digraphPower G t) (q / t) :=
+  digraphPower_qFree_of_mul_le G hQ (Nat.div_mul_le_self q t)
+
+omit [Fintype V] in
+/-- If `G` has no directed cycle of length `≤ q`, then `digraphPower G t` (`1 ≤ t`) has no
+directed cycle of length `≤ q / t` (backward-compatible wrapper for `digraphPower_qFree_div`). -/
+theorem digraphPower_qFree (G : Digraph V) {q t : ℕ} (hQ : QFree G q) (_ht : 1 ≤ t) :
+    QFree (digraphPower G t) (q / t) :=
+  digraphPower_qFree_div G hQ
+
+omit [Fintype V] in
+/-- Orientation inheritance of the `t`-th power without a positivity assumption on `t`:
+`2 * t ≤ q → QFree G q → IsOriented (digraphPower G t)`. -/
+theorem digraphPower_isOriented_of_two_mul_le (G : Digraph V) {q t : ℕ}
+    (hQ : QFree G q) (h2t : 2 * t ≤ q) : IsOriented (digraphPower G t) :=
+  (qFree_two_iff_isOriented _).1 (digraphPower_qFree_of_mul_le G hQ h2t)
 
 omit [Fintype V] in
 lemma digraphPower_isOriented (G : Digraph V) {q t : ℕ} (hQ : QFree G q)
-    (ht : 1 ≤ t) (h2t : 2 * t ≤ q) : IsOriented (digraphPower G t) := by
-  rw [← qFree_two_iff_isOriented]
-  have h2le : 2 ≤ q / t := (Nat.le_div_iff_mul_le ht).2 (by omega)
-  intro m hm1 hm2
-  exact digraphPower_qFree G hQ ht m hm1 (le_trans hm2 h2le)
+    (_ht : 1 ≤ t) (h2t : 2 * t ≤ q) : IsOriented (digraphPower G t) :=
+  digraphPower_isOriented_of_two_mul_le G hQ h2t
 
 lemma digraphPower_outN_eq (G : Digraph V) (u : V) (t : ℕ) :
     (digraphPower G t).outN {u} = outBall G u t \ {u} := by
@@ -4660,6 +4702,88 @@ theorem weighted_outBall_shell_contraction_bridge [Nonempty V] (G : Digraph V)
       have hu := hgood u
       rwa [outLayer_one, outBall_sdiff_one_eq_qOutShell] at hu
     exact allQ_weighted_shell_contraction hq hQ hce
+
+/-! ### Layered-Power Degree-Inheritance Framework -/
+
+/-- Exact out-degree of `u` in `digraphPower G t`: equals the punctured `t`-out-ball cardinality
+`|B_t^+(u) \ {u}|`. -/
+lemma digraphPower_outDeg_eq (G : Digraph V) (u : V) (t : ℕ) :
+    outDeg (digraphPower G t) u = (outBall G u t \ {u}).card := by
+  unfold outDeg
+  rw [digraphPower_outN_eq]
+
+/-- Equivalent form `outDeg (digraphPower G t) u = |B_t^+(u)| - 1`. -/
+lemma digraphPower_outDeg_eq_sub_one (G : Digraph V) (u : V) (t : ℕ) :
+    outDeg (digraphPower G t) u = (outBall G u t).card - 1 := by
+  rw [digraphPower_outDeg_eq, Finset.card_sdiff_of_subset
+    (Finset.singleton_subset_iff.2 (self_mem_outBall G u t)), Finset.card_singleton]
+
+/-- Exact sum of out-degrees in `digraphPower G t` (for average-out-degree inheritance). -/
+lemma digraphPower_sum_outDeg_eq (G : Digraph V) (t : ℕ) :
+    ∑ u : V, outDeg (digraphPower G t) u = ∑ u : V, (outBall G u t \ {u}).card :=
+  Finset.sum_congr rfl fun u _ => digraphPower_outDeg_eq G u t
+
+/-- Weighted out-degree of `u` in `digraphPower G t`: equals `w(B_t^+(u) \ {u})`. -/
+lemma digraphPower_wOutDeg_eq (G : Digraph V) (w : V → ℝ) (u : V) (t : ℕ) :
+    wOutDeg (digraphPower G t) w u = wSet w (outBall G u t \ {u}) := by
+  unfold wOutDeg
+  rw [digraphPower_outN_eq]
+
+/-- Minimum punctured `t`-out-ball size `r_t(G) = min_v |B_t^+(v) \ {v}|` on nonempty digraphs. -/
+noncomputable def minPuncturedOutBallCard [Nonempty V] (G : Digraph V) (t : ℕ) : ℕ :=
+  Finset.univ.inf' Finset.univ_nonempty fun u : V => (outBall G u t \ {u}).card
+
+lemma minPuncturedOutBallCard_le [Nonempty V] (G : Digraph V) (t : ℕ) (u : V) :
+    minPuncturedOutBallCard G t ≤ (outBall G u t \ {u}).card :=
+  Finset.inf'_le (fun v : V => (outBall G v t \ {v}).card) (Finset.mem_univ u)
+
+lemma minPuncturedOutBallCard_le_outDeg [Nonempty V] (G : Digraph V) (t : ℕ) (u : V) :
+    minPuncturedOutBallCard G t ≤ outDeg (digraphPower G t) u := by
+  rw [digraphPower_outDeg_eq]
+  exact minPuncturedOutBallCard_le G t u
+
+lemma exists_eq_minPuncturedOutBallCard [Nonempty V] (G : Digraph V) (t : ℕ) :
+    ∃ u : V, (outBall G u t \ {u}).card = minPuncturedOutBallCard G t := by
+  obtain ⟨u, _, hu⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty
+    (fun v : V => (outBall G v t \ {v}).card)
+  exact ⟨u, hu.symm⟩
+
+/-- **General Layered-Power Degree-Inheritance Lemma:**
+If `G` is `QFree G q`, `s * t ≤ q`, and every vertex has punctured `t`-out-ball of size at least
+`r`, then `digraphPower G t` is `QFree s` with minimum out-degree at least `r`, and consequently
+inherits ANY girth–out-degree bound `P s r |V|` valid for all `QFree s` digraphs on `V`. -/
+theorem layered_power_degree_inheritance (G : Digraph V) {q s t r : ℕ}
+    (hQ : QFree G q) (hst : s * t ≤ q)
+    (hball : ∀ u : V, r ≤ (outBall G u t \ {u}).card)
+    {P : ℕ → ℕ → ℕ → Prop}
+    (hbound : ∀ H : Digraph V, QFree H s → (∀ u : V, r ≤ outDeg H u) →
+      P s r (Fintype.card V)) :
+    P s r (Fintype.card V) :=
+  hbound (digraphPower G t) (digraphPower_qFree_of_mul_le G hQ hst)
+    (fun u => (digraphPower_outDeg_eq G u t).symm ▸ hball u)
+
+/-- **Quotient-Radius Specialization (`s = q / t`, `r = r_t(G)`):**
+Every nonempty `QFree G q` digraph immediately inherits any girth–out-degree bound `P (q / t) r_t |V|`
+at radius `t`, where `r_t = min_v |B_t^+(v) \ {v}|`. -/
+theorem layered_power_minBall_inheritance [Nonempty V] (G : Digraph V) {q t : ℕ}
+    (hQ : QFree G q) {P : ℕ → ℕ → ℕ → Prop}
+    (hbound : ∀ H : Digraph V, QFree H (q / t) →
+      (∀ u : V, minPuncturedOutBallCard G t ≤ outDeg H u) →
+      P (q / t) (minPuncturedOutBallCard G t) (Fintype.card V)) :
+    P (q / t) (minPuncturedOutBallCard G t) (Fintype.card V) :=
+  layered_power_degree_inheritance G hQ (Nat.div_mul_le_self q t)
+    (minPuncturedOutBallCard_le G t) hbound
+
+/-- **Average-Out-Degree Layered-Power Inheritance Lemma:**
+If `G` is `QFree G q` and `s * t ≤ q`, then `digraphPower G t` inherits any girth–total-out-degree
+bound `P s (∑_u |B_t^+(u) \ {u}|) |V|` valid for all `QFree s` digraphs on `V`. -/
+theorem layered_power_avgOutDeg_inheritance (G : Digraph V) {q s t : ℕ}
+    (hQ : QFree G q) (hst : s * t ≤ q)
+    {P : ℕ → ℕ → ℕ → Prop}
+    (hbound : ∀ H : Digraph V, QFree H s → P s (∑ u : V, outDeg H u) (Fintype.card V)) :
+    P s (∑ u : V, (outBall G u t \ {u}).card) (Fintype.card V) := by
+  rw [← digraphPower_sum_outDeg_eq G t]
+  exact hbound (digraphPower G t) (digraphPower_qFree_of_mul_le G hQ hst)
 
 end GaloisBridges
 

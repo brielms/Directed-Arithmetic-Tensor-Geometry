@@ -38,11 +38,15 @@ for Directed Arithmetic Tensor Geometry (DATG) — zero conjecture-specific spec
 4. **Cut-Vertex / Block-Tree Random-DAG Coupling Lemma**:
    - `cutVertex_randomDAG_gluing`: marginal thinning at a cut vertex + conditional bit coupling
      preserving arbitrary random-DAG marginal floor `p ∈ (0, 1]`.
-5. **Graph Minors, Minimum-Degree-`≥ 3` Subdivisions, & Dirac's `$K_4$-Minor-Free` Characterization**:
+5. **Graph Minors, Minimum-Degree-`≥ 3` Subdivisions, & Dirac–Duffin `$K_4$-Minor-Free` Characterization**:
    - `undirDeg`, `HasUndirCycleOfLen`, `IsUndirWalk`.
    - `HasMinDeg3Subdiv`, `HasMinor`, `HasK4Minor`, `K4MinorFree`, `hasMinor_trans`, `hasMinor_induce`.
    - `hasMinor_of_hasMinDeg3Subdiv`, `exists_undirCycle_of_minDeg_ge_two`, and Dirac's theorem
      `exists_deg_le_two_outside_clique_of_k4MinorFree`.
+   - Complete equivalence `k4MinorFree_iff_isPartialTwoTree` (`K4MinorFree G ↔ IsPartialKTree G 2`),
+     general clique-minor exclusion `isPartialKTree_no_completeMinor`, and `K₄`-minor-free
+     corollaries (`k4MinorFree_hasTreeDecomp`, `k4MinorFree_three_colorable`,
+     `k4MinorFree_randomDAG_two_thirds`).
 -/
 
 namespace DATG.Core.DirectedTreewidth
@@ -4326,6 +4330,703 @@ theorem exists_deg_le_two_outside_clique_of_k4MinorFree.{u} :
       · exact he31
       · exact he32
       · exact (hne rfl).elim
+
+/-! ### Complete Characterization: `K4MinorFree G ↔ IsPartialKTree G 2` -/
+
+/-- Spanning-subgraph monotonicity of `HasMinor`: if `G₁ ≤ G₂`, every minor of `G₁` is a minor of `G₂`. -/
+lemma hasMinor_of_le [Fintype V] [DecidableEq V] {W : Type*}
+    {G₁ G₂ : SimpleGraph V} {H : SimpleGraph W} (hle : G₁ ≤ G₂) (hm : HasMinor G₁ H) :
+    HasMinor G₂ H := by
+  rcases hm with ⟨br, hne, hdisj, hconn, hadj⟩
+  refine ⟨br, hne, hdisj, fun w => ?_, fun w₁ w₂ h => ?_⟩
+  · refine @SimpleGraph.Connected.mk _ _ (fun x y => ?_) (hne w).to_subtype
+    obtain ⟨p⟩ := (hconn w) x y
+    let φ : (G₁.induce (br w : Set V)) →g (G₂.induce (br w : Set V)) :=
+      ⟨id, fun hab => hle hab⟩
+    exact ⟨p.map φ⟩
+  · obtain ⟨u, hu, v, hv, huv⟩ := hadj w₁ w₂ h
+    exact ⟨u, hu, v, hv, hle huv⟩
+
+/-- Transporting `HasMinor` across a graph isomorphism on the host graph. -/
+lemma hasMinor_of_iso {V₁ V₂ W : Type*} [Fintype V₁] [DecidableEq V₁] [Fintype V₂] [DecidableEq V₂]
+    {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂} {H : SimpleGraph W}
+    (e : G₁ ≃g G₂) (hm : HasMinor G₁ H) : HasMinor G₂ H := by
+  rcases hm with ⟨br, hne, hdisj, hconn, hadj⟩
+  refine ⟨fun w => (br w).image e, fun w => (hne w).image e, ?_, fun w => ?_, fun w₁ w₂ h => ?_⟩
+  · intro w₁ w₂ hw
+    rw [Finset.disjoint_left]
+    intro x hx1 hx2
+    obtain ⟨a₁, ha1, rfl⟩ := Finset.mem_image.mp hx1
+    obtain ⟨a₂, ha2, heq⟩ := Finset.mem_image.mp hx2
+    exact Finset.disjoint_left.mp (hdisj hw) ha1 (e.injective heq ▸ ha2)
+  · refine @SimpleGraph.Connected.mk _ _ (fun x y => ?_) ((hne w).image e).to_subtype
+    obtain ⟨ax, hax, hxEq⟩ := Finset.mem_image.mp x.2
+    obtain ⟨ay, hay, hyEq⟩ := Finset.mem_image.mp y.2
+    obtain ⟨p⟩ := (hconn w) ⟨ax, hax⟩ ⟨ay, hay⟩
+    let φ : (G₁.induce (br w : Set V₁)) →g (G₂.induce (((br w).image e : Finset V₂) : Set V₂)) :=
+      ⟨fun z => ⟨e z.1, Finset.mem_image.mpr ⟨z.1, z.2, rfl⟩⟩,
+        fun {a b} hab => e.map_adj_iff.mpr (show G₁.Adj a.1 b.1 from hab)⟩
+    have hr : (G₂.induce (((br w).image e : Finset V₂) : Set V₂)).Reachable
+        ⟨e ax, Finset.mem_image.mpr ⟨ax, hax, rfl⟩⟩
+        ⟨e ay, Finset.mem_image.mpr ⟨ay, hay, rfl⟩⟩ := (p.map φ).reachable
+    have hx' : (⟨e ax, Finset.mem_image.mpr ⟨ax, hax, rfl⟩⟩ : (((br w).image e : Finset V₂) : Set V₂)) = x :=
+      Subtype.ext hxEq
+    have hy' : (⟨e ay, Finset.mem_image.mpr ⟨ay, hay, rfl⟩⟩ : (((br w).image e : Finset V₂) : Set V₂)) = y :=
+      Subtype.ext hyEq
+    rwa [hx', hy'] at hr
+  · obtain ⟨u, hu, v, hv, huv⟩ := hadj w₁ w₂ h
+    exact ⟨e u, Finset.mem_image.mpr ⟨u, hu, rfl⟩, e v, Finset.mem_image.mpr ⟨v, hv, rfl⟩,
+      e.map_adj_iff.mpr huv⟩
+
+/-- Transporting `IsPartialKTree` across a graph isomorphism. -/
+lemma isPartialKTree_of_iso {V₁ V₂ : Type*} [Fintype V₁] [Fintype V₂]
+    {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂} {k : ℕ}
+    (e : G₁ ≃g G₂) (h : IsPartialKTree G₁ k) : IsPartialKTree G₂ k := by
+  rcases h with ⟨H₁, ⟨ord₁, hord₁⟩, hle⟩
+  let H₂ : SimpleGraph V₂ :=
+    { Adj := fun u v => H₁.Adj (e.symm u) (e.symm v)
+      symm := ⟨fun _ _ hab => hab.symm⟩
+      loopless := ⟨fun u hu => H₁.loopless.irrefl _ hu⟩ }
+  let eqCard : Fin (Fintype.card V₂) ≃ Fin (Fintype.card V₁) :=
+    (Fin.castOrderIso (Fintype.card_congr e.toEquiv.symm)).toEquiv
+  let ord₂ : Fin (Fintype.card V₂) ≃ V₂ := eqCard.trans (ord₁.trans e.toEquiv)
+  refine ⟨H₂, ⟨ord₂, fun i => ?_⟩, fun u v huv => hle (e.symm.map_adj_iff.mpr huv)⟩
+  have hsim : ∀ j : Fin (Fintype.card V₂), e.symm (ord₂ j) = ord₁ (eqCard j) := fun j => by
+    simp [ord₂]
+  refine ⟨fun j₁ j₂ h1 h2 hne ha1 ha2 => ?_, ?_⟩
+  · simp only [H₂, hsim] at ha1 ha2 ⊢
+    exact (hord₁ (eqCard i)).1 (eqCard j₁) (eqCard j₂) h1 h2
+      (fun h => hne (eqCard.injective h)) ha1 ha2
+  · have hbij :
+        (Finset.univ.filter (fun j : Fin (Fintype.card V₂) => j < i ∧ H₂.Adj (ord₂ j) (ord₂ i))).card =
+        (Finset.univ.filter (fun j : Fin (Fintype.card V₁) =>
+          j < eqCard i ∧ H₁.Adj (ord₁ j) (ord₁ (eqCard i)))).card := by
+      refine Finset.card_bij (fun j _ => eqCard j) ?_ ?_ ?_
+      · intro j hj
+        rcases Finset.mem_filter.mp hj with ⟨_, hlt, hadj⟩
+        simp only [H₂, hsim] at hadj
+        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt, hadj⟩
+      · intro a _ b _ h; exact eqCard.injective h
+      · intro j hj
+        rcases Finset.mem_filter.mp hj with ⟨_, hlt, hadj⟩
+        refine ⟨eqCard.symm j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, ?_⟩, eqCard.apply_symm_apply j⟩
+        · change (eqCard.symm j).val < i.val
+          have hlt' : j.val < (eqCard i).val := hlt
+          simpa [eqCard] using hlt'
+        · simp only [H₂, hsim, Equiv.apply_symm_apply]; exact hadj
+    exact hbij.trans (hord₁ (eqCard i)).2
+
+/-- Key minor-reduction step for simplicial vertices: if `v` is a simplicial vertex of degree `≤ k`
+in `G` (its neighborhood is a clique of size `≤ k`), then any `K_{k + 2}`-minor of `G` restricts to
+a `K_{k + 2}`-minor of `G - v`. -/
+private lemma hasCompleteMinor_delete_simplicial {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} {k : ℕ} {v : V}
+    (hdeg : (Finset.univ.filter (G.Adj v)).card ≤ k)
+    (hsimp : ∀ x y : V, G.Adj v x → G.Adj v y → x ≠ y → G.Adj x y)
+    (hm : HasMinor G (⊤ : SimpleGraph (Fin (k + 2)))) :
+    HasMinor (G.induce ({u : V | u ≠ v})) (⊤ : SimpleGraph (Fin (k + 2))) := by
+  rcases hm with ⟨br, hne, hdisj, hconn, hadj⟩
+  let Gdel : SimpleGraph {u : V // u ≠ v} := G.induce {u : V | u ≠ v}
+  by_cases hv : ∃ r₀ : Fin (k + 2), v ∈ br r₀
+  · obtain ⟨r₀, hr₀⟩ := hv
+    have hv_not_other : ∀ r : Fin (k + 2), r ≠ r₀ → v ∉ br r := fun r hr hvr =>
+      Finset.disjoint_left.mp (hdisj hr) hvr hr₀
+    -- `br r₀` cannot be `{v}` because `v` would need `k + 1` distinct neighbors in the other branches!
+    have hB'_ne : ((br r₀).erase v).Nonempty := by
+      by_contra hemp
+      rw [Finset.not_nonempty_iff_eq_empty] at hemp
+      have hbr_eq : br r₀ = {v} := by
+        ext x; simp only [Finset.mem_singleton]
+        constructor
+        · intro hx
+          by_contra hxv
+          exact Finset.notMem_empty x (hemp ▸ Finset.mem_erase.mpr ⟨hxv, hx⟩)
+        · rintro rfl; exact hr₀
+      have hpick : ∀ r ∈ (Finset.univ.erase r₀ : Finset (Fin (k + 2))),
+          ∃ y ∈ br r, G.Adj v y := by
+        intro r hr
+        have hne_r : r₀ ≠ r := (Finset.ne_of_mem_erase hr).symm
+        obtain ⟨x, hx, y, hy, hxy⟩ := hadj r₀ r hne_r
+        rw [hbr_eq, Finset.mem_singleton] at hx
+        subst hx
+        exact ⟨y, hy, hxy⟩
+      let f : Fin (k + 2) → V := fun r =>
+        if hr : r ∈ Finset.univ.erase r₀ then (hpick r hr).choose else v
+      have hcard_le : (Finset.univ.erase r₀ : Finset (Fin (k + 2))).card ≤
+          (Finset.univ.filter (G.Adj v)).card := by
+        refine Finset.card_le_card_of_injOn f ?_ ?_
+        · intro r hr
+          have hr' : r ∈ Finset.univ.erase r₀ := hr
+          dsimp only [f]; rw [dite_eq_left hr']
+          exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hpick r hr').choose_spec.2⟩
+        · intro r₁ h1 r₂ h2 heq
+          have h1' : r₁ ∈ Finset.univ.erase r₀ := h1
+          have h2' : r₂ ∈ Finset.univ.erase r₀ := h2
+          dsimp only [f] at heq; rw [dite_eq_left h1', dite_eq_left h2'] at heq
+          by_contra hne_r
+          exact Finset.disjoint_left.mp (hdisj hne_r) (hpick r₁ h1').choose_spec.1
+            (heq ▸ (hpick r₂ h2').choose_spec.1)
+      rw [Finset.card_erase_of_mem (Finset.mem_univ r₀), Finset.card_univ, Fintype.card_fin] at hcard_le
+      omega
+    -- Because `G.induce (br r₀)` is connected, `v` has a neighbor `u₀ ∈ (br r₀).erase v`!
+    obtain ⟨u₀, hu₀B, hvu₀⟩ : ∃ u₀ ∈ (br r₀).erase v, G.Adj v u₀ := by
+      obtain ⟨x₀, hx₀⟩ := hB'_ne
+      obtain ⟨w⟩ := (hconn r₀) ⟨v, hr₀⟩ ⟨x₀, Finset.mem_of_mem_erase hx₀⟩
+      have hstep : ∀ {a b : (br r₀ : Set V)}, (G.induce (br r₀ : Set V)).Walk a b →
+          a.1 = v → b.1 ≠ v → ∃ u ∈ (br r₀).erase v, G.Adj v u := by
+        intro a b p
+        induction p with
+        | nil => intro ha hb; exact absurd ha hb
+        | @cons a m b ham rest ih =>
+          intro ha hb
+          by_cases hmv : m.1 = v
+          · exact ih hmv hb
+          · exact ⟨m.1, Finset.mem_erase.mpr ⟨hmv, m.2⟩, ha ▸ ham⟩
+      exact hstep w rfl (Finset.ne_of_mem_erase hx₀)
+    let liftS : Finset V → Finset {u : V // u ≠ v} :=
+      fun S => Finset.univ.filter (fun x : {u : V // u ≠ v} => x.1 ∈ S)
+    let br' : Fin (k + 2) → Finset {u : V // u ≠ v} :=
+      fun r => if r = r₀ then liftS ((br r₀).erase v) else liftS (br r)
+    have hmem_br' : ∀ (r : Fin (k + 2)) (x : {u : V // u ≠ v}),
+        x ∈ br' r ↔ x.1 ∈ br r := by
+      intro r x
+      dsimp only [br', liftS]
+      split_ifs with hr
+      · subst hr; simp [x.2]
+      · simp
+    refine ⟨br', ?_, ?_, ?_, ?_⟩
+    · intro r
+      by_cases hr : r = r₀
+      · subst r
+        exact ⟨⟨u₀, Finset.ne_of_mem_erase hu₀B⟩, (hmem_br' r₀ _).mpr (Finset.mem_of_mem_erase hu₀B)⟩
+      · obtain ⟨x, hx⟩ := hne r
+        have hxv : x ≠ v := fun h => hv_not_other r hr (h ▸ hx)
+        exact ⟨⟨x, hxv⟩, (hmem_br' r ⟨x, hxv⟩).mpr hx⟩
+    · intro r₁ r₂ hr
+      rw [Finset.disjoint_left]
+      intro x hx1 hx2
+      exact Finset.disjoint_left.mp (hdisj hr) ((hmem_br' r₁ x).mp hx1) ((hmem_br' r₂ x).mp hx2)
+    · intro r
+      by_cases hr : r = r₀
+      · subst r
+        have hne_r0 : Nonempty (br' r₀ : Set {u : V // u ≠ v}) :=
+          ⟨⟨⟨u₀, Finset.ne_of_mem_erase hu₀B⟩, (hmem_br' r₀ _).mpr (Finset.mem_of_mem_erase hu₀B)⟩⟩
+        -- Shortcut any walk through `v` using the clique property `hsimp`!
+        have hshortcut : ∀ (len : ℕ) {a b : (br r₀ : Set V)} (p : (G.induce (br r₀ : Set V)).Walk a b),
+            p.length ≤ len → (ha : a.1 ≠ v) → (hb : b.1 ≠ v) →
+            (Gdel.induce (br' r₀ : Set {u : V // u ≠ v})).Reachable
+              ⟨⟨a.1, ha⟩, (hmem_br' r₀ ⟨a.1, ha⟩).mpr a.2⟩
+              ⟨⟨b.1, hb⟩, (hmem_br' r₀ ⟨b.1, hb⟩).mpr b.2⟩ := by
+          intro len
+          induction len with
+          | zero =>
+            intro a b p hlen ha hb
+            cases p with
+            | nil => exact SimpleGraph.Reachable.refl _
+            | cons _ _ => simp at hlen
+          | succ m ih =>
+            intro a b p hlen ha hb
+            cases p with
+            | nil => exact SimpleGraph.Reachable.refl _
+            | @cons a x b hax rest =>
+              by_cases hxv : x.1 = v
+              · cases rest with
+                | nil => exact absurd hxv hb
+                | @cons _ c _ hxc rest' =>
+                  have hcv : c.1 ≠ v := fun h => by
+                    have hvv : G.Adj x.1 c.1 := hxc
+                    rw [hxv, h] at hvv
+                    exact G.loopless.irrefl v hvv
+                  have hlen' : rest'.length ≤ m := by simp at hlen; omega
+                  have hrec := ih rest' hlen' hcv hb
+                  by_cases hac : a.1 = c.1
+                  · have heq : (⟨⟨a.1, ha⟩, (hmem_br' r₀ ⟨a.1, ha⟩).mpr a.2⟩ :
+                        (br' r₀ : Set {u : V // u ≠ v})) =
+                        ⟨⟨c.1, hcv⟩, (hmem_br' r₀ ⟨c.1, hcv⟩).mpr c.2⟩ :=
+                      Subtype.ext (Subtype.ext hac)
+                    rwa [heq]
+                  · have hstep : (Gdel.induce (br' r₀ : Set {u : V // u ≠ v})).Adj
+                        ⟨⟨a.1, ha⟩, (hmem_br' r₀ ⟨a.1, ha⟩).mpr a.2⟩
+                        ⟨⟨c.1, hcv⟩, (hmem_br' r₀ ⟨c.1, hcv⟩).mpr c.2⟩ :=
+                      hsimp a.1 c.1 (hxv ▸ hax.symm) (hxv ▸ hxc) hac
+                    exact (SimpleGraph.Adj.reachable hstep).trans hrec
+              · have hlen' : rest.length ≤ m := by simp at hlen; omega
+                have hstep : (Gdel.induce (br' r₀ : Set {u : V // u ≠ v})).Adj
+                    ⟨⟨a.1, ha⟩, (hmem_br' r₀ ⟨a.1, ha⟩).mpr a.2⟩
+                    ⟨⟨x.1, hxv⟩, (hmem_br' r₀ ⟨x.1, hxv⟩).mpr x.2⟩ := hax
+                exact (SimpleGraph.Adj.reachable hstep).trans (ih rest hlen' hxv hb)
+        refine @SimpleGraph.Connected.mk _ _ (fun x y => ?_) hne_r0
+        obtain ⟨p⟩ := (hconn r₀) ⟨x.1.1, (hmem_br' r₀ x.1).mp x.2⟩ ⟨y.1.1, (hmem_br' r₀ y.1).mp y.2⟩
+        exact hshortcut p.length p le_rfl x.1.2 y.1.2
+      · obtain ⟨x₀, hx₀⟩ := hne r
+        have hx₀v : x₀ ≠ v := fun h => hv_not_other r hr (h ▸ hx₀)
+        refine @SimpleGraph.Connected.mk _ _ (fun x y => ?_)
+          ⟨⟨⟨x₀, hx₀v⟩, (hmem_br' r ⟨x₀, hx₀v⟩).mpr hx₀⟩⟩
+        obtain ⟨p⟩ := (hconn r) ⟨x.1.1, (hmem_br' r x.1).mp x.2⟩ ⟨y.1.1, (hmem_br' r y.1).mp y.2⟩
+        let φ : (G.induce (br r : Set V)) →g (Gdel.induce (br' r : Set {u : V // u ≠ v})) :=
+          ⟨fun z =>
+            let hzv : z.1 ≠ v := fun h => hv_not_other r hr (h ▸ z.2)
+            ⟨⟨z.1, hzv⟩, (hmem_br' r ⟨z.1, hzv⟩).mpr z.2⟩,
+           fun hab => hab⟩
+        exact (p.map φ).reachable
+    · intro r₁ r₂ hr
+      obtain ⟨a, ha, b, hb, hab⟩ := hadj r₁ r₂ hr
+      by_cases hav : a = v
+      · subst a
+        have hr1 : r₁ = r₀ := by
+          by_contra hne1
+          exact hv_not_other r₁ hne1 ha
+        subst r₁
+        have hbv : b ≠ v := (G.ne_of_adj hab).symm
+        have hu0b : u₀ ≠ b := fun h =>
+          Finset.disjoint_left.mp (hdisj hr) (Finset.mem_of_mem_erase hu₀B) (h ▸ hb)
+        exact ⟨⟨u₀, Finset.ne_of_mem_erase hu₀B⟩,
+          (hmem_br' r₀ _).mpr (Finset.mem_of_mem_erase hu₀B),
+          ⟨b, hbv⟩, (hmem_br' r₂ _).mpr hb, hsimp u₀ b hvu₀ hab hu0b⟩
+      · by_cases hbv : b = v
+        · subst b
+          have hr2 : r₂ = r₀ := by
+            by_contra hne2
+            exact hv_not_other r₂ hne2 hb
+          subst r₂
+          have hau0 : a ≠ u₀ := fun h =>
+            Finset.disjoint_left.mp (hdisj hr) ha (h ▸ Finset.mem_of_mem_erase hu₀B)
+          exact ⟨⟨a, hav⟩, (hmem_br' r₁ _).mpr ha,
+            ⟨u₀, Finset.ne_of_mem_erase hu₀B⟩,
+            (hmem_br' r₀ _).mpr (Finset.mem_of_mem_erase hu₀B),
+            hsimp a u₀ hab.symm hvu₀ hau0⟩
+        · exact ⟨⟨a, hav⟩, (hmem_br' r₁ _).mpr ha, ⟨b, hbv⟩, (hmem_br' r₂ _).mpr hb, hab⟩
+  · push Not at hv
+    let liftS : Finset V → Finset {u : V // u ≠ v} :=
+      fun S => Finset.univ.filter (fun x : {u : V // u ≠ v} => x.1 ∈ S)
+    refine ⟨fun r => liftS (br r), ?_, ?_, ?_, ?_⟩
+    · intro r
+      obtain ⟨x, hx⟩ := hne r
+      have hxv : x ≠ v := fun h => hv r (h ▸ hx)
+      exact ⟨⟨x, hxv⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩⟩
+    · intro r₁ r₂ hr
+      rw [Finset.disjoint_left]
+      intro x hx1 hx2
+      exact Finset.disjoint_left.mp (hdisj hr) (Finset.mem_filter.mp hx1).2 (Finset.mem_filter.mp hx2).2
+    · intro r
+      obtain ⟨x₀, hx₀⟩ := hne r
+      have hx₀v : x₀ ≠ v := fun h => hv r (h ▸ hx₀)
+      refine @SimpleGraph.Connected.mk _ _ (fun x y => ?_)
+        ⟨⟨⟨x₀, hx₀v⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx₀⟩⟩⟩
+      obtain ⟨p⟩ := (hconn r) ⟨x.1.1, (Finset.mem_filter.mp x.2).2⟩ ⟨y.1.1, (Finset.mem_filter.mp y.2).2⟩
+      let φ : (G.induce (br r : Set V)) →g (Gdel.induce (liftS (br r) : Set {u : V // u ≠ v})) :=
+        ⟨fun z =>
+          let hzv : z.1 ≠ v := fun h => hv r (h ▸ z.2)
+          ⟨⟨z.1, hzv⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, z.2⟩⟩,
+         fun hab => hab⟩
+      exact (p.map φ).reachable
+    · intro r₁ r₂ hr
+      obtain ⟨a, ha, b, hb, hab⟩ := hadj r₁ r₂ hr
+      have hav : a ≠ v := fun h => hv r₁ (h ▸ ha)
+      have hbv : b ≠ v := fun h => hv r₂ (h ▸ hb)
+      exact ⟨⟨a, hav⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha⟩,
+        ⟨b, hbv⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hb⟩, hab⟩
+
+/-- **General Partial `k`-Tree Clique-Minor Exclusion:**
+no partial `k`-tree contains a `K_{k + 2}`-minor. -/
+theorem isPartialKTree_no_completeMinor {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} {k : ℕ} (hG : IsPartialKTree G k) :
+    ¬ HasMinor G (⊤ : SimpleGraph (Fin (k + 2))) := by
+  suffices hfin : ∀ (n : ℕ) (H : SimpleGraph (Fin n)),
+      (∀ i : Fin n,
+        (∀ j₁ j₂ : Fin n, j₁ < i → j₂ < i → j₁ ≠ j₂ →
+          H.Adj j₁ i → H.Adj j₂ i → H.Adj j₁ j₂) ∧
+        (Finset.univ.filter (fun j : Fin n => j < i ∧ H.Adj j i)).card ≤ k) →
+      ¬ HasMinor H (⊤ : SimpleGraph (Fin (k + 2))) by
+    rcases hG with ⟨H, ⟨ord, hord⟩, hle⟩
+    intro hm
+    have hmH : HasMinor H (⊤ : SimpleGraph (Fin (k + 2))) := hasMinor_of_le hle hm
+    let Hfin : SimpleGraph (Fin (Fintype.card V)) :=
+      { Adj := fun i j => H.Adj (ord i) (ord j)
+        symm := ⟨fun _ _ h => h.symm⟩
+        loopless := ⟨fun i h => H.loopless.irrefl _ h⟩ }
+    let eIso : H ≃g Hfin :=
+      { toEquiv := ord.symm
+        map_rel_iff' := fun {a b} => by simp [Hfin] }
+    exact hfin (Fintype.card V) Hfin (fun i =>
+      ⟨(hord i).1, (hord i).2 ▸ min_le_right _ _⟩) (hasMinor_of_iso eIso hmH)
+  intro n
+  induction n with
+  | zero =>
+    intro H _ hm
+    rcases hm with ⟨br, hne, _, _, _⟩
+    obtain ⟨x, _⟩ := hne 0
+    exact Fin.elim0 x
+  | succ m ih =>
+    intro H hord hm
+    let v : Fin (m + 1) := Fin.last m
+    have hdeg_v : (Finset.univ.filter (H.Adj v)).card ≤ k := by
+      have hsub : Finset.univ.filter (H.Adj v) ⊆
+          Finset.univ.filter (fun j : Fin (m + 1) => j < v ∧ H.Adj j v) := by
+        intro j hj
+        have hja : H.Adj v j := (Finset.mem_filter.mp hj).2
+        have hjne : j ≠ v := (H.ne_of_adj hja).symm
+        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Fin.lt_last_iff_ne_last.mpr hjne, hja.symm⟩
+      exact (Finset.card_le_card hsub).trans (hord v).2
+    have hsimp_v : ∀ x y : Fin (m + 1), H.Adj v x → H.Adj v y → x ≠ y → H.Adj x y := by
+      intro x y hxv hyv hxy
+      have hxlt : x < v := Fin.lt_last_iff_ne_last.mpr (H.ne_of_adj hxv).symm
+      have hylt : y < v := Fin.lt_last_iff_ne_last.mpr (H.ne_of_adj hyv).symm
+      exact (hord v).1 x y hxlt hylt hxy hxv.symm hyv.symm
+    have hmdel := hasCompleteMinor_delete_simplicial hdeg_v hsimp_v hm
+    let Hprev : SimpleGraph (Fin m) :=
+      { Adj := fun a b => H.Adj a.castSucc b.castSucc
+        symm := ⟨fun _ _ h => h.symm⟩
+        loopless := ⟨fun a h => H.loopless.irrefl _ h⟩ }
+    let eDel : (H.induce {u : Fin (m + 1) | u ≠ v}) ≃g Hprev :=
+      { toEquiv :=
+          { toFun := fun x => ⟨x.1.val, by
+              have hne : x.1 ≠ Fin.last m := x.2
+              have hlt := Fin.lt_last_iff_ne_last.mpr hne
+              exact hlt⟩
+            invFun := fun i => ⟨i.castSucc, Fin.castSucc_ne_last i⟩
+            left_inv := fun x => Subtype.ext (Fin.ext rfl)
+            right_inv := fun i => Fin.ext rfl }
+        map_rel_iff' := fun {a b} => Iff.rfl }
+    have hord_prev : ∀ i : Fin m,
+        (∀ j₁ j₂ : Fin m, j₁ < i → j₂ < i → j₁ ≠ j₂ →
+          Hprev.Adj j₁ i → Hprev.Adj j₂ i → Hprev.Adj j₁ j₂) ∧
+        (Finset.univ.filter (fun j : Fin m => j < i ∧ Hprev.Adj j i)).card ≤ k := by
+      intro i
+      refine ⟨fun j₁ j₂ h1 h2 hne ha1 ha2 =>
+        (hord i.castSucc).1 j₁.castSucc j₂.castSucc h1 h2
+          (fun h => hne (Fin.castSucc_injective m h)) ha1 ha2, ?_⟩
+      have hle : (Finset.univ.filter (fun j : Fin m => j < i ∧ Hprev.Adj j i)).card ≤
+          (Finset.univ.filter (fun j : Fin (m + 1) => j < i.castSucc ∧ H.Adj j i.castSucc)).card := by
+        refine Finset.card_le_card_of_injOn Fin.castSucc ?_ ?_
+        · intro j hj
+          rcases Finset.mem_filter.mp hj with ⟨_, hlt, hadj⟩
+          exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt, hadj⟩
+        · intro a _ b _ h; exact Fin.castSucc_injective m h
+      exact hle.trans (hord i.castSucc).2
+    exact ih Hprev hord_prev (hasMinor_of_iso eDel hmdel)
+
+/-- **Reverse Direction:** every partial `2`-tree is `$K_4$-minor-free`. -/
+theorem isPartialTwoTree_k4MinorFree [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+    (hG : IsPartialKTree G 2) : K4MinorFree G :=
+  isPartialKTree_no_completeMinor hG
+
+/-- **Forward Direction:** every finite `$K_4$-minor-free` simple graph is a partial `2`-tree
+(proved by inductively eliminating a vertex of degree `≤ 2`, filling its neighbor pair as a graph
+minor, and completing via `isPartialKTree_of_simplicial_le`). -/
+theorem k4MinorFree_isPartialTwoTree [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+    (hfree : K4MinorFree G) : IsPartialKTree G 2 := by
+  suffices hfin : ∀ (n : ℕ) (G₀ : SimpleGraph (Fin n)), K4MinorFree G₀ → IsPartialKTree G₀ 2 by
+    let e := Fintype.equivFin V
+    let G₀ : SimpleGraph (Fin (Fintype.card V)) :=
+      { Adj := fun i j => G.Adj (e.symm i) (e.symm j)
+        symm := ⟨fun _ _ h => h.symm⟩
+        loopless := ⟨fun i h => G.loopless.irrefl _ h⟩ }
+    let eIso : G ≃g G₀ :=
+      { toEquiv := e
+        map_rel_iff' := fun {a b} => by simp [G₀] }
+    have hfree0 : K4MinorFree G₀ := fun hm => hfree (hasMinor_of_iso eIso.symm hm)
+    exact isPartialKTree_of_iso eIso.symm (hfin (Fintype.card V) G₀ hfree0)
+  intro n
+  induction n with
+  | zero =>
+    intro G₀ _
+    exact isPartialKTree_of_simplicial_le fun i => Fin.elim0 i
+  | succ m ih =>
+    intro G₀ hfree0
+    by_cases hm2 : m < 2
+    · -- `m + 1 ≤ 2`: any ordering has at most `1` earlier vertex, so it is vacuously 2-simplicial!
+      refine isPartialKTree_of_simplicial_le fun i => ⟨fun j₁ j₂ h1 h2 hne _ _ => ?_, ?_⟩
+      · have h1v : j₁.val < i.val := h1
+        have h2v : j₂.val < i.val := h2
+        have hi : i.val < m + 1 := i.isLt
+        exact absurd (Fin.ext (by omega)) hne
+      · calc (Finset.univ.filter (fun j : Fin (m + 1) => j < i ∧ G₀.Adj j i)).card
+            ≤ (Finset.univ : Finset (Fin (m + 1))).card := Finset.card_le_univ _
+          _ = m + 1 := Fintype.card_fin (m + 1)
+          _ ≤ 2 := by omega
+    · -- `3 ≤ m + 1`: Dirac's lemma yields a vertex `v` of degree `≤ 2`!
+      have h3 : 3 ≤ m + 1 := by omega
+      obtain ⟨v, _, _, hvdeg⟩ := exists_deg_le_two_outside_clique_of_k4MinorFree (m + 1) h3 G₀
+        (Fintype.card_fin (m + 1)) hfree0 ⟨0, by omega⟩ ⟨0, by omega⟩ (Or.inl rfl)
+      -- Delete `v` and add a fill edge between any two distinct neighbors of `v`!
+      let Gred : SimpleGraph (Fin m) :=
+        { Adj := fun a b =>
+            G₀.Adj (v.succAbove a) (v.succAbove b) ∨
+            (a ≠ b ∧ G₀.Adj v (v.succAbove a) ∧ G₀.Adj v (v.succAbove b))
+          symm := ⟨fun a b h => by
+            rcases h with h1 | ⟨hne, h1, h2⟩
+            · exact Or.inl h1.symm
+            · exact Or.inr ⟨hne.symm, h2, h1⟩⟩
+          loopless := ⟨fun a h => by
+            rcases h with h1 | ⟨hne, _, _⟩
+            · exact G₀.loopless.irrefl _ h1
+            · exact hne rfl⟩ }
+      have hminor : HasMinor G₀ Gred := by
+        by_cases hnbr : ∃ u₁ : Fin (m + 1), G₀.Adj v u₁
+        · obtain ⟨u₁, hvu₁⟩ := hnbr
+          let br : Fin m → Finset (Fin (m + 1)) :=
+            fun a => if v.succAbove a = u₁ then {u₁, v} else {v.succAbove a}
+          have hmem_self : ∀ a : Fin m, v.succAbove a ∈ br a := fun a => by
+            dsimp only [br]; split_ifs with h
+            · rw [h]; exact Finset.mem_insert_self u₁ {v}
+            · exact Finset.mem_singleton_self _
+          refine ⟨br, fun a => ⟨v.succAbove a, hmem_self a⟩, ?_, ?_, ?_⟩
+          · intro a b hab
+            have hsne : v.succAbove a ≠ v.succAbove b := fun h => hab (Fin.succAbove_right_injective h)
+            have hne_va : v ≠ v.succAbove a := (Fin.succAbove_ne v a).symm
+            have hne_vb : v ≠ v.succAbove b := (Fin.succAbove_ne v b).symm
+            dsimp only [br]
+            split_ifs with ha hb hb'
+            · exact absurd (ha.trans hb.symm) hsne
+            · rw [Finset.disjoint_right]
+              intro z hz1 hz2
+              have hzb : z = v.succAbove b := Finset.mem_singleton.mp hz1
+              subst hzb
+              rcases Finset.mem_insert.mp hz2 with h1 | h2
+              · exact hb h1
+              · exact hne_vb (Finset.mem_singleton.mp h2).symm
+            · rw [Finset.disjoint_left]
+              intro z hz1 hz2
+              have hza : z = v.succAbove a := Finset.mem_singleton.mp hz1
+              subst hza
+              rcases Finset.mem_insert.mp hz2 with h1 | h2
+              · exact ha h1
+              · exact hne_va (Finset.mem_singleton.mp h2).symm
+            · exact Finset.disjoint_singleton.mpr hsne
+          · intro a
+            by_cases ha : v.succAbove a = u₁
+            · have hbra : br a = {u₁, v} := by simp [br, ha]
+              rw [hbra]
+              refine @SimpleGraph.Connected.mk _ _ (fun x y => ?_)
+                ⟨⟨u₁, Finset.mem_insert_self u₁ {v}⟩⟩
+              have hreach_u1 : ∀ z : (({u₁, v} : Finset (Fin (m + 1))) : Set (Fin (m + 1))),
+                  (G₀.induce (({u₁, v} : Finset (Fin (m + 1))) : Set (Fin (m + 1)))).Reachable
+                    ⟨u₁, Finset.mem_insert_self u₁ {v}⟩ z := by
+                intro z
+                rcases Finset.mem_insert.mp z.2 with hzu | hzv
+                · have : z = ⟨u₁, Finset.mem_insert_self u₁ {v}⟩ := Subtype.ext hzu
+                  rw [this]
+                · have hzveq : z = ⟨v, Finset.mem_insert_of_mem (Finset.mem_singleton_self v)⟩ :=
+                    Subtype.ext (Finset.mem_singleton.mp hzv)
+                  rw [hzveq]
+                  exact SimpleGraph.Adj.reachable hvu₁.symm
+              exact (hreach_u1 x).symm.trans (hreach_u1 y)
+            · have hbra : br a = {v.succAbove a} := by simp [br, ha]
+              rw [hbra]
+              refine @SimpleGraph.Connected.mk _ _ (fun x y => ?_)
+                ⟨⟨v.succAbove a, Finset.mem_singleton_self _⟩⟩
+              have : x = y := Subtype.ext ((Finset.mem_singleton.mp x.2).trans
+                (Finset.mem_singleton.mp y.2).symm)
+              rw [this]
+          · intro a b hab
+            rcases hab with h1 | ⟨hne, ha, hb⟩
+            · exact ⟨v.succAbove a, hmem_self a, v.succAbove b, hmem_self b, h1⟩
+            · -- Since `undirDeg G₀ v ≤ 2`, either `v.succAbove a = u₁` or `v.succAbove b = u₁`!
+              have hor : v.succAbove a = u₁ ∨ v.succAbove b = u₁ := by
+                by_contra hneither
+                push Not at hneither
+                have hsne : v.succAbove a ≠ v.succAbove b :=
+                  fun h => hne (Fin.succAbove_right_injective h)
+                have h3sub : ({u₁, v.succAbove a, v.succAbove b} : Finset (Fin (m + 1))) ⊆
+                    Finset.univ.filter (fun u => G₀.Adj v u) := by
+                  intro z hz
+                  simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+                  refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+                  rcases hz with rfl | rfl | rfl <;> assumption
+                have h3card : ({u₁, v.succAbove a, v.succAbove b} : Finset (Fin (m + 1))).card = 3 := by
+                  rw [Finset.card_insert_of_notMem (by simp [hneither.1.symm, hneither.2.symm]),
+                    Finset.card_pair hsne]
+                have hle := Finset.card_le_card h3sub
+                unfold undirDeg at hvdeg
+                omega
+              rcases hor with hau | hbu
+              · refine ⟨v, ?_, v.succAbove b, hmem_self b, hb⟩
+                dsimp only [br]; simp [hau]
+              · refine ⟨v.succAbove a, hmem_self a, v, ?_, ha.symm⟩
+                dsimp only [br]; simp [hbu]
+        · push Not at hnbr
+          refine ⟨fun a => {v.succAbove a}, fun a => Finset.singleton_nonempty _,
+            fun a b hab => Finset.disjoint_singleton.mpr (fun h => hab (Fin.succAbove_right_injective h)),
+            fun a => ?_, fun a b hab => ?_⟩
+          · refine @SimpleGraph.Connected.mk _ _ (fun x y => ?_)
+              ⟨⟨v.succAbove a, Finset.mem_singleton_self _⟩⟩
+            have : x = y := Subtype.ext ((Finset.mem_singleton.mp x.2).trans
+              (Finset.mem_singleton.mp y.2).symm)
+            rw [this]
+          · rcases hab with h1 | ⟨_, ha, _⟩
+            · exact ⟨v.succAbove a, Finset.mem_singleton_self _,
+                v.succAbove b, Finset.mem_singleton_self _, h1⟩
+            · exact False.elim (hnbr _ ha)
+      have hfree_red : K4MinorFree Gred := fun hK4 => hfree0 (hasMinor_trans hminor hK4)
+      obtain ⟨Hred, ⟨ord_red, hord_red⟩, hGredH⟩ := ih Gred hfree_red
+      -- Build the ordering `ord : Fin (m + 1) ≃ Fin (m + 1)` putting `v` last!
+      let eRed : Fin m ≃ Fin m := (Fin.castOrderIso (Fintype.card_fin m).symm).toEquiv.trans ord_red
+      have heRed_ord : ∀ i : Fin m,
+          (∀ j₁ j₂ : Fin m, j₁ < i → j₂ < i → j₁ ≠ j₂ →
+            Hred.Adj (eRed j₁) (eRed i) → Hred.Adj (eRed j₂) (eRed i) →
+            Hred.Adj (eRed j₁) (eRed j₂)) ∧
+          (Finset.univ.filter (fun j : Fin m => j < i ∧ Hred.Adj (eRed j) (eRed i))).card ≤ 2 := by
+        intro i
+        let eqF : Fin m ≃ Fin (Fintype.card (Fin m)) := (Fin.castOrderIso (Fintype.card_fin m).symm).toEquiv
+        refine ⟨fun j₁ j₂ h1 h2 hne ha1 ha2 =>
+          (hord_red (eqF i)).1 (eqF j₁) (eqF j₂) h1 h2 (fun h => hne (eqF.injective h)) ha1 ha2, ?_⟩
+        have hbij :
+            (Finset.univ.filter (fun j : Fin m => j < i ∧ Hred.Adj (eRed j) (eRed i))).card =
+            (Finset.univ.filter (fun j : Fin (Fintype.card (Fin m)) =>
+              j < eqF i ∧ Hred.Adj (ord_red j) (ord_red (eqF i)))).card := by
+          refine Finset.card_bij (fun j _ => eqF j) ?_ ?_ ?_
+          · intro j hj
+            rcases Finset.mem_filter.mp hj with ⟨_, hlt, hadj⟩
+            exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt, hadj⟩
+          · intro a _ b _ h; exact eqF.injective h
+          · intro j hj
+            rcases Finset.mem_filter.mp hj with ⟨_, hlt, hadj⟩
+            refine ⟨eqF.symm j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, ?_⟩, eqF.apply_symm_apply j⟩
+            · change (eqF.symm j).val < i.val
+              have hlt' : j.val < (eqF i).val := hlt
+              simpa [eqF] using hlt'
+            · simpa [eRed, eqF] using hadj
+        rw [hbij, (hord_red (eqF i)).2]
+        exact min_le_right _ _
+      let ordFun : Fin (m + 1) → Fin (m + 1) := fun i =>
+        if hi : i.val < m then v.succAbove (eRed ⟨i.val, hi⟩) else v
+      have hord_inj : Function.Injective ordFun := by
+        intro a b hab
+        dsimp only [ordFun] at hab
+        split_ifs at hab with ha hb hb
+        · have heq := eRed.injective (Fin.succAbove_right_injective hab)
+          exact Fin.ext (congrArg (Fin.val : Fin m → ℕ) heq)
+        · exact absurd hab (Fin.succAbove_ne v _)
+        · exact absurd hab.symm (Fin.succAbove_ne v _)
+        · exact Fin.ext (by omega)
+      let ord : Fin (m + 1) ≃ Fin (m + 1) :=
+        Equiv.ofBijective ordFun ((Fintype.bijective_iff_injective_and_card _).mpr ⟨hord_inj, rfl⟩)
+      -- Define `Gext` on the reordered indices: `Hred` on `< m` and `G₀`-edges incident to `v` at `m`.
+      let Gext : SimpleGraph (Fin (m + 1)) :=
+        { Adj := fun a b =>
+            if ha : a.val < m then
+              if hb : b.val < m then Hred.Adj (eRed ⟨a.val, ha⟩) (eRed ⟨b.val, hb⟩)
+              else G₀.Adj (v.succAbove (eRed ⟨a.val, ha⟩)) v
+            else
+              if hb : b.val < m then G₀.Adj v (v.succAbove (eRed ⟨b.val, hb⟩))
+              else False
+          symm := ⟨fun a b h => by split_ifs at h ⊢ <;> exact h.symm⟩
+          loopless := ⟨fun a h => by
+            split_ifs at h with ha
+            · exact Hred.loopless.irrefl _ h⟩ }
+      have hGext_simp : ∀ i : Fin (m + 1),
+          (∀ j₁ j₂ : Fin (m + 1), j₁ < i → j₂ < i → j₁ ≠ j₂ →
+            Gext.Adj j₁ i → Gext.Adj j₂ i → Gext.Adj j₁ j₂) ∧
+          (Finset.univ.filter (fun j : Fin (m + 1) => j < i ∧ Gext.Adj j i)).card ≤ 2 := by
+        intro i
+        by_cases hi : i.val < m
+        · refine ⟨fun j₁ j₂ h1 h2 hne ha1 ha2 => ?_, ?_⟩
+          · have hj1 : j₁.val < m := lt_trans h1 hi
+            have hj2 : j₂.val < m := lt_trans h2 hi
+            have ha1' : Hred.Adj (eRed ⟨j₁.val, hj1⟩) (eRed ⟨i.val, hi⟩) := by
+              simpa [Gext, hj1, hi] using ha1
+            have ha2' : Hred.Adj (eRed ⟨j₂.val, hj2⟩) (eRed ⟨i.val, hi⟩) := by
+              simpa [Gext, hj2, hi] using ha2
+            have hne' : (⟨j₁.val, hj1⟩ : Fin m) ≠ ⟨j₂.val, hj2⟩ :=
+              fun h => hne (Fin.ext (Fin.mk.inj h))
+            have h12 := (heRed_ord ⟨i.val, hi⟩).1 ⟨j₁.val, hj1⟩ ⟨j₂.val, hj2⟩ h1 h2 hne' ha1' ha2'
+            simpa [Gext, hj1, hj2] using h12
+          · have hcard_le :
+                (Finset.univ.filter (fun j : Fin (m + 1) => j < i ∧ Gext.Adj j i)).card ≤
+                (Finset.univ.filter (fun j : Fin m =>
+                  j < ⟨i.val, hi⟩ ∧ Hred.Adj (eRed j) (eRed ⟨i.val, hi⟩))).card := by
+              refine Finset.card_le_card_of_injOn (fun j => ⟨j.val % m, Nat.mod_lt _ (by omega)⟩) ?_ ?_
+              · intro j hj
+                rcases Finset.mem_filter.mp hj with ⟨_, hlt, hadj⟩
+                have hjm : j.val < m := lt_trans hlt hi
+                have hmod : j.val % m = j.val := Nat.mod_eq_of_lt hjm
+                refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, ?_⟩
+                · change j.val % m < i.val; rw [hmod]; exact hlt
+                · have heq : (⟨j.val % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = ⟨j.val, hjm⟩ := Fin.ext hmod
+                  dsimp only; rw [heq]; simpa [Gext, hjm, hi] using hadj
+              · intro a ha b hb heq
+                have ham : a.val < m := lt_trans (Finset.mem_filter.mp ha).2.1 hi
+                have hbm : b.val < m := lt_trans (Finset.mem_filter.mp hb).2.1 hi
+                have hv := congrArg Fin.val heq
+                dsimp only at hv
+                rw [Nat.mod_eq_of_lt ham, Nat.mod_eq_of_lt hbm] at hv
+                exact Fin.ext hv
+            exact hcard_le.trans (heRed_ord ⟨i.val, hi⟩).2
+        · have him : i.val = m := by omega
+          refine ⟨fun j₁ j₂ h1 h2 hne ha1 ha2 => ?_, ?_⟩
+          · have hj1 : j₁.val < m := by change j₁.val < i.val at h1; omega
+            have hj2 : j₂.val < m := by change j₂.val < i.val at h2; omega
+            have ha1' : G₀.Adj (v.succAbove (eRed ⟨j₁.val, hj1⟩)) v := by
+              simpa [Gext, hj1, hi] using ha1
+            have ha2' : G₀.Adj (v.succAbove (eRed ⟨j₂.val, hj2⟩)) v := by
+              simpa [Gext, hj2, hi] using ha2
+            have hne' : eRed ⟨j₁.val, hj1⟩ ≠ eRed ⟨j₂.val, hj2⟩ :=
+              fun h => hne (Fin.ext (Fin.mk.inj (eRed.injective h)))
+            have hGred_adj : Gred.Adj (eRed ⟨j₁.val, hj1⟩) (eRed ⟨j₂.val, hj2⟩) :=
+              Or.inr ⟨hne', ha1'.symm, ha2'.symm⟩
+            simpa [Gext, hj1, hj2] using hGredH hGred_adj
+          · have hcard_le :
+                (Finset.univ.filter (fun j : Fin (m + 1) => j < i ∧ Gext.Adj j i)).card ≤
+                undirDeg G₀ v := by
+              unfold undirDeg
+              refine Finset.card_le_card_of_injOn ord ?_ ?_
+              · intro j hj
+                rcases Finset.mem_filter.mp hj with ⟨_, hlt, hadj⟩
+                have hjm : j.val < m := by change j.val < i.val at hlt; omega
+                have hadj' : G₀.Adj (v.succAbove (eRed ⟨j.val, hjm⟩)) v := by
+                  simpa [Gext, hjm, hi] using hadj
+                refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+                change G₀.Adj v (ordFun j)
+                simpa [ordFun, hjm] using hadj'.symm
+              · intro a _ b _ h; exact ord.injective h
+            exact hcard_le.trans hvdeg
+      have hGext_pk : IsPartialKTree Gext 2 := by
+        refine isPartialKTree_of_simplicial_le fun i => ⟨(hGext_simp i).1, ?_⟩
+        convert (hGext_simp i).2
+      -- `G₀` pulled back along `ord` is a spanning subgraph of `Gext`!
+      let Gpull : SimpleGraph (Fin (m + 1)) :=
+        { Adj := fun a b => G₀.Adj (ord a) (ord b)
+          symm := ⟨fun _ _ h => h.symm⟩
+          loopless := ⟨fun a h => G₀.loopless.irrefl _ h⟩ }
+      have hGpull_le : Gpull ≤ Gext := by
+        intro a b hab
+        change G₀.Adj (ordFun a) (ordFun b) at hab
+        dsimp only [Gext, ordFun] at hab ⊢
+        split_ifs at hab ⊢ with ha hb hb
+        · exact hGredH (Or.inl hab)
+        · exact hab
+        · exact hab
+        · exact G₀.loopless.irrefl v hab
+      have hGpull_pk : IsPartialKTree Gpull 2 := isPartialKTree_mono hGpull_le hGext_pk
+      let eIso : Gpull ≃g G₀ :=
+        { toEquiv := ord
+          map_rel_iff' := fun {a b} => Iff.rfl }
+      exact isPartialKTree_of_iso eIso hGpull_pk
+
+/-- **Dirac–Duffin Characterization of `$K_4$-Minor-Free` Graphs:**
+a finite simple graph is `$K_4$-minor-free` if and only if it is a partial `2`-tree. -/
+theorem k4MinorFree_iff_isPartialTwoTree [Fintype V] [DecidableEq V] (G : SimpleGraph V) :
+    K4MinorFree G ↔ IsPartialKTree G 2 :=
+  ⟨k4MinorFree_isPartialTwoTree, isPartialTwoTree_k4MinorFree⟩
+
+/-- Every finite `$K_4$-minor-free` simple graph admits a tree decomposition of width `≤ 2`. -/
+theorem k4MinorFree_hasTreeDecomp [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+    (hfree : K4MinorFree G) : HasTreeDecomp G 2 :=
+  isPartialKTree_hasTreeDecomp (k4MinorFree_isPartialTwoTree hfree)
+
+/-- Every finite `$K_4$-minor-free` simple graph is properly `3`-colorable. -/
+theorem k4MinorFree_three_colorable [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+    (hfree : K4MinorFree G) :
+    ∃ c : V → Fin 3, ∀ u v : V, G.Adj u v → c u ≠ c v :=
+  isPartialKTree_colorable (k4MinorFree_isPartialTwoTree hfree)
+
+/-- Every orientation of every finite `$K_4$-minor-free` simple graph admits a `2 / 3`-random-DAG
+distribution and a `3 / 2`-fractional acyclic cover. -/
+theorem k4MinorFree_randomDAG_two_thirds [Fintype V] [DecidableEq V]
+    {D : Digraph V} (hOr : D.IsOriented) (hfree : K4MinorFree (digraphUnderlying D)) :
+    HasRandomDAG D (2 / 3 : ℝ) ∧ D.HasFracAcyclicCover (3 / 2 : ℝ) :=
+  partialTwoTree_randomDAG_two_thirds hOr (k4MinorFree_isPartialTwoTree hfree)
 
 end GraphMinors
 

@@ -33,8 +33,8 @@ conjecture-specific specialization:
      yielding canonical `genus M : ℕ` with `V - E + F = 2 * C - 2 * g`.
    - Heredity of planarity under `deleteEdge`, `deleteEdgeSet`, and `restrictSub`, plus the planar
      bridge–face criterion.
-   - `euler_formula_connected`, `planar_edge_bound_of_face_deg_ge`, `simple_planar_edge_bound`,
-     `triangleFree_planar_edge_bound`, `planar_exists_vertex_deg_le_five`,
+   - `euler_formula_connected`, `edge_bound_of_face_deg_ge`, `planar_edge_bound_of_face_deg_ge`,
+     `simple_planar_edge_bound`, `triangleFree_planar_edge_bound`, `planar_exists_vertex_deg_le_five`,
      `triangleFree_planar_exists_vertex_deg_le_three`, `euler_discharging_six`,
      `euler_discharging_four`, and `planar_six_colorable`.
 4. **Exact `90°`-CW Planar Dual Map (`Section 4`):**
@@ -49,7 +49,9 @@ conjecture-specific specialization:
    - `exists_dual_dicut_of_simple_dicycle`: in every connected planar oriented map, every simple
      primal directed cycle equals a dual dicut.
    - `planar_dicycle_iff_dual_dicut`, `planar_isFAS_iff_dual_isDijoin`,
-     `planar_acyclic_iff_dual_no_dicut`, `planar_disjoint_fas_iff_dual_disjoint_dijoins`.
+     `planar_acyclic_iff_dual_no_dicut`, `planar_disjoint_fas_iff_dual_disjoint_dijoins`,
+     capacitated occupancy primal–dual bijections (`planar_capacitated_fas_iff_dual_dijoins`,
+     `planarCapacitatedFASDualDijoinEquiv`, `planarCapacitatedDicycleMinDualDicutEquiv`).
    - `planar_min_fas_eq_max_disjoint_dicycles`, weighted version
      `planar_min_fas_eq_max_disjoint_dicycles_weighted`, and quadruple fractional–integral minimax
      `planar_younger_integrality`.
@@ -67,6 +69,22 @@ conjecture-specific specialization:
      planar combinatorial map via `exists_dual_dicut_of_simple_dicycle` and `faceOf_α_σ`
      (`CombMap.planarKempeGraph`), upgrading 6-colorability to unconditional Planar 5-Colorability
      (`CombMap.planar_five_colorable`).
+8. **Odd Global Mincut Laminarity, Total Unimodularity & Simple Planar Directed 3-Cycle Laminar
+   Nesting (`Section 8`):**
+   - Exact undirected cut submodularity, posimodularity, and disjoint-union identities on arbitrary
+     finite multigraphs (`undirCutCard_submodular_eq`, `undirCutCard_posimodular_eq`,
+     `undirCutCard_disjoint_union_eq`).
+   - Odd global mincut non-crossing, cross-freeness, rooted laminarity, signed-cut TU, dicut TU,
+     and directed-cut unsigned TU (`odd_mincut_not_crosses`, `odd_mincut_isCrossFree`,
+     `odd_mincut_rooted_isLaminar`, `odd_mincut_signedCut_isTotallyUnimodular`,
+     `odd_mincut_dicut_isTotallyUnimodular`, `odd_mincut_directed_isTotallyUnimodular`), plus
+     block-diagonal closure of equitable row signing and TU (`blockDiag_isTotallyUnimodular`).
+   - Universal dual-cut lower bound `≥ 3` for all connected simple combinatorial maps at all genera
+     (`OrientedCombMap.simple_dual_cut_card_ge_three`, `CombMap.simple_dual_edge_cut_card_ge_three`).
+   - Algebraic zero-topology total unimodularity and 7-axiom laminar nesting of simple directed
+     3-cycles on every finite simple planar oriented combinatorial map, connected or disconnected
+     (`OrientedCombMap.simple_planar_dicycle3_isTotallyUnimodular`,
+     `OrientedCombMap.simple_planar_dicycle3_laminar_nesting`).
 -/
 
 namespace DATG.Core.PlanarDuality
@@ -2164,14 +2182,15 @@ theorem euler_formula_connected {M : CombMap D} (hconn : M.numComps = 1) (hP : M
   rw [IsPlanarMap, hconn, eulerChar] at hP
   simpa using hP
 
-/-- **General Girth-`g` Planar Edge Bound:** in any connected planar map with every face of degree
-`≥ g ≥ 3`, `(g - 2) * E ≤ g * (V - 2)`. -/
-theorem planar_edge_bound_of_face_deg_ge {M : CombMap D}
-    (hconn : M.numComps = 1) (hP : M.IsPlanarMap) {g : ℕ} (hg : 3 ≤ g)
+/-- **Universal Signed Face-Degree Edge Inequality (All Genera & All `g : ℕ`):**
+In ANY finite combinatorial map `M` (arbitrary genus and component count) and ANY `g : ℕ` with
+every face of degree `≥ g`,
+`(g - 2) * E(M) ≤ g * (V(M) - 2 * C(M) + 2 * genus(M))` in `ℤ`. -/
+theorem edge_bound_of_face_deg_ge {M : CombMap D} {g : ℕ}
     (hface : ∀ f : M.Face, g ≤ M.faceDeg f) :
-    ((g : ℤ) - 2) * (M.numEdges : ℤ) ≤ (g : ℤ) * ((M.numVertices : ℤ) - 2) := by
-  have _ := hg
-  have heul := M.euler_formula_connected hconn hP
+    ((g : ℤ) - 2) * (M.numEdges : ℤ) ≤
+      (g : ℤ) * ((M.numVertices : ℤ) - 2 * (M.numComps : ℤ) + 2 * (M.genus : ℤ)) := by
+  have heul := M.euler_poincare_formula
   have hsum := M.sum_face_deg_eq_two_edges
   have hlb : g * M.numFaces ≤ 2 * M.numEdges := by
     calc g * M.numFaces = ∑ _f : M.Face, g := by
@@ -2179,9 +2198,32 @@ theorem planar_edge_bound_of_face_deg_ge {M : CombMap D}
       _ ≤ ∑ f : M.Face, M.faceDeg f := Finset.sum_le_sum fun f _ => hface f
       _ = 2 * M.numEdges := hsum
   have hlbZ : (g : ℤ) * (M.numFaces : ℤ) ≤ 2 * (M.numEdges : ℤ) := by exact_mod_cast hlb
-  have hF : (M.numFaces : ℤ) = 2 + (M.numEdges : ℤ) - (M.numVertices : ℤ) := by omega
+  have hF : (M.numFaces : ℤ) =
+      2 * (M.numComps : ℤ) - 2 * (M.genus : ℤ) + (M.numEdges : ℤ) - (M.numVertices : ℤ) := by
+    unfold eulerChar at heul
+    omega
   rw [hF] at hlbZ
   linarith
+
+/-- **General Planar Face-Degree Edge Inequality (Arbitrary Components & Arbitrary `g : ℕ`):**
+In any planar combinatorial map `M` (not necessarily connected) with every face of degree `≥ g`,
+`(g - 2) * E(M) ≤ g * (V(M) - 2 * C(M))` in `ℤ`. -/
+theorem planar_edge_bound_of_face_deg_ge_general {M : CombMap D}
+    (hP : M.IsPlanarMap) {g : ℕ} (hface : ∀ f : M.Face, g ≤ M.faceDeg f) :
+    ((g : ℤ) - 2) * (M.numEdges : ℤ) ≤
+      (g : ℤ) * ((M.numVertices : ℤ) - 2 * (M.numComps : ℤ)) := by
+  have h := M.edge_bound_of_face_deg_ge hface
+  have hg0 : M.genus = 0 := (M.isPlanarMap_iff_genus_zero).mp hP
+  simpa [hg0] using h
+
+/-- **General Girth-`g` Planar Edge Bound:** in any connected planar map with every face of degree
+`≥ g ≥ 3`, `(g - 2) * E ≤ g * (V - 2)`. -/
+theorem planar_edge_bound_of_face_deg_ge {M : CombMap D}
+    (hconn : M.numComps = 1) (hP : M.IsPlanarMap) {g : ℕ} (_hg : 3 ≤ g)
+    (hface : ∀ f : M.Face, g ≤ M.faceDeg f) :
+    ((g : ℤ) - 2) * (M.numEdges : ℤ) ≤ (g : ℤ) * ((M.numVertices : ℤ) - 2) := by
+  have h := M.planar_edge_bound_of_face_deg_ge_general hP hface
+  simpa [hconn] using h
 
 /-- **Classical Simple Planar Edge Bound:** `E ≤ 3V - 6` (all faces of degree `≥ 3`). -/
 theorem simple_planar_edge_bound {M : CombMap D}
@@ -4442,7 +4484,7 @@ theorem planar_acyclic_iff_dual_no_dicut {M : OrientedCombMap D}
 
 /-- **Exact Disjoint FAS Packing ↔ Dual Disjoint Dijoin Packing Equivalence:**
 For every `k : ℕ`, `M` has `k` pairwise edge-disjoint feedback arc sets iff `dualOrientedMap M`
-has `k` pairwise edge-disjoint dijoins (and the same for any capacity vector `w`). -/
+has `k` pairwise edge-disjoint dijoins. -/
 theorem planar_disjoint_fas_iff_dual_disjoint_dijoins {M : OrientedCombMap D}
     (hconn : M.numComps = 1) (hP : M.IsPlanarMap) (k : ℕ) :
     (∃ F : Fin k → Finset M.FwdDarts,
@@ -4452,6 +4494,74 @@ theorem planar_disjoint_fas_iff_dual_disjoint_dijoins {M : OrientedCombMap D}
       (∀ i, M.IsDualDijoin (J i)) ∧
       (∀ i j, i ≠ j → Disjoint (J i) (J j))) := by
   simp only [M.planar_isFAS_iff_dual_isDijoin hconn hP]
+
+/-- Existence of a `w`-capacitated packing of `k` feedback arc sets in `M`
+(per-dart occupancy bound `∑ i, 1[e ∈ F i] ≤ w e`). -/
+def HasFASPacking (M : OrientedCombMap D) (w : M.FwdDarts → ℕ) (k : ℕ) : Prop :=
+  ∃ F : Fin k → Finset M.FwdDarts,
+    (∀ i, M.IsFeedbackArcSet (F i)) ∧
+    ∀ e : M.FwdDarts, (∑ i : Fin k, if e ∈ F i then 1 else 0) ≤ w e
+
+/-- Existence of a `w`-capacitated packing of `k` dual dijoins in `M`
+(per-dart occupancy bound `∑ i, 1[e ∈ J i] ≤ w e`). -/
+def HasDualDijoinPacking (M : OrientedCombMap D) (w : M.FwdDarts → ℕ) (k : ℕ) : Prop :=
+  ∃ J : Fin k → Finset M.FwdDarts,
+    (∀ i, M.IsDualDijoin (J i)) ∧
+    ∀ e : M.FwdDarts, (∑ i : Fin k, if e ∈ J i then 1 else 0) ≤ w e
+
+/-- Existence of a `w`-capacitated packing of `k` inclusion-minimal dual dicuts in `M`. -/
+def HasMinDualDicutPacking (M : OrientedCombMap D) (w : M.FwdDarts → ℕ) (k : ℕ) : Prop :=
+  ∃ C : Fin k → Finset M.FwdDarts,
+    (∀ i, M.IsMinDualDicut (C i)) ∧
+    ∀ e : M.FwdDarts, (∑ i : Fin k, if e ∈ C i then 1 else 0) ≤ w e
+
+/-- **Exact Capacitated Occupancy Primal–Dual Equivalence (FAS ↔ Dual Dijoin):**
+For EVERY connected planar oriented combinatorial map `M`, EVERY per-dart capacity vector
+`w : M.FwdDarts → ℕ`, and EVERY `k : ℕ`, `M` admits a `w`-capacitated packing of `k` feedback
+arc sets iff `dualOrientedMap M` admits a `w`-capacitated packing of `k` dual dijoins. -/
+theorem planar_capacitated_fas_iff_dual_dijoins {M : OrientedCombMap D}
+    (hconn : M.numComps = 1) (hP : M.IsPlanarMap) (w : M.FwdDarts → ℕ) (k : ℕ) :
+    M.HasFASPacking w k ↔ M.HasDualDijoinPacking w k := by
+  simp only [HasFASPacking, HasDualDijoinPacking, M.planar_isFAS_iff_dual_isDijoin hconn hP]
+
+/-- **Canonical Capacitated Occupancy Primal–Dual Bijection (FAS ≃ Dual Dijoin):**
+Type-level bijection intertwining `w`-capacitated `k`-packings of primal feedback arc sets with
+`w`-capacitated `k`-packings of dual dijoins. -/
+def planarCapacitatedFASDualDijoinEquiv {M : OrientedCombMap D}
+    (hconn : M.numComps = 1) (hP : M.IsPlanarMap) (w : M.FwdDarts → ℕ) (k : ℕ) :
+    {F : Fin k → Finset M.FwdDarts //
+      (∀ i, M.IsFeedbackArcSet (F i)) ∧
+      ∀ e : M.FwdDarts, (∑ i : Fin k, if e ∈ F i then 1 else 0) ≤ w e} ≃
+    {J : Fin k → Finset M.FwdDarts //
+      (∀ i, M.IsDualDijoin (J i)) ∧
+      ∀ e : M.FwdDarts, (∑ i : Fin k, if e ∈ J i then 1 else 0) ≤ w e} where
+  toFun F := ⟨F.1, fun i => (M.planar_isFAS_iff_dual_isDijoin hconn hP (F.1 i)).mp (F.2.1 i), F.2.2⟩
+  invFun J := ⟨J.1, fun i => (M.planar_isFAS_iff_dual_isDijoin hconn hP (J.1 i)).mpr (J.2.1 i), J.2.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- **Exact Capacitated Occupancy Primal–Dual Equivalence (Simple Dicycle ↔ Minimal Dual Dicut):** -/
+theorem planar_capacitated_dicycle_iff_min_dual_dicut {M : OrientedCombMap D}
+    (hconn : M.numComps = 1) (hP : M.IsPlanarMap) (w : M.FwdDarts → ℕ) (k : ℕ) :
+    (∃ C : Fin k → Finset M.FwdDarts,
+      (∀ i, M.IsSimpleDicycle (C i)) ∧
+      ∀ e : M.FwdDarts, (∑ i : Fin k, if e ∈ C i then 1 else 0) ≤ w e) ↔
+    M.HasMinDualDicutPacking w k := by
+  simp only [HasMinDualDicutPacking, M.planar_dicycle_iff_dual_dicut hconn hP]
+
+/-- **Canonical Capacitated Occupancy Primal–Dual Bijection (Simple Dicycle ≃ Minimal Dual Dicut):** -/
+def planarCapacitatedDicycleMinDualDicutEquiv {M : OrientedCombMap D}
+    (hconn : M.numComps = 1) (hP : M.IsPlanarMap) (w : M.FwdDarts → ℕ) (k : ℕ) :
+    {C : Fin k → Finset M.FwdDarts //
+      (∀ i, M.IsSimpleDicycle (C i)) ∧
+      ∀ e : M.FwdDarts, (∑ i : Fin k, if e ∈ C i then 1 else 0) ≤ w e} ≃
+    {C : Fin k → Finset M.FwdDarts //
+      (∀ i, M.IsMinDualDicut (C i)) ∧
+      ∀ e : M.FwdDarts, (∑ i : Fin k, if e ∈ C i then 1 else 0) ≤ w e} where
+  toFun C := ⟨C.1, fun i => (M.planar_dicycle_iff_dual_dicut hconn hP (C.1 i)).mp (C.2.1 i), C.2.2⟩
+  invFun C := ⟨C.1, fun i => (M.planar_dicycle_iff_dual_dicut hconn hP (C.1 i)).mpr (C.2.1 i), C.2.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
 
 /-! #### Bridge to `DATG.Core.LucchesiYounger` & Planar Younger's Theorem -/
 
@@ -6418,6 +6528,1209 @@ theorem planar_five_colorable {M : CombMap D} (hP : M.IsPlanarMap) (hS : M.IsSim
     ∃ c : M.Vertex → Fin 5, ∀ d : D, c (M.vertOf d) ≠ c (M.vertOf (M.α d)) := by
   obtain ⟨c, hc⟩ := kempe_five_color (M.planarKempeGraph hP hS)
   exact ⟨c, fun d => hc (M.vertOf d) (M.vertOf (M.α d)) ⟨hS.1 d, d, rfl, rfl⟩⟩
+
+end CombMap
+
+/-! ## Section 8: Odd Global Mincut Laminarity, Total Unimodularity & Simple Planar Directed 3-Cycle TU -/
+
+section OddGlobalMincutTU
+
+/-- Undirected edge-cut `δ(U)` of a vertex subset `U` in a multigraph `(V, A, arc)`. -/
+def undirCut {V A : Type*} [DecidableEq V] [Fintype A] (arc : A → V × V) (U : Finset V) :
+    Finset A :=
+  Finset.univ.filter fun a =>
+    ((arc a).1 ∈ U ∧ (arc a).2 ∉ U) ∨ ((arc a).1 ∉ U ∧ (arc a).2 ∈ U)
+
+/-- Undirected cut cardinality `|δ(U)|`. -/
+def undirCutCard {V A : Type*} [DecidableEq V] [Fintype A] (arc : A → V × V) (U : Finset V) : ℕ :=
+  (undirCut arc U).card
+
+/-- Undirected edges with one endpoint in `X` and the other in `Y`. -/
+def betweenArcs {V A : Type*} [DecidableEq V] [Fintype A] (arc : A → V × V)
+    (X Y : Finset V) : Finset A :=
+  Finset.univ.filter fun a =>
+    ((arc a).1 ∈ X ∧ (arc a).2 ∈ Y) ∨ ((arc a).1 ∈ Y ∧ (arc a).2 ∈ X)
+
+@[simp]
+lemma mem_undirCut {V A : Type*} [DecidableEq V] [Fintype A] {arc : A → V × V}
+    {U : Finset V} {a : A} :
+    a ∈ undirCut arc U ↔ ((arc a).1 ∈ U ∧ (arc a).2 ∉ U) ∨ ((arc a).1 ∉ U ∧ (arc a).2 ∈ U) := by
+  simp [undirCut]
+
+lemma undirCut_compl {V A : Type*} [Fintype V] [DecidableEq V] [Fintype A]
+    (arc : A → V × V) (U : Finset V) :
+    undirCut arc (Finset.univ \ U) = undirCut arc U := by
+  ext a
+  simp only [mem_undirCut, Finset.mem_sdiff, Finset.mem_univ, true_and, not_not]
+  tauto
+
+lemma undirCutCard_compl {V A : Type*} [Fintype V] [DecidableEq V] [Fintype A]
+    (arc : A → V × V) (U : Finset V) :
+    undirCutCard arc (Finset.univ \ U) = undirCutCard arc U := by
+  simp [undirCutCard, undirCut_compl]
+
+/-- Exact submodular identity for undirected cut sizes:
+`|δ(U ∩ W)| + |δ(U ∪ W)| + 2 * |E(U \ W, W \ U)| = |δ(U)| + |δ(W)|`. -/
+theorem undirCutCard_submodular_eq {V A : Type*} [DecidableEq V] [Fintype A]
+    (arc : A → V × V) (U W : Finset V) :
+    undirCutCard arc (U ∩ W) + undirCutCard arc (U ∪ W) +
+      2 * (betweenArcs arc (U \ W) (W \ U)).card =
+      undirCutCard arc U + undirCutCard arc W := by
+  simp only [undirCutCard, undirCut, betweenArcs, Finset.card_filter, Finset.mul_sum,
+    ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  by_cases h1 : (arc a).1 ∈ U <;> by_cases h2 : (arc a).1 ∈ W <;>
+    by_cases h3 : (arc a).2 ∈ U <;> by_cases h4 : (arc a).2 ∈ W <;>
+    simp [h1, h2, h3, h4]
+
+/-- Exact posimodular identity for undirected cut sizes:
+`|δ(U \ W)| + |δ(W \ U)| + 2 * |E(U ∩ W, V \ (U ∪ W))| = |δ(U)| + |δ(W)|`. -/
+theorem undirCutCard_posimodular_eq {V A : Type*} [Fintype V] [DecidableEq V] [Fintype A]
+    (arc : A → V × V) (U W : Finset V) :
+    undirCutCard arc (U \ W) + undirCutCard arc (W \ U) +
+      2 * (betweenArcs arc (U ∩ W) (Finset.univ \ (U ∪ W))).card =
+      undirCutCard arc U + undirCutCard arc W := by
+  simp only [undirCutCard, undirCut, betweenArcs, Finset.card_filter, Finset.mul_sum,
+    ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  by_cases h1 : (arc a).1 ∈ U <;> by_cases h2 : (arc a).1 ∈ W <;>
+    by_cases h3 : (arc a).2 ∈ U <;> by_cases h4 : (arc a).2 ∈ W <;>
+    simp [h1, h2, h3, h4]
+
+/-- Exact disjoint-union identity for undirected cut sizes:
+for disjoint `X, Y`, `|δ(X ∪ Y)| + 2 * |E(X, Y)| = |δ(X)| + |δ(Y)|`. -/
+theorem undirCutCard_disjoint_union_eq {V A : Type*} [DecidableEq V] [Fintype A]
+    (arc : A → V × V) {X Y : Finset V} (hdisj : Disjoint X Y) :
+    undirCutCard arc (X ∪ Y) + 2 * (betweenArcs arc X Y).card =
+      undirCutCard arc X + undirCutCard arc Y := by
+  simp only [undirCutCard, undirCut, betweenArcs, Finset.card_filter, Finset.mul_sum,
+    ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  have hd1 : ¬ ((arc a).1 ∈ X ∧ (arc a).1 ∈ Y) := fun h => Finset.disjoint_left.mp hdisj h.1 h.2
+  have hd2 : ¬ ((arc a).2 ∈ X ∧ (arc a).2 ∈ Y) := fun h => Finset.disjoint_left.mp hdisj h.1 h.2
+  by_cases h1 : (arc a).1 ∈ X <;> by_cases h2 : (arc a).1 ∈ Y <;>
+    by_cases h3 : (arc a).2 ∈ X <;> by_cases h4 : (arc a).2 ∈ Y <;>
+    simp_all
+
+/-- **Odd Global Mincut Non-Crossing Theorem:**
+In ANY finite multigraph whose global minimum cut size `lam` is odd, no two minimum-cut shores
+`U, W` can cross (`¬ Crosses U W`). -/
+theorem odd_mincut_not_crosses {V A : Type*} [Fintype V] [DecidableEq V] [Fintype A]
+    (arc : A → V × V) {lam : ℕ} (hodd : Odd lam)
+    (hmin : ∀ X : Finset V, X.Nonempty → X ≠ Finset.univ → lam ≤ undirCutCard arc X)
+    {U W : Finset V} (hU : undirCutCard arc U = lam) (hW : undirCutCard arc W = lam) :
+    ¬ Crosses U W := by
+  intro hcross
+  have hI_ne : (U ∩ W).Nonempty := hcross.1
+  have hI_prop : U ∩ W ≠ Finset.univ := by
+    intro hu
+    obtain ⟨x, hx⟩ := Finset.sdiff_nonempty.mpr hcross.2.2.1
+    have hmem : x ∈ U ∩ W := hu ▸ Finset.mem_univ x
+    exact (Finset.mem_sdiff.mp hx).2 (Finset.mem_inter.mp hmem).2
+  have hUcup_ne : (U ∪ W).Nonempty := hI_ne.mono (Finset.inter_subset_left.trans Finset.subset_union_left)
+  have hUcup_prop : U ∪ W ≠ Finset.univ := hcross.2.1
+  have hUW_ne : (U \ W).Nonempty := Finset.sdiff_nonempty.mpr hcross.2.2.1
+  have hUW_prop : U \ W ≠ Finset.univ := by
+    intro hu
+    obtain ⟨x, hx⟩ := hI_ne
+    have hmem : x ∈ U \ W := hu ▸ Finset.mem_univ x
+    exact (Finset.mem_sdiff.mp hmem).2 (Finset.mem_inter.mp hx).2
+  have hWU_ne : (W \ U).Nonempty := Finset.sdiff_nonempty.mpr hcross.2.2.2
+  have hWU_prop : W \ U ≠ Finset.univ := by
+    intro hu
+    obtain ⟨x, hx⟩ := hI_ne
+    have hmem : x ∈ W \ U := hu ▸ Finset.mem_univ x
+    exact (Finset.mem_sdiff.mp hmem).2 (Finset.mem_inter.mp hx).1
+  have h1 : lam ≤ undirCutCard arc (U ∩ W) := hmin (U ∩ W) hI_ne hI_prop
+  have h2 : lam ≤ undirCutCard arc (U ∪ W) := hmin (U ∪ W) hUcup_ne hUcup_prop
+  have h3 : lam ≤ undirCutCard arc (U \ W) := hmin (U \ W) hUW_ne hUW_prop
+  have h4 : lam ≤ undirCutCard arc (W \ U) := hmin (W \ U) hWU_ne hWU_prop
+  have hsub := undirCutCard_submodular_eq arc U W
+  have hpos := undirCutCard_posimodular_eq arc U W
+  have hI_eq : undirCutCard arc (U ∩ W) = lam := by omega
+  have hUW_eq : undirCutCard arc (U \ W) = lam := by omega
+  have hdisj : Disjoint (U ∩ W) (U \ W) := Finset.disjoint_left.mpr fun x hx1 hx2 =>
+    (Finset.mem_sdiff.mp hx2).2 (Finset.mem_inter.mp hx1).2
+  have hunion : (U ∩ W) ∪ (U \ W) = U := by
+    ext x
+    simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff]
+    by_cases h : x ∈ W <;> simp [h]
+  have hdu := undirCutCard_disjoint_union_eq arc hdisj
+  rw [hunion, hU, hI_eq, hUW_eq] at hdu
+  rcases hodd with ⟨k, rfl⟩
+  omega
+
+/-- **Odd Global Mincut Cross-Freeness Theorem:**
+In any finite multigraph with odd edge-connectivity lower bound `lam`, the family of all proper
+nonempty minimum-cut shores of size `lam` is cross-free. -/
+theorem odd_mincut_isCrossFree {V A : Type*} [Fintype V] [DecidableEq V] [Fintype A]
+    (arc : A → V × V) {lam : ℕ} (hodd : Odd lam)
+    (hmin : ∀ X : Finset V, X.Nonempty → X ≠ Finset.univ → lam ≤ undirCutCard arc X) :
+    TotalUnimodularity.IsCrossFree
+      (Finset.univ.filter fun U : Finset V =>
+        U.Nonempty ∧ U ≠ Finset.univ ∧ undirCutCard arc U = lam) := by
+  rw [isCrossFree_iff_no_crossing]
+  intro U hU W hW
+  exact odd_mincut_not_crosses arc hodd hmin
+    (Finset.mem_filter.mp hU).2.2.2 (Finset.mem_filter.mp hW).2.2.2
+
+/-- **Rooted Odd Global Mincut Laminarity Theorem:**
+Rooting away from any vertex `v₀`, all minimum cuts of size `lam` (with `Odd lam`) form a laminar
+family. -/
+theorem odd_mincut_rooted_isLaminar {V A : Type*} [Fintype V] [DecidableEq V] [Fintype A]
+    (arc : A → V × V) (v₀ : V) {lam : ℕ} (hodd : Odd lam)
+    (hmin : ∀ X : Finset V, X.Nonempty → X ≠ Finset.univ → lam ≤ undirCutCard arc X) :
+    TotalUnimodularity.IsLaminar
+      (Finset.univ.filter fun U : Finset V =>
+        U.Nonempty ∧ U ≠ Finset.univ ∧ v₀ ∉ U ∧ undirCutCard arc U = lam) := by
+  intro U hU W hW
+  have hnc := odd_mincut_not_crosses arc hodd hmin
+    (Finset.mem_filter.mp hU).2.2.2.2 (Finset.mem_filter.mp hW).2.2.2.2
+  rw [not_crosses_iff] at hnc
+  rcases hnc with h1 | h2 | h3 | h4
+  · exact Or.inl h1
+  · exact Or.inr (Or.inl h2)
+  · exact Or.inr (Or.inr h3)
+  · exfalso
+    have hv : v₀ ∈ U ∪ W := h4 ▸ Finset.mem_univ v₀
+    rcases Finset.mem_union.mp hv with hvU | hvW
+    · exact (Finset.mem_filter.mp hU).2.2.2.1 hvU
+    · exact (Finset.mem_filter.mp hW).2.2.2.1 hvW
+
+/-- **Odd Global Mincut Signed-Cut TU Theorem:**
+For any subfamily `ℱ` of minimum cuts of odd size `lam`, the signed cut matrix
+`signedCutMatrix ℱ arc` is totally unimodular. -/
+theorem odd_mincut_signedCut_isTotallyUnimodular {V A : Type*} [Fintype V] [DecidableEq V]
+    [Fintype A] [DecidableEq A]
+    (arc : A → V × V) {lam : ℕ} (hodd : Odd lam)
+    (hmin : ∀ X : Finset V, X.Nonempty → X ≠ Finset.univ → lam ≤ undirCutCard arc X)
+    (ℱ : Finset (Finset V))
+    (hℱ : ∀ U ∈ ℱ, U.Nonempty ∧ U ≠ Finset.univ ∧ undirCutCard arc U = lam) :
+    TotalUnimodularity.IsTotallyUnimodular (signedCutMatrix ℱ arc) := by
+  have hcf : TotalUnimodularity.IsCrossFree ℱ := by
+    rw [isCrossFree_iff_no_crossing]
+    intro U hU W hW
+    exact odd_mincut_not_crosses arc hodd hmin (hℱ U hU).2.2 (hℱ W hW).2.2
+  exact crossFree_signedCut_isTotallyUnimodular ℱ hcf arc
+
+/-- **Odd Global Mincut Dicut Equitable Row Signing & TU Theorem:**
+For any subfamily `ℱ` of outgoing minimum dicuts (`δ⁻(U) = ∅`, `|δ(U)| = lam`, `Odd lam`), the
+`{0, 1}` dicut–arc incidence matrix `dicutMatrix ℱ arc` satisfies Ghouila-Houri's equitable row
+signing and is totally unimodular. -/
+theorem odd_mincut_dicut_equitableRowSigning {V A : Type*} [Fintype V] [DecidableEq V]
+    [Fintype A]
+    (arc : A → V × V) {lam : ℕ} (hodd : Odd lam)
+    (hmin : ∀ X : Finset V, X.Nonempty → X ≠ Finset.univ → lam ≤ undirCutCard arc X)
+    (ℱ : Finset (Finset V))
+    (hℱ : ∀ U ∈ ℱ, U.Nonempty ∧ U ≠ Finset.univ ∧ undirCutCard arc U = lam)
+    (hdicut : ∀ U ∈ ℱ, ∀ a : A, ¬ ((arc a).1 ∉ U ∧ (arc a).2 ∈ U)) :
+    TotalUnimodularity.HasEquitableRowSigning (TotalUnimodularity.dicutMatrix ℱ arc) := by
+  have hcf : TotalUnimodularity.IsCrossFree ℱ := by
+    rw [isCrossFree_iff_no_crossing]
+    intro U hU W hW
+    exact odd_mincut_not_crosses arc hodd hmin (hℱ U hU).2.2 (hℱ W hW).2.2
+  exact TotalUnimodularity.crossFree_dicut_equitableRowSigning ℱ hcf arc hdicut
+
+theorem odd_mincut_dicut_isTotallyUnimodular {V A : Type*} [Fintype V] [DecidableEq V]
+    [Fintype A]
+    (arc : A → V × V) {lam : ℕ} (hodd : Odd lam)
+    (hmin : ∀ X : Finset V, X.Nonempty → X ≠ Finset.univ → lam ≤ undirCutCard arc X)
+    (ℱ : Finset (Finset V))
+    (hℱ : ∀ U ∈ ℱ, U.Nonempty ∧ U ≠ Finset.univ ∧ undirCutCard arc U = lam)
+    (hdicut : ∀ U ∈ ℱ, ∀ a : A, ¬ ((arc a).1 ∉ U ∧ (arc a).2 ∈ U)) :
+    TotalUnimodularity.IsTotallyUnimodular (TotalUnimodularity.dicutMatrix ℱ arc) :=
+  TotalUnimodularity.isTotallyUnimodular_of_equitableRowSigning
+    (odd_mincut_dicut_equitableRowSigning arc hodd hmin ℱ hℱ hdicut)
+
+/-- **Odd Global Mincut Directed-Cut Unsigned TU Theorem (Both Orientations Allowed):**
+For ANY subfamily `ℱ` of minimum cuts of odd size `lam` that are directed in EITHER direction
+(`δ⁻(U) = ∅ ∨ δ⁺(U) = ∅`), the unsigned `{0, 1}` cut-edge incidence matrix
+`M U a = 1[a ∈ undirCut arc U]` is totally unimodular! -/
+theorem odd_mincut_directed_isTotallyUnimodular {V A : Type*} [Fintype V] [DecidableEq V]
+    [Fintype A]
+    (arc : A → V × V) {lam : ℕ} (hodd : Odd lam)
+    (hmin : ∀ X : Finset V, X.Nonempty → X ≠ Finset.univ → lam ≤ undirCutCard arc X)
+    (ℱ : Finset (Finset V))
+    (hℱ : ∀ U ∈ ℱ, U.Nonempty ∧ U ≠ Finset.univ ∧ undirCutCard arc U = lam)
+    (hdir : ∀ U ∈ ℱ,
+      (∀ a : A, ¬ ((arc a).1 ∉ U ∧ (arc a).2 ∈ U)) ∨
+      (∀ a : A, ¬ ((arc a).1 ∈ U ∧ (arc a).2 ∉ U))) :
+    TotalUnimodularity.IsTotallyUnimodular
+      (fun (U : {U : Finset V // U ∈ ℱ}) (a : A) =>
+        if a ∈ undirCut arc U.1 then (1 : ℤ) else 0) := by
+  let flip : Finset V → Finset V := fun U =>
+    if ∀ a : A, ¬ ((arc a).1 ∉ U ∧ (arc a).2 ∈ U) then U else Finset.univ \ U
+  let ℱ' : Finset (Finset V) := ℱ.image flip
+  have hℱ' : ∀ W ∈ ℱ', W.Nonempty ∧ W ≠ Finset.univ ∧ undirCutCard arc W = lam := by
+    intro W hW
+    rcases Finset.mem_image.mp hW with ⟨U, hU, rfl⟩
+    obtain ⟨hUne, hUprop, hUcard⟩ := hℱ U hU
+    dsimp only [flip]
+    split_ifs
+    · exact ⟨hUne, hUprop, hUcard⟩
+    · refine ⟨?_, ?_, by rw [undirCutCard_compl]; exact hUcard⟩
+      · obtain ⟨v, hv⟩ := exists_not_mem_of_ne_univ hUprop
+        exact ⟨v, Finset.mem_sdiff.mpr ⟨Finset.mem_univ v, hv⟩⟩
+      · intro hu
+        obtain ⟨v, hv⟩ := hUne
+        have hmem : v ∈ Finset.univ \ U := by rw [hu]; exact Finset.mem_univ v
+        exact (Finset.mem_sdiff.mp hmem).2 hv
+  have hdicut' : ∀ W ∈ ℱ', ∀ a : A, ¬ ((arc a).1 ∉ W ∧ (arc a).2 ∈ W) := by
+    intro W hW a
+    rcases Finset.mem_image.mp hW with ⟨U, hU, rfl⟩
+    dsimp only [flip]
+    split_ifs with h
+    · exact h a
+    · have h2 : ∀ b : A, ¬ ((arc b).1 ∈ U ∧ (arc b).2 ∉ U) := (hdir U hU).resolve_left h
+      simp only [Finset.mem_sdiff, Finset.mem_univ, true_and, not_not]
+      exact h2 a
+  have hTU' := odd_mincut_dicut_isTotallyUnimodular arc hodd hmin ℱ' hℱ' hdicut'
+  have hsub_eq : (fun (U : {U : Finset V // U ∈ ℱ}) (a : A) =>
+      if a ∈ undirCut arc U.1 then (1 : ℤ) else 0) =
+      (TotalUnimodularity.dicutMatrix ℱ' arc).submatrix
+        (fun U : {U : Finset V // U ∈ ℱ} => ⟨flip U.1, Finset.mem_image_of_mem flip U.2⟩) id := by
+    ext U a
+    simp only [Matrix.submatrix_apply, id_eq, TotalUnimodularity.dicutMatrix, mem_undirCut]
+    have hiff : ((arc a).1 ∈ U.1 ∧ (arc a).2 ∉ U.1 ∨ (arc a).1 ∉ U.1 ∧ (arc a).2 ∈ U.1) ↔
+        ((arc a).1 ∈ flip U.1 ∧ (arc a).2 ∉ flip U.1) := by
+      dsimp only [flip]
+      by_cases hfl : ∀ b : A, ¬ ((arc b).1 ∉ U.1 ∧ (arc b).2 ∈ U.1)
+      · rw [ite_eq_left hfl]
+        constructor
+        · rintro (h | h)
+          · exact h
+          · exact False.elim (hfl a h)
+        · exact Or.inl
+      · rw [ite_eq_right hfl]
+        have hno : ¬ ((arc a).1 ∈ U.1 ∧ (arc a).2 ∉ U.1) := (hdir U.1 U.2).resolve_left hfl a
+        simp only [Finset.mem_sdiff, Finset.mem_univ, true_and, not_not]
+        constructor
+        · rintro (h | h)
+          · exact False.elim (hno h)
+          · exact h
+        · exact Or.inr
+    by_cases h : (arc a).1 ∈ U.1 ∧ (arc a).2 ∉ U.1 ∨ (arc a).1 ∉ U.1 ∧ (arc a).2 ∈ U.1
+    · simp [h, hiff.mp h]
+    · simp [h, mt hiff.mpr h]
+  rw [hsub_eq]
+  exact hTU'.submatrix _ _
+
+/-- **Block-Diagonal Closure of Ghouila-Houri Equitable Row Signing:**
+If a matrix `M : Matrix R C ℤ` is block-diagonal with respect to `rowComp : R → K` and
+`colComp : C → K`, and every block satisfies `HasEquitableRowSigning`, then `M` satisfies
+`HasEquitableRowSigning`. -/
+theorem blockDiag_hasEquitableRowSigning {R C K : Type*} [DecidableEq K]
+    (M : Matrix R C ℤ) (rowComp : R → K) (colComp : C → K)
+    (hblock : ∀ r c, rowComp r ≠ colComp c → M r c = 0)
+    (hsign : ∀ k : K, TotalUnimodularity.HasEquitableRowSigning
+      (M.submatrix (Subtype.val : {r : R // rowComp r = k} → R)
+                   (Subtype.val : {c : C // colComp c = k} → C))) :
+    TotalUnimodularity.HasEquitableRowSigning M := by
+  intro S _
+  let Sk (k : K) : Finset {r : R // rowComp r = k} :=
+    (S.filter fun r => rowComp r = k).attach.map
+      ⟨fun x : {r : R // r ∈ S.filter fun r => rowComp r = k} => ⟨x.1, (Finset.mem_filter.mp x.2).2⟩,
+       fun x y h => Subtype.ext (congrArg (fun z : {r : R // rowComp r = k} => z.1) h)⟩
+  have hεk : ∀ k : K, ∃ εk : {r : R // rowComp r = k} → ℤ,
+      (∀ r ∈ Sk k, εk r = 1 ∨ εk r = -1) ∧
+      ∀ c : {c : C // colComp c = k},
+        (∑ r ∈ Sk k, εk r * M r.1 c.1) ∈ ({-1, 0, 1} : Set ℤ) := by
+    intro k
+    by_cases hne : (Sk k).Nonempty
+    · exact hsign k (Sk k) hne
+    · rw [Finset.not_nonempty_iff_eq_empty] at hne
+      refine ⟨fun _ => 1, fun _ _ => Or.inl rfl, fun c => by simp [hne]⟩
+  choose εk hεk_pm hεk_sum using hεk
+  let ε : R → ℤ := fun r => εk (rowComp r) ⟨r, rfl⟩
+  refine ⟨ε, fun r hr => ?_, fun c => ?_⟩
+  · refine hεk_pm (rowComp r) ⟨r, rfl⟩ ?_
+    have hr' : r ∈ S.filter fun x => rowComp x = rowComp r :=
+      Finset.mem_filter.mpr ⟨hr, rfl⟩
+    exact Finset.mem_map.mpr ⟨⟨r, hr'⟩, Finset.mem_attach _ _, rfl⟩
+  · let k := colComp c
+    have hsum_eq : ∑ r ∈ S, ε r * M r c =
+        ∑ r ∈ Sk k, εk k r * M r.1 c := by
+      have h1 : ∑ r ∈ S, ε r * M r c =
+          ∑ r ∈ S.filter (fun r => rowComp r = k), ε r * M r c := by
+        symm
+        refine Finset.sum_subset (Finset.filter_subset _ _) fun r hr hnot => ?_
+        have hne : rowComp r ≠ k := fun heq => hnot (Finset.mem_filter.mpr ⟨hr, heq⟩)
+        rw [hblock r c hne, mul_zero]
+      rw [h1]
+      dsimp only [Sk]
+      rw [Finset.sum_map, ← Finset.sum_attach (S.filter fun r => rowComp r = k)]
+      refine Finset.sum_congr rfl fun x _ => ?_
+      have hε_eq : ∀ (r : R) (k' : K) (hr : rowComp r = k'), ε r = εk k' ⟨r, hr⟩ :=
+        fun r _ hr => by cases hr; rfl
+      rw [hε_eq x.1 k (Finset.mem_filter.mp x.2).2]
+      rfl
+    rw [hsum_eq]
+    exact hεk_sum k ⟨c, rfl⟩
+
+/-- **Block-Diagonal Closure of Total Unimodularity:** -/
+theorem blockDiag_isTotallyUnimodular {R C K : Type*} [DecidableEq K]
+    (M : Matrix R C ℤ) (rowComp : R → K) (colComp : C → K)
+    (hblock : ∀ r c, rowComp r ≠ colComp c → M r c = 0)
+    (hsign : ∀ k : K, TotalUnimodularity.HasEquitableRowSigning
+      (M.submatrix (Subtype.val : {r : R // rowComp r = k} → R)
+                   (Subtype.val : {c : C // colComp c = k} → C))) :
+    TotalUnimodularity.IsTotallyUnimodular M :=
+  TotalUnimodularity.isTotallyUnimodular_of_equitableRowSigning
+    (blockDiag_hasEquitableRowSigning M rowComp colComp hblock hsign)
+
+end OddGlobalMincutTU
+
+namespace CombMap
+
+variable {D : Type*} [Fintype D] [DecidableEq D]
+
+/-- Component restriction preserves `faceOf` equality. -/
+lemma compSub_faceOf_eq_iff (M : CombMap D) (c : M.Comp)
+    (x y : {d : D // M.compOf d = c}) :
+    (M.compSub c).faceOf x = (M.compSub c).faceOf y ↔ M.faceOf x.1 = M.faceOf y.1 := by
+  simp only [CombMap.faceOf, orbitOf_eq_iff]
+  exact CombMap.restrictSub_sameCycle_iff M.φ (M.compSub c).φ (fun _ => rfl) x y
+
+/-- Canonical face embedding from a connected component `M.compSub c` into `M`. -/
+noncomputable def compSub_faceLift (M : CombMap D) (c : M.Comp) : (M.compSub c).Face → M.Face :=
+  Quotient.lift (fun x => M.faceOf x.1) fun x y h =>
+    (M.compSub_faceOf_eq_iff c x y).mp (orbitOf_eq_iff.mpr h)
+
+lemma compSub_faceLift_faceOf (M : CombMap D) (c : M.Comp) (x : {d : D // M.compOf d = c}) :
+    M.compSub_faceLift c ((M.compSub c).faceOf x) = M.faceOf x.1 := rfl
+
+lemma compSub_faceLift_injective (M : CombMap D) (c : M.Comp) :
+    Function.Injective (M.compSub_faceLift c) := by
+  intro f₁ f₂ h
+  obtain ⟨x, rfl⟩ := orbitOf_surjective (M.compSub c).φ f₁
+  obtain ⟨y, rfl⟩ := orbitOf_surjective (M.compSub c).φ f₂
+  exact (M.compSub_faceOf_eq_iff c x y).mpr h
+
+lemma compSub_faceLift_disjoint (M : CombMap D) {c₁ c₂ : M.Comp} (hne : c₁ ≠ c₂)
+    (f₁ : (M.compSub c₁).Face) (f₂ : (M.compSub c₂).Face) :
+    M.compSub_faceLift c₁ f₁ ≠ M.compSub_faceLift c₂ f₂ := by
+  obtain ⟨x, rfl⟩ := orbitOf_surjective (M.compSub c₁).φ f₁
+  obtain ⟨y, rfl⟩ := orbitOf_surjective (M.compSub c₂).φ f₂
+  intro heq
+  have hsc : M.φ.SameCycle x.1 y.1 := orbitOf_eq_iff.mp heq
+  have hrel : M.compRel x.1 y.1 := M.compRel_of_sameCycle_φ hsc
+  exact hne (x.2.symm.trans ((M.compOf_eq_iff.mpr hrel).trans y.2))
+
+end CombMap
+
+namespace OrientedCombMap
+
+variable {D : Type*} [Fintype D] [DecidableEq D]
+
+/-- **Simple Connected Map Dual-Cut Lower Bound (`≥ 3`, All Genera!):**
+In ANY connected simple oriented combinatorial map `M`, EVERY nontrivial undirected dual cut
+separating a proper nonempty face set `U` from `Uᶜ` contains at least `3` edges! -/
+theorem simple_dual_cut_card_ge_three {M : OrientedCombMap D}
+    (hconn : M.numComps = 1) (hS : M.IsSimpleMap)
+    {U : Finset M.Face} (hUne : U.Nonempty) (hUprop : U ≠ Finset.univ) :
+    3 ≤ undirCutCard (fun e : M.FwdDarts => (M.faceOf e.1, M.faceOf (M.α e.1))) U := by
+  -- Reorient `M` so every edge crossing `U` points OUT of `U`, making `U` a dual dicut shore!
+  let ord : D ≃ Fin (Fintype.card D) := Fintype.equivFin D
+  let dirU : D → Bool := fun d =>
+    if M.faceOf d ∈ U ∧ M.faceOf (M.α d) ∉ U then true
+    else if M.faceOf d ∉ U ∧ M.faceOf (M.α d) ∈ U then false
+    else decide (ord d < ord (M.α d))
+  have hdirU_α : ∀ d : D, dirU (M.α d) = !dirU d := by
+    intro d
+    dsimp only [dirU]
+    rw [M.α_invol]
+    by_cases h1 : M.faceOf d ∈ U <;> by_cases h2 : M.faceOf (M.α d) ∈ U
+    · simp only [h1, h2, not_true_eq_false, and_false, false_and, ↓reduceIte]
+      have hne : ord d ≠ ord (M.α d) := fun h => M.α_ne d (ord.injective h).symm
+      rcases lt_or_gt_of_ne hne with hlt | hgt
+      · simp [hlt, not_lt.mpr (le_of_lt hlt)]
+      · simp [hgt, not_lt.mpr (le_of_lt hgt)]
+    · simp [h1, h2]
+    · simp [h1, h2]
+    · simp only [h1, h2, not_false_eq_true, and_false, false_and, ↓reduceIte]
+      have hne : ord d ≠ ord (M.α d) := fun h => M.α_ne d (ord.injective h).symm
+      rcases lt_or_gt_of_ne hne with hlt | hgt
+      · simp [hlt, not_lt.mpr (le_of_lt hlt)]
+      · simp [hgt, not_lt.mpr (le_of_lt hgt)]
+  let MU : OrientedCombMap D := ⟨M.toCombMap, dirU, hdirU_α⟩
+  have hU_shore : MU.IsDualDicutShore U := by
+    refine ⟨hUne, hUprop, ?_⟩
+    rw [Finset.eq_empty_iff_forall_notMem]
+    intro e he
+    rcases Finset.mem_filter.mp he with ⟨_, hnot, hin⟩
+    have hfalse : dirU e.1 = false := by
+      dsimp only [dirU]
+      rw [ite_eq_right (fun h => hnot h.1), ite_eq_left ⟨hnot, hin⟩]
+    have htrue : dirU e.1 = true := e.2
+    rw [htrue] at hfalse
+    exact Bool.noConfusion hfalse
+  -- Every dual dicut of a connected map is a nonempty primal directed circulation (`dual_dicut_is_dicycle`)!
+  have hC : MU.IsDicycle (MU.dualOutDarts U) := MU.dual_dicut_is_dicycle hconn hU_shore
+  -- Identify `|MU.dualOutDarts U| = |undirCut arc U|` via canonical edge bijection.
+  have hcard_eq : (MU.dualOutDarts U).card =
+      undirCutCard (fun e : M.FwdDarts => (M.faceOf e.1, M.faceOf (M.α e.1))) U := by
+    let toM : MU.FwdDarts → M.FwdDarts := fun e =>
+      if h : M.dir e.1 = true then ⟨e.1, h⟩
+      else ⟨M.α e.1, by rw [M.dir_α]; cases hd : M.dir e.1 <;> simp_all⟩
+    refine Finset.card_bij (fun e _ => toM e) (fun e he => ?_) (fun e₁ _ e₂ _ h => ?_) (fun e he => ?_)
+    · rcases Finset.mem_filter.mp he with ⟨_, h1, h2⟩
+      refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+      dsimp only [toM]
+      split_ifs with hd
+      · exact Or.inl ⟨h1, h2⟩
+      · exact Or.inr ⟨h2, by simpa [M.α_invol] using h1⟩
+    · dsimp only [toM] at h
+      split_ifs at h with hd1 hd2 hd2
+      · exact Subtype.ext (congrArg (fun z : M.FwdDarts => z.1) h)
+      · exfalso
+        have hα : e₁.1 = M.α e₂.1 := congrArg (fun z : M.FwdDarts => z.1) h
+        have hdir := MU.dir_α e₂.1
+        rw [← hα, e₁.2, e₂.2] at hdir
+        exact Bool.noConfusion hdir
+      · exfalso
+        have hα : M.α e₁.1 = e₂.1 := congrArg (fun z : M.FwdDarts => z.1) h
+        have hdir := MU.dir_α e₁.1
+        rw [hα, e₁.2, e₂.2] at hdir
+        exact Bool.noConfusion hdir
+      · exact Subtype.ext (M.α.injective (congrArg (fun z : M.FwdDarts => z.1) h))
+    · rcases Finset.mem_filter.mp he with ⟨_, ⟨h1, h2⟩ | ⟨h1, h2⟩⟩
+      · have hdirU : dirU e.1 = true := by simp [dirU, h1, h2]
+        refine ⟨⟨e.1, hdirU⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1, h2⟩, ?_⟩
+        simp [toM, e.2]
+      · have hdirU : dirU (M.α e.1) = true := by simp [dirU, h1, h2, M.α_invol]
+        refine ⟨⟨M.α e.1, hdirU⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, h2, by simpa [MU, M.α_invol] using h1⟩, ?_⟩
+        have hfalse : M.dir (M.α e.1) ≠ true := by rw [M.dir_α, e.2]; decide
+        simp [toM, hfalse, M.α_invol]
+  rw [← hcard_eq]
+  -- Extract 3 distinct arcs `e₁, e₂, e₃ ∈ C := MU.dualOutDarts U` using simplicity!
+  set C := MU.dualOutDarts U
+  obtain ⟨e₁, he₁⟩ := hC.1
+  let u : M.Vertex := MU.src e₁
+  let v : M.Vertex := MU.tgt e₁
+  have huv : u ≠ v := hS.1 e₁.1
+  have hin_v : 0 < MU.inDegC C v :=
+    Finset.card_pos.mpr ⟨e₁, Finset.mem_filter.mpr ⟨he₁, rfl⟩⟩
+  have hout_v : 0 < MU.outDegC C v := by rw [hC.2 v]; exact hin_v
+  obtain ⟨e₂, he₂_flt⟩ := Finset.card_pos.mp hout_v
+  rcases Finset.mem_filter.mp he₂_flt with ⟨he₂, hsrc₂⟩
+  let w : M.Vertex := MU.tgt e₂
+  have hvw : v ≠ w := by rw [← hsrc₂]; exact hS.1 e₂.1
+  have huw : u ≠ w := by
+    intro heq
+    have h1 : M.vertOf (M.α e₂.1) = M.vertOf e₁.1 := heq.symm
+    have h2 : M.vertOf (M.α (M.α e₂.1)) = M.vertOf (M.α e₁.1) := by
+      rw [M.α_invol]; exact hsrc₂
+    have hdart : M.α e₂.1 = e₁.1 := hS.2 (M.α e₂.1) e₁.1 h1 h2
+    have hdir := MU.dir_α e₂.1
+    rw [hdart, e₁.2, e₂.2] at hdir
+    exact Bool.noConfusion hdir
+  have hin_w : 0 < MU.inDegC C w :=
+    Finset.card_pos.mpr ⟨e₂, Finset.mem_filter.mpr ⟨he₂, rfl⟩⟩
+  have hout_w : 0 < MU.outDegC C w := by rw [hC.2 w]; exact hin_w
+  obtain ⟨e₃, he₃_flt⟩ := Finset.card_pos.mp hout_w
+  rcases Finset.mem_filter.mp he₃_flt with ⟨he₃, hsrc₃⟩
+  have hne12 : e₁ ≠ e₂ := fun h => huv (by change MU.src e₁ = v; rw [h]; exact hsrc₂)
+  have hne13 : e₁ ≠ e₃ := fun h => huw (by change MU.src e₁ = w; rw [h]; exact hsrc₃)
+  have hne23 : e₂ ≠ e₃ := fun h => hvw (hsrc₂.symm.trans (by rw [h]; exact hsrc₃))
+  have hsub : ({e₁, e₂, e₃} : Finset MU.FwdDarts) ⊆ C := by
+    intro x hx
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    rcases hx with rfl | rfl | rfl <;> assumption
+  have hcard3 : ({e₁, e₂, e₃} : Finset MU.FwdDarts).card = 3 := by
+    rw [Finset.card_insert_of_notMem (by simp [hne12, hne13]), Finset.card_pair hne23]
+  exact hcard3 ▸ Finset.card_le_card hsub
+
+/-- All darts of any simple directed cycle lie in a single connected component of `M`. -/
+lemma simple_dicycle_same_comp (M : OrientedCombMap D)
+    {C : Finset M.FwdDarts} (hC : M.IsSimpleDicycle C)
+    {e₁ e₂ : M.FwdDarts} (h1 : e₁ ∈ C) (h2 : e₂ ∈ C) :
+    M.compOf e₁.1 = M.compOf e₂.1 := by
+  let k := M.compOf e₁.1
+  let Ck : Finset M.FwdDarts := C.filter fun e => M.compOf e.1 = k
+  have hCk_sub : Ck ⊆ C := Finset.filter_subset _ _
+  have hCk_ne : Ck.Nonempty := ⟨e₁, Finset.mem_filter.mpr ⟨h1, rfl⟩⟩
+  have hCk_dc : M.IsDicycle Ck := by
+    refine ⟨hCk_ne, fun v => ?_⟩
+    obtain ⟨d, rfl⟩ := orbitOf_surjective M.σ v
+    have hcomp_src : ∀ e : M.FwdDarts, M.src e = M.vertOf d → M.compOf e.1 = M.compOf d := fun e hs =>
+      M.compOf_eq_iff.mpr (M.compRel_of_sameCycle_σ (orbitOf_eq_iff.mp hs))
+    have hcomp_tgt : ∀ e : M.FwdDarts, M.tgt e = M.vertOf d → M.compOf e.1 = M.compOf d := fun e ht =>
+      (M.compOf_α e.1).symm.trans
+        (M.compOf_eq_iff.mpr (M.compRel_of_sameCycle_σ (orbitOf_eq_iff.mp ht)))
+    by_cases hdk : M.compOf d = k
+    · have ho : Ck.filter (fun e => M.src e = M.vertOf d) = C.filter (fun e => M.src e = M.vertOf d) := by
+        ext e; simp only [Ck, Finset.mem_filter]
+        exact ⟨fun h => ⟨h.1.1, h.2⟩, fun h => ⟨⟨h.1, (hcomp_src e h.2).trans hdk⟩, h.2⟩⟩
+      have hi : Ck.filter (fun e => M.tgt e = M.vertOf d) = C.filter (fun e => M.tgt e = M.vertOf d) := by
+        ext e; simp only [Ck, Finset.mem_filter]
+        exact ⟨fun h => ⟨h.1.1, h.2⟩, fun h => ⟨⟨h.1, (hcomp_tgt e h.2).trans hdk⟩, h.2⟩⟩
+      change M.outDegC Ck (M.vertOf d) = M.inDegC Ck (M.vertOf d)
+      simp only [outDegC, inDegC, ho, hi]
+      exact hC.1.2 (M.vertOf d)
+    · have ho : Ck.filter (fun e => M.src e = M.vertOf d) = ∅ := by
+        rw [Finset.eq_empty_iff_forall_notMem]
+        intro e he
+        rcases Finset.mem_filter.mp he with ⟨heCk, hs⟩
+        exact hdk ((hcomp_src e hs).symm.trans (Finset.mem_filter.mp heCk).2)
+      have hi : Ck.filter (fun e => M.tgt e = M.vertOf d) = ∅ := by
+        rw [Finset.eq_empty_iff_forall_notMem]
+        intro e he
+        rcases Finset.mem_filter.mp he with ⟨heCk, ht⟩
+        exact hdk ((hcomp_tgt e ht).symm.trans (Finset.mem_filter.mp heCk).2)
+      change M.outDegC Ck (M.vertOf d) = M.inDegC Ck (M.vertOf d)
+      simp only [outDegC, inDegC, ho, hi]
+  have hCk_eq : Ck = C := hC.2.2 Ck hCk_sub hCk_dc
+  have h2' : e₂ ∈ Ck := hCk_eq ▸ h2
+  exact (Finset.mem_filter.mp h2').2.symm
+
+/-- Finite family of all simple directed 3-cycles of `M`. -/
+noncomputable def dicycles3 (M : OrientedCombMap D) : Finset (Finset M.FwdDarts) :=
+  Finset.univ.filter fun C => M.IsSimpleDicycle C ∧ C.card = 3
+
+/-- The `{0, 1}` incidence matrix of all simple directed 3-cycles vs. forward darts of `M`. -/
+noncomputable def dicycle3Matrix (M : OrientedCombMap D) :
+    Matrix {C : Finset M.FwdDarts // C ∈ M.dicycles3} M.FwdDarts ℤ :=
+  fun C e => if e ∈ C.1 then 1 else 0
+
+/-- Restrict a simple directed cycle lying in component `k` to `M.compSubOriented k`. -/
+private lemma compSubOriented_dicycle_restrict (M : OrientedCombMap D) (k : M.Comp)
+    {C : Finset M.FwdDarts} (hC : M.IsSimpleDicycle C)
+    (hCk : ∀ e ∈ C, M.compOf e.1 = k) :
+    let Mk := M.compSubOriented k
+    let Csub : Finset Mk.FwdDarts := Finset.univ.filter fun e => (⟨e.1.1, e.2⟩ : M.FwdDarts) ∈ C
+    Mk.IsSimpleDicycle Csub ∧ Csub.card = C.card := by
+  intro Mk Csub
+  have hcard : Csub.card = C.card := by
+    refine Finset.card_bij (fun e _ => (⟨e.1.1, e.2⟩ : M.FwdDarts))
+      (fun e he => (Finset.mem_filter.mp he).2)
+      (fun _ _ _ _ h => Subtype.ext (Subtype.ext (congrArg (fun z : M.FwdDarts => z.1) h)))
+      (fun e he => ⟨⟨⟨e.1, hCk e he⟩, e.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, he⟩, rfl⟩)
+  have hsub_ne : Csub.Nonempty := by
+    obtain ⟨e, he⟩ := hC.1.1
+    exact ⟨⟨⟨e.1, hCk e he⟩, e.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, he⟩⟩
+  have hdeg_eq : ∀ x : {d : D // M.compOf d = k},
+      Mk.outDegC Csub (Mk.vertOf x) = M.outDegC C (M.vertOf x.1) ∧
+      Mk.inDegC Csub (Mk.vertOf x) = M.inDegC C (M.vertOf x.1) := by
+    intro x
+    constructor
+    · refine Finset.card_bij (fun e _ => (⟨e.1.1, e.2⟩ : M.FwdDarts))
+        (fun e he => by
+          rcases Finset.mem_filter.mp he with ⟨heC, hs⟩
+          exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp heC).2,
+            (M.toCombMap.compSub_vertOf_eq_iff k e.1 x).mp hs⟩)
+        (fun _ _ _ _ h => Subtype.ext (Subtype.ext (congrArg (fun z : M.FwdDarts => z.1) h)))
+        (fun e he => by
+          rcases Finset.mem_filter.mp he with ⟨heC, hs⟩
+          exact ⟨⟨⟨e.1, hCk e heC⟩, e.2⟩,
+            Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, heC⟩,
+              (M.toCombMap.compSub_vertOf_eq_iff k ⟨e.1, hCk e heC⟩ x).mpr hs⟩, rfl⟩)
+    · refine Finset.card_bij (fun e _ => (⟨e.1.1, e.2⟩ : M.FwdDarts))
+        (fun e he => by
+          rcases Finset.mem_filter.mp he with ⟨heC, ht⟩
+          exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp heC).2,
+            (M.toCombMap.compSub_vertOf_eq_iff k (Mk.α e.1) x).mp ht⟩)
+        (fun _ _ _ _ h => Subtype.ext (Subtype.ext (congrArg (fun z : M.FwdDarts => z.1) h)))
+        (fun e he => by
+          rcases Finset.mem_filter.mp he with ⟨heC, ht⟩
+          exact ⟨⟨⟨e.1, hCk e heC⟩, e.2⟩,
+            Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, heC⟩,
+              (M.toCombMap.compSub_vertOf_eq_iff k (Mk.α ⟨e.1, hCk e heC⟩) x).mpr ht⟩, rfl⟩)
+  have hsub_dc : Mk.IsDicycle Csub := by
+    refine ⟨hsub_ne, fun v => ?_⟩
+    obtain ⟨x, rfl⟩ := orbitOf_surjective Mk.σ v
+    have h1 := (hdeg_eq x).1
+    have h2 := (hdeg_eq x).2
+    change Mk.outDegC Csub (Mk.vertOf x) = Mk.inDegC Csub (Mk.vertOf x)
+    rw [h1, h2, hC.1.2]
+  have hsub_out1 : ∀ v : Mk.Vertex, Mk.outDegC Csub v ≤ 1 := by
+    intro v
+    obtain ⟨x, rfl⟩ := orbitOf_surjective Mk.σ v
+    change Mk.outDegC Csub (Mk.vertOf x) ≤ 1
+    rw [(hdeg_eq x).1]
+    exact hC.2.1 (M.vertOf x.1)
+  have hsub_min : ∀ C' : Finset Mk.FwdDarts, C' ⊆ Csub → Mk.IsDicycle C' → C' = Csub := by
+    intro C' hC'sub hC'dc
+    let Clift : Finset M.FwdDarts := C'.image fun e => ⟨e.1.1, e.2⟩
+    have hClift_sub : Clift ⊆ C := by
+      intro e he
+      rcases Finset.mem_image.mp he with ⟨e', he', rfl⟩
+      exact (Finset.mem_filter.mp (hC'sub he')).2
+    have hClift_dc : M.IsDicycle Clift := by
+      obtain ⟨e₀, he₀⟩ := hC'dc.1
+      refine ⟨⟨⟨e₀.1.1, e₀.2⟩, Finset.mem_image_of_mem _ he₀⟩, fun v => ?_⟩
+      obtain ⟨d, rfl⟩ := orbitOf_surjective M.σ v
+      by_cases hdk : M.compOf d = k
+      · let x : {z : D // M.compOf z = k} := ⟨d, hdk⟩
+        have ho : M.outDegC Clift (M.vertOf d) = Mk.outDegC C' (Mk.vertOf x) := by
+          symm
+          refine Finset.card_bij (fun e _ => (⟨e.1.1, e.2⟩ : M.FwdDarts))
+            (fun e he => by
+              rcases Finset.mem_filter.mp he with ⟨he', hs⟩
+              exact Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem _ he',
+                (M.toCombMap.compSub_vertOf_eq_iff k e.1 x).mp hs⟩)
+            (fun _ _ _ _ h => Subtype.ext (Subtype.ext (congrArg (fun z : M.FwdDarts => z.1) h)))
+            (fun e he => by
+              rcases Finset.mem_filter.mp he with ⟨he', hs⟩
+              rcases Finset.mem_image.mp he' with ⟨e', he'C, rfl⟩
+              exact ⟨e', Finset.mem_filter.mpr ⟨he'C,
+                (M.toCombMap.compSub_vertOf_eq_iff k e'.1 x).mpr hs⟩, rfl⟩)
+        have hi : M.inDegC Clift (M.vertOf d) = Mk.inDegC C' (Mk.vertOf x) := by
+          symm
+          refine Finset.card_bij (fun e _ => (⟨e.1.1, e.2⟩ : M.FwdDarts))
+            (fun e he => by
+              rcases Finset.mem_filter.mp he with ⟨he', ht⟩
+              exact Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem _ he',
+                (M.toCombMap.compSub_vertOf_eq_iff k (Mk.α e.1) x).mp ht⟩)
+            (fun _ _ _ _ h => Subtype.ext (Subtype.ext (congrArg (fun z : M.FwdDarts => z.1) h)))
+            (fun e he => by
+              rcases Finset.mem_filter.mp he with ⟨he', ht⟩
+              rcases Finset.mem_image.mp he' with ⟨e', he'C, rfl⟩
+              exact ⟨e', Finset.mem_filter.mpr ⟨he'C,
+                (M.toCombMap.compSub_vertOf_eq_iff k (Mk.α e'.1) x).mpr ht⟩, rfl⟩)
+        change M.outDegC Clift (M.vertOf d) = M.inDegC Clift (M.vertOf d)
+        rw [ho, hi, hC'dc.2]
+      · have ho : Clift.filter (fun e => M.src e = M.vertOf d) = ∅ := by
+          rw [Finset.eq_empty_iff_forall_notMem]
+          intro e he
+          rcases Finset.mem_filter.mp he with ⟨he', hs⟩
+          rcases Finset.mem_image.mp he' with ⟨e', _, rfl⟩
+          exact hdk ((M.compOf_eq_iff.mpr (M.compRel_of_sameCycle_σ (orbitOf_eq_iff.mp hs))).symm.trans e'.1.2)
+        have hi : Clift.filter (fun e => M.tgt e = M.vertOf d) = ∅ := by
+          rw [Finset.eq_empty_iff_forall_notMem]
+          intro e he
+          rcases Finset.mem_filter.mp he with ⟨he', ht⟩
+          rcases Finset.mem_image.mp he' with ⟨e', _, rfl⟩
+          have hc : M.compOf (M.α e'.1.1) = M.compOf d :=
+            M.compOf_eq_iff.mpr (M.compRel_of_sameCycle_σ (orbitOf_eq_iff.mp ht))
+          exact hdk (hc.symm.trans ((M.compOf_α e'.1.1).trans e'.1.2))
+        change M.outDegC Clift (M.vertOf d) = M.inDegC Clift (M.vertOf d)
+        simp only [outDegC, inDegC, ho, hi]
+    have hClift_eq : Clift = C := hC.2.2 Clift hClift_sub hClift_dc
+    refine Finset.Subset.antisymm hC'sub fun e he => ?_
+    have heC : (⟨e.1.1, e.2⟩ : M.FwdDarts) ∈ Clift := hClift_eq.symm ▸ (Finset.mem_filter.mp he).2
+    rcases Finset.mem_image.mp heC with ⟨e', he', heq⟩
+    have : e' = e := Subtype.ext (Subtype.ext (congrArg (fun z : M.FwdDarts => z.1) heq))
+    rwa [← this]
+  exact ⟨⟨hsub_dc, hsub_out1, hsub_min⟩, hcard⟩
+
+/-- **CROWN JEWEL — Simple Planar Directed 3-Cycle Equitable Row Signing & Total Unimodularity:**
+In EVERY finite simple planar oriented combinatorial map `M` (connected OR disconnected, zero
+topological axioms!), the `{0, 1}` incidence matrix `M.dicycle3Matrix` of all simple directed
+3-cycles satisfies Ghouila-Houri's equitable row signing and is **totally unimodular**! -/
+theorem simple_planar_dicycle3_equitableRowSigning {M : OrientedCombMap D}
+    (hP : M.IsPlanarMap) (hS : M.IsSimpleMap) :
+    TotalUnimodularity.HasEquitableRowSigning M.dicycle3Matrix := by
+  let rowComp : {C : Finset M.FwdDarts // C ∈ M.dicycles3} → M.Comp := fun C =>
+    M.compOf (Finset.mem_filter.mp C.2).2.1.1.1.choose.1
+  let colComp : M.FwdDarts → M.Comp := fun e => M.compOf e.1
+  have hrowComp_eq : ∀ (C : {C : Finset M.FwdDarts // C ∈ M.dicycles3}) (e : M.FwdDarts),
+      e ∈ C.1 → M.compOf e.1 = rowComp C := by
+    intro C e he
+    have hC := (Finset.mem_filter.mp C.2).2.1
+    exact M.simple_dicycle_same_comp hC he hC.1.1.choose_spec
+  refine blockDiag_hasEquitableRowSigning M.dicycle3Matrix rowComp colComp ?_ ?_
+  · intro C e hne
+    have hnot : e ∉ C.1 := fun he => hne (hrowComp_eq C e he).symm
+    simp [dicycle3Matrix, hnot]
+  · intro k
+    let Mk := M.compSubOriented k
+    have hconn_k : Mk.numComps = 1 := M.toCombMap.compSub_numComps k
+    have hP_k : Mk.IsPlanarMap := M.toCombMap.isPlanarMap_compSub hP k
+    have hS_k : Mk.IsSimpleMap := M.toCombMap.isSimpleMap_compSub hS k
+    let arc_k : Mk.FwdDarts → Mk.Face × Mk.Face := fun e => (Mk.faceOf e.1, Mk.faceOf (Mk.α e.1))
+    -- For every directed 3-cycle `C` in component `k`, obtain a size-3 dual dicut shore `U_C`.
+    have hex_shore : ∀ C : {C : {C : Finset M.FwdDarts // C ∈ M.dicycles3} // rowComp C = k},
+        ∃ U : Finset Mk.Face, Mk.IsDualDicutShore U ∧
+          undirCutCard arc_k U = 3 ∧
+          ∀ e : Mk.FwdDarts, e ∈ Mk.dualOutDarts U ↔ (⟨e.1.1, e.2⟩ : M.FwdDarts) ∈ C.1.1 := by
+      intro C
+      have hC_spec := (Finset.mem_filter.mp C.1.2).2
+      have hCk : ∀ e ∈ C.1.1, M.compOf e.1 = k := fun e he => (hrowComp_eq C.1 e he).trans C.2
+      obtain ⟨hsub_s, hsub_card⟩ := M.compSubOriented_dicycle_restrict k hC_spec.1 hCk
+      obtain ⟨U, hU_shore, hU_out⟩ := Mk.exists_dual_dicut_of_simple_dicycle hconn_k hP_k hsub_s
+      have hcut_eq : undirCut arc_k U = Mk.dualOutDarts U := by
+        ext e
+        simp only [mem_undirCut, dualOutDarts, Finset.mem_filter, Finset.mem_univ, true_and, arc_k]
+        constructor
+        · rintro (h | ⟨h1, h2⟩)
+          · exact h
+          · exfalso
+            have hin : e ∈ Mk.dualInDarts U := Finset.mem_filter.mpr ⟨Finset.mem_univ e, h1, h2⟩
+            rw [hU_shore.2.2] at hin
+            exact Finset.notMem_empty e hin
+        · exact Or.inl
+      refine ⟨U, hU_shore, ?_, fun e => ?_⟩
+      · rw [undirCutCard, hcut_eq, hU_out, hsub_card, hC_spec.2]
+      · rw [hU_out]; simp
+    choose shore hshore_dc hshore_card hshore_iff using hex_shore
+    let ℱ : Finset (Finset Mk.Face) := Finset.univ.image shore
+    have hℱ_min : ∀ U ∈ ℱ, U.Nonempty ∧ U ≠ Finset.univ ∧ undirCutCard arc_k U = 3 := by
+      intro U hU
+      rcases Finset.mem_image.mp hU with ⟨C, _, rfl⟩
+      exact ⟨(hshore_dc C).1, (hshore_dc C).2.1, hshore_card C⟩
+    have hℱ_dicut : ∀ U ∈ ℱ, ∀ e : Mk.FwdDarts, ¬ ((arc_k e).1 ∉ U ∧ (arc_k e).2 ∈ U) := by
+      intro U hU e he
+      rcases Finset.mem_image.mp hU with ⟨C, _, rfl⟩
+      have hin : e ∈ Mk.dualInDarts (shore C) := Finset.mem_filter.mpr ⟨Finset.mem_univ e, he⟩
+      rw [(hshore_dc C).2.2] at hin
+      exact Finset.notMem_empty e hin
+    have hsign_k := odd_mincut_dicut_equitableRowSigning arc_k (lam := 3) ⟨1, rfl⟩
+      (fun X hXne hXprop => Mk.simple_dual_cut_card_ge_three hconn_k hS_k hXne hXprop)
+      ℱ hℱ_min hℱ_dicut
+    -- `shore` is injective on rows in block `k` because `dualOutDarts (shore C)` determines `C`!
+    have hshore_inj : Function.Injective shore := by
+      intro C₁ C₂ heq
+      apply Subtype.ext; apply Subtype.ext
+      ext e
+      by_cases hk : M.compOf e.1 = k
+      · let ek : Mk.FwdDarts := ⟨⟨e.1, hk⟩, e.2⟩
+        rw [← hshore_iff C₁ ek, ← hshore_iff C₂ ek, heq]
+      · have h1 : e ∉ C₁.1.1 := fun h => hk ((hrowComp_eq C₁.1 e h).trans C₁.2)
+        have h2 : e ∉ C₂.1.1 := fun h => hk ((hrowComp_eq C₂.1 e h).trans C₂.2)
+        simp [h1, h2]
+    intro S hS
+    let f : {C : {C : Finset M.FwdDarts // C ∈ M.dicycles3} // rowComp C = k} →
+        {U : Finset Mk.Face // U ∈ ℱ} :=
+      fun C => ⟨shore C, Finset.mem_image_of_mem shore (Finset.mem_univ C)⟩
+    have hf_inj : Function.Injective f := fun C₁ C₂ h => hshore_inj (congrArg Subtype.val h)
+    obtain ⟨ε₀, hε₀_pm, hε₀_sum⟩ := hsign_k (S.image f) (hS.image f)
+    refine ⟨fun C => ε₀ (f C), fun C hC => hε₀_pm (f C) (Finset.mem_image_of_mem f hC), fun e => ?_⟩
+    let ek : Mk.FwdDarts := ⟨⟨e.1.1, e.2⟩, e.1.2⟩
+    have hsum_eq : ∑ C ∈ S, ε₀ (f C) * (M.dicycle3Matrix.submatrix Subtype.val Subtype.val) C e =
+        ∑ U ∈ S.image f, ε₀ U * TotalUnimodularity.dicutMatrix ℱ arc_k U ek := by
+      rw [Finset.sum_image (fun a _ b _ h => hf_inj h)]
+      refine Finset.sum_congr rfl fun C _ => ?_
+      congr 1
+      simp only [Matrix.submatrix_apply, dicycle3Matrix, TotalUnimodularity.dicutMatrix, f]
+      have hmem_out : (arc_k ek).1 ∈ shore C ∧ (arc_k ek).2 ∉ shore C ↔ e.1 ∈ C.1.1 := by
+        have h1 : (arc_k ek).1 ∈ shore C ∧ (arc_k ek).2 ∉ shore C ↔ ek ∈ Mk.dualOutDarts (shore C) := by
+          simp [dualOutDarts, arc_k]
+        exact h1.trans (hshore_iff C ek)
+      by_cases h : e.1 ∈ C.1.1
+      · simp [h, hmem_out.mpr h]
+      · simp [h, mt hmem_out.mp h]
+    rw [hsum_eq]
+    exact hε₀_sum ek
+
+theorem simple_planar_dicycle3_isTotallyUnimodular {M : OrientedCombMap D}
+    (hP : M.IsPlanarMap) (hS : M.IsSimpleMap) :
+    TotalUnimodularity.IsTotallyUnimodular M.dicycle3Matrix :=
+  TotalUnimodularity.isTotallyUnimodular_of_equitableRowSigning
+    (M.simple_planar_dicycle3_equitableRowSigning hP hS)
+
+/-- **Algebraic Zero-Topology Laminar Nesting of Simple Planar Directed 3-Cycles:**
+Every finite simple planar oriented combinatorial map `M` (connected or disconnected!) carries a
+canonical componentwise-rooted orientation `orient` and strict enclosure relation `enclosed` on
+its simple directed 3-cycles satisfying all 7 laminar nesting axioms. -/
+theorem simple_planar_dicycle3_laminar_nesting {M : OrientedCombMap D}
+    (hP : M.IsPlanarMap) (hS : M.IsSimpleMap) :
+    ∃ (orient : {C : Finset M.FwdDarts // C ∈ M.dicycles3} → Bool)
+      (enclosed : {C : Finset M.FwdDarts // C ∈ M.dicycles3} →
+                  {C : Finset M.FwdDarts // C ∈ M.dicycles3} → Prop),
+      (∀ t, ¬ enclosed t t) ∧
+      (∀ {t₁ t₂ t₃}, enclosed t₁ t₂ → enclosed t₂ t₃ → enclosed t₁ t₃) ∧
+      (∀ {t t₁ t₂}, enclosed t t₁ → enclosed t t₂ → t₁ ≠ t₂ → enclosed t₁ t₂ ∨ enclosed t₂ t₁) ∧
+      (∀ {t₁ t₂ e}, t₁ ≠ t₂ → e ∈ t₁.1 → e ∈ t₂.1 → orient t₁ = orient t₂ →
+        enclosed t₁ t₂ ∨ enclosed t₂ t₁) ∧
+      (∀ {t₁ t₂ e}, e ∈ t₁.1 → e ∈ t₂.1 → orient t₁ ≠ orient t₂ → ¬ enclosed t₁ t₂) ∧
+      (∀ {t₁ t₂ t₃ e}, e ∈ t₁.1 → e ∈ t₂.1 → orient t₁ = orient t₂ →
+        enclosed t₁ t₃ → enclosed t₃ t₂ → e ∈ t₃.1 ∧ orient t₃ = orient t₁) ∧
+      (∀ {t₁ t₂ t₃ e}, e ∈ t₁.1 → e ∈ t₂.1 → orient t₁ ≠ orient t₂ →
+        enclosed t₁ t₃ → ¬ (e ∈ t₃.1 ∧ orient t₃ = orient t₁) → enclosed t₂ t₃) := by
+  let T := {C : Finset M.FwdDarts // C ∈ M.dicycles3}
+  let compOfT : T → M.Comp := fun t => M.compOf (Finset.mem_filter.mp t.2).2.1.1.1.choose.1
+  have hcompOfT : ∀ (t : T) (e : M.FwdDarts), e ∈ t.1 → M.compOf e.1 = compOfT t := fun t e he =>
+    M.simple_dicycle_same_comp (Finset.mem_filter.mp t.2).2.1 he
+      (Finset.mem_filter.mp t.2).2.1.1.1.choose_spec
+  -- Pick a root face `rootFace k` in each connected component `k : M.Comp`.
+  let rootFace : ∀ k : M.Comp, (M.compSub k).Face := fun k =>
+    (M.compSub k).faceOf ⟨(M.compOf_surjective k).choose, (M.compOf_surjective k).choose_spec⟩
+  -- For each `t : T`, pick its dual size-3 dicut shore inside component `compOfT t`.
+  have hex_shore : ∀ t : T,
+      let k := compOfT t
+      let Mk := M.compSubOriented k
+      ∃ U : Finset Mk.Face, Mk.IsDualDicutShore U ∧
+        undirCutCard (fun e : Mk.FwdDarts => (Mk.faceOf e.1, Mk.faceOf (Mk.α e.1))) U = 3 ∧
+        ∀ e : Mk.FwdDarts, e ∈ Mk.dualOutDarts U ↔ (⟨e.1.1, e.2⟩ : M.FwdDarts) ∈ t.1 := by
+    intro t k Mk
+    have hC_spec := (Finset.mem_filter.mp t.2).2
+    have hconn_k : Mk.numComps = 1 := M.toCombMap.compSub_numComps k
+    have hP_k : Mk.IsPlanarMap := M.toCombMap.isPlanarMap_compSub hP k
+    obtain ⟨hsub_s, hsub_card⟩ := M.compSubOriented_dicycle_restrict k hC_spec.1 (hcompOfT t)
+    obtain ⟨U, hU_shore, hU_out⟩ := Mk.exists_dual_dicut_of_simple_dicycle hconn_k hP_k hsub_s
+    have hcut_eq : undirCut (fun e : Mk.FwdDarts => (Mk.faceOf e.1, Mk.faceOf (Mk.α e.1))) U =
+        Mk.dualOutDarts U := by
+      ext e
+      simp only [mem_undirCut, dualOutDarts, Finset.mem_filter, Finset.mem_univ, true_and]
+      constructor
+      · rintro (h | ⟨h1, h2⟩)
+        · exact h
+        · exfalso
+          have hin : e ∈ Mk.dualInDarts U := Finset.mem_filter.mpr ⟨Finset.mem_univ e, h1, h2⟩
+          rw [hU_shore.2.2] at hin
+          exact Finset.notMem_empty e hin
+      · exact Or.inl
+    refine ⟨U, hU_shore, ?_, fun e => ?_⟩
+    · rw [undirCutCard, hcut_eq, hU_out, hsub_card, hC_spec.2]
+    · rw [hU_out]; simp
+  let shore : ∀ t : T, Finset (M.compSub (compOfT t)).Face := fun t => (hex_shore t).choose
+  have hshore_dc : ∀ t : T, (M.compSubOriented (compOfT t)).IsDualDicutShore (shore t) :=
+    fun t => (hex_shore t).choose_spec.1
+  have hshore_card : ∀ t : T,
+      undirCutCard (fun e : (M.compSubOriented (compOfT t)).FwdDarts =>
+        ((M.compSubOriented (compOfT t)).faceOf e.1,
+         (M.compSubOriented (compOfT t)).faceOf ((M.compSubOriented (compOfT t)).α e.1)))
+        (shore t) = 3 := fun t => (hex_shore t).choose_spec.2.1
+  have hshore_iff : ∀ (t : T) (e : (M.compSubOriented (compOfT t)).FwdDarts),
+      e ∈ (M.compSubOriented (compOfT t)).dualOutDarts (shore t) ↔
+        (⟨e.1.1, e.2⟩ : M.FwdDarts) ∈ t.1 := fun t => (hex_shore t).choose_spec.2.2
+  -- Normalized rooted shore inside `M.compSub (compOfT t)` and its lift into `M.Face`.
+  let orient : T → Bool := fun t => decide (rootFace (compOfT t) ∉ shore t)
+  let normSub : ∀ t : T, Finset (M.compSub (compOfT t)).Face := fun t =>
+    if rootFace (compOfT t) ∈ shore t then Finset.univ \ shore t else shore t
+  let normGlobal : T → Finset M.Face := fun t =>
+    (normSub t).image (M.toCombMap.compSub_faceLift (compOfT t))
+  let enclosed : T → T → Prop := fun t₁ t₂ => normGlobal t₁ ⊂ normGlobal t₂
+  -- Basic properties of `normSub` and `normGlobal`.
+  have hnormSub_ne : ∀ t : T, (normSub t).Nonempty := by
+    intro t; dsimp only [normSub]
+    split_ifs
+    · obtain ⟨f, hf⟩ := exists_not_mem_of_ne_univ (hshore_dc t).2.1
+      exact ⟨f, Finset.mem_sdiff.mpr ⟨Finset.mem_univ f, hf⟩⟩
+    · exact (hshore_dc t).1
+  have hnormSub_prop : ∀ t : T, normSub t ≠ Finset.univ := by
+    intro t; dsimp only [normSub]
+    split_ifs
+    · intro hu; obtain ⟨f, hf⟩ := (hshore_dc t).1
+      have hmem : f ∈ Finset.univ \ shore t := by rw [hu]; exact Finset.mem_univ f
+      exact (Finset.mem_sdiff.mp hmem).2 hf
+    · exact (hshore_dc t).2.1
+  have hnormSub_no_root : ∀ t : T, rootFace (compOfT t) ∉ normSub t := by
+    intro t; dsimp only [normSub]; split_ifs with h <;> simp [h]
+  have hnormSub_card : ∀ t : T,
+      undirCutCard (fun e : (M.compSubOriented (compOfT t)).FwdDarts =>
+        ((M.compSubOriented (compOfT t)).faceOf e.1,
+         (M.compSubOriented (compOfT t)).faceOf ((M.compSubOriented (compOfT t)).α e.1)))
+        (normSub t) = 3 := by
+    intro t; dsimp only [normSub]
+    split_ifs
+    · exact (undirCutCard_compl _ (shore t)).trans (hshore_card t)
+    · exact hshore_card t
+  have hnormGlobal_ne : ∀ t : T, (normGlobal t).Nonempty := fun t =>
+    (hnormSub_ne t).image _
+  -- Global family `normGlobal` is laminar across ALL components!
+  have hnormGlobal_lam : ∀ t₁ t₂ : T,
+      normGlobal t₁ ⊆ normGlobal t₂ ∨ normGlobal t₂ ⊆ normGlobal t₁ ∨
+      Disjoint (normGlobal t₁) (normGlobal t₂) := by
+    intro t₁ t₂
+    by_cases hck : compOfT t₁ = compOfT t₂
+    · have hcast : ∀ (k₁ k₂ : M.Comp), k₁ = k₂ →
+          ∀ (U₁ : Finset (M.compSub k₁).Face) (U₂ : Finset (M.compSub k₂).Face),
+          (U₁.Nonempty ∧ U₁ ≠ Finset.univ ∧ rootFace k₁ ∉ U₁ ∧
+            undirCutCard (fun e : (M.compSubOriented k₁).FwdDarts =>
+              ((M.compSubOriented k₁).faceOf e.1,
+               (M.compSubOriented k₁).faceOf ((M.compSubOriented k₁).α e.1))) U₁ = 3) →
+          (U₂.Nonempty ∧ U₂ ≠ Finset.univ ∧ rootFace k₂ ∉ U₂ ∧
+            undirCutCard (fun e : (M.compSubOriented k₂).FwdDarts =>
+              ((M.compSubOriented k₂).faceOf e.1,
+               (M.compSubOriented k₂).faceOf ((M.compSubOriented k₂).α e.1))) U₂ = 3) →
+          U₁.image (M.toCombMap.compSub_faceLift k₁) ⊆ U₂.image (M.toCombMap.compSub_faceLift k₂) ∨
+          U₂.image (M.toCombMap.compSub_faceLift k₂) ⊆ U₁.image (M.toCombMap.compSub_faceLift k₁) ∨
+          Disjoint (U₁.image (M.toCombMap.compSub_faceLift k₁))
+            (U₂.image (M.toCombMap.compSub_faceLift k₂)) := by
+        rintro k _ rfl U₁ U₂ h1 h2
+        let Mk := M.compSubOriented k
+        let arc_k : Mk.FwdDarts → Mk.Face × Mk.Face :=
+          fun e => (Mk.faceOf e.1, Mk.faceOf (Mk.α e.1))
+        have hnc := odd_mincut_not_crosses arc_k (lam := 3) ⟨1, rfl⟩
+          (fun X hXne hXprop => Mk.simple_dual_cut_card_ge_three
+            (M.toCombMap.compSub_numComps k) (M.toCombMap.isSimpleMap_compSub hS k) hXne hXprop)
+          h1.2.2.2 h2.2.2.2
+        have hrel : U₁ ⊆ U₂ ∨ U₂ ⊆ U₁ ∨ Disjoint U₁ U₂ := by
+          by_contra hnone
+          push Not at hnone
+          obtain ⟨hn12, hn21, hnd⟩ := hnone
+          have hinter : (U₁ ∩ U₂).Nonempty := by
+            rw [Finset.not_disjoint_iff] at hnd
+            obtain ⟨x, hx1, hx2⟩ := hnd
+            exact ⟨x, Finset.mem_inter.mpr ⟨hx1, hx2⟩⟩
+          have hunion : U₁ ∪ U₂ ≠ Finset.univ := by
+            intro hu
+            have hmem : rootFace k ∈ U₁ ∪ U₂ := by rw [hu]; exact Finset.mem_univ _
+            rcases Finset.mem_union.mp hmem with hm | hm
+            · exact h1.2.2.1 hm
+            · exact h2.2.2.1 hm
+          exact hnc ⟨hinter, hunion, hn12, hn21⟩
+        rcases hrel with hs | hs | hd
+        · exact Or.inl (Finset.image_subset_image hs)
+        · exact Or.inr (Or.inl (Finset.image_subset_image hs))
+        · refine Or.inr (Or.inr (Finset.disjoint_left.mpr fun f hf1 hf2 => ?_))
+          rcases Finset.mem_image.mp hf1 with ⟨x₁, hx₁, rfl⟩
+          rcases Finset.mem_image.mp hf2 with ⟨x₂, hx₂, heq⟩
+          have hx : x₁ = x₂ := M.toCombMap.compSub_faceLift_injective k heq.symm
+          exact Finset.disjoint_left.mp hd hx₁ (hx ▸ hx₂)
+      exact hcast (compOfT t₁) (compOfT t₂) hck (normSub t₁) (normSub t₂)
+        ⟨hnormSub_ne t₁, hnormSub_prop t₁, hnormSub_no_root t₁, hnormSub_card t₁⟩
+        ⟨hnormSub_ne t₂, hnormSub_prop t₂, hnormSub_no_root t₂, hnormSub_card t₂⟩
+    · refine Or.inr (Or.inr (Finset.disjoint_left.mpr fun f hf1 hf2 => ?_))
+      rcases Finset.mem_image.mp hf1 with ⟨x₁, _, rfl⟩
+      rcases Finset.mem_image.mp hf2 with ⟨x₂, _, heq⟩
+      exact M.toCombMap.compSub_faceLift_disjoint hck x₁ x₂ heq.symm
+  -- Exact global characterization of `e ∈ t.1` and `orient t` in terms of `M.faceOf e.1`, `M.faceOf (M.α e.1)` and `normGlobal t`!
+  have hmem_global_of_mem : ∀ (t : T) (e : M.FwdDarts), e ∈ t.1 →
+      (orient t = true → M.faceOf e.1 ∈ normGlobal t ∧ M.faceOf (M.α e.1) ∉ normGlobal t) ∧
+      (orient t = false → M.faceOf e.1 ∉ normGlobal t ∧ M.faceOf (M.α e.1) ∈ normGlobal t) := by
+    intro t e he
+    have hk : M.compOf e.1 = compOfT t := hcompOfT t e he
+    let ek : (M.compSubOriented (compOfT t)).FwdDarts := ⟨⟨e.1, hk⟩, e.2⟩
+    have hout := (hshore_iff t ek).mpr he
+    rcases (Finset.mem_filter.mp hout).2 with ⟨hL, hR⟩
+    have hL_lift : M.toCombMap.compSub_faceLift (compOfT t) ((M.compSub (compOfT t)).faceOf ek.1) =
+        M.faceOf e.1 := rfl
+    have hR_lift : M.toCombMap.compSub_faceLift (compOfT t) ((M.compSub (compOfT t)).faceOf ((M.compSub (compOfT t)).α ek.1)) =
+        M.faceOf (M.α e.1) := rfl
+    have hinj := M.toCombMap.compSub_faceLift_injective (compOfT t)
+    constructor
+    · intro ho
+      have hnr : rootFace (compOfT t) ∉ shore t := by simpa [orient] using ho
+      have hns : normSub t = shore t := by simp [normSub, hnr]
+      refine ⟨?_, ?_⟩
+      · rw [← hL_lift]; exact Finset.mem_image_of_mem _ (by rw [hns]; exact hL)
+      · rw [← hR_lift]; intro hmem
+        rcases Finset.mem_image.mp hmem with ⟨f, hf, hfeq⟩
+        rw [hinj hfeq, hns] at hf; exact hR hf
+    · intro ho
+      have hr : rootFace (compOfT t) ∈ shore t := by simpa [orient] using ho
+      have hns : normSub t = Finset.univ \ shore t := by simp [normSub, hr]
+      refine ⟨?_, ?_⟩
+      · rw [← hL_lift]; intro hmem
+        rcases Finset.mem_image.mp hmem with ⟨f, hf, hfeq⟩
+        rw [hinj hfeq, hns] at hf; exact (Finset.mem_sdiff.mp hf).2 hL
+      · rw [← hR_lift]; exact Finset.mem_image_of_mem _ (by
+          rw [hns]; exact Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hR⟩)
+  -- Converse: if `M.faceOf e.1 ∈ normGlobal t` and `M.faceOf (M.α e.1) ∉ normGlobal t`, then `e ∈ t.1 ∧ orient t = true`!
+  have hcross_pos : ∀ (t : T) (e : M.FwdDarts),
+      M.faceOf e.1 ∈ normGlobal t → M.faceOf (M.α e.1) ∉ normGlobal t →
+      e ∈ t.1 ∧ orient t = true := by
+    intro t e hL hR
+    rcases Finset.mem_image.mp hL with ⟨fL, hfL, hL_eq⟩
+    obtain ⟨xL, rfl⟩ := orbitOf_surjective (M.compSub (compOfT t)).φ fL
+    have hcomp_e : M.compOf e.1 = compOfT t := by
+      have hsc : M.φ.SameCycle xL.1 e.1 := orbitOf_eq_iff.mp hL_eq
+      exact (M.compOf_eq_iff.mpr (M.compRel_of_sameCycle_φ hsc)).symm.trans xL.2
+    let ek : (M.compSubOriented (compOfT t)).FwdDarts := ⟨⟨e.1, hcomp_e⟩, e.2⟩
+    have hfLeq : (M.compSub (compOfT t)).faceOf ek.1 = (M.compSub (compOfT t)).faceOf xL :=
+      M.toCombMap.compSub_faceLift_injective (compOfT t) hL_eq.symm
+    have hLsub : (M.compSub (compOfT t)).faceOf ek.1 ∈ normSub t := hfLeq ▸ hfL
+    have hRsub : (M.compSub (compOfT t)).faceOf ((M.compSub (compOfT t)).α ek.1) ∉ normSub t := fun hmem =>
+      hR (Finset.mem_image_of_mem _ hmem)
+    by_cases hr : rootFace (compOfT t) ∈ shore t
+    · exfalso
+      have hns : normSub t = Finset.univ \ shore t := by simp [normSub, hr]
+      rw [hns] at hLsub hRsub
+      have hLnot : (M.compSub (compOfT t)).faceOf ek.1 ∉ shore t := (Finset.mem_sdiff.mp hLsub).2
+      have hRin : (M.compSub (compOfT t)).faceOf ((M.compSub (compOfT t)).α ek.1) ∈ shore t := by
+        by_contra hnot; exact hRsub (Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hnot⟩)
+      have hin : ek ∈ (M.compSubOriented (compOfT t)).dualInDarts (shore t) :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ ek, hLnot, hRin⟩
+      rw [(hshore_dc t).2.2] at hin
+      exact Finset.notMem_empty ek hin
+    · have hns : normSub t = shore t := by simp [normSub, hr]
+      rw [hns] at hLsub hRsub
+      have hout : ek ∈ (M.compSubOriented (compOfT t)).dualOutDarts (shore t) :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ ek, hLsub, hRsub⟩
+      exact ⟨(hshore_iff t ek).mp hout, by simp [orient, hr]⟩
+  -- Symmetric converse: if `M.faceOf e.1 ∉ normGlobal t` and `M.faceOf (M.α e.1) ∈ normGlobal t`, then `e ∈ t.1 ∧ orient t = false`!
+  have hcross_neg : ∀ (t : T) (e : M.FwdDarts),
+      M.faceOf e.1 ∉ normGlobal t → M.faceOf (M.α e.1) ∈ normGlobal t →
+      e ∈ t.1 ∧ orient t = false := by
+    intro t e hL hR
+    rcases Finset.mem_image.mp hR with ⟨fR, hfR, hR_eq⟩
+    obtain ⟨xR, rfl⟩ := orbitOf_surjective (M.compSub (compOfT t)).φ fR
+    have hcomp_e : M.compOf e.1 = compOfT t := by
+      have hsc : M.φ.SameCycle xR.1 (M.α e.1) := orbitOf_eq_iff.mp hR_eq
+      exact (M.compOf_α e.1).symm.trans ((M.compOf_eq_iff.mpr (M.compRel_of_sameCycle_φ hsc)).symm.trans xR.2)
+    let ek : (M.compSubOriented (compOfT t)).FwdDarts := ⟨⟨e.1, hcomp_e⟩, e.2⟩
+    have hfReq : (M.compSub (compOfT t)).faceOf ((M.compSub (compOfT t)).α ek.1) =
+        (M.compSub (compOfT t)).faceOf xR :=
+      M.toCombMap.compSub_faceLift_injective (compOfT t) hR_eq.symm
+    have hRsub : (M.compSub (compOfT t)).faceOf ((M.compSub (compOfT t)).α ek.1) ∈ normSub t := hfReq ▸ hfR
+    have hLsub : (M.compSub (compOfT t)).faceOf ek.1 ∉ normSub t := fun hmem =>
+      hL (Finset.mem_image_of_mem _ hmem)
+    by_cases hr : rootFace (compOfT t) ∈ shore t
+    · have hns : normSub t = Finset.univ \ shore t := by simp [normSub, hr]
+      rw [hns] at hLsub hRsub
+      have hRnot : (M.compSub (compOfT t)).faceOf ((M.compSub (compOfT t)).α ek.1) ∉ shore t :=
+        (Finset.mem_sdiff.mp hRsub).2
+      have hLin : (M.compSub (compOfT t)).faceOf ek.1 ∈ shore t := by
+        by_contra hnot; exact hLsub (Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hnot⟩)
+      have hout : ek ∈ (M.compSubOriented (compOfT t)).dualOutDarts (shore t) :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ ek, hLin, hRnot⟩
+      exact ⟨(hshore_iff t ek).mp hout, by simp [orient, hr]⟩
+    · exfalso
+      have hns : normSub t = shore t := by simp [normSub, hr]
+      rw [hns] at hLsub hRsub
+      have hin : ek ∈ (M.compSubOriented (compOfT t)).dualInDarts (shore t) :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ ek, hLsub, hRsub⟩
+      rw [(hshore_dc t).2.2] at hin
+      exact Finset.notMem_empty ek hin
+  -- Injectivity of `normGlobal`: distinct directed 3-cycles have distinct normalized shores!
+  have hnormGlobal_inj : Function.Injective normGlobal := by
+    intro t₁ t₂ heq
+    apply Subtype.ext
+    ext e
+    constructor
+    · intro he
+      cases ho : orient t₁
+      · obtain ⟨hL, hR⟩ := (hmem_global_of_mem t₁ e he).2 ho
+        rw [heq] at hL hR
+        exact (hcross_neg t₂ e hL hR).1
+      · obtain ⟨hL, hR⟩ := (hmem_global_of_mem t₁ e he).1 ho
+        rw [heq] at hL hR
+        exact (hcross_pos t₂ e hL hR).1
+    · intro he
+      cases ho : orient t₂
+      · obtain ⟨hL, hR⟩ := (hmem_global_of_mem t₂ e he).2 ho
+        rw [← heq] at hL hR
+        exact (hcross_neg t₁ e hL hR).1
+      · obtain ⟨hL, hR⟩ := (hmem_global_of_mem t₂ e he).1 ho
+        rw [← heq] at hL hR
+        exact (hcross_pos t₁ e hL hR).1
+  refine ⟨orient, enclosed, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · -- 1. Irreflexive
+    intro t h; exact lt_irrefl (normGlobal t) h
+  · -- 2. Transitive
+    intro t₁ t₂ t₃ h12 h23; exact h12.trans h23
+  · -- 3. Laminar ancestors
+    intro t t₁ t₂ h1 h2 hne
+    have hneq : normGlobal t₁ ≠ normGlobal t₂ := fun h => hne (hnormGlobal_inj h)
+    rcases hnormGlobal_lam t₁ t₂ with hs | hs | hd
+    · exact Or.inl (Finset.ssubset_iff_subset_ne.mpr ⟨hs, hneq⟩)
+    · exact Or.inr (Finset.ssubset_iff_subset_ne.mpr ⟨hs, hneq.symm⟩)
+    · exfalso
+      obtain ⟨f, hf⟩ := hnormGlobal_ne t
+      exact Finset.disjoint_left.mp hd (h1.1 hf) (h2.1 hf)
+  · -- 4. Same-side comparable
+    intro t₁ t₂ e hne he1 he2 ho
+    have hneq : normGlobal t₁ ≠ normGlobal t₂ := fun h => hne (hnormGlobal_inj h)
+    rcases hnormGlobal_lam t₁ t₂ with hs | hs | hd
+    · exact Or.inl (Finset.ssubset_iff_subset_ne.mpr ⟨hs, hneq⟩)
+    · exact Or.inr (Finset.ssubset_iff_subset_ne.mpr ⟨hs, hneq.symm⟩)
+    · exfalso
+      cases ho1 : orient t₁
+      · have ho2 : orient t₂ = false := ho.symm.trans ho1
+        exact Finset.disjoint_left.mp hd
+          ((hmem_global_of_mem t₁ e he1).2 ho1).2 ((hmem_global_of_mem t₂ e he2).2 ho2).2
+      · have ho2 : orient t₂ = true := ho.symm.trans ho1
+        exact Finset.disjoint_left.mp hd
+          ((hmem_global_of_mem t₁ e he1).1 ho1).1 ((hmem_global_of_mem t₂ e he2).1 ho2).1
+  · -- 5. Opposite-side incomparable
+    intro t₁ t₂ e he1 he2 ho hsub
+    cases ho1 : orient t₁ <;> cases ho2 : orient t₂
+    · exact ho (ho1.trans ho2.symm)
+    · exact ((hmem_global_of_mem t₂ e he2).1 ho2).2 (hsub.1 ((hmem_global_of_mem t₁ e he1).2 ho1).2)
+    · exact ((hmem_global_of_mem t₂ e he2).2 ho2).1 (hsub.1 ((hmem_global_of_mem t₁ e he1).1 ho1).1)
+    · exact ho (ho1.trans ho2.symm)
+  · -- 6. No-gap between same-side
+    intro t₁ t₂ t₃ e he1 he2 ho h13 h32
+    cases ho1 : orient t₁
+    · have ho2 : orient t₂ = false := ho.symm.trans ho1
+      have hR3 : M.faceOf (M.α e.1) ∈ normGlobal t₃ := h13.1 ((hmem_global_of_mem t₁ e he1).2 ho1).2
+      have hL3 : M.faceOf e.1 ∉ normGlobal t₃ := fun h =>
+        ((hmem_global_of_mem t₂ e he2).2 ho2).1 (h32.1 h)
+      exact hcross_neg t₃ e hL3 hR3
+    · have ho2 : orient t₂ = true := ho.symm.trans ho1
+      have hL3 : M.faceOf e.1 ∈ normGlobal t₃ := h13.1 ((hmem_global_of_mem t₁ e he1).1 ho1).1
+      have hR3 : M.faceOf (M.α e.1) ∉ normGlobal t₃ := fun h =>
+        ((hmem_global_of_mem t₂ e he2).1 ho2).2 (h32.1 h)
+      exact hcross_pos t₃ e hL3 hR3
+  · -- 7. Opposite-side enclose transfer
+    intro t₁ t₂ t₃ e he1 he2 ho h13 hnot3
+    cases ho1 : orient t₁ <;> cases ho2 : orient t₂
+    · exact False.elim (ho (ho1.trans ho2.symm))
+    · have hR3 : M.faceOf (M.α e.1) ∈ normGlobal t₃ := h13.1 ((hmem_global_of_mem t₁ e he1).2 ho1).2
+      have hL3 : M.faceOf e.1 ∈ normGlobal t₃ := by
+        by_contra hLnot
+        obtain ⟨he3, ho3⟩ := hcross_neg t₃ e hLnot hR3
+        exact hnot3 ⟨he3, ho3.trans ho1.symm⟩
+      have hL2 : M.faceOf e.1 ∈ normGlobal t₂ := ((hmem_global_of_mem t₂ e he2).1 ho2).1
+      have hR2 : M.faceOf (M.α e.1) ∉ normGlobal t₂ := ((hmem_global_of_mem t₂ e he2).1 ho2).2
+      rcases hnormGlobal_lam t₂ t₃ with hs | hs | hd
+      · refine Finset.ssubset_iff_subset_ne.mpr ⟨hs, fun heq => hR2 (heq ▸ hR3)⟩
+      · exact False.elim (hR2 (hs hR3))
+      · exact False.elim (Finset.disjoint_left.mp hd hL2 hL3)
+    · have hL3 : M.faceOf e.1 ∈ normGlobal t₃ := h13.1 ((hmem_global_of_mem t₁ e he1).1 ho1).1
+      have hR3 : M.faceOf (M.α e.1) ∈ normGlobal t₃ := by
+        by_contra hRnot
+        obtain ⟨he3, ho3⟩ := hcross_pos t₃ e hL3 hRnot
+        exact hnot3 ⟨he3, ho3.trans ho1.symm⟩
+      have hR2 : M.faceOf (M.α e.1) ∈ normGlobal t₂ := ((hmem_global_of_mem t₂ e he2).2 ho2).2
+      have hL2 : M.faceOf e.1 ∉ normGlobal t₂ := ((hmem_global_of_mem t₂ e he2).2 ho2).1
+      rcases hnormGlobal_lam t₂ t₃ with hs | hs | hd
+      · refine Finset.ssubset_iff_subset_ne.mpr ⟨hs, fun heq => hL2 (heq ▸ hL3)⟩
+      · exact False.elim (hL2 (hs hL3))
+      · exact False.elim (Finset.disjoint_left.mp hd hR2 hR3)
+    · exact False.elim (ho (ho1.trans ho2.symm))
+
+end OrientedCombMap
+
+namespace CombMap
+
+variable {D : Type*} [Fintype D] [DecidableEq D]
+
+/-- **Simple Connected Map Dual-Edge-Cut Lower Bound (`≥ 3`, Unoriented `CombMap` Form):**
+In any connected simple combinatorial map `M`, every proper nonempty face subset `U` is separated
+from `Uᶜ` by at least `3` edges `e : M.Edge`. -/
+theorem simple_dual_edge_cut_card_ge_three {M : CombMap D}
+    (hconn : M.numComps = 1) (hS : M.IsSimpleMap)
+    {U : Finset M.Face} (hUne : U.Nonempty) (hUprop : U ≠ Finset.univ) :
+    3 ≤ (Finset.univ.filter fun e : M.Edge =>
+      ∃ d : D, M.edgeOf d = e ∧ M.faceOf d ∈ U ∧ M.faceOf (M.α d) ∉ U).card := by
+  let ord : D ≃ Fin (Fintype.card D) := Fintype.equivFin D
+  let dir0 : D → Bool := fun d => decide (ord d < ord (M.α d))
+  have hdir0 : ∀ d : D, dir0 (M.α d) = !dir0 d := by
+    intro d; dsimp only [dir0]; rw [M.α_invol]
+    have hne : ord d ≠ ord (M.α d) := fun h => M.α_ne d (ord.injective h).symm
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · simp [hlt, not_lt.mpr (le_of_lt hlt)]
+    · simp [hgt, not_lt.mpr (le_of_lt hgt)]
+  let M0 : OrientedCombMap D := ⟨M, dir0, hdir0⟩
+  have hge := M0.simple_dual_cut_card_ge_three hconn hS hUne hUprop
+  have hcard : undirCutCard (fun e : M0.FwdDarts => (M0.faceOf e.1, M0.faceOf (M0.α e.1))) U =
+      (Finset.univ.filter fun e : M.Edge =>
+        ∃ d : D, M.edgeOf d = e ∧ M.faceOf d ∈ U ∧ M.faceOf (M.α d) ∉ U).card := by
+    refine Finset.card_bij (fun e _ => M.edgeOf e.1) (fun e he => ?_)
+      (fun e₁ _ e₂ _ h => ?_) (fun e he => ?_)
+    · rcases Finset.mem_filter.mp he with ⟨_, ⟨h1, h2⟩ | ⟨h1, h2⟩⟩
+      · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, e.1, rfl, h1, h2⟩
+      · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, M.α e.1, orbitOf_apply M.α e.1, h2, by simpa [M.α_invol] using h1⟩
+    · have hsc : M.α.SameCycle e₁.1 e₂.1 := orbitOf_eq_iff.mp h
+      obtain ⟨n, hn⟩ := (sameCycle_iff_exists_nat_pow M.α e₁.1 e₂.1).mp hsc
+      have hor : e₂.1 = e₁.1 ∨ e₂.1 = M.α e₁.1 := by
+        rw [← hn]
+        have hall : ∀ m : ℕ, (M.α ^ m) e₁.1 = e₁.1 ∨ (M.α ^ m) e₁.1 = M.α e₁.1 := fun m => by
+          induction m with
+          | zero => left; simp
+          | succ m ih =>
+            rw [pow_succ', Equiv.Perm.mul_apply]
+            rcases ih with h' | h'
+            · right; rw [h']
+            · left; rw [h', M.α_invol]
+        exact hall n
+      rcases hor with heq | heq
+      · exact Subtype.ext heq.symm
+      · exfalso
+        have hd := M0.dir_α e₁.1
+        rw [← heq, e₂.2, e₁.2] at hd
+        exact Bool.noConfusion hd
+    · rcases Finset.mem_filter.mp he with ⟨_, d, rfl, h1, h2⟩
+      cases hd : dir0 d
+      · have hd' : dir0 (M.α d) = true := by rw [hdir0, hd]; rfl
+        refine ⟨⟨M.α d, hd'⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr ⟨h2, by simpa [M0, M.α_invol] using h1⟩⟩,
+          orbitOf_apply M.α d⟩
+      · exact ⟨⟨d, hd⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl ⟨h1, h2⟩⟩, rfl⟩
+  omega
 
 end CombMap
 

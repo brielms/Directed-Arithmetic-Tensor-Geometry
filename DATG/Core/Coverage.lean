@@ -2,18 +2,25 @@
 Copyright (c) 2026 Directed Arithmetic Tensor Geometry (DATG) Project.
 Released under Apache 2.0 license.
 -/
+import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Basic.Real.Basic
 import Mathlib.Combinatorics.Hall.Finite
 import Mathlib.Data.Finset.Max
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Option
+import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.Fintype.Sigma
 import Mathlib.Data.Fintype.Sum
 import Mathlib.Order.Lattice.Nat
 import Mathlib.Logic.Relation
+import Mathlib.Topology.Algebra.Monoid
+import Mathlib.Topology.Instances.Real.Lemmas
+import Mathlib.Topology.Order.Compact
+import Mathlib.Topology.Order.Real
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -223,13 +230,15 @@ def HasIndHalfCovGe (θ : ℝ) : Prop :=
   ∀ f : V → ℝ, (∀ v : V, 0 ≤ f v) →
     ∃ S : Finset V, D.IsNonemptyIndep S ∧ θ * (∑ v : V, f v) ≤ D.halfWeight f S
 
-/-- Real-valued closed-neighborhood coverage invariant `γ_cov(D)`. -/
+/-- Real-valued closed-neighborhood coverage invariant `γ_cov(D)`
+(conventionally `1` on the empty digraph). -/
 noncomputable def gammaCov : ℝ :=
-  sSup {θ : ℝ | D.HasCovGe θ}
+  if IsEmpty V then 1 else sSup {θ : ℝ | D.HasCovGe θ}
 
-/-- Real-valued half-self-credit renormalization invariant `γ_cov^(1/2)(D)`. -/
+/-- Real-valued half-self-credit renormalization invariant `γ_cov^(1/2)(D)`
+(conventionally `1` on the empty digraph). -/
 noncomputable def gammaHalfCov : ℝ :=
-  sSup {θ : ℝ | D.HasHalfCovGe θ}
+  if IsEmpty V then 1 else sSup {θ : ℝ | D.HasHalfCovGe θ}
 
 /-- Minimum cardinality `q_2(D)` of a quasi-kernel of `D`. -/
 noncomputable def q2 : ℕ :=
@@ -603,9 +612,38 @@ theorem chvatal_lovasz_exists_qk : ∃ Q : Finset V, D.IsQuasiKernel Q := by
   obtain ⟨Q, hQ⟩ := D.chvatal_lovasz_exists_qk_on Finset.univ
   exact ⟨Q, (D.isQuasiKernel_iff_on_univ).2 hQ⟩
 
+/-- On an empty vertex type, `HasCovGe θ` holds vacuously for every `θ : ℝ`. -/
+lemma hasCovGe_of_isEmpty [IsEmpty V] (θ : ℝ) : D.HasCovGe θ := fun f _ =>
+  ⟨∅, ⟨D.isIndep_empty, Finset.eq_univ_iff_forall.mpr fun v => (IsEmpty.false v).elim⟩,
+    by simp [closedIn, inN]⟩
+
+/-- On an empty vertex type, `HasHalfCovGe θ` holds vacuously for every `θ : ℝ`. -/
+lemma hasHalfCovGe_of_isEmpty [IsEmpty V] (θ : ℝ) : D.HasHalfCovGe θ := fun f _ =>
+  ⟨∅, ⟨D.isIndep_empty, Finset.eq_univ_iff_forall.mpr fun v => (IsEmpty.false v).elim⟩,
+    by simp [halfWeight, inN]⟩
+
+/-- Empty-digraph convention: `γ_cov(∅) = 1`. -/
+@[simp]
+theorem gammaCov_of_isEmpty [IsEmpty V] : D.gammaCov = 1 := by
+  simp [gammaCov]
+
+/-- Empty-digraph convention: `γ_cov^(1/2)(∅) = 1`. -/
+@[simp]
+theorem gammaHalfCov_of_isEmpty [IsEmpty V] : D.gammaHalfCov = 1 := by
+  simp [gammaHalfCov]
+
+/-- On nonempty digraphs, `gammaCov` equals the real supremum of feasible coverage thresholds. -/
+lemma gammaCov_eq_sSup [Nonempty V] : D.gammaCov = sSup {θ : ℝ | D.HasCovGe θ} := by
+  simp [gammaCov, not_isEmpty_of_nonempty]
+
+/-- On nonempty digraphs, `gammaHalfCov` equals the real supremum of feasible half-credit thresholds. -/
+lemma gammaHalfCov_eq_sSup [Nonempty V] : D.gammaHalfCov = sSup {θ : ℝ | D.HasHalfCovGe θ} := by
+  simp [gammaHalfCov, not_isEmpty_of_nonempty]
+
 /-- Characterization of `HasCovGe` via the real supremum `gammaCov` on nonempty digraphs. -/
 theorem hasCovGe_iff_le_gammaCov [Nonempty V] (θ : ℝ) :
     D.HasCovGe θ ↔ θ ≤ D.gammaCov := by
+  rw [D.gammaCov_eq_sSup]
   have hne : {t : ℝ | D.HasCovGe t}.Nonempty := by
     refine ⟨0, fun f hf => ?_⟩
     obtain ⟨Q, hQ⟩ := D.chvatal_lovasz_exists_qk
@@ -635,7 +673,7 @@ theorem hasCovGe_iff_le_gammaCov [Nonempty V] (θ : ℝ) :
     rcases eq_or_lt_of_le hsum_nonneg with hzero | hpos
     · rw [← hzero, mul_zero]
       exact Finset.sum_nonneg fun v _ => hf v
-    · have hupper : D.gammaCov ≤ (∑ v ∈ D.closedIn Qmax, f v) / (∑ v : V, f v) := by
+    · have hupper : sSup {t : ℝ | D.HasCovGe t} ≤ (∑ v ∈ D.closedIn Qmax, f v) / (∑ v : V, f v) := by
         apply csSup_le hne
         intro t ht
         obtain ⟨Q, hQ, hcov⟩ := ht f hf
@@ -649,6 +687,7 @@ theorem hasCovGe_iff_le_gammaCov [Nonempty V] (θ : ℝ) :
 /-- Characterization of `HasHalfCovGe` via the real supremum `gammaHalfCov` on nonempty digraphs. -/
 theorem hasHalfCovGe_iff_le_gammaHalfCov [Nonempty V] (θ : ℝ) :
     D.HasHalfCovGe θ ↔ θ ≤ D.gammaHalfCov := by
+  rw [D.gammaHalfCov_eq_sSup]
   have hne : {t : ℝ | D.HasHalfCovGe t}.Nonempty := by
     refine ⟨0, fun f hf => ?_⟩
     obtain ⟨Q, hQ⟩ := D.chvatal_lovasz_exists_qk
@@ -684,7 +723,7 @@ theorem hasHalfCovGe_iff_le_gammaHalfCov [Nonempty V] (θ : ℝ) :
       have h1 : 0 ≤ ∑ v ∈ D.inN Qmax, f v := Finset.sum_nonneg fun v _ => hf v
       have h2 : 0 ≤ ∑ v ∈ Qmax, f v := Finset.sum_nonneg fun v _ => hf v
       linarith
-    · have hupper : D.gammaHalfCov ≤ D.halfWeight f Qmax / (∑ v : V, f v) := by
+    · have hupper : sSup {t : ℝ | D.HasHalfCovGe t} ≤ D.halfWeight f Qmax / (∑ v : V, f v) := by
         apply csSup_le hne
         intro t ht
         obtain ⟨Q, hQ, hcov⟩ := ht f hf
@@ -4901,6 +4940,3277 @@ theorem prime_extension_lemma {V : Type*} [Fintype V] [DecidableEq V]
 end PrimeExtension
 
 end Renormalization
+
+/-! ## Section 7: One-Parameter Affine Self-Credit Coverage & Coupled-Polytope Substitution -/
+
+section AffineCoupledPolytope
+
+/-- Finite probability distribution on a finite type `α`. -/
+structure ProbLaw (α : Type*) [Fintype α] where
+  /-- Coordinate probabilities. -/
+  toFun : α → ℝ
+  /-- Every probability is nonnegative. -/
+  nonneg : ∀ a, 0 ≤ toFun a
+  /-- Probabilities sum to `1`. -/
+  sum_eq_one : ∑ a, toFun a = 1
+
+namespace ProbLaw
+
+variable {α : Type*} [Fintype α]
+
+instance : CoeFun (ProbLaw α) (fun _ => α → ℝ) :=
+  ⟨ProbLaw.toFun⟩
+
+@[ext]
+lemma ext {x y : ProbLaw α} (h : ∀ a, x a = y a) : x = y := by
+  cases x
+  cases y
+  congr
+  funext a
+  exact h a
+
+/-- Uniform probability distribution on a nonempty finite type. -/
+noncomputable def uniform [Nonempty α] : ProbLaw α where
+  toFun _ := (Fintype.card α : ℝ)⁻¹
+  nonneg _ := by positivity
+  sum_eq_one := by
+    simp [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+
+/-- Point-mass (Dirac) distribution at `a`. -/
+def dirac [DecidableEq α] (a : α) : ProbLaw α where
+  toFun b := if b = a then 1 else 0
+  nonneg b := by split_ifs <;> norm_num
+  sum_eq_one := by simp
+
+/-- Convex combination `(1 - t) • x + t • y` for `t ∈ [0, 1]`. -/
+def convexComb (t : ℝ) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (x y : ProbLaw α) : ProbLaw α where
+  toFun a := (1 - t) * x a + t * y a
+  nonneg a := by
+    have h1 : 0 ≤ 1 - t := sub_nonneg.mpr ht1
+    nlinarith [x.nonneg a, y.nonneg a]
+  sum_eq_one := by
+    rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, x.sum_eq_one, y.sum_eq_one]
+    ring
+
+end ProbLaw
+
+private def probSimplexSet (α : Type*) [Fintype α] : Set (α → ℝ) :=
+  {x | (∀ a, 0 ≤ x a) ∧ ∑ a, x a = 1}
+
+private lemma isClosed_probSimplexSet (α : Type*) [Fintype α] :
+    IsClosed (probSimplexSet α) := by
+  have h1 : IsClosed {x : α → ℝ | ∀ a, 0 ≤ x a} := by
+    have : {x : α → ℝ | ∀ a, 0 ≤ x a} = ⋂ a : α, {x : α → ℝ | 0 ≤ x a} := by
+      ext x; simp
+    rw [this]
+    exact isClosed_iInter fun a => isClosed_le continuous_const (continuous_apply a)
+  have h2 : IsClosed {x : α → ℝ | ∑ a : α, x a = 1} :=
+    isClosed_eq (continuous_finsetSum _ fun a _ => continuous_apply a) continuous_const
+  exact h1.inter h2
+
+private lemma isCompact_probSimplexSet (α : Type*) [Fintype α] :
+    IsCompact (probSimplexSet α) := by
+  refine (isCompact_univ_pi fun _ : α => isCompact_Icc (a := (0 : ℝ)) (b := 1)).of_isClosed_subset
+    (isClosed_probSimplexSet α) ?_
+  intro x hx a _
+  refine ⟨hx.1 a, ?_⟩
+  have hle : x a ≤ ∑ b : α, x b :=
+    Finset.single_le_sum (fun b _ => hx.1 b) (Finset.mem_univ a)
+  linarith [hx.2]
+
+private lemma sq_max_zero_add_le_aux (w d t : ℝ) :
+    (max 0 (w + t * d)) ^ 2 ≤ (max 0 w) ^ 2 + 2 * t * max 0 w * d + t ^ 2 * d ^ 2 := by
+  by_cases hw : w ≤ 0
+  · rw [max_eq_left hw]
+    by_cases hwd : w + t * d ≤ 0
+    · rw [max_eq_left hwd]; nlinarith
+    · rw [max_eq_right (le_of_not_ge hwd)]
+      have h1 : 0 ≤ w + t * d := le_of_not_ge hwd
+      have h2 : w + t * d ≤ t * d := by linarith
+      nlinarith
+  · have hw' : 0 ≤ w := le_of_not_ge hw
+    rw [max_eq_right hw']
+    by_cases hwd : w + t * d ≤ 0
+    · rw [max_eq_left hwd]; nlinarith
+    · rw [max_eq_right (le_of_not_ge hwd)]; nlinarith
+
+/-- Self-contained finite primal–dual minimax separation via squared-hinge projection:
+for any finite real payoff matrix `M : R → A → ℝ`, if every dual weighting `f ≥ 0` admits a column
+`a : A` with `θ * ∑ r, f r ≤ ∑ r, f r * M r a`, then there exists a primal probability law
+`x : ProbLaw A` achieving `θ ≤ ∑ a, M r a * x a` on every row `r : R`. -/
+private theorem exists_probLaw_min_ge_of_forall_dual {R A : Type*}
+    [Fintype R] [Fintype A] [Nonempty R] [Nonempty A]
+    (M : R → A → ℝ) (θ : ℝ)
+    (hdual : ∀ f : R → ℝ, (∀ r, 0 ≤ f r) → ∃ a : A, θ * (∑ r, f r) ≤ ∑ r, f r * M r a) :
+    ∃ x : ProbLaw A, ∀ r : R, θ ≤ ∑ a : A, M r a * x a := by
+  let F : (A → ℝ) → ℝ := fun x => ∑ r : R, (max 0 (θ - ∑ a : A, M r a * x a)) ^ 2
+  have hFcont : Continuous F :=
+    continuous_finsetSum _ fun r _ =>
+      (continuous_const.max (continuous_const.sub
+        (continuous_finsetSum _ fun a _ => continuous_const.mul (continuous_apply a)))).pow 2
+  have hne : (probSimplexSet A).Nonempty :=
+    ⟨ProbLaw.uniform, ProbLaw.uniform.nonneg, ProbLaw.uniform.sum_eq_one⟩
+  obtain ⟨x₀, hx₀, hmin⟩ := (isCompact_probSimplexSet A).exists_isMinOn hne hFcont.continuousOn
+  let x : ProbLaw A := ⟨x₀, hx₀.1, hx₀.2⟩
+  refine ⟨x, fun r => ?_⟩
+  by_contra hlt
+  push Not at hlt
+  let u : R → ℝ := fun r' => max 0 (θ - ∑ a : A, M r' a * x a)
+  have hu_nn : ∀ r', 0 ≤ u r' := fun r' => le_max_left 0 _
+  have hu_r_pos : 0 < u r := lt_of_lt_of_le (sub_pos.mpr hlt) (le_max_right 0 _)
+  have hsq_pos : 0 < ∑ r' : R, (u r') ^ 2 :=
+    Finset.sum_pos' (fun r' _ => sq_nonneg (u r')) ⟨r, Finset.mem_univ r, by positivity⟩
+  have hgrad : ∀ a : A, ∑ r' : R, u r' * M r' a ≤ ∑ r' : R, u r' * (∑ b : A, M r' b * x b) := by
+    intro a
+    let d : R → ℝ := fun r' => (∑ b : A, M r' b * x b) - M r' a
+    have hlin : 0 ≤ ∑ r' : R, u r' * d r' := by
+      by_contra hneg
+      have hneg' : ∑ r' : R, u r' * d r' < 0 := lt_of_not_ge hneg
+      set Asum : ℝ := ∑ r' : R, u r' * d r'
+      set Bsum : ℝ := ∑ r' : R, (d r') ^ 2
+      have hB_nn : 0 ≤ Bsum := Finset.sum_nonneg fun r' _ => sq_nonneg (d r')
+      let lam : ℝ := min 1 ((-Asum) / (1 + Bsum))
+      have hlam_pos : 0 < lam := lt_min zero_lt_one (div_pos (neg_pos.mpr hneg') (by linarith))
+      have hlam_le1 : lam ≤ 1 := min_le_left _ _
+      have hlam_le2 : lam ≤ (-Asum) / (1 + Bsum) := min_le_right _ _
+      let xlam : ProbLaw A := ProbLaw.convexComb lam (le_of_lt hlam_pos) hlam_le1 x (ProbLaw.dirac a)
+      have hF_le : F x ≤ F xlam := hmin ⟨xlam.nonneg, xlam.sum_eq_one⟩
+      have hstep : F xlam ≤ F x + 2 * lam * Asum + lam ^ 2 * Bsum := by
+        have hsum_le : ∑ r' : R, (max 0 (θ - ∑ b : A, M r' b * xlam b)) ^ 2 ≤
+            ∑ r' : R, ((u r') ^ 2 + 2 * lam * u r' * d r' + lam ^ 2 * (d r') ^ 2) := by
+          refine Finset.sum_le_sum fun r' _ => ?_
+          have hval : θ - ∑ b : A, M r' b * xlam b =
+              (θ - ∑ b : A, M r' b * x b) + lam * d r' := by
+            have hconv : ∑ b : A, M r' b * xlam b =
+                (1 - lam) * (∑ b : A, M r' b * x b) + lam * M r' a := by
+              have hpt : ∀ b : A, M r' b * xlam b =
+                  (1 - lam) * (M r' b * x b) + lam * (if b = a then M r' b else 0) := by
+                intro b
+                change M r' b * ((1 - lam) * x b + lam * (if b = a then 1 else 0)) = _
+                split_ifs <;> ring
+              rw [Finset.sum_congr rfl fun b _ => hpt b, Finset.sum_add_distrib,
+                ← Finset.mul_sum, ← Finset.mul_sum]
+              simp
+            rw [hconv]
+            dsimp only [d]
+            ring
+          rw [hval]
+          exact sq_max_zero_add_le_aux (θ - ∑ b : A, M r' b * x b) (d r') lam
+        calc F xlam
+            ≤ ∑ r' : R, ((u r') ^ 2 + 2 * lam * u r' * d r' + lam ^ 2 * (d r') ^ 2) := hsum_le
+          _ = (∑ r' : R, (u r') ^ 2) + (∑ r' : R, 2 * lam * (u r' * d r')) +
+              (∑ r' : R, lam ^ 2 * (d r') ^ 2) := by
+                simp only [Finset.sum_add_distrib, mul_assoc]
+          _ = F x + 2 * lam * Asum + lam ^ 2 * Bsum := by
+                simp only [← Finset.mul_sum, F, u, Asum, Bsum]
+      have hquad_neg : 2 * lam * Asum + lam ^ 2 * Bsum < 0 := by
+        have h1 : lam * (1 + Bsum) ≤ -Asum := (le_div_iff₀ (by linarith)).mp hlam_le2
+        have h2 : lam * Bsum < -Asum := by nlinarith
+        nlinarith
+      linarith
+    have hsplit : ∑ r' : R, u r' * d r' =
+        (∑ r' : R, u r' * (∑ b : A, M r' b * x b)) - ∑ r' : R, u r' * M r' a := by
+      simp only [d, mul_sub, Finset.sum_sub_distrib]
+    linarith
+  have hrhs_lt : ∑ r' : R, u r' * (∑ b : A, M r' b * x b) < θ * ∑ r' : R, u r' := by
+    have hident : ∀ r' : R,
+        u r' * (∑ b : A, M r' b * x b) = θ * u r' - (u r') ^ 2 := by
+      intro r'
+      by_cases h : θ - ∑ b : A, M r' b * x b ≤ 0
+      · simp [u, max_eq_left h]
+      · have h' : 0 ≤ θ - ∑ b : A, M r' b * x b := le_of_not_ge h
+        simp only [u, max_eq_right h']
+        ring
+    have hsum : ∑ r' : R, u r' * (∑ b : A, M r' b * x b) =
+        θ * (∑ r' : R, u r') - ∑ r' : R, (u r') ^ 2 := by
+      simp only [hident, Finset.sum_sub_distrib, ← Finset.mul_sum]
+    linarith
+  obtain ⟨a₀, ha₀⟩ := hdual u hu_nn
+  linarith [hgrad a₀]
+
+section AffineDefs
+
+variable {V : Type*} [Fintype V] [DecidableEq V] (D : Digraph V)
+
+/-- One-parameter affine self-credit coverage functional `h_{λ, f}(Q) = f(I(Q)) + λ · f(Q)`. -/
+noncomputable def affineWeight (lam : ℝ) (f : V → ℝ) (Q : Finset V) : ℝ :=
+  (∑ v ∈ D.inN Q, f v) + lam * ∑ v ∈ Q, f v
+
+/-- Pointwise affine self-credit indicator `h_{λ, Q}(v) = 1_{I(Q)}(v) + λ · 1_Q(v)`. -/
+noncomputable def affineIndicator (lam : ℝ) (Q : Finset V) (v : V) : ℝ :=
+  (if v ∈ D.inN Q then (1 : ℝ) else 0) + lam * (if v ∈ Q then (1 : ℝ) else 0)
+
+/-- Weighted one-parameter affine self-credit coverage floor `γ_cov^(λ)(D) ≥ θ`. -/
+def HasAffineCovGe (lam θ : ℝ) : Prop :=
+  ∀ f : V → ℝ, (∀ v : V, 0 ≤ f v) →
+    ∃ Q : Finset V, D.IsQuasiKernel Q ∧ θ * (∑ v : V, f v) ≤ D.affineWeight lam f Q
+
+/-- Independent-set bypass one-parameter affine self-credit floor `γ_ind^(λ)(D) ≥ θ`. -/
+def HasIndAffineCovGe (lam θ : ℝ) : Prop :=
+  ∀ f : V → ℝ, (∀ v : V, 0 ≤ f v) →
+    ∃ S : Finset V, D.IsNonemptyIndep S ∧ θ * (∑ v : V, f v) ≤ D.affineWeight lam f S
+
+/-- Real-valued one-parameter affine self-credit coverage invariant `γ_cov^(λ)(D)`
+(conventionally `1` on the empty digraph). -/
+noncomputable def gammaAffineCov (lam : ℝ) : ℝ :=
+  if IsEmpty V then 1 else sSup {θ : ℝ | D.HasAffineCovGe lam θ}
+
+/-- Subtype of all quasi-kernels of `D`. -/
+abbrev QKSub := {Q : Finset V // D.IsQuasiKernel Q}
+
+/-- Subtype of all nonempty independent sets of `D`. -/
+abbrev IndepSub := {S : Finset V // D.IsNonemptyIndep S}
+
+instance nonempty_qkSub : Nonempty (D.QKSub) := by
+  obtain ⟨Q, hQ⟩ := D.chvatal_lovasz_exists_qk
+  exact ⟨⟨Q, hQ⟩⟩
+
+instance nonempty_indepSub [Nonempty V] : Nonempty (D.IndepSub) := by
+  let v : V := Classical.arbitrary V
+  exact ⟨⟨{v}, Finset.singleton_nonempty v, D.isIndep_singleton v⟩⟩
+
+lemma affineWeight_eq_sum_indicator (lam : ℝ) (f : V → ℝ) (Q : Finset V) :
+    D.affineWeight lam f Q = ∑ v : V, f v * D.affineIndicator lam Q v := by
+  rw [affineWeight]
+  have h1 : ∑ v ∈ D.inN Q, f v = ∑ v : V, f v * (if v ∈ D.inN Q then (1 : ℝ) else 0) := by
+    symm
+    calc ∑ v : V, f v * (if v ∈ D.inN Q then (1 : ℝ) else 0)
+        = ∑ v : V, if v ∈ D.inN Q then f v else 0 :=
+          Finset.sum_congr rfl fun v _ => by split_ifs <;> ring
+      _ = ∑ v ∈ D.inN Q, f v := by
+          rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
+  have h2 : ∑ v ∈ Q, f v = ∑ v : V, f v * (if v ∈ Q then (1 : ℝ) else 0) := by
+    symm
+    calc ∑ v : V, f v * (if v ∈ Q then (1 : ℝ) else 0)
+        = ∑ v : V, if v ∈ Q then f v else 0 :=
+          Finset.sum_congr rfl fun v _ => by split_ifs <;> ring
+      _ = ∑ v ∈ Q, f v := by
+          rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
+  rw [h1, h2, Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun v _ => ?_
+  dsimp only [affineIndicator]
+  ring
+
+lemma affineIndicator_eq_closedIn_sub {Q : Finset V} (hQ : D.IsIndep Q) (lam : ℝ) (v : V) :
+    D.affineIndicator lam Q v =
+      (if v ∈ D.closedIn Q then (1 : ℝ) else 0) - (1 - lam) * (if v ∈ Q then (1 : ℝ) else 0) := by
+  dsimp only [affineIndicator]
+  by_cases hvQ : v ∈ Q
+  · have hnot : v ∉ D.inN Q := Finset.disjoint_left.1 (D.disjoint_inN_of_isIndep hQ) hvQ
+    have hcl : v ∈ D.closedIn Q := D.subset_closedIn Q hvQ
+    simp [hvQ, hnot, hcl]
+  · by_cases hvin : v ∈ D.inN Q
+    · have hcl : v ∈ D.closedIn Q := D.inN_subset_closedIn Q hvin
+      simp [hvQ, hvin, hcl]
+    · have hcl : v ∉ D.closedIn Q := by simp [closedIn, hvQ, hvin]
+      simp [hvQ, hvin, hcl]
+
+omit [DecidableEq V] in
+lemma affineWeight_half (f : V → ℝ) (Q : Finset V) :
+    D.affineWeight (1 / 2 : ℝ) f Q = D.halfWeight f Q := rfl
+
+lemma affineWeight_one_of_isIndep {Q : Finset V} (hQ : D.IsIndep Q) (f : V → ℝ) :
+    D.affineWeight 1 f Q = ∑ v ∈ D.closedIn Q, f v := by
+  rw [affineWeight, one_mul, D.sum_closedIn_of_isIndep hQ, add_comm]
+
+lemma affineWeight_le_closedIn {Q : Finset V} (hQ : D.IsIndep Q) {lam : ℝ} (hlam : lam ≤ 1)
+    {f : V → ℝ} (hf : ∀ v : V, 0 ≤ f v) :
+    D.affineWeight lam f Q ≤ ∑ v ∈ D.closedIn Q, f v := by
+  rw [affineWeight, D.sum_closedIn_of_isIndep hQ]
+  have hnn : 0 ≤ ∑ v ∈ Q, f v := Finset.sum_nonneg fun v _ => hf v
+  nlinarith
+
+lemma hasAffineCovGe_one_iff (θ : ℝ) : D.HasAffineCovGe 1 θ ↔ D.HasCovGe θ := by
+  constructor <;> intro h f hf
+  · obtain ⟨Q, hQ, hcov⟩ := h f hf
+    exact ⟨Q, hQ, by rwa [D.affineWeight_one_of_isIndep hQ.1] at hcov⟩
+  · obtain ⟨Q, hQ, hcov⟩ := h f hf
+    exact ⟨Q, hQ, by rwa [D.affineWeight_one_of_isIndep hQ.1]⟩
+
+lemma hasAffineCovGe_half_iff (θ : ℝ) : D.HasAffineCovGe (1 / 2 : ℝ) θ ↔ D.HasHalfCovGe θ :=
+  Iff.rfl
+
+lemma hasAffineCovGe_of_isEmpty [IsEmpty V] (lam θ : ℝ) : D.HasAffineCovGe lam θ := fun f _ =>
+  ⟨∅, ⟨D.isIndep_empty, Finset.eq_univ_iff_forall.mpr fun v => (IsEmpty.false v).elim⟩,
+    by simp [affineWeight, inN]⟩
+
+@[simp]
+theorem gammaAffineCov_of_isEmpty [IsEmpty V] (lam : ℝ) : D.gammaAffineCov lam = 1 := by
+  simp [gammaAffineCov]
+
+lemma gammaAffineCov_eq_sSup [Nonempty V] (lam : ℝ) :
+    D.gammaAffineCov lam = sSup {θ : ℝ | D.HasAffineCovGe lam θ} := by
+  simp [gammaAffineCov, not_isEmpty_of_nonempty]
+
+@[simp]
+theorem gammaAffineCov_one : D.gammaAffineCov 1 = D.gammaCov := by
+  by_cases hV : IsEmpty V
+  · simp [gammaAffineCov, gammaCov, hV]
+  · simp only [gammaAffineCov, gammaCov, hV, ↓reduceIte]
+    congr 1
+    ext θ
+    exact D.hasAffineCovGe_one_iff θ
+
+@[simp]
+theorem gammaAffineCov_half : D.gammaAffineCov (1 / 2 : ℝ) = D.gammaHalfCov := rfl
+
+lemma hasAffineCovGe_mono_theta {lam θ₁ θ₂ : ℝ} (h : D.HasAffineCovGe lam θ₂) (hle : θ₁ ≤ θ₂) :
+    D.HasAffineCovGe lam θ₁ := by
+  intro f hf
+  obtain ⟨Q, hQ, hcov⟩ := h f hf
+  have hsum : 0 ≤ ∑ v : V, f v := Finset.sum_nonneg fun v _ => hf v
+  exact ⟨Q, hQ, (mul_le_mul_of_nonneg_right hle hsum).trans hcov⟩
+
+lemma hasAffineCovGe_mono_lam {lam₁ lam₂ θ : ℝ} (h : D.HasAffineCovGe lam₁ θ) (hle : lam₁ ≤ lam₂) :
+    D.HasAffineCovGe lam₂ θ := by
+  intro f hf
+  obtain ⟨Q, hQ, hcov⟩ := h f hf
+  have hQnn : 0 ≤ ∑ v ∈ Q, f v := Finset.sum_nonneg fun v _ => hf v
+  refine ⟨Q, hQ, hcov.trans ?_⟩
+  rw [affineWeight, affineWeight]
+  nlinarith
+
+/-- Characterization of `HasAffineCovGe` via `gammaAffineCov` on nonempty digraphs
+for any self-credit parameter `λ ∈ [0, 1]`. -/
+theorem hasAffineCovGe_iff_le_gammaAffineCov [Nonempty V] {lam : ℝ}
+    (hlam0 : 0 ≤ lam) (hlam1 : lam ≤ 1) (θ : ℝ) :
+    D.HasAffineCovGe lam θ ↔ θ ≤ D.gammaAffineCov lam := by
+  rw [D.gammaAffineCov_eq_sSup]
+  have hne : {t : ℝ | D.HasAffineCovGe lam t}.Nonempty := by
+    refine ⟨0, fun f hf => ?_⟩
+    obtain ⟨Q, hQ⟩ := D.chvatal_lovasz_exists_qk
+    refine ⟨Q, hQ, ?_⟩
+    rw [zero_mul, affineWeight]
+    have h1 : 0 ≤ ∑ v ∈ D.inN Q, f v := Finset.sum_nonneg fun v _ => hf v
+    have h2 : 0 ≤ ∑ v ∈ Q, f v := Finset.sum_nonneg fun v _ => hf v
+    nlinarith
+  have hbdd : BddAbove {t : ℝ | D.HasAffineCovGe lam t} := by
+    refine ⟨1, fun t ht => ?_⟩
+    obtain ⟨Q, hQ, hcov⟩ := ht (fun _ => 1) (fun _ => zero_le_one)
+    have hcard_pos : (0 : ℝ) < (Fintype.card V : ℝ) := by exact_mod_cast Fintype.card_pos
+    have hle : D.affineWeight lam (fun _ => 1) Q ≤ ∑ _v : V, (1 : ℝ) :=
+      (D.affineWeight_le_closedIn hQ.1 hlam1 fun _ => zero_le_one).trans
+        (Finset.sum_le_univ_sum_of_nonneg fun _ => zero_le_one)
+    have hsum1 : ∑ _v : V, (1 : ℝ) = (Fintype.card V : ℝ) := by simp
+    rw [hsum1] at hcov hle
+    nlinarith
+  constructor
+  · intro h
+    exact le_csSup hbdd h
+  · intro hle f hf
+    let qks : Finset (Finset V) := Finset.univ.filter D.IsQuasiKernel
+    obtain ⟨Q₀, hQ₀⟩ := D.chvatal_lovasz_exists_qk
+    have hqks_ne : qks.Nonempty := ⟨Q₀, Finset.mem_filter.2 ⟨Finset.mem_univ _, hQ₀⟩⟩
+    obtain ⟨Qmax, hQmax_mem, hQmax⟩ :=
+      qks.exists_max_image (fun Q => D.affineWeight lam f Q) hqks_ne
+    have hQmax_qk : D.IsQuasiKernel Qmax := (Finset.mem_filter.1 hQmax_mem).2
+    refine ⟨Qmax, hQmax_qk, ?_⟩
+    have hsum_nn : 0 ≤ ∑ v : V, f v := Finset.sum_nonneg fun v _ => hf v
+    rcases eq_or_lt_of_le hsum_nn with hzero | hpos
+    · rw [← hzero, mul_zero, affineWeight]
+      have h1 : 0 ≤ ∑ v ∈ D.inN Qmax, f v := Finset.sum_nonneg fun v _ => hf v
+      have h2 : 0 ≤ ∑ v ∈ Qmax, f v := Finset.sum_nonneg fun v _ => hf v
+      nlinarith
+    · have hupper : sSup {t : ℝ | D.HasAffineCovGe lam t} ≤
+          D.affineWeight lam f Qmax / (∑ v : V, f v) := by
+        apply csSup_le hne
+        intro t ht
+        obtain ⟨Q, hQ, hcov⟩ := ht f hf
+        have hleQ : D.affineWeight lam f Q ≤ D.affineWeight lam f Qmax :=
+          hQmax Q (Finset.mem_filter.2 ⟨Finset.mem_univ _, hQ⟩)
+        rw [le_div_iff₀ hpos]
+        exact hcov.trans hleQ
+      have hθ : θ ≤ D.affineWeight lam f Qmax / (∑ v : V, f v) := hle.trans hupper
+      exact (le_div_iff₀ hpos).1 hθ
+
+lemma hasIndAffineCovGe_of_hasAffineCovGe [Nonempty V] {lam θ : ℝ}
+    (h : D.HasAffineCovGe lam θ) : D.HasIndAffineCovGe lam θ := by
+  intro f hf
+  obtain ⟨Q, hQ, hcov⟩ := h f hf
+  exact ⟨Q, ⟨D.nonempty_of_isQuasiKernel hQ, hQ.1⟩, hcov⟩
+
+/-- **Primal–Dual Equivalence for One-Parameter Affine Self-Credit Coverage:**
+On any nonempty finite digraph `D`, `HasAffineCovGe D lam θ` holds iff there exists a probability
+distribution `ν` over quasi-kernels of `D` whose expected affine payoff `E_{Q ∼ ν}[h_{λ, Q}(v)]`
+is at least `θ` at every vertex `v ∈ V`. -/
+theorem hasAffineCovGe_iff_exists_probLaw [Nonempty V] (lam θ : ℝ) :
+    D.HasAffineCovGe lam θ ↔
+      ∃ ν : ProbLaw D.QKSub, ∀ v : V, θ ≤ ∑ Q : D.QKSub, ν Q * D.affineIndicator lam Q.1 v := by
+  constructor
+  · intro h
+    obtain ⟨ν, hν⟩ := exists_probLaw_min_ge_of_forall_dual
+      (fun (v : V) (Q : D.QKSub) => D.affineIndicator lam Q.1 v) θ (fun f hf => by
+        obtain ⟨Q, hQ, hcov⟩ := h f hf
+        refine ⟨⟨Q, hQ⟩, ?_⟩
+        rwa [← D.affineWeight_eq_sum_indicator])
+    exact ⟨ν, fun v => by simpa only [mul_comm] using hν v⟩
+  · rintro ⟨ν, hν⟩ f hf
+    have havg : θ * (∑ v : V, f v) ≤ ∑ Q : D.QKSub, ν Q * D.affineWeight lam f Q.1 := by
+      have h1 : θ * (∑ v : V, f v) ≤
+          ∑ v : V, f v * (∑ Q : D.QKSub, ν Q * D.affineIndicator lam Q.1 v) := by
+        rw [Finset.mul_sum]
+        refine Finset.sum_le_sum fun v _ => ?_
+        calc θ * f v = f v * θ := mul_comm _ _
+          _ ≤ f v * (∑ Q : D.QKSub, ν Q * D.affineIndicator lam Q.1 v) :=
+            mul_le_mul_of_nonneg_left (hν v) (hf v)
+      have h2 : ∑ v : V, f v * (∑ Q : D.QKSub, ν Q * D.affineIndicator lam Q.1 v) =
+          ∑ Q : D.QKSub, ν Q * D.affineWeight lam f Q.1 := by
+        simp_rw [Finset.mul_sum]
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun Q _ => ?_
+        rw [D.affineWeight_eq_sum_indicator, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun v _ => by ring
+      linarith
+    obtain ⟨Qmax, _, hmax⟩ := (Finset.univ : Finset D.QKSub).exists_max_image
+      (fun Q => D.affineWeight lam f Q.1) Finset.univ_nonempty
+    have hle : ∑ Q : D.QKSub, ν Q * D.affineWeight lam f Q.1 ≤ D.affineWeight lam f Qmax.1 := by
+      calc ∑ Q : D.QKSub, ν Q * D.affineWeight lam f Q.1
+          ≤ ∑ Q : D.QKSub, ν Q * D.affineWeight lam f Qmax.1 :=
+            Finset.sum_le_sum fun Q _ =>
+              mul_le_mul_of_nonneg_left (hmax Q (Finset.mem_univ Q)) (ν.nonneg Q)
+        _ = (∑ Q : D.QKSub, ν Q) * D.affineWeight lam f Qmax.1 := (Finset.sum_mul _ _ _).symm
+        _ = D.affineWeight lam f Qmax.1 := by rw [ν.sum_eq_one, one_mul]
+    exact ⟨Qmax.1, Qmax.2, havg.trans hle⟩
+
+/-- **Primal Attainment & Minimax Representation of `γ_cov^(λ)(D)`:**
+For every `λ ∈ [0, 1]` and nonempty `D`, there exists an optimal quasi-kernel probability law `ν`
+attaining `D.gammaAffineCov lam` uniformly at every vertex, and `D.gammaAffineCov lam` equals the
+supremum of row-minima over all `ν : ProbLaw D.QKSub`. -/
+theorem gammaAffineCov_eq_primal_sSup [Nonempty V] {lam : ℝ}
+    (hlam0 : 0 ≤ lam) (hlam1 : lam ≤ 1) :
+    D.gammaAffineCov lam =
+      sSup (Set.range fun ν : ProbLaw D.QKSub =>
+        Finset.univ.inf' Finset.univ_nonempty fun v : V =>
+          ∑ Q : D.QKSub, ν Q * D.affineIndicator lam Q.1 v) := by
+  have hopt : ∃ ν : ProbLaw D.QKSub,
+      ∀ v : V, D.gammaAffineCov lam ≤ ∑ Q : D.QKSub, ν Q * D.affineIndicator lam Q.1 v :=
+    (D.hasAffineCovGe_iff_exists_probLaw lam (D.gammaAffineCov lam)).1
+      ((D.hasAffineCovGe_iff_le_gammaAffineCov hlam0 hlam1 _).2 le_rfl)
+  have hle_all : ∀ ν : ProbLaw D.QKSub,
+      (Finset.univ.inf' Finset.univ_nonempty fun v : V =>
+        ∑ Q : D.QKSub, ν Q * D.affineIndicator lam Q.1 v) ≤ D.gammaAffineCov lam := by
+    intro ν
+    rw [← D.hasAffineCovGe_iff_le_gammaAffineCov hlam0 hlam1, D.hasAffineCovGe_iff_exists_probLaw]
+    exact ⟨ν, fun v => Finset.inf'_le _ (Finset.mem_univ v)⟩
+  have hbdd : BddAbove (Set.range fun ν : ProbLaw D.QKSub =>
+      Finset.univ.inf' Finset.univ_nonempty fun v : V =>
+        ∑ Q : D.QKSub, ν Q * D.affineIndicator lam Q.1 v) := by
+    refine ⟨D.gammaAffineCov lam, ?_⟩
+    rintro _ ⟨ν, rfl⟩
+    exact hle_all ν
+  apply le_antisymm
+  · obtain ⟨ν, hν⟩ := hopt
+    have hinf : D.gammaAffineCov lam ≤
+        Finset.univ.inf' Finset.univ_nonempty fun v : V =>
+          ∑ Q : D.QKSub, ν Q * D.affineIndicator lam Q.1 v :=
+      Finset.le_inf' Finset.univ_nonempty _ fun v _ => hν v
+    exact hinf.trans (le_csSup hbdd ⟨ν, rfl⟩)
+  · have hne : (Set.range fun ν : ProbLaw D.QKSub =>
+        Finset.univ.inf' Finset.univ_nonempty fun v : V =>
+          ∑ Q : D.QKSub, ν Q * D.affineIndicator lam Q.1 v).Nonempty :=
+      ⟨_, ⟨ProbLaw.uniform, rfl⟩⟩
+    apply csSup_le hne
+    rintro _ ⟨ν, rfl⟩
+    exact hle_all ν
+
+lemma comap_hasAffineCovGe {W : Type*} [Fintype W] [DecidableEq W]
+    (D : Digraph W) (e : V ≃ W) (lam θ : ℝ) :
+    (D.comap e).HasAffineCovGe lam θ ↔ D.HasAffineCovGe lam θ := by
+  constructor
+  · intro h f hf
+    obtain ⟨Q, hQ, hcov⟩ := h (fun v => f (e v)) (fun v => hf (e v))
+    refine ⟨Q.map e.toEmbedding, (D.comap_isQuasiKernel e).1 hQ, ?_⟩
+    have h1 : ∑ v : V, f (e v) = ∑ w : W, f w := Equiv.sum_comp e f
+    have h2 : ∑ v ∈ (D.comap e).inN Q, f (e v) = ∑ w ∈ D.inN (Q.map e.toEmbedding), f w := by
+      rw [← D.comap_inN_map e Q, Finset.sum_map]; rfl
+    have h3 : ∑ v ∈ Q, f (e v) = ∑ w ∈ Q.map e.toEmbedding, f w := by
+      rw [Finset.sum_map]; rfl
+    rw [affineWeight] at hcov ⊢
+    rw [← h1, ← h2, ← h3]
+    exact hcov
+  · intro h f hf
+    obtain ⟨Q, hQ, hcov⟩ := h (fun w => f (e.symm w)) (fun w => hf (e.symm w))
+    let Q' : Finset V := Q.map e.symm.toEmbedding
+    have hQ'map : Q'.map e.toEmbedding = Q := by ext w; simp [Q']
+    refine ⟨Q', (D.comap_isQuasiKernel e).2 (hQ'map.symm ▸ hQ), ?_⟩
+    have h1 : ∑ w : W, f (e.symm w) = ∑ v : V, f v := Equiv.sum_comp e.symm f
+    have h2 : ∑ w ∈ D.inN Q, f (e.symm w) = ∑ v ∈ (D.comap e).inN Q', f v := by
+      rw [← hQ'map, ← D.comap_inN_map e Q', Finset.sum_map]
+      refine Finset.sum_congr rfl fun v _ => by simp
+    have h3 : ∑ w ∈ Q, f (e.symm w) = ∑ v ∈ Q', f v := by
+      rw [← hQ'map, Finset.sum_map]
+      refine Finset.sum_congr rfl fun v _ => by simp
+    rw [affineWeight] at hcov ⊢
+    rw [← h1, ← h2, ← h3]
+    exact hcov
+
+lemma comap_gammaAffineCov {W : Type*} [Fintype W] [DecidableEq W]
+    (D : Digraph W) (e : V ≃ W) (lam : ℝ) :
+    (D.comap e).gammaAffineCov lam = D.gammaAffineCov lam := by
+  by_cases hV : IsEmpty V
+  · have hW : IsEmpty W := e.symm.isEmpty
+    simp [gammaAffineCov, hV, hW]
+  · have hW : ¬ IsEmpty W := fun h => hV e.isEmpty
+    simp only [gammaAffineCov, hV, hW, ↓reduceIte]
+    congr 1
+    ext θ
+    exact comap_hasAffineCovGe D e lam θ
+
+end AffineDefs
+
+/-! ### Exact Coupled-Polytope Substitution Theorem for All `λ ∈ [0, 1]` -/
+
+section CoupledPolytopeLex
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {α : ι → Type*} [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)]
+
+/-- Projected base support `projSupport Q = {i | ∃ u, ⟨i, u⟩ ∈ Q}` of a set in `Σ i, α i`. -/
+def projSupport (Q : Finset (Σ i, α i)) : Finset ι :=
+  Q.image Sigma.fst
+
+/-- Fiber slice `fiberSlice Q i = {u : α i | ⟨i, u⟩ ∈ Q}` of a set in `Σ i, α i`. -/
+noncomputable def fiberSlice (Q : Finset (Σ i, α i)) (i : ι) : Finset (α i) :=
+  Finset.univ.filter fun u => (⟨i, u⟩ : Σ j, α j) ∈ Q
+
+omit [Fintype ι] [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] in
+@[simp]
+lemma mem_projSupport {Q : Finset (Σ i, α i)} {i : ι} :
+    i ∈ projSupport Q ↔ ∃ u : α i, (⟨i, u⟩ : Σ j, α j) ∈ Q := by
+  simp only [projSupport, Finset.mem_image, Sigma.exists]
+  constructor
+  · rintro ⟨j, u, hmem, rfl⟩
+    exact ⟨u, hmem⟩
+  · rintro ⟨u, hmem⟩
+    exact ⟨i, u, hmem, rfl⟩
+
+omit [Fintype ι] in
+@[simp]
+lemma mem_fiberSlice {Q : Finset (Σ i, α i)} {i : ι} {u : α i} :
+    u ∈ fiberSlice Q i ↔ (⟨i, u⟩ : Σ j, α j) ∈ Q := by
+  simp [fiberSlice]
+
+omit [Fintype ι] in
+lemma fiberSlice_nonempty_iff {Q : Finset (Σ i, α i)} {i : ι} :
+    (fiberSlice Q i).Nonempty ↔ i ∈ projSupport Q := by
+  simp [Finset.Nonempty, mem_fiberSlice, mem_projSupport]
+
+omit [Fintype ι] in
+lemma sigma_fiberSlice_eq (Q : Finset (Σ i, α i)) :
+    (projSupport Q).sigma (fiberSlice Q) = Q := by
+  ext ⟨i, u⟩
+  simp only [Finset.mem_sigma, mem_projSupport, mem_fiberSlice]
+  exact ⟨fun h => h.2, fun h => ⟨⟨u, h⟩, h⟩⟩
+
+omit [Fintype ι] [(i : ι) → Fintype (α i)] [(i : ι) → DecidableEq (α i)] in
+lemma projSupport_sigma_eq {A : Finset ι} {F : ∀ i, Finset (α i)}
+    (hne : ∀ i ∈ A, (F i).Nonempty) :
+    projSupport (A.sigma F) = A := by
+  ext i
+  simp only [mem_projSupport, Finset.mem_sigma]
+  constructor
+  · rintro ⟨_, hi, _⟩; exact hi
+  · intro hi
+    obtain ⟨u, hu⟩ := hne i hi
+    exact ⟨u, hi, hu⟩
+
+omit [Fintype ι] in
+lemma fiberSlice_sigma_eq {A : Finset ι} {F : ∀ i, Finset (α i)} {i : ι} (hi : i ∈ A) :
+    fiberSlice (A.sigma F) i = F i := by
+  ext u
+  simp [mem_fiberSlice, hi]
+
+/-- External 2-step bypass set `E_B(A) = A ∩ I_B(I_B(A))`: base vertices in `A` that can reach `A`
+in two base steps outside their own fiber. -/
+noncomputable def qkBypassSet (B : Digraph ι) (A : Finset ι) : Finset ι :=
+  A ∩ B.inN (B.inN A)
+
+@[simp]
+lemma mem_qkBypassSet (B : Digraph ι) (A : Finset ι) (i : ι) :
+    i ∈ B.qkBypassSet A ↔ i ∈ A ∧ ∃ k : ι, B.adj i k ∧ ∃ j ∈ A, B.adj k j := by
+  simp only [qkBypassSet, Finset.mem_inter, mem_inN]
+  constructor
+  · rintro ⟨hi, k, ⟨j, hj, hkj⟩, hik⟩
+    exact ⟨hi, k, hik, j, hj, hkj⟩
+  · rintro ⟨hi, k, hik, j, hj, hkj⟩
+    exact ⟨hi, k, ⟨j, hj, hkj⟩, hik⟩
+
+lemma qkBypassSet_subset (B : Digraph ι) (A : Finset ι) : B.qkBypassSet A ⊆ A :=
+  Finset.inter_subset_left
+
+/-- Exact structural lifting characterization of quasi-kernels in a lexicographic substitution `B[H]`
+with nonempty fibers. -/
+theorem lex_isQuasiKernel_iff [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i)) (Q : Finset (Σ i, α i)) :
+    (B.lex H).IsQuasiKernel Q ↔
+      B.IsQuasiKernel (projSupport Q) ∧
+      (∀ i ∈ projSupport Q \ B.qkBypassSet (projSupport Q), (H i).IsQuasiKernel (fiberSlice Q i)) ∧
+      (∀ i ∈ B.qkBypassSet (projSupport Q), (H i).IsNonemptyIndep (fiberSlice Q i)) := by
+  let A := projSupport Q
+  constructor
+  · rintro ⟨hQind, hQabs⟩
+    have hAind : B.IsIndep A := by
+      intro i hi j hj hij
+      obtain ⟨u, hu⟩ := mem_projSupport.1 hi
+      obtain ⟨v, hv⟩ := mem_projSupport.1 hj
+      exact hQind ⟨i, u⟩ hu ⟨j, v⟩ hv (Or.inl hij)
+    have hHind : ∀ i : ι, (H i).IsIndep (fiberSlice Q i) := by
+      intro i u hu v hv huv
+      exact hQind ⟨i, u⟩ (mem_fiberSlice.1 hu) ⟨i, v⟩ (mem_fiberSlice.1 hv) (Or.inr ⟨rfl, huv⟩)
+    have hAqk : B.IsQuasiKernel A := by
+      refine ⟨hAind, Finset.eq_univ_iff_forall.mpr fun i => ?_⟩
+      let u : α i := Classical.arbitrary (α i)
+      have hu2 : (⟨i, u⟩ : Σ j, α j) ∈ (B.lex H).closedIn ((B.lex H).closedIn Q) := by
+        rw [hQabs]; exact Finset.mem_univ _
+      rcases ((B.lex H).mem_closedIn).1 hu2 with h1 | ⟨⟨k, w⟩, hkw, hik⟩
+      · rcases ((B.lex H).mem_closedIn).1 h1 with huQ | ⟨⟨j, v⟩, hjQ, hij⟩
+        · exact B.subset_closedIn _ (B.subset_closedIn _ (mem_projSupport.2 ⟨u, huQ⟩))
+        · have hjA : j ∈ A := mem_projSupport.2 ⟨v, hjQ⟩
+          rcases hij with hBij | ⟨heq, _⟩
+          · exact B.subset_closedIn _ ((B.mem_closedIn).2 (Or.inr ⟨j, hjA, hBij⟩))
+          · dsimp only at heq; subst heq
+            exact B.subset_closedIn _ (B.subset_closedIn _ hjA)
+      · rcases ((B.lex H).mem_closedIn).1 hkw with hkwQ | ⟨⟨j, v⟩, hjQ, hkj⟩
+        · have hkA : k ∈ A := mem_projSupport.2 ⟨w, hkwQ⟩
+          rcases hik with hBik | ⟨heq, _⟩
+          · exact B.subset_closedIn _ ((B.mem_closedIn).2 (Or.inr ⟨k, hkA, hBik⟩))
+          · dsimp only at heq; subst heq
+            exact B.subset_closedIn _ (B.subset_closedIn _ hkA)
+        · have hjA : j ∈ A := mem_projSupport.2 ⟨v, hjQ⟩
+          rcases hik with hBik | ⟨heq1, _⟩
+          · rcases hkj with hBkj | ⟨heq2, _⟩
+            · exact (B.mem_closedIn).2 (Or.inr ⟨k, (B.mem_closedIn).2 (Or.inr ⟨j, hjA, hBkj⟩), hBik⟩)
+            · dsimp only at heq2; subst heq2
+              exact B.subset_closedIn _ ((B.mem_closedIn).2 (Or.inr ⟨k, hjA, hBik⟩))
+          · dsimp only at heq1; subst heq1
+            rcases hkj with hBkj | ⟨heq2, _⟩
+            · exact B.subset_closedIn _ ((B.mem_closedIn).2 (Or.inr ⟨j, hjA, hBkj⟩))
+            · dsimp only at heq2; subst heq2
+              exact B.subset_closedIn _ (B.subset_closedIn _ hjA)
+    refine ⟨hAqk, ?_, ?_⟩
+    · intro i hi
+      rcases Finset.mem_sdiff.1 hi with ⟨hiA, hiNotByp⟩
+      refine ⟨hHind i, Finset.eq_univ_iff_forall.mpr fun u => ?_⟩
+      have hu2 : (⟨i, u⟩ : Σ j, α j) ∈ (B.lex H).closedIn ((B.lex H).closedIn Q) := by
+        rw [hQabs]; exact Finset.mem_univ _
+      rcases ((B.lex H).mem_closedIn).1 hu2 with h1 | ⟨⟨k, w⟩, hkw, hik⟩
+      · rcases ((B.lex H).mem_closedIn).1 h1 with huQ | ⟨⟨j, v⟩, hjQ, hij⟩
+        · exact (H i).subset_closedIn _ ((H i).subset_closedIn _ (mem_fiberSlice.2 huQ))
+        · rcases hij with hBij | ⟨heq, hH⟩
+          · exact (hAind i hiA j (mem_projSupport.2 ⟨v, hjQ⟩) hBij).elim
+          · dsimp only at heq hH; subst heq
+            exact (H i).subset_closedIn _
+              (((H i).mem_closedIn).2 (Or.inr ⟨v, mem_fiberSlice.2 hjQ, hH⟩))
+      · rcases ((B.lex H).mem_closedIn).1 hkw with hkwQ | ⟨⟨j, v⟩, hjQ, hkj⟩
+        · rcases hik with hBik | ⟨heq, hH⟩
+          · exact (hAind i hiA k (mem_projSupport.2 ⟨w, hkwQ⟩) hBik).elim
+          · dsimp only at heq hH; subst heq
+            exact (H i).subset_closedIn _
+              (((H i).mem_closedIn).2 (Or.inr ⟨w, mem_fiberSlice.2 hkwQ, hH⟩))
+        · have hjA : j ∈ A := mem_projSupport.2 ⟨v, hjQ⟩
+          rcases hik with hBik | ⟨heq1, hH1⟩
+          · rcases hkj with hBkj | ⟨heq2, _⟩
+            · exact (hiNotByp ((B.mem_qkBypassSet A i).2 ⟨hiA, k, hBik, j, hjA, hBkj⟩)).elim
+            · dsimp only at heq2; subst heq2
+              exact (hAind i hiA k hjA hBik).elim
+          · dsimp only at heq1 hH1; subst heq1
+            rcases hkj with hBkj | ⟨heq2, hH2⟩
+            · exact (hAind i hiA j hjA hBkj).elim
+            · dsimp only at heq2 hH2; subst heq2
+              exact ((H i).mem_closedIn).2
+                (Or.inr ⟨w, ((H i).mem_closedIn).2 (Or.inr ⟨v, mem_fiberSlice.2 hjQ, hH2⟩), hH1⟩)
+    · intro i hi
+      exact ⟨fiberSlice_nonempty_iff.2 (B.qkBypassSet_subset A hi), hHind i⟩
+  · rintro ⟨hAqk, hstrict, hbyp⟩
+    refine ⟨?_, Finset.eq_univ_iff_forall.mpr fun ⟨i, u⟩ => ?_⟩
+    · rintro ⟨i, u⟩ hu ⟨j, v⟩ hv hadj
+      have hiA : i ∈ A := mem_projSupport.2 ⟨u, hu⟩
+      have hjA : j ∈ A := mem_projSupport.2 ⟨v, hv⟩
+      rcases hadj with hBij | ⟨heq, hH⟩
+      · exact hAqk.1 i hiA j hjA hBij
+      · dsimp only at heq hH; subst heq
+        by_cases hb : i ∈ B.qkBypassSet A
+        · exact (hbyp i hb).2 u (mem_fiberSlice.2 hu) v (mem_fiberSlice.2 hv) hH
+        · exact (hstrict i (Finset.mem_sdiff.2 ⟨hiA, hb⟩)).1
+            u (mem_fiberSlice.2 hu) v (mem_fiberSlice.2 hv) hH
+    · by_cases hiA : i ∈ A
+      · by_cases hb : i ∈ B.qkBypassSet A
+        · obtain ⟨_, k, hik, j, hjA, hkj⟩ := (B.mem_qkBypassSet A i).1 hb
+          let w : α k := Classical.arbitrary (α k)
+          obtain ⟨v, hv⟩ := mem_projSupport.1 hjA
+          exact ((B.lex H).mem_closedIn).2
+            (Or.inr ⟨⟨k, w⟩, ((B.lex H).mem_closedIn).2 (Or.inr ⟨⟨j, v⟩, hv, Or.inl hkj⟩), Or.inl hik⟩)
+        · have hQi := hstrict i (Finset.mem_sdiff.2 ⟨hiA, hb⟩)
+          have hu2 : u ∈ (H i).closedIn ((H i).closedIn (fiberSlice Q i)) := by
+            rw [hQi.2]; exact Finset.mem_univ u
+          rcases ((H i).mem_closedIn).1 hu2 with h1 | ⟨w, hw, huw⟩
+          · rcases ((H i).mem_closedIn).1 h1 with huQ | ⟨v, hvQ, huv⟩
+            · exact (B.lex H).subset_closedIn _ ((B.lex H).subset_closedIn _ (mem_fiberSlice.1 huQ))
+            · exact (B.lex H).subset_closedIn _
+                (((B.lex H).mem_closedIn).2 (Or.inr ⟨⟨i, v⟩, mem_fiberSlice.1 hvQ, Or.inr ⟨rfl, huv⟩⟩))
+          · rcases ((H i).mem_closedIn).1 hw with hwQ | ⟨v, hvQ, hwv⟩
+            · exact (B.lex H).subset_closedIn _
+                (((B.lex H).mem_closedIn).2 (Or.inr ⟨⟨i, w⟩, mem_fiberSlice.1 hwQ, Or.inr ⟨rfl, huw⟩⟩))
+            · exact ((B.lex H).mem_closedIn).2
+                (Or.inr ⟨⟨i, w⟩,
+                  ((B.lex H).mem_closedIn).2 (Or.inr ⟨⟨i, v⟩, mem_fiberSlice.1 hvQ, Or.inr ⟨rfl, hwv⟩⟩),
+                  Or.inr ⟨rfl, huw⟩⟩)
+      · have hi2 : i ∈ B.closedIn (B.closedIn A) := by rw [hAqk.2]; exact Finset.mem_univ i
+        rcases (B.mem_closedIn).1 hi2 with h1 | ⟨k, hk, hik⟩
+        · rcases (B.mem_closedIn).1 h1 with hiA' | ⟨j, hjA, hij⟩
+          · exact (hiA hiA').elim
+          · obtain ⟨v, hv⟩ := mem_projSupport.1 hjA
+            exact (B.lex H).subset_closedIn _
+              (((B.lex H).mem_closedIn).2 (Or.inr ⟨⟨j, v⟩, hv, Or.inl hij⟩))
+        · rcases (B.mem_closedIn).1 hk with hkA | ⟨j, hjA, hkj⟩
+          · obtain ⟨v, hv⟩ := mem_projSupport.1 hkA
+            exact (B.lex H).subset_closedIn _
+              (((B.lex H).mem_closedIn).2 (Or.inr ⟨⟨k, v⟩, hv, Or.inl hik⟩))
+          · let w : α k := Classical.arbitrary (α k)
+            obtain ⟨v, hv⟩ := mem_projSupport.1 hjA
+            exact ((B.lex H).mem_closedIn).2
+              (Or.inr ⟨⟨k, w⟩,
+                ((B.lex H).mem_closedIn).2 (Or.inr ⟨⟨j, v⟩, hv, Or.inl hkj⟩),
+                Or.inl hik⟩)
+
+/-- Exact pointwise decomposition of the one-parameter affine indicator `h_{λ, Q}(i, u)` on `B[H]`
+for EVERY `λ : ℝ` and every `Q` whose projected base support is independent in `B`. -/
+theorem lex_affineIndicator_eq (B : Digraph ι) (H : ∀ i, Digraph (α i))
+    {Q : Finset (Σ i, α i)} (hAind : B.IsIndep (projSupport Q)) (lam : ℝ) (i : ι) (u : α i) :
+    (B.lex H).affineIndicator lam Q ⟨i, u⟩ =
+      (if i ∈ B.inN (projSupport Q) then (1 : ℝ) else 0) +
+      (if i ∈ projSupport Q then (H i).affineIndicator lam (fiberSlice Q i) u else 0) := by
+  let A := projSupport Q
+  have hdisj : Disjoint A (B.inN A) := B.disjoint_inN_of_isIndep hAind
+  have hin_iff : (⟨i, u⟩ : Σ j, α j) ∈ (B.lex H).inN Q ↔
+      i ∈ B.inN A ∨ (i ∈ A ∧ u ∈ (H i).inN (fiberSlice Q i)) := by
+    simp only [mem_inN, mem_fiberSlice]
+    constructor
+    · rintro ⟨⟨j, v⟩, hvQ, hB | ⟨heq, hH⟩⟩
+      · exact Or.inl ⟨j, mem_projSupport.2 ⟨v, hvQ⟩, hB⟩
+      · dsimp only at heq hH; subst heq
+        exact Or.inr ⟨mem_projSupport.2 ⟨v, hvQ⟩, ⟨v, hvQ, hH⟩⟩
+    · rintro (⟨j, hjA, hB⟩ | ⟨_, v, hvQ, hH⟩)
+      · obtain ⟨v, hvQ⟩ := mem_projSupport.1 hjA
+        exact ⟨⟨j, v⟩, hvQ, Or.inl hB⟩
+      · exact ⟨⟨i, v⟩, hvQ, Or.inr ⟨rfl, hH⟩⟩
+  by_cases hin : i ∈ B.inN A
+  · have hiNotA : i ∉ A := Finset.disjoint_right.1 hdisj hin
+    have hnotQ : (⟨i, u⟩ : Σ j, α j) ∉ Q := fun h => hiNotA (mem_projSupport.2 ⟨u, h⟩)
+    have hinQ : (⟨i, u⟩ : Σ j, α j) ∈ (B.lex H).inN Q := hin_iff.2 (Or.inl hin)
+    change ((if (⟨i, u⟩ : Σ j, α j) ∈ (B.lex H).inN Q then (1 : ℝ) else 0) +
+        lam * (if (⟨i, u⟩ : Σ j, α j) ∈ Q then (1 : ℝ) else 0)) =
+      (if i ∈ B.inN A then (1 : ℝ) else 0) +
+        (if i ∈ A then (H i).affineIndicator lam (fiberSlice Q i) u else 0)
+    simp only [hinQ, hnotQ, hin, hiNotA, ↓reduceIte, mul_zero, add_zero]
+  · by_cases hiA : i ∈ A
+    · have hin_eq : ((⟨i, u⟩ : Σ j, α j) ∈ (B.lex H).inN Q) ↔ u ∈ (H i).inN (fiberSlice Q i) := by
+        rw [hin_iff]; simp [hin, hiA]
+      have hmem_eq : ((⟨i, u⟩ : Σ j, α j) ∈ Q) ↔ u ∈ fiberSlice Q i := (mem_fiberSlice).symm
+      change ((if (⟨i, u⟩ : Σ j, α j) ∈ (B.lex H).inN Q then (1 : ℝ) else 0) +
+          lam * (if (⟨i, u⟩ : Σ j, α j) ∈ Q then (1 : ℝ) else 0)) =
+        (if i ∈ B.inN A then (1 : ℝ) else 0) +
+          (if i ∈ A then (H i).affineIndicator lam (fiberSlice Q i) u else 0)
+      simp only [hin, hiA, ↓reduceIte, zero_add, affineIndicator, hin_eq, hmem_eq]
+    · have hnotQ : (⟨i, u⟩ : Σ j, α j) ∉ Q := fun h => hiA (mem_projSupport.2 ⟨u, h⟩)
+      have hnotIn : (⟨i, u⟩ : Σ j, α j) ∉ (B.lex H).inN Q := by rw [hin_iff]; simp [hin, hiA]
+      change ((if (⟨i, u⟩ : Σ j, α j) ∈ (B.lex H).inN Q then (1 : ℝ) else 0) +
+          lam * (if (⟨i, u⟩ : Σ j, α j) ∈ Q then (1 : ℝ) else 0)) =
+        (if i ∈ B.inN A then (1 : ℝ) else 0) +
+          (if i ∈ A then (H i).affineIndicator lam (fiberSlice Q i) u else 0)
+      simp only [hnotIn, hnotQ, hin, hiA, ↓reduceIte, mul_zero, add_zero]
+
+/-- Base external absorption probability `c_i(μ) = Pr_{A ∼ μ}[i ∈ I_B(A)]`. -/
+noncomputable def baseInProb (B : Digraph ι) (μ : ProbLaw B.QKSub) (i : ι) : ℝ :=
+  ∑ A : B.QKSub, if i ∈ B.inN A.1 then μ A else 0
+
+/-- Base strict-selection probability `a_i(μ) = Pr_{A ∼ μ}[i ∈ A \ E_B(A)]`. -/
+noncomputable def baseStrictProb (B : Digraph ι) (μ : ProbLaw B.QKSub) (i : ι) : ℝ :=
+  ∑ A : B.QKSub, if i ∈ A.1 \ B.qkBypassSet A.1 then μ A else 0
+
+/-- Base bypass-selection probability `b_i(μ) = Pr_{A ∼ μ}[i ∈ E_B(A)]`. -/
+noncomputable def baseBypassProb (B : Digraph ι) (μ : ProbLaw B.QKSub) (i : ι) : ℝ :=
+  ∑ A : B.QKSub, if i ∈ B.qkBypassSet A.1 then μ A else 0
+
+/-- Expected affine self-credit coverage marginal `E_{R ∼ π}[h_{λ, R}(u)]` on a fiber digraph `H`. -/
+noncomputable def affineMarginal {W : Type*} [Fintype W] [DecidableEq W]
+    (H : Digraph W) {P : Finset W → Prop} (lam : ℝ)
+    (π : ProbLaw {R : Finset W // P R}) (u : W) : ℝ :=
+  ∑ R : {R : Finset W // P R}, π R * H.affineIndicator lam R.1 u
+
+/-- Pushforward of a global quasi-kernel law `ν` on `B[H]` to a base quasi-kernel law on `B`. -/
+noncomputable def pushforwardBaseLaw [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i)) (ν : ProbLaw (B.lex H).QKSub) : ProbLaw B.QKSub where
+  toFun A := ∑ Q : (B.lex H).QKSub, if projSupport Q.1 = A.1 then ν Q else 0
+  nonneg A := Finset.sum_nonneg fun Q _ => by split_ifs; exact ν.nonneg Q; exact le_rfl
+  sum_eq_one := by
+    rw [Finset.sum_comm]
+    have hinner : ∀ Q : (B.lex H).QKSub,
+        (∑ A : B.QKSub, if projSupport Q.1 = A.1 then ν Q else 0) = ν Q := by
+      intro Q
+      let AQ : B.QKSub := ⟨projSupport Q.1, ((lex_isQuasiKernel_iff B H Q.1).1 Q.2).1⟩
+      rw [Finset.sum_eq_single AQ]
+      · simp [AQ]
+      · intro A _ hne
+        have hne' : projSupport Q.1 ≠ A.1 := fun h => hne (Subtype.ext h.symm)
+        simp [hne']
+      · intro h; exact absurd (Finset.mem_univ AQ) h
+    rw [Finset.sum_congr rfl fun Q _ => hinner Q]
+    exact ν.sum_eq_one
+
+/-- Conditional strict-fiber law `π_i ∈ Δ(QK(H_i))` given `i ∈ projSupport Q \ E_B(projSupport Q)`. -/
+noncomputable def condStrictLaw [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i)) (ν : ProbLaw (B.lex H).QKSub) (i : ι) :
+    ProbLaw (H i).QKSub :=
+  let μ := pushforwardBaseLaw B H ν
+  let a := baseStrictProb B μ i
+  if ha : a = 0 then ProbLaw.uniform
+  else
+    { toFun := fun R =>
+        a⁻¹ * ∑ Q : (B.lex H).QKSub,
+          if i ∈ projSupport Q.1 \ B.qkBypassSet (projSupport Q.1) ∧ fiberSlice Q.1 i = R.1
+          then ν Q else 0
+      nonneg := fun R => by
+        have ha_pos : 0 < a := lt_of_le_of_ne
+          (Finset.sum_nonneg fun A _ => by split_ifs; exact μ.nonneg A; exact le_rfl)
+          (Ne.symm ha)
+        exact mul_nonneg (inv_nonneg.2 ha_pos.le)
+          (Finset.sum_nonneg fun Q _ => by split_ifs; exact ν.nonneg Q; exact le_rfl)
+      sum_eq_one := by
+        rw [← Finset.mul_sum, Finset.sum_comm]
+        have hinner : ∀ Q : (B.lex H).QKSub,
+            (∑ R : (H i).QKSub,
+              if i ∈ projSupport Q.1 \ B.qkBypassSet (projSupport Q.1) ∧ fiberSlice Q.1 i = R.1
+              then ν Q else 0) =
+            if i ∈ projSupport Q.1 \ B.qkBypassSet (projSupport Q.1) then ν Q else 0 := by
+          intro Q
+          by_cases hi : i ∈ projSupport Q.1 \ B.qkBypassSet (projSupport Q.1)
+          · simp only [hi, true_and]
+            let RQ : (H i).QKSub := ⟨fiberSlice Q.1 i, ((lex_isQuasiKernel_iff B H Q.1).1 Q.2).2.1 i hi⟩
+            rw [Finset.sum_eq_single RQ]
+            · simp [RQ]
+            · intro R _ hne
+              have hne' : fiberSlice Q.1 i ≠ R.1 := fun h => hne (Subtype.ext h.symm)
+              simp [hne']
+            · intro h; exact absurd (Finset.mem_univ RQ) h
+          · simp [hi]
+        rw [Finset.sum_congr rfl fun Q _ => hinner Q]
+        have hsum : (∑ Q : (B.lex H).QKSub,
+            if i ∈ projSupport Q.1 \ B.qkBypassSet (projSupport Q.1) then ν Q else 0) = a := by
+          dsimp only [a, baseStrictProb, μ, pushforwardBaseLaw]
+          have hswap : (∑ A : B.QKSub,
+              if i ∈ A.1 \ B.qkBypassSet A.1 then
+                ∑ Q : (B.lex H).QKSub, if projSupport Q.1 = A.1 then ν Q else 0
+              else 0) =
+            ∑ Q : (B.lex H).QKSub, ∑ A : B.QKSub,
+              if i ∈ A.1 \ B.qkBypassSet A.1 ∧ projSupport Q.1 = A.1 then ν Q else 0 := by
+            rw [Finset.sum_comm]
+            refine Finset.sum_congr rfl fun A _ => ?_
+            by_cases h : i ∈ A.1 \ B.qkBypassSet A.1 <;> simp [h]
+          rw [hswap]
+          refine Finset.sum_congr rfl fun Q _ => ?_
+          let AQ : B.QKSub := ⟨projSupport Q.1, ((lex_isQuasiKernel_iff B H Q.1).1 Q.2).1⟩
+          rw [Finset.sum_eq_single AQ]
+          · simp [AQ]
+          · intro A _ hne
+            have hne' : projSupport Q.1 ≠ A.1 := fun h => hne (Subtype.ext h.symm)
+            simp [hne']
+          · intro h; exact absurd (Finset.mem_univ AQ) h
+        rw [hsum, inv_mul_cancel₀ ha] }
+
+/-- Conditional bypass-fiber law `σ_i ∈ Δ(Indep⁺(H_i))` given `i ∈ E_B(projSupport Q)`. -/
+noncomputable def condBypassLaw [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i)) (ν : ProbLaw (B.lex H).QKSub) (i : ι) :
+    ProbLaw (H i).IndepSub :=
+  let μ := pushforwardBaseLaw B H ν
+  let b := baseBypassProb B μ i
+  if hb : b = 0 then ProbLaw.uniform
+  else
+    { toFun := fun R =>
+        b⁻¹ * ∑ Q : (B.lex H).QKSub,
+          if i ∈ B.qkBypassSet (projSupport Q.1) ∧ fiberSlice Q.1 i = R.1
+          then ν Q else 0
+      nonneg := fun R => by
+        have hb_pos : 0 < b := lt_of_le_of_ne
+          (Finset.sum_nonneg fun A _ => by split_ifs; exact μ.nonneg A; exact le_rfl)
+          (Ne.symm hb)
+        exact mul_nonneg (inv_nonneg.2 hb_pos.le)
+          (Finset.sum_nonneg fun Q _ => by split_ifs; exact ν.nonneg Q; exact le_rfl)
+      sum_eq_one := by
+        rw [← Finset.mul_sum, Finset.sum_comm]
+        have hinner : ∀ Q : (B.lex H).QKSub,
+            (∑ R : (H i).IndepSub,
+              if i ∈ B.qkBypassSet (projSupport Q.1) ∧ fiberSlice Q.1 i = R.1
+              then ν Q else 0) =
+            if i ∈ B.qkBypassSet (projSupport Q.1) then ν Q else 0 := by
+          intro Q
+          by_cases hi : i ∈ B.qkBypassSet (projSupport Q.1)
+          · simp only [hi, true_and]
+            let RQ : (H i).IndepSub := ⟨fiberSlice Q.1 i, ((lex_isQuasiKernel_iff B H Q.1).1 Q.2).2.2 i hi⟩
+            rw [Finset.sum_eq_single RQ]
+            · simp [RQ]
+            · intro R _ hne
+              have hne' : fiberSlice Q.1 i ≠ R.1 := fun h => hne (Subtype.ext h.symm)
+              simp [hne']
+            · intro h; exact absurd (Finset.mem_univ RQ) h
+          · simp [hi]
+        rw [Finset.sum_congr rfl fun Q _ => hinner Q]
+        have hsum : (∑ Q : (B.lex H).QKSub,
+            if i ∈ B.qkBypassSet (projSupport Q.1) then ν Q else 0) = b := by
+          dsimp only [b, baseBypassProb, μ, pushforwardBaseLaw]
+          have hswap : (∑ A : B.QKSub,
+              if i ∈ B.qkBypassSet A.1 then
+                ∑ Q : (B.lex H).QKSub, if projSupport Q.1 = A.1 then ν Q else 0
+              else 0) =
+            ∑ Q : (B.lex H).QKSub, ∑ A : B.QKSub,
+              if i ∈ B.qkBypassSet A.1 ∧ projSupport Q.1 = A.1 then ν Q else 0 := by
+            rw [Finset.sum_comm]
+            refine Finset.sum_congr rfl fun A _ => ?_
+            by_cases h : i ∈ B.qkBypassSet A.1 <;> simp [h]
+          rw [hswap]
+          refine Finset.sum_congr rfl fun Q _ => ?_
+          let AQ : B.QKSub := ⟨projSupport Q.1, ((lex_isQuasiKernel_iff B H Q.1).1 Q.2).1⟩
+          rw [Finset.sum_eq_single AQ]
+          · simp [AQ]
+          · intro A _ hne
+            have hne' : projSupport Q.1 ≠ A.1 := fun h => hne (Subtype.ext h.symm)
+            simp [hne']
+          · intro h; exact absurd (Finset.mem_univ AQ) h
+        rw [hsum, inv_mul_cancel₀ hb] }
+
+private lemma condLaw_fiber_expectation_aux [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i)) (ν : ProbLaw (B.lex H).QKSub)
+    (i : ι) (ψ : Finset (α i) → ℝ) :
+    (∑ Q : (B.lex H).QKSub,
+        if i ∈ projSupport Q.1 then ν Q * ψ (fiberSlice Q.1 i) else 0) =
+      baseStrictProb B (pushforwardBaseLaw B H ν) i *
+        (∑ R : (H i).QKSub, condStrictLaw B H ν i R * ψ R.1) +
+      baseBypassProb B (pushforwardBaseLaw B H ν) i *
+        (∑ R : (H i).IndepSub, condBypassLaw B H ν i R * ψ R.1) := by
+  let μ := pushforwardBaseLaw B H ν
+  have hpart1 :
+      baseStrictProb B μ i * (∑ R : (H i).QKSub, condStrictLaw B H ν i R * ψ R.1) =
+      ∑ Q : (B.lex H).QKSub,
+        if i ∈ projSupport Q.1 \ B.qkBypassSet (projSupport Q.1)
+        then ν Q * ψ (fiberSlice Q.1 i) else 0 := by
+    by_cases ha : baseStrictProb B μ i = 0
+    · rw [ha, zero_mul]
+      symm
+      refine Finset.sum_eq_zero fun Q _ => ?_
+      split_ifs with hi
+      · let AQ : B.QKSub := ⟨projSupport Q.1, ((lex_isQuasiKernel_iff B H Q.1).1 Q.2).1⟩
+        have hμ0 : μ AQ = 0 := by
+          have hterm := (Finset.sum_eq_zero_iff_of_nonneg fun A _ => by
+            split_ifs; exact μ.nonneg A; exact le_rfl).1 ha AQ (Finset.mem_univ AQ)
+          simpa [AQ, hi] using hterm
+        have hQ0 : ν Q = 0 := by
+          have hterm := (Finset.sum_eq_zero_iff_of_nonneg fun Q' _ => by
+            split_ifs; exact ν.nonneg Q'; exact le_rfl).1 hμ0 Q (Finset.mem_univ Q)
+          simpa [AQ] using hterm
+        rw [hQ0, zero_mul]
+      · rfl
+    · have hcond : ∀ R : (H i).QKSub,
+          condStrictLaw B H ν i R =
+            (baseStrictProb B μ i)⁻¹ * ∑ Q : (B.lex H).QKSub,
+              if i ∈ projSupport Q.1 \ B.qkBypassSet (projSupport Q.1) ∧ fiberSlice Q.1 i = R.1
+              then ν Q else 0 := fun R => by
+        simp [condStrictLaw, μ, ha]
+      simp_rw [hcond, mul_assoc, ← Finset.mul_sum]
+      rw [← mul_assoc, mul_inv_cancel₀ ha, one_mul]
+      simp_rw [Finset.sum_mul]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun Q _ => ?_
+      by_cases hi : i ∈ projSupport Q.1 \ B.qkBypassSet (projSupport Q.1)
+      · simp only [hi, true_and, ↓reduceIte]
+        let RQ : (H i).QKSub := ⟨fiberSlice Q.1 i, ((lex_isQuasiKernel_iff B H Q.1).1 Q.2).2.1 i hi⟩
+        rw [Finset.sum_eq_single RQ]
+        · simp [RQ]
+        · intro R _ hne
+          have hne' : fiberSlice Q.1 i ≠ R.1 := fun h => hne (Subtype.ext h.symm)
+          simp [hne']
+        · intro h; exact absurd (Finset.mem_univ RQ) h
+      · simp [hi]
+  have hpart2 :
+      baseBypassProb B μ i * (∑ R : (H i).IndepSub, condBypassLaw B H ν i R * ψ R.1) =
+      ∑ Q : (B.lex H).QKSub,
+        if i ∈ B.qkBypassSet (projSupport Q.1)
+        then ν Q * ψ (fiberSlice Q.1 i) else 0 := by
+    by_cases hb : baseBypassProb B μ i = 0
+    · rw [hb, zero_mul]
+      symm
+      refine Finset.sum_eq_zero fun Q _ => ?_
+      split_ifs with hi
+      · let AQ : B.QKSub := ⟨projSupport Q.1, ((lex_isQuasiKernel_iff B H Q.1).1 Q.2).1⟩
+        have hμ0 : μ AQ = 0 := by
+          have hterm := (Finset.sum_eq_zero_iff_of_nonneg fun A _ => by
+            split_ifs; exact μ.nonneg A; exact le_rfl).1 hb AQ (Finset.mem_univ AQ)
+          simpa [AQ, hi] using hterm
+        have hQ0 : ν Q = 0 := by
+          have hterm := (Finset.sum_eq_zero_iff_of_nonneg fun Q' _ => by
+            split_ifs; exact ν.nonneg Q'; exact le_rfl).1 hμ0 Q (Finset.mem_univ Q)
+          simpa [AQ] using hterm
+        rw [hQ0, zero_mul]
+      · rfl
+    · have hcond : ∀ R : (H i).IndepSub,
+          condBypassLaw B H ν i R =
+            (baseBypassProb B μ i)⁻¹ * ∑ Q : (B.lex H).QKSub,
+              if i ∈ B.qkBypassSet (projSupport Q.1) ∧ fiberSlice Q.1 i = R.1
+              then ν Q else 0 := fun R => by
+        simp [condBypassLaw, μ, hb]
+      simp_rw [hcond, mul_assoc, ← Finset.mul_sum]
+      rw [← mul_assoc, mul_inv_cancel₀ hb, one_mul]
+      simp_rw [Finset.sum_mul]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun Q _ => ?_
+      by_cases hi : i ∈ B.qkBypassSet (projSupport Q.1)
+      · simp only [hi, true_and, ↓reduceIte]
+        let RQ : (H i).IndepSub := ⟨fiberSlice Q.1 i, ((lex_isQuasiKernel_iff B H Q.1).1 Q.2).2.2 i hi⟩
+        rw [Finset.sum_eq_single RQ]
+        · simp [RQ]
+        · intro R _ hne
+          have hne' : fiberSlice Q.1 i ≠ R.1 := fun h => hne (Subtype.ext h.symm)
+          simp [hne']
+        · intro h; exact absurd (Finset.mem_univ RQ) h
+      · simp [hi]
+  rw [hpart1, hpart2, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun Q _ => ?_
+  by_cases hiA : i ∈ projSupport Q.1
+  · by_cases hiB : i ∈ B.qkBypassSet (projSupport Q.1)
+    · have hns : i ∉ projSupport Q.1 \ B.qkBypassSet (projSupport Q.1) :=
+        fun h => (Finset.mem_sdiff.1 h).2 hiB
+      simp [hiA, hiB, hns]
+    · have hs : i ∈ projSupport Q.1 \ B.qkBypassSet (projSupport Q.1) :=
+        Finset.mem_sdiff.2 ⟨hiA, hiB⟩
+      simp [hiA, hiB, hs]
+  · have hnb : i ∉ B.qkBypassSet (projSupport Q.1) := fun h => hiA (B.qkBypassSet_subset _ h)
+    have hns : i ∉ projSupport Q.1 \ B.qkBypassSet (projSupport Q.1) :=
+      fun h => hiA (Finset.mem_sdiff.1 h).1
+    simp [hiA, hnb, hns]
+
+/-- Bijection between lifts of a fixed base quasi-kernel `A` and independent fiber choices. -/
+private noncomputable def fiberLiftEquiv [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i)) (A : B.QKSub) :
+    {Q : (B.lex H).QKSub // projSupport Q.1 = A.1} ≃
+      (∀ i : {i // i ∈ A.1 \ B.qkBypassSet A.1}, (H i.1).QKSub) ×
+      (∀ i : {i // i ∈ B.qkBypassSet A.1}, (H i.1).IndepSub) where
+  toFun Q :=
+    (fun i => ⟨fiberSlice Q.1.1 i.1,
+        ((lex_isQuasiKernel_iff B H Q.1.1).1 Q.1.2).2.1 i.1 (by rw [Q.2]; exact i.2)⟩,
+     fun i => ⟨fiberSlice Q.1.1 i.1,
+        ((lex_isQuasiKernel_iff B H Q.1.1).1 Q.1.2).2.2 i.1 (by rw [Q.2]; exact i.2)⟩)
+  invFun fg :=
+    let F : ∀ i, Finset (α i) := fun i =>
+      if h1 : i ∈ A.1 \ B.qkBypassSet A.1 then (fg.1 ⟨i, h1⟩).1
+      else if h2 : i ∈ B.qkBypassSet A.1 then (fg.2 ⟨i, h2⟩).1
+      else ∅
+    have hne : ∀ i ∈ A.1, (F i).Nonempty := fun i hi => by
+      dsimp only [F]
+      by_cases hb : i ∈ B.qkBypassSet A.1
+      · have hns : i ∉ A.1 \ B.qkBypassSet A.1 := fun h => (Finset.mem_sdiff.1 h).2 hb
+        simp only [hns, hb, ↓reduceDIte]
+        exact (fg.2 ⟨i, hb⟩).2.1
+      · have hs : i ∈ A.1 \ B.qkBypassSet A.1 := Finset.mem_sdiff.2 ⟨hi, hb⟩
+        simp only [hs, ↓reduceDIte]
+        exact (H i).nonempty_of_isQuasiKernel (fg.1 ⟨i, hs⟩).2
+    have hproj : projSupport (A.1.sigma F) = A.1 := projSupport_sigma_eq hne
+    have hqk : (B.lex H).IsQuasiKernel (A.1.sigma F) := by
+      rw [lex_isQuasiKernel_iff, hproj]
+      refine ⟨A.2, ?_, ?_⟩
+      · intro i hi
+        rw [fiberSlice_sigma_eq (Finset.mem_sdiff.1 hi).1]
+        dsimp only [F]
+        simp only [hi, ↓reduceDIte]
+        exact (fg.1 ⟨i, hi⟩).2
+      · intro i hi
+        rw [fiberSlice_sigma_eq (B.qkBypassSet_subset A.1 hi)]
+        have hns : i ∉ A.1 \ B.qkBypassSet A.1 := fun h => (Finset.mem_sdiff.1 h).2 hi
+        dsimp only [F]
+        simp only [hns, hi, ↓reduceDIte]
+        exact (fg.2 ⟨i, hi⟩).2
+    ⟨⟨A.1.sigma F, hqk⟩, hproj⟩
+  left_inv Q := by
+    apply Subtype.ext
+    apply Subtype.ext
+    ext ⟨i, u⟩
+    simp only [Finset.mem_sigma]
+    constructor
+    · rintro ⟨hiA, huF⟩
+      by_cases hb : i ∈ B.qkBypassSet A.1
+      · have hns : i ∉ A.1 \ B.qkBypassSet A.1 := fun h => (Finset.mem_sdiff.1 h).2 hb
+        simp only [hns, hb, ↓reduceDIte, mem_fiberSlice] at huF
+        exact huF
+      · have hs : i ∈ A.1 \ B.qkBypassSet A.1 := Finset.mem_sdiff.2 ⟨hiA, hb⟩
+        simp only [hs, ↓reduceDIte, mem_fiberSlice] at huF
+        exact huF
+    · intro huQ
+      have hiA : i ∈ A.1 := by rw [← Q.2]; exact mem_projSupport.2 ⟨u, huQ⟩
+      refine ⟨hiA, ?_⟩
+      by_cases hb : i ∈ B.qkBypassSet A.1
+      · have hns : i ∉ A.1 \ B.qkBypassSet A.1 := fun h => (Finset.mem_sdiff.1 h).2 hb
+        simp only [hns, hb, ↓reduceDIte, mem_fiberSlice]
+        exact huQ
+      · have hs : i ∈ A.1 \ B.qkBypassSet A.1 := Finset.mem_sdiff.2 ⟨hiA, hb⟩
+        simp only [hs, ↓reduceDIte, mem_fiberSlice]
+        exact huQ
+  right_inv fg := by
+    rcases fg with ⟨f, g⟩
+    apply Prod.ext
+    · funext i
+      apply Subtype.ext
+      dsimp only
+      rw [fiberSlice_sigma_eq (Finset.mem_sdiff.1 i.2).1]
+      simp [i.2]
+    · funext i
+      apply Subtype.ext
+      dsimp only
+      rw [fiberSlice_sigma_eq (B.qkBypassSet_subset A.1 i.2)]
+      have hns : i.1 ∉ A.1 \ B.qkBypassSet A.1 := fun h => (Finset.mem_sdiff.1 h).2 i.2
+      simp [hns, i.2]
+
+private lemma sum_fiberLift_prod_aux [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i)) (A : B.QKSub)
+    (φ : ∀ i, (H i).QKSub → ℝ) (ψ : ∀ i, (H i).IndepSub → ℝ) :
+    (∑ Q : {Q : (B.lex H).QKSub // projSupport Q.1 = A.1},
+        (∏ i : {i // i ∈ A.1 \ B.qkBypassSet A.1},
+            φ i.1 ⟨fiberSlice Q.1.1 i.1,
+              ((lex_isQuasiKernel_iff B H Q.1.1).1 Q.1.2).2.1 i.1 (by rw [Q.2]; exact i.2)⟩) *
+        (∏ i : {i // i ∈ B.qkBypassSet A.1},
+            ψ i.1 ⟨fiberSlice Q.1.1 i.1,
+              ((lex_isQuasiKernel_iff B H Q.1.1).1 Q.1.2).2.2 i.1 (by rw [Q.2]; exact i.2)⟩)) =
+      (∏ i : {i // i ∈ A.1 \ B.qkBypassSet A.1}, ∑ R : (H i.1).QKSub, φ i.1 R) *
+      (∏ i : {i // i ∈ B.qkBypassSet A.1}, ∑ R : (H i.1).IndepSub, ψ i.1 R) := by
+  refine (Fintype.sum_equiv (fiberLiftEquiv B H A) _
+    (fun fg =>
+      (∏ i : {i // i ∈ A.1 \ B.qkBypassSet A.1}, φ i.1 (fg.1 i)) *
+      (∏ i : {i // i ∈ B.qkBypassSet A.1}, ψ i.1 (fg.2 i)))
+    (fun _ => rfl)).trans ?_
+  rw [Fintype.sum_prod_type]
+  simp_rw [← Finset.mul_sum, ← Finset.sum_mul]
+  rw [← Fintype.prod_sum, ← Fintype.prod_sum]
+
+private lemma prodLiftWeight_eq_aux [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i))
+    (μ : ProbLaw B.QKSub) (π : ∀ i, ProbLaw (H i).QKSub) (σ : ∀ i, ProbLaw (H i).IndepSub)
+    (Q : (B.lex H).QKSub) (A : B.QKSub) (h : projSupport Q.1 = A.1) :
+    (let hQ := (lex_isQuasiKernel_iff B H Q.1).1 Q.2
+     let A' : B.QKSub := ⟨projSupport Q.1, hQ.1⟩
+     μ A' *
+       (∏ i : {i // i ∈ A'.1 \ B.qkBypassSet A'.1}, π i.1 ⟨fiberSlice Q.1 i.1, hQ.2.1 i.1 i.2⟩) *
+       (∏ i : {i // i ∈ B.qkBypassSet A'.1}, σ i.1 ⟨fiberSlice Q.1 i.1, hQ.2.2 i.1 i.2⟩)) =
+    μ A *
+      ((∏ i : {i // i ∈ A.1 \ B.qkBypassSet A.1},
+          π i.1 ⟨fiberSlice Q.1 i.1,
+            ((lex_isQuasiKernel_iff B H Q.1).1 Q.2).2.1 i.1 (by rw [h]; exact i.2)⟩) *
+       (∏ i : {i // i ∈ B.qkBypassSet A.1},
+          σ i.1 ⟨fiberSlice Q.1 i.1,
+            ((lex_isQuasiKernel_iff B H Q.1).1 Q.2).2.2 i.1 (by rw [h]; exact i.2)⟩)) := by
+  rcases A with ⟨As, hAs⟩
+  dsimp only at h
+  subst h
+  simp only [mul_assoc]
+
+/-- Independent-sampling product law `ν ∈ Δ(QK(B[H]))` constructed from `(μ, π, σ)`. -/
+noncomputable def prodLiftProbLaw [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i))
+    (μ : ProbLaw B.QKSub) (π : ∀ i, ProbLaw (H i).QKSub) (σ : ∀ i, ProbLaw (H i).IndepSub) :
+    ProbLaw (B.lex H).QKSub where
+  toFun Q :=
+    let hQ := (lex_isQuasiKernel_iff B H Q.1).1 Q.2
+    let A : B.QKSub := ⟨projSupport Q.1, hQ.1⟩
+    μ A *
+      (∏ i : {i // i ∈ A.1 \ B.qkBypassSet A.1}, π i.1 ⟨fiberSlice Q.1 i.1, hQ.2.1 i.1 i.2⟩) *
+      (∏ i : {i // i ∈ B.qkBypassSet A.1}, σ i.1 ⟨fiberSlice Q.1 i.1, hQ.2.2 i.1 i.2⟩)
+  nonneg Q := by
+    refine mul_nonneg (mul_nonneg (μ.nonneg _) ?_) ?_
+    · exact Finset.prod_nonneg fun i _ => (π i.1).nonneg _
+    · exact Finset.prod_nonneg fun i _ => (σ i.1).nonneg _
+  sum_eq_one := by
+    let proj : (B.lex H).QKSub → B.QKSub :=
+      fun Q => ⟨projSupport Q.1, ((lex_isQuasiKernel_iff B H Q.1).1 Q.2).1⟩
+    rw [← Fintype.sum_fiberwise proj]
+    have hterm : ∀ A : B.QKSub,
+        (∑ Q : {Q : (B.lex H).QKSub // proj Q = A},
+          let hQ := (lex_isQuasiKernel_iff B H Q.1.1).1 Q.1.2
+          let A' : B.QKSub := ⟨projSupport Q.1.1, hQ.1⟩
+          μ A' *
+            (∏ i : {i // i ∈ A'.1 \ B.qkBypassSet A'.1}, π i.1 ⟨fiberSlice Q.1.1 i.1, hQ.2.1 i.1 i.2⟩) *
+            (∏ i : {i // i ∈ B.qkBypassSet A'.1}, σ i.1 ⟨fiberSlice Q.1.1 i.1, hQ.2.2 i.1 i.2⟩)) =
+        μ A := by
+      intro A
+      let eSub : {Q : (B.lex H).QKSub // proj Q = A} ≃
+          {Q : (B.lex H).QKSub // projSupport Q.1 = A.1} :=
+        Equiv.subtypeEquivRight fun Q => ⟨fun h => congrArg Subtype.val h, fun h => Subtype.ext h⟩
+      rw [Fintype.sum_equiv eSub _
+        (fun Q => μ A *
+          ((∏ i : {i // i ∈ A.1 \ B.qkBypassSet A.1},
+              π i.1 ⟨fiberSlice Q.1.1 i.1,
+                ((lex_isQuasiKernel_iff B H Q.1.1).1 Q.1.2).2.1 i.1 (by rw [Q.2]; exact i.2)⟩) *
+           (∏ i : {i // i ∈ B.qkBypassSet A.1},
+              σ i.1 ⟨fiberSlice Q.1.1 i.1,
+                ((lex_isQuasiKernel_iff B H Q.1.1).1 Q.1.2).2.2 i.1 (by rw [Q.2]; exact i.2)⟩)))
+        (fun Q => prodLiftWeight_eq_aux B H μ π σ Q.1 A (congrArg Subtype.val Q.2))]
+      rw [← Finset.mul_sum, sum_fiberLift_prod_aux B H A (fun i R => π i R) (fun i R => σ i R)]
+      simp [ProbLaw.sum_eq_one]
+    simp_rw [hterm]
+    exact μ.sum_eq_one
+
+private lemma pushforward_prodLiftProbLaw [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i))
+    (μ : ProbLaw B.QKSub) (π : ∀ i, ProbLaw (H i).QKSub) (σ : ∀ i, ProbLaw (H i).IndepSub) :
+    pushforwardBaseLaw B H (prodLiftProbLaw B H μ π σ) = μ := by
+  ext A
+  simp only [pushforwardBaseLaw]
+  let proj : (B.lex H).QKSub → B.QKSub :=
+    fun Q => ⟨projSupport Q.1, ((lex_isQuasiKernel_iff B H Q.1).1 Q.2).1⟩
+  rw [← Fintype.sum_fiberwise proj, Finset.sum_eq_single A]
+  · let eSub : {Q : (B.lex H).QKSub // proj Q = A} ≃
+        {Q : (B.lex H).QKSub // projSupport Q.1 = A.1} :=
+      Equiv.subtypeEquivRight fun Q => ⟨fun h => congrArg Subtype.val h, fun h => Subtype.ext h⟩
+    rw [Fintype.sum_equiv eSub _
+      (fun Q => μ A *
+        ((∏ i : {i // i ∈ A.1 \ B.qkBypassSet A.1},
+            π i.1 ⟨fiberSlice Q.1.1 i.1,
+              ((lex_isQuasiKernel_iff B H Q.1.1).1 Q.1.2).2.1 i.1 (by rw [Q.2]; exact i.2)⟩) *
+         (∏ i : {i // i ∈ B.qkBypassSet A.1},
+            σ i.1 ⟨fiberSlice Q.1.1 i.1,
+              ((lex_isQuasiKernel_iff B H Q.1.1).1 Q.1.2).2.2 i.1 (by rw [Q.2]; exact i.2)⟩)))]
+    · rw [← Finset.mul_sum, sum_fiberLift_prod_aux B H A (fun i R => π i R) (fun i R => σ i R)]
+      simp [ProbLaw.sum_eq_one]
+    · intro Q
+      have hproj : projSupport Q.1.1 = A.1 := congrArg Subtype.val Q.2
+      simp only [hproj, ↓reduceIte, eSub, Equiv.subtypeEquivRight_apply_coe]
+      exact prodLiftWeight_eq_aux B H μ π σ Q.1 A hproj
+  · intro A' _ hne
+    refine Finset.sum_eq_zero fun Q _ => ?_
+    have hne' : projSupport Q.1.1 ≠ A.1 := by
+      have hproj : projSupport Q.1.1 = A'.1 := congrArg Subtype.val Q.2
+      rw [hproj]
+      exact fun h => hne (Subtype.ext h)
+    simp [hne']
+  · intro h; exact absurd (Finset.mem_univ A) h
+
+private lemma prodLiftProbLaw_fiber_expectation [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i))
+    (μ : ProbLaw B.QKSub) (π : ∀ i, ProbLaw (H i).QKSub) (σ : ∀ i, ProbLaw (H i).IndepSub)
+    (i₀ : ι) (ψ : Finset (α i₀) → ℝ) :
+    (∑ Q : (B.lex H).QKSub,
+        if i₀ ∈ projSupport Q.1 then prodLiftProbLaw B H μ π σ Q * ψ (fiberSlice Q.1 i₀) else 0) =
+      baseStrictProb B μ i₀ * (∑ R : (H i₀).QKSub, π i₀ R * ψ R.1) +
+      baseBypassProb B μ i₀ * (∑ R : (H i₀).IndepSub, σ i₀ R * ψ R.1) := by
+  let proj : (B.lex H).QKSub → B.QKSub :=
+    fun Q => ⟨projSupport Q.1, ((lex_isQuasiKernel_iff B H Q.1).1 Q.2).1⟩
+  rw [← Fintype.sum_fiberwise proj]
+  have hterm : ∀ A : B.QKSub,
+      (∑ Q : {Q : (B.lex H).QKSub // proj Q = A},
+        if i₀ ∈ projSupport Q.1.1 then
+          prodLiftProbLaw B H μ π σ Q.1 * ψ (fiberSlice Q.1.1 i₀)
+        else 0) =
+      (if i₀ ∈ A.1 \ B.qkBypassSet A.1 then μ A else 0) * (∑ R : (H i₀).QKSub, π i₀ R * ψ R.1) +
+      (if i₀ ∈ B.qkBypassSet A.1 then μ A else 0) * (∑ R : (H i₀).IndepSub, σ i₀ R * ψ R.1) := by
+    intro A
+    let eSub : {Q : (B.lex H).QKSub // proj Q = A} ≃
+        {Q : (B.lex H).QKSub // projSupport Q.1 = A.1} :=
+      Equiv.subtypeEquivRight fun Q => ⟨fun h => congrArg Subtype.val h, fun h => Subtype.ext h⟩
+    by_cases hiA : i₀ ∈ A.1
+    · by_cases hiB : i₀ ∈ B.qkBypassSet A.1
+      · have hns : i₀ ∉ A.1 \ B.qkBypassSet A.1 := fun h => (Finset.mem_sdiff.1 h).2 hiB
+        simp only [hiB, hns, ↓reduceIte, zero_mul, zero_add]
+        let fByp : ∀ i, (H i).IndepSub → ℝ := fun i R =>
+          if h : i = i₀ then σ i R * ψ (h ▸ R.1) else σ i R
+        rw [Fintype.sum_equiv eSub _
+          (fun Q => μ A *
+            ((∏ i : {i // i ∈ A.1 \ B.qkBypassSet A.1},
+                π i.1 ⟨fiberSlice Q.1.1 i.1,
+                  ((lex_isQuasiKernel_iff B H Q.1.1).1 Q.1.2).2.1 i.1 (by rw [Q.2]; exact i.2)⟩) *
+             (∏ i : {i // i ∈ B.qkBypassSet A.1},
+                fByp i.1 ⟨fiberSlice Q.1.1 i.1,
+                  ((lex_isQuasiKernel_iff B H Q.1.1).1 Q.1.2).2.2 i.1 (by rw [Q.2]; exact i.2)⟩)))]
+        · rw [← Finset.mul_sum, sum_fiberLift_prod_aux B H A (fun i R => π i R) fByp]
+          have hP1 : (∏ i : {i // i ∈ A.1 \ B.qkBypassSet A.1}, ∑ R : (H i.1).QKSub, π i.1 R) = 1 :=
+            Finset.prod_eq_one fun i _ => (π i.1).sum_eq_one
+          have hP2 : (∏ i : {i // i ∈ B.qkBypassSet A.1}, ∑ R : (H i.1).IndepSub, fByp i.1 R) =
+              ∑ R : (H i₀).IndepSub, σ i₀ R * ψ R.1 := by
+            let idx : {i // i ∈ B.qkBypassSet A.1} := ⟨i₀, hiB⟩
+            rw [Finset.prod_eq_single idx]
+            · simp [idx, fByp]
+            · intro i _ hne
+              have hne' : i.1 ≠ i₀ := fun h => hne (Subtype.ext h)
+              simp [fByp, hne', (σ i.1).sum_eq_one]
+            · intro h; exact absurd (Finset.mem_univ idx) h
+          rw [hP1, one_mul, hP2]
+        · intro Q
+          have hproj : projSupport Q.1.1 = A.1 := congrArg Subtype.val Q.2
+          simp only [hproj, hiA, ↓reduceIte, eSub, Equiv.subtypeEquivRight_apply_coe]
+          rw [show prodLiftProbLaw B H μ π σ Q.1 = _ from prodLiftWeight_eq_aux B H μ π σ Q.1 A hproj]
+          let idx : {i // i ∈ B.qkBypassSet A.1} := ⟨i₀, hiB⟩
+          have hP2eq :
+              (∏ i : {i // i ∈ B.qkBypassSet A.1},
+                fByp i.1 ⟨fiberSlice Q.1.1 i.1,
+                  ((lex_isQuasiKernel_iff B H Q.1.1).1 Q.1.2).2.2 i.1 (by rw [hproj]; exact i.2)⟩) =
+              (∏ i : {i // i ∈ B.qkBypassSet A.1},
+                σ i.1 ⟨fiberSlice Q.1.1 i.1,
+                  ((lex_isQuasiKernel_iff B H Q.1.1).1 Q.1.2).2.2 i.1 (by rw [hproj]; exact i.2)⟩) *
+              ψ (fiberSlice Q.1.1 i₀) := by
+            rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ idx),
+              ← Finset.mul_prod_erase _ _ (Finset.mem_univ idx)]
+            have hrest :
+                (∏ i ∈ Finset.univ.erase idx,
+                  fByp i.1 ⟨fiberSlice Q.1.1 i.1,
+                    ((lex_isQuasiKernel_iff B H Q.1.1).1 Q.1.2).2.2 i.1 (by rw [hproj]; exact i.2)⟩) =
+                ∏ i ∈ Finset.univ.erase idx,
+                  σ i.1 ⟨fiberSlice Q.1.1 i.1,
+                    ((lex_isQuasiKernel_iff B H Q.1.1).1 Q.1.2).2.2 i.1 (by rw [hproj]; exact i.2)⟩ := by
+              refine Finset.prod_congr rfl fun i hi => ?_
+              have hne : i.1 ≠ i₀ := fun h => (Finset.ne_of_mem_erase hi) (Subtype.ext h)
+              simp [fByp, hne]
+            rw [hrest]
+            simp only [fByp, idx, ↓reduceDIte]
+            ring
+          rw [hP2eq]
+          ring
+      · have hs : i₀ ∈ A.1 \ B.qkBypassSet A.1 := Finset.mem_sdiff.2 ⟨hiA, hiB⟩
+        simp only [hiB, hs, ↓reduceIte, zero_mul, add_zero]
+        let fStr : ∀ i, (H i).QKSub → ℝ := fun i R =>
+          if h : i = i₀ then π i R * ψ (h ▸ R.1) else π i R
+        rw [Fintype.sum_equiv eSub _
+          (fun Q => μ A *
+            ((∏ i : {i // i ∈ A.1 \ B.qkBypassSet A.1},
+                fStr i.1 ⟨fiberSlice Q.1.1 i.1,
+                  ((lex_isQuasiKernel_iff B H Q.1.1).1 Q.1.2).2.1 i.1 (by rw [Q.2]; exact i.2)⟩) *
+             (∏ i : {i // i ∈ B.qkBypassSet A.1},
+                σ i.1 ⟨fiberSlice Q.1.1 i.1,
+                  ((lex_isQuasiKernel_iff B H Q.1.1).1 Q.1.2).2.2 i.1 (by rw [Q.2]; exact i.2)⟩)))]
+        · rw [← Finset.mul_sum, sum_fiberLift_prod_aux B H A fStr (fun i R => σ i R)]
+          have hP1 : (∏ i : {i // i ∈ A.1 \ B.qkBypassSet A.1}, ∑ R : (H i.1).QKSub, fStr i.1 R) =
+              ∑ R : (H i₀).QKSub, π i₀ R * ψ R.1 := by
+            let idx : {i // i ∈ A.1 \ B.qkBypassSet A.1} := ⟨i₀, hs⟩
+            rw [Finset.prod_eq_single idx]
+            · simp [idx, fStr]
+            · intro i _ hne
+              have hne' : i.1 ≠ i₀ := fun h => hne (Subtype.ext h)
+              simp [fStr, hne', (π i.1).sum_eq_one]
+            · intro h; exact absurd (Finset.mem_univ idx) h
+          have hP2 : (∏ i : {i // i ∈ B.qkBypassSet A.1}, ∑ R : (H i.1).IndepSub, σ i.1 R) = 1 :=
+            Finset.prod_eq_one fun i _ => (σ i.1).sum_eq_one
+          rw [hP1, hP2, mul_one]
+        · intro Q
+          have hproj : projSupport Q.1.1 = A.1 := congrArg Subtype.val Q.2
+          simp only [hproj, hiA, ↓reduceIte, eSub, Equiv.subtypeEquivRight_apply_coe]
+          rw [show prodLiftProbLaw B H μ π σ Q.1 = _ from prodLiftWeight_eq_aux B H μ π σ Q.1 A hproj]
+          let idx : {i // i ∈ A.1 \ B.qkBypassSet A.1} := ⟨i₀, hs⟩
+          have hP1eq :
+              (∏ i : {i // i ∈ A.1 \ B.qkBypassSet A.1},
+                fStr i.1 ⟨fiberSlice Q.1.1 i.1,
+                  ((lex_isQuasiKernel_iff B H Q.1.1).1 Q.1.2).2.1 i.1 (by rw [hproj]; exact i.2)⟩) =
+              (∏ i : {i // i ∈ A.1 \ B.qkBypassSet A.1},
+                π i.1 ⟨fiberSlice Q.1.1 i.1,
+                  ((lex_isQuasiKernel_iff B H Q.1.1).1 Q.1.2).2.1 i.1 (by rw [hproj]; exact i.2)⟩) *
+              ψ (fiberSlice Q.1.1 i₀) := by
+            rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ idx),
+              ← Finset.mul_prod_erase _ _ (Finset.mem_univ idx)]
+            have hrest :
+                (∏ i ∈ Finset.univ.erase idx,
+                  fStr i.1 ⟨fiberSlice Q.1.1 i.1,
+                    ((lex_isQuasiKernel_iff B H Q.1.1).1 Q.1.2).2.1 i.1 (by rw [hproj]; exact i.2)⟩) =
+                ∏ i ∈ Finset.univ.erase idx,
+                  π i.1 ⟨fiberSlice Q.1.1 i.1,
+                    ((lex_isQuasiKernel_iff B H Q.1.1).1 Q.1.2).2.1 i.1 (by rw [hproj]; exact i.2)⟩ := by
+              refine Finset.prod_congr rfl fun i hi => ?_
+              have hne : i.1 ≠ i₀ := fun h => (Finset.ne_of_mem_erase hi) (Subtype.ext h)
+              simp [fStr, hne]
+            rw [hrest]
+            simp only [fStr, idx, ↓reduceDIte]
+            ring
+          rw [hP1eq]
+          ring
+    · have hnb : i₀ ∉ B.qkBypassSet A.1 := fun h => hiA (B.qkBypassSet_subset A.1 h)
+      have hns : i₀ ∉ A.1 \ B.qkBypassSet A.1 := fun h => hiA (Finset.mem_sdiff.1 h).1
+      simp only [hnb, hns, ↓reduceIte, zero_mul, add_zero]
+      refine Finset.sum_eq_zero fun Q _ => ?_
+      have hproj : projSupport Q.1.1 = A.1 := congrArg Subtype.val Q.2
+      simp [hproj, hiA]
+  simp_rw [hterm, Finset.sum_add_distrib, ← Finset.sum_mul]
+  rfl
+
+private lemma affine_expectation_split [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i)) (lam : ℝ)
+    (ν : ProbLaw (B.lex H).QKSub) (i : ι) (u : α i) :
+    (∑ Q : (B.lex H).QKSub, ν Q * (B.lex H).affineIndicator lam Q.1 ⟨i, u⟩) =
+      baseInProb B (pushforwardBaseLaw B H ν) i +
+      ∑ Q : (B.lex H).QKSub,
+        if i ∈ projSupport Q.1 then ν Q * (H i).affineIndicator lam (fiberSlice Q.1 i) u else 0 := by
+  have hc : baseInProb B (pushforwardBaseLaw B H ν) i =
+      ∑ Q : (B.lex H).QKSub, if i ∈ B.inN (projSupport Q.1) then ν Q else 0 := by
+    simp only [baseInProb, pushforwardBaseLaw]
+    have hswap : (∑ A : B.QKSub,
+        if i ∈ B.inN A.1 then
+          ∑ Q : (B.lex H).QKSub, if projSupport Q.1 = A.1 then ν Q else 0
+        else 0) =
+      ∑ Q : (B.lex H).QKSub, ∑ A : B.QKSub,
+        if i ∈ B.inN A.1 ∧ projSupport Q.1 = A.1 then ν Q else 0 := by
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun A _ => ?_
+      by_cases h : i ∈ B.inN A.1 <;> simp [h]
+    rw [hswap]
+    refine Finset.sum_congr rfl fun Q _ => ?_
+    let AQ : B.QKSub := ⟨projSupport Q.1, ((lex_isQuasiKernel_iff B H Q.1).1 Q.2).1⟩
+    rw [Finset.sum_eq_single AQ]
+    · simp [AQ]
+    · intro A _ hne
+      have hne' : projSupport Q.1 ≠ A.1 := fun h => hne (Subtype.ext h.symm)
+      simp [hne']
+    · intro h; exact absurd (Finset.mem_univ AQ) h
+  rw [hc, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun Q _ => ?_
+  have hAind : B.IsIndep (projSupport Q.1) := (((lex_isQuasiKernel_iff B H Q.1).1 Q.2).1).1
+  rw [lex_affineIndicator_eq B H hAind lam i u]
+  split_ifs <;> ring
+
+omit [DecidableEq ι] [(i : ι) → DecidableEq (α i)] in
+/-- Witness that `Finset.univ` on a sigma type with nonempty base and fibers is nonempty. -/
+lemma univ_sigma_nonempty [Nonempty ι] [∀ i, Nonempty (α i)] :
+    (Finset.univ : Finset (Σ i, α i)).Nonempty :=
+  ⟨⟨Classical.arbitrary ι, Classical.arbitrary _⟩, Finset.mem_univ _⟩
+
+/-- **One-Parameter Affine Self-Credit Coupled-Polytope Substitution Theorem (Exact Equality):**
+For EVERY nonempty finite loopless base `B`, EVERY family of nonempty finite loopless fibers `H i`,
+and EVERY self-credit parameter `λ ∈ [0, 1]`, the affine coverage invariant `γ_cov^(λ)(B[H])` equals
+the exact coupled-polytope supremum over `(μ, π, σ)`:
+`sup_{μ, π, σ} min_{i, u} (c_i(μ) + a_i(μ) E_{π_i}[h_λ(u)] + b_i(μ) E_{σ_i}[h_λ(u)])`. -/
+theorem lex_gammaAffineCov_coupled_polytope_eq [Nonempty ι] [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i)) {lam : ℝ} (hlam0 : 0 ≤ lam) (hlam1 : lam ≤ 1) :
+    (B.lex H).gammaAffineCov lam =
+      sSup {t : ℝ |
+        ∃ (μ : ProbLaw B.QKSub) (π : ∀ i, ProbLaw (H i).QKSub) (σ : ∀ i, ProbLaw (H i).IndepSub),
+          t = Finset.univ.inf' univ_sigma_nonempty fun x : Σ i, α i =>
+            baseInProb B μ x.1 +
+            baseStrictProb B μ x.1 * affineMarginal (H x.1) lam (π x.1) x.2 +
+            baseBypassProb B μ x.1 * affineMarginal (H x.1) lam (σ x.1) x.2} := by
+  have : Nonempty (Σ i, α i) := ⟨⟨Classical.arbitrary ι, Classical.arbitrary _⟩⟩
+  rw [(B.lex H).gammaAffineCov_eq_primal_sSup hlam0 hlam1]
+  congr 1
+  ext t
+  simp only [Set.mem_range, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨ν, rfl⟩
+    refine ⟨pushforwardBaseLaw B H ν, condStrictLaw B H ν, condBypassLaw B H ν, ?_⟩
+    congr 1
+    funext ⟨i, u⟩
+    rw [affine_expectation_split B H lam ν i u,
+      condLaw_fiber_expectation_aux B H ν i (fun R => (H i).affineIndicator lam R u), ← add_assoc]
+    rfl
+  · rintro ⟨μ, π, σ, ht⟩
+    refine ⟨prodLiftProbLaw B H μ π σ, ?_⟩
+    rw [ht]
+    congr 1
+    funext ⟨i, u⟩
+    rw [affine_expectation_split B H lam (prodLiftProbLaw B H μ π σ) i u,
+      pushforward_prodLiftProbLaw B H μ π σ,
+      prodLiftProbLaw_fiber_expectation B H μ π σ i (fun R => (H i).affineIndicator lam R u),
+      ← add_assoc]
+    rfl
+
+/-- **Exact Attainment of the Coupled-Polytope Optimum for All `λ ∈ [0, 1]`:**
+The coupled-polytope supremum in `lex_gammaAffineCov_coupled_polytope_eq` is attained by an explicit
+triple `(μ, π, σ)` of probability laws achieving `γ_cov^(λ)(B[H])` at every vertex `⟨i, u⟩`, and no
+triple `(μ', π', σ')` can exceed `γ_cov^(λ)(B[H])`. -/
+theorem lex_gammaAffineCov_coupled_polytope_attained [Nonempty ι] [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i)) {lam : ℝ} (hlam0 : 0 ≤ lam) (hlam1 : lam ≤ 1) :
+    (∃ (μ : ProbLaw B.QKSub) (π : ∀ i, ProbLaw (H i).QKSub) (σ : ∀ i, ProbLaw (H i).IndepSub),
+      ∀ x : Σ i, α i,
+        (B.lex H).gammaAffineCov lam ≤
+          baseInProb B μ x.1 +
+          baseStrictProb B μ x.1 * affineMarginal (H x.1) lam (π x.1) x.2 +
+          baseBypassProb B μ x.1 * affineMarginal (H x.1) lam (σ x.1) x.2) ∧
+    (∀ (μ : ProbLaw B.QKSub) (π : ∀ i, ProbLaw (H i).QKSub) (σ : ∀ i, ProbLaw (H i).IndepSub),
+      (Finset.univ.inf' univ_sigma_nonempty fun x : Σ i, α i =>
+        baseInProb B μ x.1 +
+        baseStrictProb B μ x.1 * affineMarginal (H x.1) lam (π x.1) x.2 +
+        baseBypassProb B μ x.1 * affineMarginal (H x.1) lam (σ x.1) x.2) ≤
+      (B.lex H).gammaAffineCov lam) := by
+  have : Nonempty (Σ i, α i) := ⟨⟨Classical.arbitrary ι, Classical.arbitrary _⟩⟩
+  constructor
+  · obtain ⟨ν, hν⟩ := ((B.lex H).hasAffineCovGe_iff_exists_probLaw lam _).1
+      (((B.lex H).hasAffineCovGe_iff_le_gammaAffineCov hlam0 hlam1 _).2 le_rfl)
+    refine ⟨pushforwardBaseLaw B H ν, condStrictLaw B H ν, condBypassLaw B H ν, fun ⟨i, u⟩ => ?_⟩
+    have h := hν ⟨i, u⟩
+    rw [affine_expectation_split B H lam ν i u,
+      condLaw_fiber_expectation_aux B H ν i (fun R => (H i).affineIndicator lam R u),
+      ← add_assoc] at h
+    exact h
+  · intro μ π σ
+    rw [← (B.lex H).hasAffineCovGe_iff_le_gammaAffineCov hlam0 hlam1,
+      (B.lex H).hasAffineCovGe_iff_exists_probLaw]
+    refine ⟨prodLiftProbLaw B H μ π σ, fun ⟨i, u⟩ => ?_⟩
+    have hinf := Finset.inf'_le (f := fun x : Σ j, α j =>
+      baseInProb B μ x.1 +
+      baseStrictProb B μ x.1 * affineMarginal (H x.1) lam (π x.1) x.2 +
+      baseBypassProb B μ x.1 * affineMarginal (H x.1) lam (σ x.1) x.2) (Finset.mem_univ ⟨i, u⟩)
+    rw [affine_expectation_split B H lam (prodLiftProbLaw B H μ π σ) i u,
+      pushforward_prodLiftProbLaw B H μ π σ,
+      prodLiftProbLaw_fiber_expectation B H μ π σ i (fun R => (H i).affineIndicator lam R u),
+      ← add_assoc]
+    exact hinf
+
+/-- **Full-Credit Coupled-Polytope Substitution Theorem (`λ = 1`):**
+Exact coupled-polytope characterization of `γ_cov(B[H])`. -/
+theorem lex_gammaCov_coupled_polytope_eq [Nonempty ι] [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i)) :
+    (B.lex H).gammaCov =
+      sSup {t : ℝ |
+        ∃ (μ : ProbLaw B.QKSub) (π : ∀ i, ProbLaw (H i).QKSub) (σ : ∀ i, ProbLaw (H i).IndepSub),
+          t = Finset.univ.inf' univ_sigma_nonempty fun x : Σ i, α i =>
+            baseInProb B μ x.1 +
+            baseStrictProb B μ x.1 * affineMarginal (H x.1) 1 (π x.1) x.2 +
+            baseBypassProb B μ x.1 * affineMarginal (H x.1) 1 (σ x.1) x.2} := by
+  simpa only [gammaAffineCov_one] using
+    lex_gammaAffineCov_coupled_polytope_eq B H zero_le_one le_rfl
+
+/-- **Half-Credit Coupled-Polytope Substitution Theorem (`λ = 1 / 2`):**
+Exact coupled-polytope characterization of `γ_cov^(1/2)(B[H])`. -/
+theorem lex_gammaHalfCov_coupled_polytope_eq [Nonempty ι] [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i)) :
+    (B.lex H).gammaHalfCov =
+      sSup {t : ℝ |
+        ∃ (μ : ProbLaw B.QKSub) (π : ∀ i, ProbLaw (H i).QKSub) (σ : ∀ i, ProbLaw (H i).IndepSub),
+          t = Finset.univ.inf' univ_sigma_nonempty fun x : Σ i, α i =>
+            baseInProb B μ x.1 +
+            baseStrictProb B μ x.1 * affineMarginal (H x.1) (1 / 2) (π x.1) x.2 +
+            baseBypassProb B μ x.1 * affineMarginal (H x.1) (1 / 2) (σ x.1) x.2} := by
+  rw [← (B.lex H).gammaAffineCov_half]
+  exact lex_gammaAffineCov_coupled_polytope_eq B H (by norm_num) (by norm_num)
+
+/-- **Half-Credit Coupled-Polytope Exact Attainment (`λ = 1 / 2`).** -/
+theorem lex_gammaHalfCov_coupled_polytope_attained [Nonempty ι] [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i)) :
+    (∃ (μ : ProbLaw B.QKSub) (π : ∀ i, ProbLaw (H i).QKSub) (σ : ∀ i, ProbLaw (H i).IndepSub),
+      ∀ x : Σ i, α i,
+        (B.lex H).gammaHalfCov ≤
+          baseInProb B μ x.1 +
+          baseStrictProb B μ x.1 * affineMarginal (H x.1) (1 / 2) (π x.1) x.2 +
+          baseBypassProb B μ x.1 * affineMarginal (H x.1) (1 / 2) (σ x.1) x.2) ∧
+    (∀ (μ : ProbLaw B.QKSub) (π : ∀ i, ProbLaw (H i).QKSub) (σ : ∀ i, ProbLaw (H i).IndepSub),
+      (Finset.univ.inf' univ_sigma_nonempty fun x : Σ i, α i =>
+        baseInProb B μ x.1 +
+        baseStrictProb B μ x.1 * affineMarginal (H x.1) (1 / 2) (π x.1) x.2 +
+        baseBypassProb B μ x.1 * affineMarginal (H x.1) (1 / 2) (σ x.1) x.2) ≤
+      (B.lex H).gammaHalfCov) := by
+  rw [← (B.lex H).gammaAffineCov_half]
+  exact lex_gammaAffineCov_coupled_polytope_attained B H (by norm_num) (by norm_num)
+
+/-- **Uniform Blow-Up Affine Coupled-Polytope Substitution Theorem (`B.prodLex H`, all `λ ∈ [0, 1]`):**
+Exact coupled-polytope characterization of `γ_cov^(λ)(B[H])` on `V × W`. -/
+theorem prodLex_gammaAffineCov_coupled_polytope_eq {V W : Type*}
+    [Fintype V] [DecidableEq V] [Nonempty V] [Fintype W] [DecidableEq W] [Nonempty W]
+    (B : Digraph V) (H : Digraph W) {lam : ℝ} (hlam0 : 0 ≤ lam) (hlam1 : lam ≤ 1) :
+    (B.prodLex H).gammaAffineCov lam =
+      sSup {t : ℝ |
+        ∃ (μ : ProbLaw B.QKSub) (π : V → ProbLaw H.QKSub) (σ : V → ProbLaw H.IndepSub),
+          t = Finset.univ.inf' Finset.univ_nonempty fun x : V × W =>
+            baseInProb B μ x.1 +
+            baseStrictProb B μ x.1 * affineMarginal H lam (π x.1) x.2 +
+            baseBypassProb B μ x.1 * affineMarginal H lam (σ x.1) x.2} := by
+  let e : V × W ≃ Σ _ : V, W := (Equiv.sigmaEquivProd V W).symm
+  have hcomap : B.prodLex H = (B.lex (fun _ : V => H)).comap e := by
+    apply Digraph.ext
+    intro ⟨i, u⟩ ⟨j, v⟩
+    simp only [prodLex, comap, lex, e, Equiv.sigmaEquivProd_symm_apply]
+    constructor
+    · rintro (hB | ⟨rfl, hH⟩)
+      · exact Or.inl hB
+      · exact Or.inr ⟨rfl, hH⟩
+    · rintro (hB | ⟨heq, hH⟩)
+      · exact Or.inl hB
+      · subst heq; exact Or.inr ⟨rfl, hH⟩
+  rw [hcomap, comap_gammaAffineCov, lex_gammaAffineCov_coupled_polytope_eq B (fun _ => H) hlam0 hlam1]
+  congr 1
+  ext t
+  simp only [Set.mem_ofPred_eq]
+  constructor <;> rintro ⟨μ, π, σ, ht⟩ <;> refine ⟨μ, π, σ, ?_⟩ <;> rw [ht]
+  · apply le_antisymm
+    · refine Finset.le_inf' Finset.univ_nonempty _ fun x _ => ?_
+      exact Finset.inf'_le _ (Finset.mem_univ (e x))
+    · refine Finset.le_inf' univ_sigma_nonempty _ fun x _ => ?_
+      exact Finset.inf'_le _ (Finset.mem_univ (e.symm x))
+  · apply le_antisymm
+    · refine Finset.le_inf' univ_sigma_nonempty _ fun x _ => ?_
+      exact Finset.inf'_le _ (Finset.mem_univ (e.symm x))
+    · refine Finset.le_inf' Finset.univ_nonempty _ fun x _ => ?_
+      exact Finset.inf'_le _ (Finset.mem_univ (e x))
+
+/-- **Uniform Blow-Up Full-Credit Coupled-Polytope Theorem (`λ = 1`).** -/
+theorem prodLex_gammaCov_coupled_polytope_eq {V W : Type*}
+    [Fintype V] [DecidableEq V] [Nonempty V] [Fintype W] [DecidableEq W] [Nonempty W]
+    (B : Digraph V) (H : Digraph W) :
+    (B.prodLex H).gammaCov =
+      sSup {t : ℝ |
+        ∃ (μ : ProbLaw B.QKSub) (π : V → ProbLaw H.QKSub) (σ : V → ProbLaw H.IndepSub),
+          t = Finset.univ.inf' Finset.univ_nonempty fun x : V × W =>
+            baseInProb B μ x.1 +
+            baseStrictProb B μ x.1 * affineMarginal H 1 (π x.1) x.2 +
+            baseBypassProb B μ x.1 * affineMarginal H 1 (σ x.1) x.2} := by
+  rw [← (B.prodLex H).gammaAffineCov_one]
+  exact prodLex_gammaAffineCov_coupled_polytope_eq B H zero_le_one le_rfl
+
+/-- **Uniform Blow-Up Half-Credit Coupled-Polytope Theorem (`λ = 1 / 2`).** -/
+theorem prodLex_gammaHalfCov_coupled_polytope_eq {V W : Type*}
+    [Fintype V] [DecidableEq V] [Nonempty V] [Fintype W] [DecidableEq W] [Nonempty W]
+    (B : Digraph V) (H : Digraph W) :
+    (B.prodLex H).gammaHalfCov =
+      sSup {t : ℝ |
+        ∃ (μ : ProbLaw B.QKSub) (π : V → ProbLaw H.QKSub) (σ : V → ProbLaw H.IndepSub),
+          t = Finset.univ.inf' Finset.univ_nonempty fun x : V × W =>
+            baseInProb B μ x.1 +
+            baseStrictProb B μ x.1 * affineMarginal H (1 / 2) (π x.1) x.2 +
+            baseBypassProb B μ x.1 * affineMarginal H (1 / 2) (σ x.1) x.2} := by
+  rw [← (B.prodLex H).gammaAffineCov_half]
+  exact prodLex_gammaAffineCov_coupled_polytope_eq B H (by norm_num) (by norm_num)
+
+/-- **General One-Parameter Scalar Renormalization Lower Bound (`B[H]`):**
+For ANY parameters `λ, η ∈ [0, 1]` and threshold `θ : ℝ`, if every nonempty fiber `H i` satisfies
+`HasAffineCovGe (H i) lam η` and `B` satisfies `HasAffineCovGe B η θ`, then `B[H]` satisfies
+`HasAffineCovGe (B.lex H) lam θ`. -/
+theorem lex_hasAffineCovGe_of_fibers [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i)) {lam η θ : ℝ}
+    (hB : B.HasAffineCovGe η θ) (hH : ∀ i : ι, (H i).HasAffineCovGe lam η) :
+    (B.lex H).HasAffineCovGe lam θ := by
+  intro f hf
+  let g : ι → ℝ := fun i => ∑ v : α i, f ⟨i, v⟩
+  have hg : ∀ i : ι, 0 ≤ g i := fun i => Finset.sum_nonneg fun v _ => hf ⟨i, v⟩
+  obtain ⟨A, hA, hBcov⟩ := hB g hg
+  have hchoice : ∀ i : ι, ∃ Qi : Finset (α i),
+      (H i).IsQuasiKernel Qi ∧ η * g i ≤ (H i).affineWeight lam (fun v => f ⟨i, v⟩) Qi :=
+    fun i => hH i (fun v => f ⟨i, v⟩) (fun v => hf ⟨i, v⟩)
+  choose Q_fib hQ_fib_qk hQ_fib_cov using hchoice
+  let Q : Finset (Σ i, α i) := A.sigma Q_fib
+  have hproj : projSupport Q = A :=
+    projSupport_sigma_eq fun i _ => (H i).nonempty_of_isQuasiKernel (hQ_fib_qk i)
+  have hQ_qk : (B.lex H).IsQuasiKernel Q := by
+    rw [lex_isQuasiKernel_iff, hproj]
+    refine ⟨hA, ?_, ?_⟩
+    · intro i hi
+      rw [fiberSlice_sigma_eq (Finset.mem_sdiff.1 hi).1]
+      exact hQ_fib_qk i
+    · intro i hi
+      rw [fiberSlice_sigma_eq (B.qkBypassSet_subset A hi)]
+      exact ⟨(H i).nonempty_of_isQuasiKernel (hQ_fib_qk i), (hQ_fib_qk i).1⟩
+  refine ⟨Q, hQ_qk, ?_⟩
+  have hsum_tot : ∑ x : Σ i, α i, f x = ∑ i : ι, g i := Fintype.sum_sigma f
+  have hweight : (B.lex H).affineWeight lam f Q =
+      (∑ i ∈ B.inN A, g i) + ∑ i ∈ A, (H i).affineWeight lam (fun v => f ⟨i, v⟩) (Q_fib i) := by
+    rw [(B.lex H).affineWeight_eq_sum_indicator, Fintype.sum_sigma]
+    have hpt : ∀ i : ι, (∑ u : α i, f ⟨i, u⟩ * (B.lex H).affineIndicator lam Q ⟨i, u⟩) =
+        (if i ∈ B.inN A then g i else 0) +
+        (if i ∈ A then (H i).affineWeight lam (fun v => f ⟨i, v⟩) (Q_fib i) else 0) := by
+      intro i
+      have hterm : ∀ u : α i, f ⟨i, u⟩ * (B.lex H).affineIndicator lam Q ⟨i, u⟩ =
+          (if i ∈ B.inN A then f ⟨i, u⟩ else 0) +
+          (if i ∈ A then f ⟨i, u⟩ * (H i).affineIndicator lam (Q_fib i) u else 0) := by
+        intro u
+        rw [lex_affineIndicator_eq B H (hproj.symm ▸ hA.1) lam i u, hproj]
+        by_cases hiA : i ∈ A
+        · rw [fiberSlice_sigma_eq hiA]; split_ifs <;> ring
+        · split_ifs <;> ring
+      rw [Finset.sum_congr rfl fun u _ => hterm u, Finset.sum_add_distrib]
+      congr 1
+      · by_cases h : i ∈ B.inN A <;> simp [h, g]
+      · by_cases h : i ∈ A <;> simp [h, affineWeight_eq_sum_indicator]
+    rw [Finset.sum_congr rfl fun i _ => hpt i, Finset.sum_add_distrib]
+    congr 1 <;> rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
+  have hsum_A : η * (∑ i ∈ A, g i) ≤
+      ∑ i ∈ A, (H i).affineWeight lam (fun v => f ⟨i, v⟩) (Q_fib i) := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_le_sum fun i _ => hQ_fib_cov i
+  rw [hsum_tot, hweight]
+  rw [affineWeight] at hBcov
+  linarith
+
+/-- Fixed-point lexicographic substitution closure: `HasAffineCovGe D λ λ` is closed under
+arbitrary lexicographic substitution for every `λ : ℝ`. -/
+theorem lex_hasAffineCovGe_fixedPoint [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i)) (lam : ℝ)
+    (hB : B.HasAffineCovGe lam lam) (hH : ∀ i : ι, (H i).HasAffineCovGe lam lam) :
+    (B.lex H).HasAffineCovGe lam lam :=
+  lex_hasAffineCovGe_of_fibers B H hB hH
+
+end CoupledPolytopeLex
+
+/-! ### Parametric Strong-Prime Renormalization Equivalence for Arbitrary `λ ∈ [0, 1]` -/
+
+section ParametricStrongPrime
+
+private lemma hasAffineCovGe_induce_iff {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Digraph V) {W : Finset V} {lam θ : ℝ} :
+    (D.induce W).HasAffineCovGe lam θ ↔
+      ∀ f : V → ℝ, (∀ v : V, 0 ≤ f v) →
+        ∃ Q : Finset V, D.IsQuasiKernelOn W Q ∧
+          θ * (∑ v ∈ W, f v) ≤ (∑ v ∈ D.inN Q ∩ W, f v) + lam * (∑ v ∈ Q, f v) := by
+  let emb : {v : V // v ∈ W} ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
+  constructor
+  · intro h f hf
+    obtain ⟨Q, hQ, hcov⟩ := h (fun v => f v.1) (fun v => hf v.1)
+    let Q' : Finset V := Q.map emb
+    refine ⟨Q', (D.isQuasiKernel_induce_iff).1 hQ, ?_⟩
+    have hsumW : ∑ v : {v : V // v ∈ W}, f v.1 = ∑ v ∈ W, f v := by
+      rw [← Finset.sum_coe_sort W f]
+    have hsumQ : ∑ v ∈ Q, f v.1 = ∑ v ∈ Q', f v := by
+      rw [Finset.sum_map]; rfl
+    have hmap_in : ((D.induce W).inN Q).map emb = D.inN Q' ∩ W := by
+      ext v
+      simp only [Finset.mem_map, Finset.mem_inter, mem_inN, emb, Function.Embedding.coeFn_mk, Q']
+      constructor
+      · rintro ⟨x, ⟨y, hyQ, hadj⟩, rfl⟩
+        exact ⟨⟨y.1, ⟨y, hyQ, rfl⟩, hadj⟩, x.2⟩
+      · rintro ⟨⟨y, ⟨z, hzQ, rfl⟩, hadj⟩, hvW⟩
+        exact ⟨⟨v, hvW⟩, ⟨z, hzQ, hadj⟩, rfl⟩
+    have hsumIn : ∑ v ∈ (D.induce W).inN Q, f v.1 = ∑ v ∈ D.inN Q' ∩ W, f v := by
+      rw [← hmap_in, Finset.sum_map]; rfl
+    rw [affineWeight, hsumW, hsumQ, hsumIn] at hcov
+    exact hcov
+  · intro h f hf
+    let f' : V → ℝ := fun v => if hv : v ∈ W then f ⟨v, hv⟩ else 0
+    have hf' : ∀ v : V, 0 ≤ f' v := fun v => by
+      dsimp only [f']; split_ifs with hv; exact hf ⟨v, hv⟩; exact le_rfl
+    obtain ⟨Q', hQ', hcov⟩ := h f' hf'
+    let Q : Finset {v : V // v ∈ W} := Finset.univ.filter fun v => v.1 ∈ Q'
+    have hQmap : Q.map emb = Q' := by
+      ext v
+      simp only [Q, emb, Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
+        Function.Embedding.coeFn_mk]
+      exact ⟨fun ⟨x, hx, heq⟩ => heq ▸ hx, fun hv => ⟨⟨v, hQ'.1 hv⟩, hv, rfl⟩⟩
+    refine ⟨Q, (D.isQuasiKernel_induce_iff).2 (hQmap.symm ▸ hQ'), ?_⟩
+    have hsumW : ∑ v ∈ W, f' v = ∑ v : {v : V // v ∈ W}, f v := by
+      rw [← Finset.sum_coe_sort W f']
+      refine Finset.sum_congr rfl fun v _ => by simp [f', v.2]
+    have hsumQ : ∑ v ∈ Q', f' v = ∑ v ∈ Q, f v := by
+      rw [← hQmap, Finset.sum_map]
+      refine Finset.sum_congr rfl fun v _ => by simp [emb, f', v.2]
+    have hmap_in : ((D.induce W).inN Q).map emb = D.inN Q' ∩ W := by
+      ext v
+      simp only [Finset.mem_map, Finset.mem_inter, mem_inN, emb, Function.Embedding.coeFn_mk]
+      constructor
+      · rintro ⟨x, ⟨y, hyQ, hadj⟩, rfl⟩
+        exact ⟨⟨y.1, hQmap ▸ Finset.mem_map.2 ⟨y, hyQ, rfl⟩, hadj⟩, x.2⟩
+      · rintro ⟨⟨y, hyQ', hadj⟩, hvW⟩
+        rw [← hQmap] at hyQ'
+        rcases Finset.mem_map.1 hyQ' with ⟨z, hzQ, rfl⟩
+        exact ⟨⟨v, hvW⟩, ⟨z, hzQ, hadj⟩, rfl⟩
+    have hsumIn : ∑ v ∈ D.inN Q' ∩ W, f' v = ∑ v ∈ (D.induce W).inN Q, f v := by
+      rw [← hmap_in, Finset.sum_map]
+      refine Finset.sum_congr rfl fun v _ => by simp [emb, f', v.2]
+    rw [affineWeight, ← hsumW, ← hsumQ, ← hsumIn]
+    exact hcov
+
+/-- **Out-Closed Condensation Closure (General One-Parameter Affine Form):**
+If `C` is out-closed, `θ ≤ 1`, `D[C]` satisfies `HasAffineCovGe lam θ`, and every `X ⊆ V \ C`
+satisfies `HasAffineCovGe (D[X]) lam θ`, then `D` satisfies `HasAffineCovGe lam θ`. -/
+theorem outClosed_condensation_affineCov {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Digraph V) {C : Finset V} (hC : D.IsOutClosed C) {lam θ : ℝ} (hθ : θ ≤ 1)
+    (hC_cov : (D.induce C).HasAffineCovGe lam θ)
+    (hR_cov : ∀ X : Finset V, X ⊆ Finset.univ \ C → (D.induce X).HasAffineCovGe lam θ) :
+    D.HasAffineCovGe lam θ := by
+  intro f hf
+  obtain ⟨Q₁, hQ₁, hcov₁⟩ := (hasAffineCovGe_induce_iff D).1 hC_cov f hf
+  let M : Finset V := (Finset.univ \ C) ∩ D.inN Q₁
+  let R₁ : Finset V := (Finset.univ \ C) \ M
+  have hR₁_sub : R₁ ⊆ Finset.univ \ C := Finset.sdiff_subset
+  obtain ⟨Q₂, hQ₂, hcov₂⟩ := (hasAffineCovGe_induce_iff D).1 (hR_cov R₁ hR₁_sub) f hf
+  let Q : Finset V := Q₁ ∪ Q₂
+  have hQ_ind : D.IsIndep Q := by
+    intro x hx y hy hadj
+    rcases Finset.mem_union.1 hx with hx1 | hx2
+    · rcases Finset.mem_union.1 hy with hy1 | hy2
+      · exact hQ₁.2.1 x hx1 y hy1 hadj
+      · have hyC : y ∈ C := hC x (hQ₁.1 hx1) y hadj
+        exact (Finset.mem_sdiff.1 (hR₁_sub (hQ₂.1 hy2))).2 hyC
+    · rcases Finset.mem_union.1 hy with hy1 | hy2
+      · have hxM : x ∈ M := Finset.mem_inter.2
+          ⟨hR₁_sub (hQ₂.1 hx2), (D.mem_inN).2 ⟨y, hy1, hadj⟩⟩
+        exact (Finset.mem_sdiff.1 (hQ₂.1 hx2)).2 hxM
+      · exact hQ₂.2.1 x hx2 y hy2 hadj
+  have hQ_qk : D.IsQuasiKernel Q := by
+    refine ⟨hQ_ind, Finset.eq_univ_iff_forall.mpr fun v => ?_⟩
+    by_cases hvC : v ∈ C
+    · have hv1 := hQ₁.2.2 hvC
+      rw [mem_closedInOn] at hv1
+      rcases hv1.1 with h1 | ⟨y, hy, hvy⟩
+      · rw [mem_closedInOn] at h1
+        exact D.subset_closedIn _
+          (D.closedIn_mono Finset.subset_union_left ((D.mem_closedIn).2 h1.1))
+      · rw [mem_closedInOn] at hy
+        exact (D.mem_closedIn).2 (Or.inr
+          ⟨y, D.closedIn_mono Finset.subset_union_left ((D.mem_closedIn).2 hy.1), hvy⟩)
+    · by_cases hvM : v ∈ M
+      · exact D.subset_closedIn _
+          (D.inN_subset_closedIn Q
+            (D.inN_mono Finset.subset_union_left (Finset.mem_inter.1 hvM).2))
+      · have hvR₁ : v ∈ R₁ := Finset.mem_sdiff.2
+          ⟨Finset.mem_sdiff.2 ⟨Finset.mem_univ v, hvC⟩, hvM⟩
+        have hv2 := hQ₂.2.2 hvR₁
+        rw [mem_closedInOn] at hv2
+        rcases hv2.1 with h1 | ⟨y, hy, hvy⟩
+        · rw [mem_closedInOn] at h1
+          exact D.subset_closedIn _
+            (D.closedIn_mono Finset.subset_union_right ((D.mem_closedIn).2 h1.1))
+        · rw [mem_closedInOn] at hy
+          exact (D.mem_closedIn).2 (Or.inr
+            ⟨y, D.closedIn_mono Finset.subset_union_right ((D.mem_closedIn).2 hy.1), hvy⟩)
+  refine ⟨Q, hQ_qk, ?_⟩
+  have hpart : ∑ v : V, f v = (∑ v ∈ C, f v) + (∑ v ∈ M, f v) + ∑ v ∈ R₁, f v := by
+    have h1 : ∑ v : V, f v = (∑ v ∈ C, f v) + ∑ v ∈ Finset.univ \ C, f v := by
+      rw [← Finset.sum_union Finset.disjoint_sdiff,
+        Finset.union_sdiff_of_subset (Finset.subset_univ _)]
+    have h2 : ∑ v ∈ Finset.univ \ C, f v = (∑ v ∈ M, f v) + ∑ v ∈ R₁, f v := by
+      rw [← Finset.sum_union Finset.disjoint_sdiff,
+        Finset.union_sdiff_of_subset Finset.inter_subset_left]
+    linarith
+  have hdisj_Q : Disjoint Q₁ Q₂ := by
+    rw [Finset.disjoint_left]
+    intro v hv1 hv2
+    exact (Finset.mem_sdiff.1 (hR₁_sub (hQ₂.1 hv2))).2 (hQ₁.1 hv1)
+  have hdisj_in1 : Disjoint (D.inN Q₁ ∩ C) M := by
+    rw [Finset.disjoint_left]
+    intro v hv1 hv2
+    exact (Finset.mem_sdiff.1 (Finset.mem_inter.1 hv2).1).2 (Finset.mem_inter.1 hv1).2
+  have hdisj_in2 : Disjoint ((D.inN Q₁ ∩ C) ∪ M) (D.inN Q₂ ∩ R₁) := by
+    rw [Finset.disjoint_left]
+    intro v hv1 hv2
+    have hvR₁ : v ∈ R₁ := (Finset.mem_inter.1 hv2).2
+    rcases Finset.mem_union.1 hv1 with hvc | hvm
+    · exact (Finset.mem_sdiff.1 (hR₁_sub hvR₁)).2 (Finset.mem_inter.1 hvc).2
+    · exact (Finset.mem_sdiff.1 hvR₁).2 hvm
+  have hsub_in : ((D.inN Q₁ ∩ C) ∪ M) ∪ (D.inN Q₂ ∩ R₁) ⊆ D.inN Q := by
+    refine Finset.union_subset (Finset.union_subset ?_ ?_) ?_
+    · exact Finset.inter_subset_left.trans (D.inN_mono Finset.subset_union_left)
+    · exact Finset.inter_subset_right.trans (D.inN_mono Finset.subset_union_left)
+    · exact Finset.inter_subset_left.trans (D.inN_mono Finset.subset_union_right)
+  have hsum_in : (∑ v ∈ D.inN Q₁ ∩ C, f v) + (∑ v ∈ M, f v) + ∑ v ∈ D.inN Q₂ ∩ R₁, f v ≤
+      ∑ v ∈ D.inN Q, f v := by
+    rw [← Finset.sum_union hdisj_in1, ← Finset.sum_union hdisj_in2]
+    exact Finset.sum_le_sum_of_subset_of_nonneg hsub_in fun v _ _ => hf v
+  have hsum_Q : ∑ v ∈ Q, f v = (∑ v ∈ Q₁, f v) + ∑ v ∈ Q₂, f v := Finset.sum_union hdisj_Q
+  have hM_nn : 0 ≤ ∑ v ∈ M, f v := Finset.sum_nonneg fun v _ => hf v
+  rw [affineWeight, hsum_Q, hpart]
+  nlinarith
+
+private lemma hasAffineCovGe_of_properNontrivialModule {V : Type} [Fintype V] [DecidableEq V]
+    (D : Digraph V) {lam : ℝ} {M : Finset V} (hM : D.IsProperNontrivialModule M)
+    (hsmaller : ∀ (m : ℕ), m < Fintype.card V → ∀ (G : Digraph (Fin m)),
+      G.HasAffineCovGe lam lam) :
+    D.HasAffineCovGe lam lam := by
+  rcases hM with ⟨hMod, hM2, hMlt⟩
+  obtain ⟨u₀, hu₀⟩ := Finset.card_pos.1 (by omega : 0 < M.card)
+  let ι : Type := Option {w : V // w ∉ M}
+  let α : ι → Type := fun i => match i with
+    | none => {u : V // u ∈ M}
+    | some _ => PUnit
+  let _ : ∀ i : ι, Fintype (α i) := fun i => match i with
+    | none => inferInstanceAs (Fintype {u : V // u ∈ M})
+    | some _ => inferInstanceAs (Fintype PUnit)
+  let _ : ∀ i : ι, DecidableEq (α i) := fun i => match i with
+    | none => inferInstanceAs (DecidableEq {u : V // u ∈ M})
+    | some _ => inferInstanceAs (DecidableEq PUnit)
+  have _ : ∀ i : ι, Nonempty (α i) := fun i => by
+    cases i with
+    | none => exact ⟨⟨u₀, hu₀⟩⟩
+    | some _ => exact ⟨PUnit.unit⟩
+  let B : Digraph ι :=
+    { adj := fun i j => match i, j with
+        | none, none => False
+        | none, some w => D.adj u₀ w.1
+        | some w, none => D.adj w.1 u₀
+        | some w₁, some w₂ => D.adj w₁.1 w₂.1
+      loopless := fun i => by
+        cases i with
+        | none => exact id
+        | some w => exact D.loopless w.1 }
+  let H : ∀ i : ι, Digraph (α i) := fun i => match i with
+    | none => D.induce M
+    | some _ => Digraph.empty PUnit
+  let e : (Σ i : ι, α i) ≃ V :=
+    { toFun := fun x => match x with
+        | ⟨none, u⟩ => u.1
+        | ⟨some w, _⟩ => w.1
+      invFun := fun v => if hv : v ∈ M then ⟨none, ⟨v, hv⟩⟩ else ⟨some ⟨v, hv⟩, PUnit.unit⟩
+      left_inv := fun x => by
+        cases x with
+        | mk i a =>
+          cases i with
+          | none => simp [a.2]
+          | some w => cases a; simp [w.2]
+      right_inv := fun v => by by_cases hv : v ∈ M <;> simp [hv] }
+  have hcomap : B.lex H = D.comap e := by
+    apply Digraph.ext
+    intro x y
+    rcases x with ⟨i, a⟩
+    rcases y with ⟨j, b⟩
+    cases i with
+    | none =>
+      cases j with
+      | none => simp [lex, comap, B, H, induce, e]
+      | some w =>
+        dsimp only [lex, comap, B, e]
+        constructor
+        · rintro (h | ⟨heq, _⟩)
+          · exact (hMod u₀ hu₀ a.1 a.2 w.1 w.2).1.1 h
+          · cases heq
+        · intro h
+          exact Or.inl ((hMod u₀ hu₀ a.1 a.2 w.1 w.2).1.2 h)
+    | some w₁ =>
+      cases j with
+      | none =>
+        dsimp only [lex, comap, B, e]
+        constructor
+        · rintro (h | ⟨heq, _⟩)
+          · exact (hMod u₀ hu₀ b.1 b.2 w₁.1 w₁.2).2.1 h
+          · cases heq
+        · intro h
+          exact Or.inl ((hMod u₀ hu₀ b.1 b.2 w₁.1 w₁.2).2.2 h)
+      | some w₂ =>
+        cases a; cases b
+        simp only [lex, comap, B, H, empty, e]
+        constructor
+        · rintro (h | ⟨_, h⟩)
+          · exact h
+          · exact h.elim
+        · intro h
+          exact Or.inl h
+  have hι_lt : Fintype.card ι < Fintype.card V := by
+    have hcard_notM : Fintype.card {w : V // w ∉ M} = Fintype.card V - M.card := by
+      have h1 : (Finset.univ \ M).card = Fintype.card V - M.card := by
+        rw [Finset.card_sdiff_of_subset (Finset.subset_univ M), Finset.card_univ]
+      rw [← h1, Fintype.card_subtype]
+      congr 1; ext w; simp
+    have hcard_opt : Fintype.card ι = Fintype.card {w : V // w ∉ M} + 1 := Fintype.card_option
+    omega
+  have hB_cov : B.HasAffineCovGe lam lam := by
+    let eB : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
+    exact (comap_hasAffineCovGe B eB lam lam).1 (hsmaller (Fintype.card ι) hι_lt (B.comap eB))
+  have hH_cov : ∀ i : ι, (H i).HasAffineCovGe lam lam := fun i => by
+    cases i with
+    | none =>
+      have hcard_M : Fintype.card (α none) < Fintype.card V := by simpa [α] using hMlt
+      let eM : Fin (Fintype.card (α none)) ≃ α none := (Fintype.equivFin (α none)).symm
+      exact (comap_hasAffineCovGe (H none) eM lam lam).1
+        (hsmaller (Fintype.card (α none)) hcard_M ((H none).comap eM))
+    | some w =>
+      have hcard_1 : Fintype.card (α (some w)) < Fintype.card V := by
+        have : Fintype.card (α (some w)) = 1 := by simp [α]
+        omega
+      let e1 : Fin (Fintype.card (α (some w))) ≃ α (some w) := (Fintype.equivFin _).symm
+      exact (comap_hasAffineCovGe (H (some w)) e1 lam lam).1
+        (hsmaller (Fintype.card (α (some w))) hcard_1 ((H (some w)).comap e1))
+  have hlex : (B.lex H).HasAffineCovGe lam lam := lex_hasAffineCovGe_fixedPoint B H lam hB_cov hH_cov
+  rw [hcomap] at hlex
+  exact (comap_hasAffineCovGe D e lam lam).1 hlex
+
+/-- **Generalized Parametric Strong-Prime Renormalization Equivalence (All `λ ≤ 1`):**
+For EVERY threshold `λ ≤ 1`, the universal fixed-point affine coverage floor
+`∀ n D, D.HasAffineCovGe lam lam` over all finite digraphs is equivalent to its restriction to
+strongly connected module-prime digraphs! (Specializing `λ = 1 / 2` recovers the half-credit
+strong-prime reduction.) -/
+theorem universal_strong_prime_affine_equivalence {lam : ℝ} (hlam : lam ≤ 1) :
+    (∀ (n : ℕ) (D : Digraph (Fin n)), D.HasAffineCovGe lam lam) ↔
+    (∀ (n : ℕ) (D : Digraph (Fin n)),
+      D.IsStronglyConnected → D.IsPrime → D.HasAffineCovGe lam lam) := by
+  constructor
+  · intro h n D _ _
+    exact h n D
+  · intro hSP n
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      intro D
+      by_cases hstrong : D.IsStronglyConnected
+      · by_cases hprime : D.IsPrime
+        · exact hSP n D hstrong hprime
+        · rw [IsPrime] at hprime
+          push Not at hprime
+          obtain ⟨M, hM⟩ := hprime
+          exact hasAffineCovGe_of_properNontrivialModule D hM
+            (fun m hm G => ih m (by simpa using hm) G)
+      · obtain ⟨C, hCout, hCne, hClt⟩ := D.exists_proper_nonempty_outClosed_of_not_strong hstrong
+        have hC_cov : (D.induce C).HasAffineCovGe lam lam := by
+          let eC : Fin C.card ≃ {v : Fin n // v ∈ C} :=
+            (Fintype.equivFinOfCardEq (Fintype.card_coe C)).symm
+          exact (comap_hasAffineCovGe (D.induce C) eC lam lam).1
+            (ih C.card (by simpa using hClt) ((D.induce C).comap eC))
+        have hR_cov : ∀ X : Finset (Fin n), X ⊆ Finset.univ \ C →
+            (D.induce X).HasAffineCovGe lam lam := by
+          intro X hX
+          have hXlt : X.card < n := by
+            have hle : X.card ≤ (Finset.univ \ C).card := Finset.card_le_card hX
+            rw [Finset.card_sdiff_of_subset (Finset.subset_univ C), Finset.card_univ,
+              Fintype.card_fin] at hle
+            have hCpos : 0 < C.card := hCne.card_pos
+            have hClt' : C.card < n := by simpa using hClt
+            omega
+          let eX : Fin X.card ≃ {v : Fin n // v ∈ X} :=
+            (Fintype.equivFinOfCardEq (Fintype.card_coe X)).symm
+          exact (comap_hasAffineCovGe (D.induce X) eX lam lam).1
+            (ih X.card hXlt ((D.induce X).comap eX))
+        exact outClosed_condensation_affineCov D hCout hlam hC_cov hR_cov
+
+/-- **Parametric Strong-Connectivity Condensation Equivalence (All `θ ≤ 1`):**
+For EVERY threshold `θ ≤ 1`, full closed-neighborhood coverage `HasCovGe D θ` over all finite
+digraphs is equivalent to its restriction to strongly connected digraphs. -/
+theorem universal_sc_cov_equivalence {θ : ℝ} (hθ : θ ≤ 1) :
+    (∀ (n : ℕ) (D : Digraph (Fin n)), D.HasCovGe θ) ↔
+    (∀ (n : ℕ) (D : Digraph (Fin n)), D.IsStronglyConnected → D.HasCovGe θ) := by
+  constructor
+  · intro h n D _
+    exact h n D
+  · intro hSC n
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      intro D
+      by_cases hstrong : D.IsStronglyConnected
+      · exact hSC n D hstrong
+      · obtain ⟨C, hCout, hCne, hClt⟩ := D.exists_proper_nonempty_outClosed_of_not_strong hstrong
+        have hC_cov : (D.induce C).HasCovGe θ := by
+          let eC : Fin C.card ≃ {v : Fin n // v ∈ C} :=
+            (Fintype.equivFinOfCardEq (Fintype.card_coe C)).symm
+          exact ((D.induce C).comap_hasCovGe eC).1
+            (ih C.card (by simpa using hClt) ((D.induce C).comap eC))
+        have hR_cov : ∀ X : Finset (Fin n), X ⊆ Finset.univ \ C → (D.induce X).HasCovGe θ := by
+          intro X hX
+          have hXlt : X.card < n := by
+            have hle : X.card ≤ (Finset.univ \ C).card := Finset.card_le_card hX
+            rw [Finset.card_sdiff_of_subset (Finset.subset_univ C), Finset.card_univ,
+              Fintype.card_fin] at hle
+            have hCpos : 0 < C.card := hCne.card_pos
+            have hClt' : C.card < n := by simpa using hClt
+            omega
+          let eX : Fin X.card ≃ {v : Fin n // v ∈ X} :=
+            (Fintype.equivFinOfCardEq (Fintype.card_coe X)).symm
+          exact ((D.induce X).comap_hasCovGe eX).1 (ih X.card hXlt ((D.induce X).comap eX))
+        exact D.outClosed_condensation_cov hCout hθ hC_cov hR_cov
+
+end ParametricStrongPrime
+
+end AffineCoupledPolytope
+
+/-! ## Section 8: Fractional Dichromatic Number, Exact Substitution, Cycle Formula & Coverage Transfer -/
+
+section FractionalDichromatic
+
+/-- Asymmetric arc subgraph `D.asym` obtained by deleting both directions of every digon. -/
+def asym {V : Type*} (D : Digraph V) : Digraph V where
+  adj u v := D.adj u v ∧ ¬ D.adj v u
+  loopless v h := D.loopless v h.1
+
+lemma asym_isOriented {V : Type*} (D : Digraph V) : D.asym.IsOriented :=
+  fun _ _ h1 h2 => h1.2 h2.1
+
+/-- Induced acyclicity of `S : Finset V` in `D`: no directed closed walk of length `≥ 1` inside `S`. -/
+def IsAcyclicSet {V : Type*} (D : Digraph V) (S : Finset V) : Prop :=
+  ∀ v ∈ S, ¬ Relation.TransGen (fun x y => x ∈ S ∧ y ∈ S ∧ D.adj x y) v v
+
+lemma isAcyclicSet_empty {V : Type*} (D : Digraph V) : D.IsAcyclicSet ∅ := by
+  intro v hv; exact (Finset.notMem_empty v hv).elim
+
+lemma isAcyclicSet_singleton {V : Type*} (D : Digraph V) (v : V) : D.IsAcyclicSet {v} := by
+  intro u hu htr
+  rw [Finset.mem_singleton] at hu
+  have hstep : ∀ x y, Relation.TransGen
+      (fun a b => a ∈ ({v} : Finset V) ∧ b ∈ ({v} : Finset V) ∧ D.adj a b) x y → False := by
+    intro x y h
+    induction h with
+    | single hab =>
+      rcases hab with ⟨hx, hy, hadj⟩
+      rw [Finset.mem_singleton.1 hx, Finset.mem_singleton.1 hy] at hadj
+      exact D.loopless v hadj
+    | tail _ _ ih => exact ih
+  exact hstep u u htr
+
+lemma isAcyclicSet_subset {V : Type*} {D : Digraph V} {S T : Finset V}
+    (h : S ⊆ T) (hT : D.IsAcyclicSet T) : D.IsAcyclicSet S := by
+  intro v hv htr
+  have hlift : ∀ a b, Relation.TransGen (fun x y => x ∈ S ∧ y ∈ S ∧ D.adj x y) a b →
+      Relation.TransGen (fun x y => x ∈ T ∧ y ∈ T ∧ D.adj x y) a b := by
+    intro a b hr
+    induction hr with
+    | single hab => exact Relation.TransGen.single ⟨h hab.1, h hab.2.1, hab.2.2⟩
+    | tail _ hbc ih => exact ih.tail ⟨h hbc.1, h hbc.2.1, hbc.2.2⟩
+  exact hT v (h hv) (hlift v v htr)
+
+lemma isAcyclicSet_of_subdigraph {V : Type*} {D₁ D₂ : Digraph V}
+    (hsub : ∀ u v, D₁.adj u v → D₂.adj u v) {S : Finset V} (hA : D₂.IsAcyclicSet S) :
+    D₁.IsAcyclicSet S := by
+  intro v hv htr
+  have hlift : ∀ a b, Relation.TransGen (fun x y => x ∈ S ∧ y ∈ S ∧ D₁.adj x y) a b →
+      Relation.TransGen (fun x y => x ∈ S ∧ y ∈ S ∧ D₂.adj x y) a b := by
+    intro a b hr
+    induction hr with
+    | single hab => exact Relation.TransGen.single ⟨hab.1, hab.2.1, hsub _ _ hab.2.2⟩
+    | tail _ hbc ih => exact ih.tail ⟨hbc.1, hbc.2.1, hsub _ _ hbc.2.2⟩
+  exact hA v hv (hlift v v htr)
+
+lemma isAcyclicSet_asym_of_isAcyclicSet {V : Type*} {D : Digraph V} {S : Finset V}
+    (hA : D.IsAcyclicSet S) : D.asym.IsAcyclicSet S :=
+  isAcyclicSet_of_subdigraph (D₁ := D.asym) (D₂ := D) (fun _ _ h => h.1) hA
+
+/-- Every finite nonempty acyclic vertex subset contains an induced sink. -/
+lemma exists_sink_of_isAcyclicSet {V : Type*} {D : Digraph V} {S : Finset V}
+    (hne : S.Nonempty) (hA : D.IsAcyclicSet S) :
+    ∃ y ∈ S, ∀ z ∈ S, ¬ D.adj y z := by
+  by_contra hno
+  push Not at hno
+  have hex : ∀ v : ↥S, ∃ w : ↥S, D.adj v.1 w.1 := fun v => by
+    obtain ⟨w, hwS, hadj⟩ := hno v.1 v.2
+    exact ⟨⟨w, hwS⟩, hadj⟩
+  choose f hf using hex
+  obtain ⟨v₀, hv₀⟩ := hne
+  let orbit : ℕ → ↥S := fun k => f^[k] ⟨v₀, hv₀⟩
+  have htr : ∀ m k : ℕ, 1 ≤ m →
+      Relation.TransGen (fun x y => x ∈ S ∧ y ∈ S ∧ D.adj x y) (orbit k).1 (orbit (k + m)).1 := by
+    intro m
+    induction m with
+    | zero => intro _ h0; omega
+    | succ m ih =>
+      intro k _
+      have hstep : orbit (k + 1) = f (orbit k) := by
+        dsimp only [orbit]; rw [Function.iterate_succ_apply']
+      have hadj : D.adj (orbit k).1 (orbit (k + 1)).1 := by rw [hstep]; exact hf (orbit k)
+      by_cases hm : m = 0
+      · subst hm
+        exact Relation.TransGen.single ⟨(orbit k).2, (orbit (k + 1)).2, hadj⟩
+      · have h1 := Relation.TransGen.single (r := fun x y => x ∈ S ∧ y ∈ S ∧ D.adj x y)
+          ⟨(orbit k).2, (orbit (k + 1)).2, hadj⟩
+        have h2 := ih (k + 1) (by omega)
+        rw [show k + (m + 1) = (k + 1) + m by omega]
+        exact h1.trans h2
+  have hcard : S.card < (Finset.univ : Finset (Fin (S.card + 1))).card := by simp
+  obtain ⟨i, _, j, _, hij, heq⟩ :=
+    Finset.exists_ne_map_eq_of_card_lt_of_maps_to hcard (fun k _ => (orbit k.val).2)
+  have hval : i.val ≠ j.val := fun h => hij (Fin.ext h)
+  rcases lt_or_gt_of_ne hval with hlt | hgt
+  · have hw := htr (j.val - i.val) i.val (by omega)
+    rw [Nat.add_sub_cancel' hlt.le, ← heq] at hw
+    exact hA (orbit i.val).1 (orbit i.val).2 hw
+  · have hw := htr (i.val - j.val) j.val (by omega)
+    rw [Nat.add_sub_cancel' hgt.le, heq] at hw
+    exact hA (orbit j.val).1 (orbit j.val).2 hw
+
+/-- **Richardson's Kernel-Perfection Theorem for Asymmetric Acyclic Subsets (Digons Allowed):**
+If the asymmetric arc subgraph `D.asym` is acyclic on `T`, then `T` is kernel-perfect in `D`. -/
+theorem isKP_of_asym_isAcyclicSet {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Digraph V) {T : Finset V} (hA : D.asym.IsAcyclicSet T) : D.IsKP T := by
+  intro U hUT
+  have hAU : D.asym.IsAcyclicSet U := isAcyclicSet_subset hUT hA
+  induction hcard : U.card using Nat.strong_induction_on generalizing U with
+  | _ n ih =>
+    by_cases hne : U.Nonempty
+    · obtain ⟨x, hxU, hxsink⟩ := exists_sink_of_isAcyclicSet hne hAU
+      let U' : Finset V := U.filter fun y => y ≠ x ∧ ¬ D.adj y x
+      have hU'_sub : U' ⊆ U := Finset.filter_subset _ U
+      have hx_not : x ∉ U' := by simp [U']
+      have hlt : U'.card < n := by
+        rw [← hcard]
+        exact Finset.card_lt_card (Finset.ssubset_iff_subset_ne.2
+          ⟨hU'_sub, fun heq => hx_not (heq ▸ hxU)⟩)
+      obtain ⟨K', hK'U', hK'I, hK'C⟩ :=
+        ih U'.card hlt U' (hU'_sub.trans hUT) (isAcyclicSet_subset hU'_sub hAU) rfl
+      refine ⟨insert x K', Finset.insert_subset hxU (hK'U'.trans hU'_sub), ?_, ?_⟩
+      · intro u hu v hv hadj
+        rcases Finset.mem_insert.1 hu with rfl | huK
+        · rcases Finset.mem_insert.1 hv with rfl | hvK
+          · exact D.loopless _ hadj
+          · have hvU' := Finset.mem_filter.1 (hK'U' hvK)
+            have hvu : D.adj v u := by
+              by_contra hnot
+              exact hxsink v hvU'.1 ⟨hadj, hnot⟩
+            exact hvU'.2.2 hvu
+        · rcases Finset.mem_insert.1 hv with rfl | hvK
+          · exact (Finset.mem_filter.1 (hK'U' huK)).2.2 hadj
+          · exact hK'I u huK v hvK hadj
+      · intro z hzU
+        by_cases hzx : z = x
+        · subst hzx
+          exact D.subset_closedIn _ (Finset.mem_insert_self z K')
+        · by_cases hzx_adj : D.adj z x
+          · exact (D.mem_closedIn).2 (Or.inr ⟨x, Finset.mem_insert_self x K', hzx_adj⟩)
+          · have hzU' : z ∈ U' := Finset.mem_filter.2 ⟨hzU, hzx, hzx_adj⟩
+            exact D.closedIn_mono (Finset.subset_insert x K') (hK'C hzU')
+    · rw [Finset.not_nonempty_iff_eq_empty] at hne
+      subst hne
+      exact ⟨∅, Finset.Subset.refl _, D.isIndep_empty, Finset.empty_subset _⟩
+
+theorem isKP_of_isAcyclicSet {V : Type*} [Fintype V] [DecidableEq V]
+    (D : Digraph V) {T : Finset V} (hA : D.IsAcyclicSet T) : D.IsKP T :=
+  D.isKP_of_asym_isAcyclicSet (isAcyclicSet_asym_of_isAcyclicSet hA)
+
+section VecChiFDefs
+
+variable {V : Type*} [Fintype V] [DecidableEq V] (D : Digraph V)
+
+/-- Weighted fractional acyclic cover of `D` meeting vertex demands `p : V → ℝ` with total weight
+at most `θ`. -/
+def HasWeightedFracAcyclicCover (p : V → ℝ) (θ : ℝ) : Prop :=
+  ∃ z : Finset V → ℝ,
+    (∀ S : Finset V, 0 ≤ z S) ∧
+    (∀ S : Finset V, 0 < z S → D.IsAcyclicSet S) ∧
+    (∑ S : Finset V, z S ≤ θ) ∧
+    (∀ v : V, p v ≤ ∑ S ∈ Finset.univ.filter (fun S : Finset V => v ∈ S), z S)
+
+/-- Unweighted fractional acyclic cover of `D` with total weight at most `θ`. -/
+def HasFracAcyclicCover (θ : ℝ) : Prop :=
+  D.HasWeightedFracAcyclicCover (fun _ => 1) θ
+
+/-- Weighted fractional dichromatic number `vecChiFWeighted D p`. -/
+noncomputable def vecChiFWeighted (p : V → ℝ) : ℝ :=
+  sInf {θ : ℝ | D.HasWeightedFracAcyclicCover p θ}
+
+/-- Fractional dichromatic number `vecChiF D` (equal to `0` on the empty digraph). -/
+noncomputable def vecChiF : ℝ :=
+  D.vecChiFWeighted (fun _ => 1)
+
+lemma hasWeightedFracAcyclicCover_singleton {p : V → ℝ} (hp : ∀ v, 0 ≤ p v) :
+    D.HasWeightedFracAcyclicCover p (∑ v : V, p v) := by
+  let z : Finset V → ℝ := fun S => ∑ v : V, if S = {v} then p v else 0
+  refine ⟨z, fun S => Finset.sum_nonneg fun v _ => by split_ifs; exact hp v; exact le_rfl,
+    ?_, ?_, ?_⟩
+  · intro S hpos
+    by_contra hnot
+    have hz0 : z S = 0 := Finset.sum_eq_zero fun v _ => by
+      split_ifs with h
+      · subst h; exact (hnot (D.isAcyclicSet_singleton v)).elim
+      · rfl
+    linarith
+  · have hsum : ∑ S : Finset V, z S = ∑ v : V, p v := by
+      dsimp only [z]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun v _ => ?_
+      rw [Finset.sum_eq_single ({v} : Finset V)]
+      · simp
+      · intro S _ hne; simp [hne]
+      · intro h; exact absurd (Finset.mem_univ ({v} : Finset V)) h
+    exact hsum.le
+  · intro v
+    have hmem : ({v} : Finset V) ∈ Finset.univ.filter (fun S : Finset V => v ∈ S) :=
+      Finset.mem_filter.2 ⟨Finset.mem_univ _, Finset.mem_singleton_self v⟩
+    have hzv : p v ≤ z {v} := by
+      simp [z]
+    exact hzv.trans (Finset.single_le_sum (f := z)
+      (fun S _ => Finset.sum_nonneg fun u _ => by split_ifs; exact hp u; exact le_rfl) hmem)
+
+/-- Exact compactness attainment of the weighted fractional dichromatic LP for any `p ≥ 0`. -/
+theorem exists_optimal_weightedFracAcyclicCover {p : V → ℝ} (hp : ∀ v, 0 ≤ p v) :
+    ∃ z : Finset V → ℝ,
+      (∀ S : Finset V, 0 ≤ z S) ∧
+      z ∅ = 0 ∧
+      (∀ S : Finset V, 0 < z S → D.IsAcyclicSet S) ∧
+      (∑ S : Finset V, z S = D.vecChiFWeighted p) ∧
+      (∀ v : V, p v ≤ ∑ S ∈ Finset.univ.filter (fun S : Finset V => v ∈ S), z S) := by
+  let M : ℝ := ∑ v : V, p v
+  have hM_nn : 0 ≤ M := Finset.sum_nonneg fun v _ => hp v
+  let K : Set (Finset V → ℝ) :=
+    {z | (∀ S, 0 ≤ z S ∧ z S ≤ M) ∧
+      (∀ S, ¬ D.IsAcyclicSet S → z S = 0) ∧
+      (∀ v, p v ≤ ∑ S ∈ Finset.univ.filter (fun S : Finset V => v ∈ S), z S)}
+  have hK_closed : IsClosed K := by
+    have h1 : IsClosed {z : Finset V → ℝ | ∀ S, 0 ≤ z S ∧ z S ≤ M} := by
+      have : {z : Finset V → ℝ | ∀ S, 0 ≤ z S ∧ z S ≤ M} =
+          ⋂ S : Finset V, ({z | 0 ≤ z S} ∩ {z | z S ≤ M}) := by ext z; simp
+      rw [this]
+      exact isClosed_iInter fun S =>
+        (isClosed_le continuous_const (continuous_apply S)).inter
+          (isClosed_le (continuous_apply S) continuous_const)
+    have h2 : IsClosed {z : Finset V → ℝ | ∀ S, ¬ D.IsAcyclicSet S → z S = 0} := by
+      have : {z : Finset V → ℝ | ∀ S, ¬ D.IsAcyclicSet S → z S = 0} =
+          ⋂ S : Finset V, ⋂ _ : ¬ D.IsAcyclicSet S, {z | z S = 0} := by ext z; simp
+      rw [this]
+      exact isClosed_iInter fun S => isClosed_iInter fun _ =>
+        isClosed_eq (continuous_apply S) continuous_const
+    have h3 : IsClosed {z : Finset V → ℝ |
+        ∀ v, p v ≤ ∑ S ∈ Finset.univ.filter (fun S : Finset V => v ∈ S), z S} := by
+      have : {z : Finset V → ℝ |
+          ∀ v, p v ≤ ∑ S ∈ Finset.univ.filter (fun S : Finset V => v ∈ S), z S} =
+          ⋂ v : V, {z | p v ≤ ∑ S ∈ Finset.univ.filter (fun S : Finset V => v ∈ S), z S} := by
+        ext z; simp
+      rw [this]
+      exact isClosed_iInter fun v =>
+        isClosed_le continuous_const (continuous_finsetSum _ fun S _ => continuous_apply S)
+    exact h1.inter (h2.inter h3)
+  have hK_compact : IsCompact K := by
+    refine (isCompact_univ_pi fun _ : Finset V => isCompact_Icc (a := (0 : ℝ)) (b := M)).of_isClosed_subset
+      hK_closed ?_
+    intro z hz S _
+    exact hz.1 S
+  obtain ⟨z₀, hz₀_nn, hz₀_ac, hz₀_sum, hz₀_cov⟩ := D.hasWeightedFracAcyclicCover_singleton hp
+  have hK_ne : K.Nonempty := by
+    refine ⟨z₀, fun S => ⟨hz₀_nn S, ?_⟩, fun S hna => ?_, hz₀_cov⟩
+    · exact (Finset.single_le_sum (fun T _ => hz₀_nn T) (Finset.mem_univ S)).trans hz₀_sum
+    · by_contra hne
+      have hpos : 0 < z₀ S := lt_of_le_of_ne (hz₀_nn S) (Ne.symm hne)
+      exact hna (hz₀_ac S hpos)
+  have hcont : Continuous (fun z : Finset V → ℝ => ∑ S : Finset V, z S) :=
+    continuous_finsetSum _ fun S _ => continuous_apply S
+  obtain ⟨z₁, hz₁K, hz₁min⟩ := hK_compact.exists_isMinOn hK_ne hcont.continuousOn
+  let z : Finset V → ℝ := fun S => if S = ∅ then 0 else z₁ S
+  have hz_nn : ∀ S, 0 ≤ z S := fun S => by
+    dsimp only [z]; split_ifs; exact le_rfl; exact (hz₁K.1 S).1
+  have hz_ac : ∀ S, 0 < z S → D.IsAcyclicSet S := fun S hpos => by
+    dsimp only [z] at hpos
+    by_cases hE : S = ∅
+    · simp [hE] at hpos
+    · simp only [hE, ↓reduceIte] at hpos
+      by_contra hna
+      have := hz₁K.2.1 S hna
+      linarith
+  have hz_cov : ∀ v, p v ≤ ∑ S ∈ Finset.univ.filter (fun S : Finset V => v ∈ S), z S := fun v => by
+    refine (hz₁K.2.2 v).trans_eq (Finset.sum_congr rfl fun S hS => ?_)
+    have hvS : v ∈ S := (Finset.mem_filter.1 hS).2
+    have hne : S ≠ ∅ := Finset.ne_empty_of_mem hvS
+    simp [z, hne]
+  have hz_le_z₁ : ∑ S : Finset V, z S ≤ ∑ S : Finset V, z₁ S :=
+    Finset.sum_le_sum fun S _ => by dsimp only [z]; split_ifs; exact (hz₁K.1 S).1; exact le_rfl
+  have hz_le_M : ∑ S : Finset V, z S ≤ M :=
+    hz_le_z₁.trans ((hz₁min (⟨fun S => ⟨hz₀_nn S,
+      (Finset.single_le_sum (fun T _ => hz₀_nn T) (Finset.mem_univ S)).trans hz₀_sum⟩,
+      fun S hna => by
+        by_contra hne; exact hna (hz₀_ac S (lt_of_le_of_ne (hz₀_nn S) (Ne.symm hne))),
+      hz₀_cov⟩ : z₀ ∈ K)).trans hz₀_sum)
+  have hbdd : BddBelow {θ : ℝ | D.HasWeightedFracAcyclicCover p θ} :=
+    ⟨0, fun θ ⟨w, hw_nn, _, hw_sum, _⟩ => (Finset.sum_nonneg fun S _ => hw_nn S).trans hw_sum⟩
+  have heq : ∑ S : Finset V, z S = D.vecChiFWeighted p := by
+    apply le_antisymm
+    · refine le_csInf ⟨M, D.hasWeightedFracAcyclicCover_singleton hp⟩ ?_
+      rintro θ ⟨w, hw_nn, hw_ac, hw_sum, hw_cov⟩
+      by_cases hθM : θ ≤ M
+      · have hwK : w ∈ K := by
+          refine ⟨fun S => ⟨hw_nn S, ?_⟩, fun S hna => ?_, hw_cov⟩
+          · exact (Finset.single_le_sum (fun T _ => hw_nn T) (Finset.mem_univ S)).trans
+              (hw_sum.trans hθM)
+          · by_contra hne
+            exact hna (hw_ac S (lt_of_le_of_ne (hw_nn S) (Ne.symm hne)))
+        exact hz_le_z₁.trans ((hz₁min hwK).trans hw_sum)
+      · linarith
+    · exact csInf_le hbdd ⟨z, hz_nn, hz_ac, le_rfl, hz_cov⟩
+  exact ⟨z, hz_nn, by simp [z], hz_ac, heq, hz_cov⟩
+
+theorem hasWeightedFracAcyclicCover_iff_vecChiFWeighted_le {p : V → ℝ} (hp : ∀ v, 0 ≤ p v) (θ : ℝ) :
+    D.HasWeightedFracAcyclicCover p θ ↔ D.vecChiFWeighted p ≤ θ := by
+  constructor
+  · intro h
+    have hbdd : BddBelow {t : ℝ | D.HasWeightedFracAcyclicCover p t} :=
+      ⟨0, fun t ⟨w, hw_nn, _, hw_sum, _⟩ => (Finset.sum_nonneg fun S _ => hw_nn S).trans hw_sum⟩
+    exact csInf_le hbdd h
+  · intro hle
+    obtain ⟨z, hz_nn, _, hz_ac, hz_sum, hz_cov⟩ := D.exists_optimal_weightedFracAcyclicCover hp
+    exact ⟨z, hz_nn, hz_ac, hz_sum.le.trans hle, hz_cov⟩
+
+theorem hasFracAcyclicCover_iff_vecChiF_le (θ : ℝ) :
+    D.HasFracAcyclicCover θ ↔ D.vecChiF ≤ θ :=
+  D.hasWeightedFracAcyclicCover_iff_vecChiFWeighted_le (fun _ => zero_le_one) θ
+
+theorem vecChiF_of_isEmpty [IsEmpty V] : D.vecChiF = 0 := by
+  apply le_antisymm
+  · rw [← D.hasFracAcyclicCover_iff_vecChiF_le]
+    exact ⟨fun _ => 0, fun _ => le_rfl, fun _ h => by linarith, by simp, fun v => (IsEmpty.false v).elim⟩
+  · obtain ⟨z, hz_nn, _, _, hz_sum, _⟩ :=
+      D.exists_optimal_weightedFracAcyclicCover (p := fun _ => (1 : ℝ)) (fun _ => zero_le_one)
+    rw [vecChiF, ← hz_sum]
+    exact Finset.sum_nonneg fun S _ => hz_nn S
+
+theorem one_le_vecChiF [Nonempty V] : (1 : ℝ) ≤ D.vecChiF := by
+  obtain ⟨z, hz_nn, _, _, hz_sum, hz_cov⟩ :=
+    D.exists_optimal_weightedFracAcyclicCover (p := fun _ => (1 : ℝ)) (fun _ => zero_le_one)
+  let v₀ : V := Classical.arbitrary V
+  calc (1 : ℝ) ≤ ∑ S ∈ Finset.univ.filter (fun S : Finset V => v₀ ∈ S), z S := hz_cov v₀
+    _ ≤ ∑ S : Finset V, z S :=
+        Finset.sum_le_univ_sum_of_nonneg hz_nn
+    _ = D.vecChiF := hz_sum
+
+lemma vecChiF_pos [Nonempty V] : (0 : ℝ) < D.vecChiF :=
+  lt_of_lt_of_le zero_lt_one D.one_le_vecChiF
+
+lemma subdigraph_hasFracAcyclicCover {D₁ D₂ : Digraph V}
+    (hsub : ∀ u v, D₁.adj u v → D₂.adj u v) {θ : ℝ} (h : D₂.HasFracAcyclicCover θ) :
+    D₁.HasFracAcyclicCover θ := by
+  rcases h with ⟨z, hz_nn, hz_ac, hz_sum, hz_cov⟩
+  exact ⟨z, hz_nn, fun S hpos => isAcyclicSet_of_subdigraph hsub (hz_ac S hpos), hz_sum, hz_cov⟩
+
+theorem vecChiF_mono_subdigraph {D₁ D₂ : Digraph V}
+    (hsub : ∀ u v, D₁.adj u v → D₂.adj u v) :
+    D₁.vecChiF ≤ D₂.vecChiF :=
+  (D₁.hasFracAcyclicCover_iff_vecChiF_le _).1
+    (subdigraph_hasFracAcyclicCover hsub ((D₂.hasFracAcyclicCover_iff_vecChiF_le _).2 le_rfl))
+
+lemma comap_vecChiF {W : Type*} [Fintype W] [DecidableEq W] (D : Digraph W) (e : V ≃ W) :
+    (D.comap e).vecChiF = D.vecChiF := by
+  have hiff : ∀ θ : ℝ, (D.comap e).HasFracAcyclicCover θ ↔ D.HasFracAcyclicCover θ := by
+    intro θ
+    have hmap_ac : ∀ S : Finset V, (D.comap e).IsAcyclicSet S ↔ D.IsAcyclicSet (S.map e.toEmbedding) := by
+      intro S
+      constructor
+      · intro hA w hw htr
+        rcases Finset.mem_map.1 hw with ⟨v, hvS, rfl⟩
+        have htr' : Relation.TransGen (fun x y => x ∈ S ∧ y ∈ S ∧ (D.comap e).adj x y) v v := by
+          have hlift : ∀ a b : W,
+              Relation.TransGen (fun x y => x ∈ S.map e.toEmbedding ∧ y ∈ S.map e.toEmbedding ∧ D.adj x y) a b →
+              Relation.TransGen (fun x y => x ∈ S ∧ y ∈ S ∧ (D.comap e).adj x y) (e.symm a) (e.symm b) := by
+            intro a b h
+            induction h with
+            | single hab =>
+              rcases hab with ⟨ha, hb, hadj⟩
+              rcases Finset.mem_map.1 ha with ⟨a', ha', rfl⟩
+              rcases Finset.mem_map.1 hb with ⟨b', hb', rfl⟩
+              exact Relation.TransGen.single (by simpa [comap] using ⟨ha', hb', hadj⟩)
+            | tail _ hbc ih =>
+              rcases hbc with ⟨hb, hc, hadj⟩
+              rcases Finset.mem_map.1 hb with ⟨b', hb', rfl⟩
+              rcases Finset.mem_map.1 hc with ⟨c', hc', rfl⟩
+              exact ih.tail (by simpa [comap] using ⟨hb', hc', hadj⟩)
+          simpa using hlift (e v) (e v) htr
+        exact hA v hvS htr'
+      · intro hA v hvS htr
+        have htr' : Relation.TransGen
+            (fun x y => x ∈ S.map e.toEmbedding ∧ y ∈ S.map e.toEmbedding ∧ D.adj x y) (e v) (e v) := by
+          have hlift : ∀ a b : V,
+              Relation.TransGen (fun x y => x ∈ S ∧ y ∈ S ∧ (D.comap e).adj x y) a b →
+              Relation.TransGen (fun x y => x ∈ S.map e.toEmbedding ∧ y ∈ S.map e.toEmbedding ∧ D.adj x y) (e a) (e b) := by
+            intro a b h
+            induction h with
+            | single hab =>
+              exact Relation.TransGen.single ⟨Finset.mem_map.2 ⟨_, hab.1, rfl⟩,
+                Finset.mem_map.2 ⟨_, hab.2.1, rfl⟩, hab.2.2⟩
+            | tail _ hbc ih =>
+              exact ih.tail ⟨Finset.mem_map.2 ⟨_, hbc.1, rfl⟩,
+                Finset.mem_map.2 ⟨_, hbc.2.1, rfl⟩, hbc.2.2⟩
+          exact hlift v v htr
+        exact hA (e v) (Finset.mem_map.2 ⟨v, hvS, rfl⟩) htr'
+    let mapFin : Finset V ≃ Finset W := Equiv.finsetCongr e
+    constructor
+    · rintro ⟨z, hz_nn, hz_ac, hz_sum, hz_cov⟩
+      refine ⟨fun T => z (mapFin.symm T), fun T => hz_nn _, ?_, ?_, ?_⟩
+      · intro T hpos
+        have hA := (hmap_ac (mapFin.symm T)).1 (hz_ac _ hpos)
+        have hEq : (mapFin.symm T).map e.toEmbedding = T := by
+          ext w
+          simp only [Finset.mem_map, mapFin, Equiv.finsetCongr_symm, Equiv.finsetCongr_apply]
+          constructor
+          · rintro ⟨v, ⟨w', hw', rfl⟩, rfl⟩
+            simpa using hw'
+          · intro hw
+            exact ⟨e.symm w, ⟨w, hw, rfl⟩, e.apply_symm_apply w⟩
+        rwa [hEq] at hA
+      · rw [Equiv.sum_comp mapFin.symm z]; exact hz_sum
+      · intro w
+        have hcov := hz_cov (e.symm w)
+        refine hcov.trans_eq ?_
+        refine Finset.sum_bij (fun S _ => mapFin S) ?_ ?_ ?_ (fun S _ => by simp)
+        · intro S hS
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and, mapFin, Equiv.finsetCongr_apply,
+            Finset.mem_map] at hS ⊢
+          exact ⟨e.symm w, hS, e.apply_symm_apply w⟩
+        · intro S₁ _ S₂ _ h; exact mapFin.injective h
+        · intro T hT
+          refine ⟨mapFin.symm T, ?_, mapFin.apply_symm_apply T⟩
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and, mapFin, Equiv.finsetCongr_symm,
+            Equiv.finsetCongr_apply, Finset.mem_map] at hT ⊢
+          exact ⟨w, hT, rfl⟩
+    · rintro ⟨z, hz_nn, hz_ac, hz_sum, hz_cov⟩
+      refine ⟨fun S => z (mapFin S), fun S => hz_nn _, ?_, ?_, ?_⟩
+      · intro S hpos
+        exact (hmap_ac S).2 (hz_ac _ hpos)
+      · rw [Equiv.sum_comp mapFin z]; exact hz_sum
+      · intro v
+        have hcov := hz_cov (e v)
+        refine hcov.trans_eq ?_
+        refine Finset.sum_bij (fun T _ => mapFin.symm T) ?_ ?_ ?_ (fun T _ => by simp)
+        · intro T hT
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and, mapFin, Equiv.finsetCongr_symm,
+            Equiv.finsetCongr_apply, Finset.mem_map] at hT ⊢
+          exact ⟨e v, hT, e.symm_apply_apply v⟩
+        · intro T₁ _ T₂ _ h; exact mapFin.symm.injective h
+        · intro S hS
+          refine ⟨mapFin S, ?_, mapFin.symm_apply_apply S⟩
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and, mapFin, Equiv.finsetCongr_apply,
+            Finset.mem_map] at hS ⊢
+          exact ⟨v, hS, rfl⟩
+  apply le_antisymm
+  · rw [← (D.comap e).hasFracAcyclicCover_iff_vecChiF_le, hiff]
+    exact (D.hasFracAcyclicCover_iff_vecChiF_le _).2 le_rfl
+  · rw [← D.hasFracAcyclicCover_iff_vecChiF_le, ← hiff]
+    exact ((D.comap e).hasFracAcyclicCover_iff_vecChiF_le _).2 le_rfl
+
+lemma vecChiFWeighted_const {c : ℝ} (hc : 0 < c) :
+    D.vecChiFWeighted (fun _ => c) = c * D.vecChiF := by
+  have hiff : ∀ θ : ℝ, D.HasWeightedFracAcyclicCover (fun _ => c) θ ↔ D.HasFracAcyclicCover (θ / c) := by
+    intro θ
+    constructor
+    · rintro ⟨z, hz_nn, hz_ac, hz_sum, hz_cov⟩
+      refine ⟨fun S => z S / c, fun S => div_nonneg (hz_nn S) hc.le, ?_, ?_, ?_⟩
+      · intro S hpos
+        exact hz_ac S (by rwa [div_pos_iff_of_pos_right hc] at hpos)
+      · rw [← Finset.sum_div]; exact div_le_div_of_nonneg_right hz_sum hc.le
+      · intro v
+        rw [← Finset.sum_div, le_div_iff₀ hc, one_mul]
+        exact hz_cov v
+    · rintro ⟨z, hz_nn, hz_ac, hz_sum, hz_cov⟩
+      refine ⟨fun S => c * z S, fun S => mul_nonneg hc.le (hz_nn S), ?_, ?_, ?_⟩
+      · intro S hpos
+        exact hz_ac S (pos_of_mul_pos_right hpos hc.le)
+      · rw [← Finset.mul_sum]; exact (le_div_iff₀ hc).1 hz_sum |>.trans_eq' (mul_comm _ _)
+      · intro v
+        rw [← Finset.mul_sum]
+        calc c = c * 1 := (mul_one c).symm
+          _ ≤ c * ∑ S ∈ Finset.univ.filter (fun S : Finset V => v ∈ S), z S :=
+            mul_le_mul_of_nonneg_left (hz_cov v) hc.le
+  apply le_antisymm
+  · rw [← D.hasWeightedFracAcyclicCover_iff_vecChiFWeighted_le (fun _ => hc.le), hiff,
+      mul_div_cancel_left₀ _ hc.ne']
+    exact (D.hasFracAcyclicCover_iff_vecChiF_le _).2 le_rfl
+  · have h1 : D.HasFracAcyclicCover (D.vecChiFWeighted (fun _ => c) / c) :=
+      (hiff _).1 ((D.hasWeightedFracAcyclicCover_iff_vecChiFWeighted_le (fun _ => hc.le) _).2 le_rfl)
+    have h2 : D.vecChiF ≤ D.vecChiFWeighted (fun _ => c) / c :=
+      (D.hasFracAcyclicCover_iff_vecChiF_le _).1 h1
+    exact (le_div_iff₀ hc).1 h2 |>.trans_eq' (mul_comm _ _)
+
+/-- **Coverage Transfer from Asymmetric Fractional Acyclic Cover:**
+If `D.asym` has a fractional acyclic cover of weight `θ > 0`, then `D.HasCovGe (1 / θ)`. -/
+theorem hasCovGe_inv_of_asym_hasFracAcyclicCover {θ : ℝ} (hθ : 0 < θ)
+    (hcov : D.asym.HasFracAcyclicCover θ) :
+    D.HasCovGe (1 / θ) := by
+  rcases hcov with ⟨z, hz_nn, hz_ac, hz_sum, hz_cov⟩
+  intro f hf
+  let qks : Finset (Finset V) := Finset.univ.filter D.IsQuasiKernel
+  obtain ⟨Q₀, hQ₀⟩ := D.chvatal_lovasz_exists_qk
+  obtain ⟨Qmax, hQmax_mem, hQmax⟩ :=
+    qks.exists_max_image (fun Q => ∑ v ∈ D.closedIn Q, f v)
+      ⟨Q₀, Finset.mem_filter.2 ⟨Finset.mem_univ _, hQ₀⟩⟩
+  have hQmax_qk : D.IsQuasiKernel Qmax := (Finset.mem_filter.1 hQmax_mem).2
+  refine ⟨Qmax, hQmax_qk, ?_⟩
+  have hsum_le : ∑ v : V, f v ≤ ∑ S : Finset V, z S * (∑ v ∈ S, f v) := by
+    calc ∑ v : V, f v
+        ≤ ∑ v : V, f v * (∑ S ∈ Finset.univ.filter (fun S : Finset V => v ∈ S), z S) := by
+          refine Finset.sum_le_sum fun v _ => ?_
+          calc f v = f v * 1 := (mul_one _).symm
+            _ ≤ f v * (∑ S ∈ Finset.univ.filter (fun S : Finset V => v ∈ S), z S) :=
+              mul_le_mul_of_nonneg_left (hz_cov v) (hf v)
+      _ = ∑ v : V, ∑ S : Finset V, if v ∈ S then z S * f v else 0 := by
+          refine Finset.sum_congr rfl fun v _ => ?_
+          rw [Finset.mul_sum, Finset.sum_filter]
+          refine Finset.sum_congr rfl fun S _ => by split_ifs <;> ring
+      _ = ∑ S : Finset V, ∑ v : V, if v ∈ S then z S * f v else 0 := Finset.sum_comm
+      _ = ∑ S : Finset V, z S * (∑ v ∈ S, f v) := by
+          refine Finset.sum_congr rfl fun S _ => ?_
+          rw [Finset.mul_sum, ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
+  have hterm_le : ∀ S : Finset V, z S * (∑ v ∈ S, f v) ≤ z S * (∑ v ∈ D.closedIn Qmax, f v) := by
+    intro S
+    by_cases hpos : 0 < z S
+    · have hKP : D.IsKP S := D.isKP_of_asym_isAcyclicSet (hz_ac S hpos)
+      obtain ⟨Q, hQ, hSQ, _⟩ := D.target_lemma hKP
+      have h1 : ∑ v ∈ S, f v ≤ ∑ v ∈ D.closedIn Q, f v :=
+        Finset.sum_le_sum_of_subset_of_nonneg hSQ fun v _ _ => hf v
+      have h2 : ∑ v ∈ D.closedIn Q, f v ≤ ∑ v ∈ D.closedIn Qmax, f v :=
+        hQmax Q (Finset.mem_filter.2 ⟨Finset.mem_univ _, hQ⟩)
+      exact mul_le_mul_of_nonneg_left (h1.trans h2) hpos.le
+    · have hz0 : z S = 0 := le_antisymm (le_of_not_gt hpos) (hz_nn S)
+      simp [hz0]
+  have hbound : ∑ v : V, f v ≤ θ * (∑ v ∈ D.closedIn Qmax, f v) := by
+    have hM_nn : 0 ≤ ∑ v ∈ D.closedIn Qmax, f v := Finset.sum_nonneg fun v _ => hf v
+    calc ∑ v : V, f v
+        ≤ ∑ S : Finset V, z S * (∑ v ∈ S, f v) := hsum_le
+      _ ≤ ∑ S : Finset V, z S * (∑ v ∈ D.closedIn Qmax, f v) :=
+          Finset.sum_le_sum fun S _ => hterm_le S
+      _ = (∑ S : Finset V, z S) * (∑ v ∈ D.closedIn Qmax, f v) := (Finset.sum_mul _ _ _).symm
+      _ ≤ θ * (∑ v ∈ D.closedIn Qmax, f v) := mul_le_mul_of_nonneg_right hz_sum hM_nn
+  rw [one_div_mul_eq_div, div_le_iff₀ hθ]
+  linarith
+
+theorem hasCovGe_inv_of_hasFracAcyclicCover {θ : ℝ} (hθ : 0 < θ)
+    (hcov : D.HasFracAcyclicCover θ) :
+    D.HasCovGe (1 / θ) :=
+  D.hasCovGe_inv_of_asym_hasFracAcyclicCover hθ
+    (subdigraph_hasFracAcyclicCover (D₁ := D.asym) (D₂ := D) (fun _ _ h => h.1) hcov)
+
+/-- **Universal Fractional-Dichromatic Coverage Lower Bound (Asymmetric Form):**
+On every nonempty finite loopless digraph `D`, `1 / D.asym.vecChiF ≤ D.gammaCov`. -/
+theorem inv_vecChiF_asym_le_gammaCov [Nonempty V] :
+    1 / D.asym.vecChiF ≤ D.gammaCov := by
+  rw [← D.hasCovGe_iff_le_gammaCov]
+  exact D.hasCovGe_inv_of_asym_hasFracAcyclicCover D.asym.vecChiF_pos
+    ((D.asym.hasFracAcyclicCover_iff_vecChiF_le _).2 le_rfl)
+
+/-- **Universal Fractional-Dichromatic Coverage Lower Bound:**
+On every nonempty finite loopless digraph `D`, `1 / D.vecChiF ≤ D.gammaCov`. -/
+theorem inv_vecChiF_le_gammaCov [Nonempty V] :
+    1 / D.vecChiF ≤ D.gammaCov := by
+  rw [← D.hasCovGe_iff_le_gammaCov]
+  exact D.hasCovGe_inv_of_hasFracAcyclicCover D.vecChiF_pos
+    ((D.hasFracAcyclicCover_iff_vecChiF_le _).2 le_rfl)
+
+end VecChiFDefs
+
+/-! ### Exact Fractional Dichromatic Substitution Theorem -/
+
+section VecChiFSubstitution
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {α : ι → Type*} [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)]
+
+omit [Fintype ι] in
+/-- Exact characterization of induced acyclic sets in a lexicographic substitution `B[H]`:
+`U` is acyclic in `B[H]` iff its base support `projSupport U` is acyclic in `B` and every nonempty
+fiber slice `fiberSlice U i` is acyclic in `H i`. -/
+theorem lex_isAcyclicSet_iff (B : Digraph ι) (H : ∀ i, Digraph (α i)) (U : Finset (Σ i, α i)) :
+    (B.lex H).IsAcyclicSet U ↔
+      B.IsAcyclicSet (projSupport U) ∧ ∀ i ∈ projSupport U, (H i).IsAcyclicSet (fiberSlice U i) := by
+  let S := projSupport U
+  constructor
+  · intro hU
+    refine ⟨?_, ?_⟩
+    · intro i hiS htr
+      have hrep : ∀ j : ι, j ∈ S → ∃ u : α j, (⟨j, u⟩ : Σ k, α k) ∈ U :=
+        fun j hj => mem_projSupport.1 hj
+      let pick : ∀ j : ι, j ∈ S → α j := fun j hj => (hrep j hj).choose
+      have hpick : ∀ (j : ι) (hj : j ∈ S), (⟨j, pick j hj⟩ : Σ k, α k) ∈ U :=
+        fun j hj => (hrep j hj).choose_spec
+      have hlift : ∀ a b : ι,
+          Relation.TransGen (fun x y => x ∈ S ∧ y ∈ S ∧ B.adj x y) a b →
+          ∃ ha : a ∈ S, ∃ hb : b ∈ S,
+            Relation.TransGen (fun x y => x ∈ U ∧ y ∈ U ∧ (B.lex H).adj x y)
+              ⟨a, pick a ha⟩ ⟨b, pick b hb⟩ := by
+        intro a b h
+        induction h with
+        | single hab =>
+          exact ⟨hab.1, hab.2.1,
+            Relation.TransGen.single ⟨hpick _ hab.1, hpick _ hab.2.1, Or.inl hab.2.2⟩⟩
+        | tail _ hbc ih =>
+          rcases ih with ⟨ha, hb, hwalk⟩
+          exact ⟨ha, hbc.2.1, hwalk.tail ⟨hpick _ hb, hpick _ hbc.2.1, Or.inl hbc.2.2⟩⟩
+      obtain ⟨ha, hb, hwalk⟩ := hlift i i htr
+      exact hU ⟨i, pick i ha⟩ (hpick i ha) hwalk
+    · intro i _ u hu htr
+      have hlift : ∀ a b : α i,
+          Relation.TransGen (fun x y => x ∈ fiberSlice U i ∧ y ∈ fiberSlice U i ∧ (H i).adj x y) a b →
+          Relation.TransGen (fun x y => x ∈ U ∧ y ∈ U ∧ (B.lex H).adj x y) ⟨i, a⟩ ⟨i, b⟩ := by
+        intro a b h
+        induction h with
+        | single hab =>
+          exact Relation.TransGen.single
+            ⟨mem_fiberSlice.1 hab.1, mem_fiberSlice.1 hab.2.1, Or.inr ⟨rfl, hab.2.2⟩⟩
+        | tail _ hbc ih =>
+          exact ih.tail ⟨mem_fiberSlice.1 hbc.1, mem_fiberSlice.1 hbc.2.1, Or.inr ⟨rfl, hbc.2.2⟩⟩
+      exact hU ⟨i, u⟩ (mem_fiberSlice.1 hu) (hlift u u htr)
+  · rintro ⟨hBS, hH⟩ x hxU htr
+    have hsplit : ∀ a b : Σ i, α i,
+        Relation.TransGen (fun y z => y ∈ U ∧ z ∈ U ∧ (B.lex H).adj y z) a b →
+        (∃ heq : a.1 = b.1,
+          Relation.TransGen (fun u v => u ∈ fiberSlice U b.1 ∧ v ∈ fiberSlice U b.1 ∧ (H b.1).adj u v)
+            (heq ▸ a.2) b.2) ∨
+        Relation.TransGen (fun i j => i ∈ S ∧ j ∈ S ∧ B.adj i j) a.1 b.1 := by
+      intro a b h
+      induction h with
+      | @single b' hab =>
+        rcases hab with ⟨ha, hb, hB | ⟨heq, hHadj⟩⟩
+        · exact Or.inr (Relation.TransGen.single
+            ⟨mem_projSupport.2 ⟨a.2, ha⟩, mem_projSupport.2 ⟨b'.2, hb⟩, hB⟩)
+        · refine Or.inl ⟨heq, Relation.TransGen.single ⟨?_, mem_fiberSlice.2 hb, hHadj⟩⟩
+          rcases a with ⟨ia, ua⟩
+          rcases b' with ⟨ib, ub⟩
+          dsimp only at heq
+          subst heq
+          exact mem_fiberSlice.2 ha
+      | @tail z y _ hzy ih =>
+        rcases hzy with ⟨hz, hy, hB | ⟨heq2, hHadj⟩⟩
+        · rcases ih with ⟨heq1, _⟩ | hBwalk
+          · exact Or.inr (Relation.TransGen.single
+              ⟨heq1 ▸ mem_projSupport.2 ⟨z.2, hz⟩, mem_projSupport.2 ⟨y.2, hy⟩, heq1 ▸ hB⟩)
+          · exact Or.inr (hBwalk.tail ⟨mem_projSupport.2 ⟨z.2, hz⟩, mem_projSupport.2 ⟨y.2, hy⟩, hB⟩)
+        · rcases ih with ⟨heq1, hHwalk⟩ | hBwalk
+          · refine Or.inl ⟨heq1.trans heq2, ?_⟩
+            rcases a with ⟨ia, ua⟩
+            rcases z with ⟨iz, uz⟩
+            rcases y with ⟨iy, uy⟩
+            dsimp only at heq1 heq2 hHwalk hHadj
+            subst heq1; subst heq2
+            exact hHwalk.tail ⟨mem_fiberSlice.2 hz, mem_fiberSlice.2 hy, hHadj⟩
+          · exact Or.inr (heq2 ▸ hBwalk)
+    rcases hsplit x x htr with ⟨_, hHcyc⟩ | hBcyc
+    · exact hH x.1 (mem_projSupport.2 ⟨x.2, hxU⟩) x.2 (mem_fiberSlice.2 hxU) hHcyc
+    · exact hBS x.1 (mem_projSupport.2 ⟨x.2, hxU⟩) hBcyc
+
+private noncomputable def supportLiftEquiv (S : Finset ι) :
+    {U : Finset (Σ i, α i) // projSupport U = S} ≃
+      (∀ i : {i // i ∈ S}, {R : Finset (α i.1) // R.Nonempty}) where
+  toFun U := fun i => ⟨fiberSlice U.1 i.1, fiberSlice_nonempty_iff.2 (U.2.symm ▸ i.2)⟩
+  invFun f :=
+    let F : ∀ i, Finset (α i) := fun i => if h : i ∈ S then (f ⟨i, h⟩).1 else ∅
+    have hne : ∀ i ∈ S, (F i).Nonempty := fun i hi => by
+      dsimp only [F]; simp only [hi, ↓reduceDIte]; exact (f ⟨i, hi⟩).2
+    ⟨S.sigma F, projSupport_sigma_eq hne⟩
+  left_inv U := by
+    apply Subtype.ext
+    ext ⟨i, u⟩
+    simp only [Finset.mem_sigma]
+    constructor
+    · rintro ⟨hiS, hu⟩
+      simp only [hiS, ↓reduceDIte, mem_fiberSlice] at hu
+      exact hu
+    · intro huU
+      have hiS : i ∈ S := U.2 ▸ mem_projSupport.2 ⟨u, huU⟩
+      exact ⟨hiS, by simp [hiS, huU]⟩
+  right_inv f := by
+    funext i
+    apply Subtype.ext
+    dsimp only
+    rw [fiberSlice_sigma_eq i.2]
+    simp [i.2]
+
+/-- **Exact Fractional Dichromatic Substitution Feasibility Equivalence:**
+For any finite loopless base `B` and nonempty finite loopless fibers `H i`, a real threshold `θ`
+is achievable as a fractional acyclic cover of `B[H]` if and only if it is achievable as a
+weighted fractional acyclic cover of `B` with vertex demands `p_i = vecChiF(H_i)`. -/
+theorem lex_hasFracAcyclicCover_iff [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i)) (θ : ℝ) :
+    (B.lex H).HasFracAcyclicCover θ ↔
+      B.HasWeightedFracAcyclicCover (fun i => (H i).vecChiF) θ := by
+  constructor
+  · rintro ⟨w, hw_nn, hw_ac, hw_sum, hw_cov⟩
+    let z : Finset ι → ℝ := fun S =>
+      ∑ U ∈ Finset.univ.filter (fun U : Finset (Σ i, α i) => projSupport U = S), w U
+    refine ⟨z, fun S => Finset.sum_nonneg fun U _ => hw_nn U, ?_, ?_, ?_⟩
+    · intro S hpos
+      have hex : ∃ U ∈ Finset.univ.filter (fun U : Finset (Σ i, α i) => projSupport U = S), 0 < w U := by
+        by_contra hall
+        push Not at hall
+        have hz0 : z S ≤ 0 := Finset.sum_nonpos fun U hU => hall U hU
+        linarith
+      obtain ⟨U, hU, hUpos⟩ := hex
+      have hproj : projSupport U = S := (Finset.mem_filter.1 hU).2
+      exact hproj ▸ ((lex_isAcyclicSet_iff B H U).1 (hw_ac U hUpos)).1
+    · have htot : ∑ S : Finset ι, z S = ∑ U : Finset (Σ i, α i), w U := by
+        dsimp only [z]
+        exact Finset.sum_fiberwise_of_maps_to (g := projSupport) (fun _ _ => Finset.mem_univ _) w
+      rw [htot]
+      exact hw_sum
+    · intro i
+      rw [← (H i).hasFracAcyclicCover_iff_vecChiF_le]
+      let wi : Finset (α i) → ℝ := fun R =>
+        ∑ U ∈ Finset.univ.filter (fun U : Finset (Σ j, α j) => i ∈ projSupport U ∧ fiberSlice U i = R), w U
+      refine ⟨wi, fun R => Finset.sum_nonneg fun U _ => hw_nn U, ?_, ?_, ?_⟩
+      · intro R hpos
+        have hex : ∃ U ∈ Finset.univ.filter
+            (fun U : Finset (Σ j, α j) => i ∈ projSupport U ∧ fiberSlice U i = R), 0 < w U := by
+          by_contra hall
+          push Not at hall
+          have h0 : wi R ≤ 0 := Finset.sum_nonpos fun U hU => hall U hU
+          linarith
+        obtain ⟨U, hU, hUpos⟩ := hex
+        rcases (Finset.mem_filter.1 hU).2 with ⟨hiU, hR⟩
+        exact hR ▸ ((lex_isAcyclicSet_iff B H U).1 (hw_ac U hUpos)).2 i hiU
+      · have h1 : ∑ R : Finset (α i), wi R =
+            ∑ U ∈ Finset.univ.filter (fun U : Finset (Σ j, α j) => i ∈ projSupport U), w U := by
+          dsimp only [wi]
+          have hfilt : ∀ R : Finset (α i),
+              Finset.univ.filter (fun U : Finset (Σ j, α j) => i ∈ projSupport U ∧ fiberSlice U i = R) =
+              (Finset.univ.filter (fun U : Finset (Σ j, α j) => i ∈ projSupport U)).filter
+                (fun U => fiberSlice U i = R) := by
+            intro R; ext U; simp
+          simp_rw [hfilt]
+          exact Finset.sum_fiberwise_of_maps_to
+            (s := Finset.univ.filter (fun U : Finset (Σ j, α j) => i ∈ projSupport U))
+            (t := Finset.univ) (g := fun U => fiberSlice U i) (f := w)
+            (fun _ _ => Finset.mem_univ _)
+        have h2 : ∑ S ∈ Finset.univ.filter (fun S : Finset ι => i ∈ S), z S =
+            ∑ U ∈ Finset.univ.filter (fun U : Finset (Σ j, α j) => i ∈ projSupport U), w U := by
+          dsimp only [z]
+          have hfilt : ∀ S ∈ Finset.univ.filter (fun S : Finset ι => i ∈ S),
+              Finset.univ.filter (fun U : Finset (Σ j, α j) => projSupport U = S) =
+              (Finset.univ.filter (fun U : Finset (Σ j, α j) => i ∈ projSupport U)).filter
+                (fun U => projSupport U = S) := by
+            intro S hS; ext U
+            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hS ⊢
+            exact ⟨fun h => ⟨h.symm ▸ hS, h⟩, fun h => h.2⟩
+          rw [Finset.sum_congr rfl fun S hS => by rw [hfilt S hS]]
+          exact Finset.sum_fiberwise_of_maps_to
+            (s := Finset.univ.filter (fun U : Finset (Σ j, α j) => i ∈ projSupport U))
+            (t := Finset.univ.filter (fun S : Finset ι => i ∈ S))
+            (g := projSupport) (f := w)
+            (fun U hU => Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 hU).2⟩)
+        rw [h1, h2]
+      · intro u
+        have hcov := hw_cov ⟨i, u⟩
+        refine hcov.trans_eq ?_
+        have h1 : ∑ R ∈ Finset.univ.filter (fun R : Finset (α i) => u ∈ R), wi R =
+            ∑ U ∈ Finset.univ.filter (fun U : Finset (Σ j, α j) => (⟨i, u⟩ : Σ j, α j) ∈ U), w U := by
+          dsimp only [wi]
+          have hfilt : ∀ R ∈ Finset.univ.filter (fun R : Finset (α i) => u ∈ R),
+              Finset.univ.filter (fun U : Finset (Σ j, α j) => i ∈ projSupport U ∧ fiberSlice U i = R) =
+              (Finset.univ.filter (fun U : Finset (Σ j, α j) => (⟨i, u⟩ : Σ j, α j) ∈ U)).filter
+                (fun U => fiberSlice U i = R) := by
+            intro R hR; ext U
+            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hR ⊢
+            constructor
+            · rintro ⟨_, hEq⟩
+              exact ⟨mem_fiberSlice.1 (hEq.symm ▸ hR), hEq⟩
+            · rintro ⟨hmem, hEq⟩
+              exact ⟨mem_projSupport.2 ⟨u, hmem⟩, hEq⟩
+          rw [Finset.sum_congr rfl fun R hR => by rw [hfilt R hR]]
+          exact Finset.sum_fiberwise_of_maps_to
+            (s := Finset.univ.filter (fun U : Finset (Σ j, α j) => (⟨i, u⟩ : Σ j, α j) ∈ U))
+            (t := Finset.univ.filter (fun R : Finset (α i) => u ∈ R))
+            (g := fun U => fiberSlice U i) (f := w)
+            (fun U hU => Finset.mem_filter.2 ⟨Finset.mem_univ _, mem_fiberSlice.2 (Finset.mem_filter.1 hU).2⟩)
+        exact h1.symm
+  · rintro ⟨z, hz_nn, hz_ac, hz_sum, hz_cov⟩
+    have hex : ∀ i : ι, ∃ y : Finset (α i) → ℝ,
+        (∀ R, 0 ≤ y R) ∧ y ∅ = 0 ∧ (∀ R, 0 < y R → (H i).IsAcyclicSet R) ∧
+        (∑ R : Finset (α i), y R = (H i).vecChiF) ∧
+        (∀ u : α i, 1 ≤ ∑ R ∈ Finset.univ.filter (fun R : Finset (α i) => u ∈ R), y R) :=
+      fun i => (H i).exists_optimal_weightedFracAcyclicCover (p := fun _ => 1) (fun _ => zero_le_one)
+    choose y hy_nn hy_empty hy_ac hy_sum hy_cov using hex
+    let q : ∀ i : ι, Finset (α i) → ℝ := fun i R => y i R / (H i).vecChiF
+    have hq_nn : ∀ i R, 0 ≤ q i R := fun i R => div_nonneg (hy_nn i R) (H i).vecChiF_pos.le
+    have hq_empty : ∀ i, q i ∅ = 0 := fun i => by simp [q, hy_empty i]
+    have hq_sum_ne : ∀ i : ι, (∑ R : {R : Finset (α i) // R.Nonempty}, q i R.1) = 1 := by
+      intro i
+      have h1 : ∑ R : {R : Finset (α i) // R.Nonempty}, q i R.1 = ∑ R : Finset (α i), q i R := by
+        rw [← Finset.sum_subtype (p := Finset.Nonempty) (Finset.univ.filter Finset.Nonempty)
+          (fun R => by simp) (fun R => q i R)]
+        refine Finset.sum_subset (Finset.subset_univ _) fun R _ hnot => ?_
+        have hE : R = ∅ := by
+          rw [Finset.mem_filter] at hnot
+          exact Finset.not_nonempty_iff_eq_empty.1 fun hne => hnot ⟨Finset.mem_univ _, hne⟩
+        rw [hE, hq_empty i]
+      rw [h1]
+      dsimp only [q]
+      rw [← Finset.sum_div, hy_sum i, div_self (H i).vecChiF_pos.ne']
+    let w : Finset (Σ i, α i) → ℝ := fun U =>
+      z (projSupport U) * ∏ i ∈ projSupport U, q i (fiberSlice U i)
+    refine ⟨w, fun U => mul_nonneg (hz_nn _) (Finset.prod_nonneg fun i _ => hq_nn i _), ?_, ?_, ?_⟩
+    · intro U hpos
+      rw [lex_isAcyclicSet_iff]
+      have hzpos : 0 < z (projSupport U) := by
+        by_contra hle
+        have hz0 : z (projSupport U) = 0 := le_antisymm (le_of_not_gt hle) (hz_nn _)
+        dsimp only [w] at hpos; rw [hz0, zero_mul] at hpos; linarith
+      refine ⟨hz_ac _ hzpos, fun i hi => ?_⟩
+      have hqpos : 0 < q i (fiberSlice U i) := by
+        by_contra hle
+        have hq0 : q i (fiberSlice U i) = 0 := le_antisymm (le_of_not_gt hle) (hq_nn i _)
+        have hprod0 : ∏ j ∈ projSupport U, q j (fiberSlice U j) = 0 :=
+          Finset.prod_eq_zero hi hq0
+        dsimp only [w] at hpos; rw [hprod0, mul_zero] at hpos; linarith
+      exact hy_ac i _ (by rwa [div_pos_iff_of_pos_right (H i).vecChiF_pos] at hqpos)
+    · have hfib : ∀ S : Finset ι,
+          ∑ U ∈ Finset.univ.filter (fun U : Finset (Σ i, α i) => projSupport U = S), w U = z S := by
+        intro S
+        have h1 : ∑ U ∈ Finset.univ.filter (fun U : Finset (Σ i, α i) => projSupport U = S), w U =
+            ∑ U : {U : Finset (Σ i, α i) // projSupport U = S},
+              z S * ∏ i : {i // i ∈ S}, q i.1 (fiberSlice U.1 i.1) := by
+          rw [Finset.sum_subtype (p := fun U => projSupport U = S)
+            (Finset.univ.filter (fun U : Finset (Σ i, α i) => projSupport U = S))
+            (fun U => by simp) w]
+          refine Finset.sum_congr rfl fun U _ => ?_
+          dsimp only [w]
+          rw [U.2, Finset.prod_coe_sort S (fun i => q i (fiberSlice U.1 i))]
+        rw [h1, ← Finset.mul_sum]
+        have hsum_eq :
+            (∑ U : {U : Finset (Σ i, α i) // projSupport U = S},
+              ∏ i : {i // i ∈ S}, q i.1 (fiberSlice U.1 i.1)) =
+            ∑ f : ∀ i : {i // i ∈ S}, {R : Finset (α i.1) // R.Nonempty},
+              ∏ i : {i // i ∈ S}, q i.1 (f i).1 :=
+          Fintype.sum_equiv (supportLiftEquiv S) _ _ (fun _ => rfl)
+        rw [hsum_eq,
+          ← Fintype.prod_sum (fun (i : {i // i ∈ S}) (R : {R : Finset (α i.1) // R.Nonempty}) => q i.1 R.1)]
+        have hprod1 : (∏ i : {i // i ∈ S}, ∑ R : {R : Finset (α i.1) // R.Nonempty}, q i.1 R.1) = 1 :=
+          Finset.prod_eq_one fun i _ => hq_sum_ne i.1
+        rw [hprod1, mul_one]
+      have htot : ∑ U : Finset (Σ i, α i), w U = ∑ S : Finset ι, z S := by
+        rw [← Finset.sum_fiberwise_of_maps_to (g := projSupport) (f := w) (fun _ _ => Finset.mem_univ _)]
+        exact Finset.sum_congr rfl fun S _ => hfib S
+      rw [htot]
+      exact hz_sum
+    · intro ⟨i₀, u⟩
+      have hq_u : 1 / (H i₀).vecChiF ≤
+          ∑ R : {R : Finset (α i₀) // R.Nonempty}, if u ∈ R.1 then q i₀ R.1 else 0 := by
+        have h1 : (∑ R : {R : Finset (α i₀) // R.Nonempty}, if u ∈ R.1 then q i₀ R.1 else 0) =
+            ∑ R ∈ Finset.univ.filter (fun R : Finset (α i₀) => u ∈ R), q i₀ R := by
+          rw [← Finset.sum_subtype (p := Finset.Nonempty) (Finset.univ.filter Finset.Nonempty)
+            (fun R => by simp) (fun R => if u ∈ R then q i₀ R else 0), ← Finset.sum_filter]
+          congr 1
+          ext R
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+          exact ⟨fun h => h.2, fun h => ⟨⟨u, h⟩, h⟩⟩
+        rw [h1]
+        dsimp only [q]
+        rw [← Finset.sum_div]
+        exact div_le_div_of_nonneg_right (hy_cov i₀ u) (H i₀).vecChiF_pos.le
+      have hfib_u : ∀ S : Finset ι, i₀ ∈ S →
+          (∑ U ∈ (Finset.univ.filter (fun U : Finset (Σ i, α i) => (⟨i₀, u⟩ : Σ i, α i) ∈ U)).filter
+            (fun U => projSupport U = S), w U) =
+          z S * (∑ R : {R : Finset (α i₀) // R.Nonempty}, if u ∈ R.1 then q i₀ R.1 else 0) := by
+        intro S hi₀S
+        let ψ : ∀ i : {i // i ∈ S}, {R : Finset (α i.1) // R.Nonempty} → ℝ := fun i R =>
+          if h : i.1 = i₀ then (if u ∈ (h ▸ R.1) then q i.1 R.1 else 0) else q i.1 R.1
+        have h1 :
+            (∑ U ∈ (Finset.univ.filter (fun U : Finset (Σ i, α i) => (⟨i₀, u⟩ : Σ i, α i) ∈ U)).filter
+              (fun U => projSupport U = S), w U) =
+            ∑ U : {U : Finset (Σ i, α i) // projSupport U = S},
+              z S * ∏ i : {i // i ∈ S}, ψ i (supportLiftEquiv S U i) := by
+          have hsub : (Finset.univ.filter (fun U : Finset (Σ i, α i) => (⟨i₀, u⟩ : Σ i, α i) ∈ U)).filter
+              (fun U => projSupport U = S) =
+            (Finset.univ.filter (fun U : Finset (Σ i, α i) => projSupport U = S)).filter
+              (fun U => (⟨i₀, u⟩ : Σ i, α i) ∈ U) := by ext U; simp [and_comm]
+          rw [hsub, Finset.sum_filter,
+            Finset.sum_subtype (p := fun U => projSupport U = S)
+              (Finset.univ.filter (fun U : Finset (Σ i, α i) => projSupport U = S))
+              (fun U => by simp) (fun U => if (⟨i₀, u⟩ : Σ i, α i) ∈ U then w U else 0)]
+          refine Finset.sum_congr rfl fun U _ => ?_
+          have hproj : projSupport U.1 = S := U.2
+          let idx : {i // i ∈ S} := ⟨i₀, hi₀S⟩
+          have hprod_eq :
+              (∏ i : {i // i ∈ S}, ψ i ⟨fiberSlice U.1 i.1, fiberSlice_nonempty_iff.2 (hproj.symm ▸ i.2)⟩) =
+              if (⟨i₀, u⟩ : Σ i, α i) ∈ U.1 then ∏ i ∈ S, q i (fiberSlice U.1 i) else 0 := by
+            rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ idx)]
+            have hrest :
+                (∏ i ∈ Finset.univ.erase idx,
+                  ψ i ⟨fiberSlice U.1 i.1, fiberSlice_nonempty_iff.2 (hproj.symm ▸ i.2)⟩) =
+                ∏ i ∈ Finset.univ.erase idx, q i.1 (fiberSlice U.1 i.1) := by
+              refine Finset.prod_congr rfl fun i hi => ?_
+              have hne : i.1 ≠ i₀ := fun h => (Finset.ne_of_mem_erase hi) (Subtype.ext h)
+              simp [ψ, hne]
+            rw [hrest]
+            by_cases huU : (⟨i₀, u⟩ : Σ i, α i) ∈ U.1
+            · have hmem : u ∈ fiberSlice U.1 i₀ := mem_fiberSlice.2 huU
+              simp only [huU, ↓reduceIte, ψ, idx, ↓reduceDIte, hmem]
+              rw [← Finset.prod_coe_sort S (fun i => q i (fiberSlice U.1 i)),
+                ← Finset.mul_prod_erase Finset.univ
+                  (fun i : {i // i ∈ S} => q i.1 (fiberSlice U.1 i.1)) (Finset.mem_univ idx)]
+            · have hmem : u ∉ fiberSlice U.1 i₀ := fun h => huU (mem_fiberSlice.1 h)
+              simp [huU, ψ, idx, hmem]
+          dsimp only [w]
+          change (if (⟨i₀, u⟩ : Σ i, α i) ∈ U.1 then
+              z (projSupport U.1) * ∏ i ∈ projSupport U.1, q i (fiberSlice U.1 i) else 0) =
+            z S * ∏ i : {i // i ∈ S},
+              ψ i ⟨fiberSlice U.1 i.1, fiberSlice_nonempty_iff.2 (hproj.symm ▸ i.2)⟩
+          rw [hprod_eq, hproj]
+          split_ifs <;> ring
+        rw [h1, ← Finset.mul_sum,
+          Fintype.sum_equiv (supportLiftEquiv S) _
+            (fun f => ∏ i : {i // i ∈ S}, ψ i (f i)) (fun _ => rfl),
+          ← Fintype.prod_sum]
+        let idx : {i // i ∈ S} := ⟨i₀, hi₀S⟩
+        rw [Finset.prod_eq_single idx]
+        · simp [ψ, idx]
+        · intro i _ hne
+          have hne' : i.1 ≠ i₀ := fun h => hne (Subtype.ext h)
+          simp [ψ, hne', hq_sum_ne i.1]
+        · intro h; exact absurd (Finset.mem_univ idx) h
+      have htot_u :
+          ∑ U ∈ Finset.univ.filter (fun U : Finset (Σ i, α i) => (⟨i₀, u⟩ : Σ i, α i) ∈ U), w U =
+          (∑ S ∈ Finset.univ.filter (fun S : Finset ι => i₀ ∈ S), z S) *
+            (∑ R : {R : Finset (α i₀) // R.Nonempty}, if u ∈ R.1 then q i₀ R.1 else 0) := by
+        rw [← Finset.sum_fiberwise_of_maps_to
+          (s := Finset.univ.filter (fun U : Finset (Σ i, α i) => (⟨i₀, u⟩ : Σ i, α i) ∈ U))
+          (t := Finset.univ.filter (fun S : Finset ι => i₀ ∈ S))
+          (g := projSupport) (f := w)
+          (fun U hU => Finset.mem_filter.2 ⟨Finset.mem_univ _, mem_projSupport.2 ⟨u, (Finset.mem_filter.1 hU).2⟩⟩)]
+        rw [Finset.sum_congr rfl fun S hS => hfib_u S (Finset.mem_filter.1 hS).2, ← Finset.sum_mul]
+      rw [htot_u]
+      have hcov_i := hz_cov i₀
+      have hS_nn : 0 ≤ ∑ S ∈ Finset.univ.filter (fun S : Finset ι => i₀ ∈ S), z S :=
+        Finset.sum_nonneg fun S _ => hz_nn S
+      have hq_u_nn : 0 ≤ 1 / (H i₀).vecChiF := div_nonneg zero_le_one (H i₀).vecChiF_pos.le
+      calc (1 : ℝ) = (H i₀).vecChiF * (1 / (H i₀).vecChiF) := by
+            field_simp [(H i₀).vecChiF_pos.ne']
+        _ ≤ (∑ S ∈ Finset.univ.filter (fun S : Finset ι => i₀ ∈ S), z S) *
+              (∑ R : {R : Finset (α i₀) // R.Nonempty}, if u ∈ R.1 then q i₀ R.1 else 0) :=
+            mul_le_mul hcov_i hq_u hq_u_nn hS_nn
+
+/-- **Exact Fractional Dichromatic Substitution Theorem:**
+For every finite loopless base `B` and family of nonempty finite loopless fibers `H i`,
+`vecChiF(B[H]) = vecChiFWeighted B (fun i => vecChiF (H i))`. -/
+theorem lex_vecChiF_eq [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i)) :
+    (B.lex H).vecChiF = B.vecChiFWeighted (fun i => (H i).vecChiF) := by
+  have hp : ∀ i, 0 ≤ (H i).vecChiF := fun i => (H i).vecChiF_pos.le
+  apply le_antisymm
+  · rw [← (B.lex H).hasFracAcyclicCover_iff_vecChiF_le, lex_hasFracAcyclicCover_iff]
+    exact (B.hasWeightedFracAcyclicCover_iff_vecChiFWeighted_le hp _).2 le_rfl
+  · rw [← B.hasWeightedFracAcyclicCover_iff_vecChiFWeighted_le hp, ← lex_hasFracAcyclicCover_iff]
+    exact ((B.lex H).hasFracAcyclicCover_iff_vecChiF_le _).2 le_rfl
+
+/-- **Exact Multiplicativity of `vecChiF` under Uniform Lexicographic Blow-Up:**
+For every finite loopless base `B` and nonempty finite loopless fiber `H`,
+`vecChiF(B[H]) = vecChiF(B) * vecChiF(H)`. -/
+theorem prodLex_vecChiF_eq {V W : Type*} [Fintype V] [DecidableEq V]
+    [Fintype W] [DecidableEq W] [Nonempty W]
+    (B : Digraph V) (H : Digraph W) :
+    (B.prodLex H).vecChiF = B.vecChiF * H.vecChiF := by
+  let e : V × W ≃ Σ _ : V, W := (Equiv.sigmaEquivProd V W).symm
+  have hcomap : B.prodLex H = (B.lex (fun _ : V => H)).comap e := by
+    apply Digraph.ext
+    intro ⟨i, u⟩ ⟨j, v⟩
+    simp only [prodLex, comap, lex, e, Equiv.sigmaEquivProd_symm_apply]
+    constructor
+    · rintro (hB | ⟨rfl, hH⟩)
+      · exact Or.inl hB
+      · exact Or.inr ⟨rfl, hH⟩
+    · rintro (hB | ⟨heq, hH⟩)
+      · exact Or.inl hB
+      · subst heq; exact Or.inr ⟨rfl, hH⟩
+  rw [hcomap, comap_vecChiF, lex_vecChiF_eq, B.vecChiFWeighted_const H.vecChiF_pos, mul_comm]
+
+end VecChiFSubstitution
+
+/-! ### Exact Directed-Cycle Fractional Dichromatic Formula (`k ≥ 2`) -/
+
+section DirectedCycleFormula
+
+/-- Directed cycle `C_k` on `Fin k` (`i → i + 1 mod k` for `k ≥ 2`; edgeless for `k ≤ 1`). -/
+def dirCycle (k : ℕ) : Digraph (Fin k) where
+  adj i j := 2 ≤ k ∧ (i.val + 1) % k = j.val
+  loopless i h := by
+    have h1 : 2 ≤ k := h.1
+    have h2 : (i.val + 1) % k = i.val := h.2
+    by_cases hi : i.val + 1 < k
+    · rw [Nat.mod_eq_of_lt hi] at h2; omega
+    · have hi' : i.val + 1 = k := by omega
+      rw [hi', Nat.mod_self] at h2; omega
+
+lemma dirCycle_sinkFree {k : ℕ} (hk : 2 ≤ k) : (dirCycle k).SinkFree := by
+  intro i
+  exact ⟨⟨(i.val + 1) % k, Nat.mod_lt _ (by omega)⟩, hk, rfl⟩
+
+/-- A subset of the directed cycle `C_k` (`k ≥ 2`) is acyclic if and only if it is proper. -/
+theorem dirCycle_isAcyclicSet_iff {k : ℕ} (hk : 2 ≤ k) (S : Finset (Fin k)) :
+    (dirCycle k).IsAcyclicSet S ↔ S ≠ Finset.univ := by
+  constructor
+  · intro hA huniv
+    subst huniv
+    have hwalk : ∀ m : ℕ, 1 ≤ m →
+        Relation.TransGen
+          (fun x y => x ∈ (Finset.univ : Finset (Fin k)) ∧ y ∈ (Finset.univ : Finset (Fin k)) ∧
+            (dirCycle k).adj x y)
+          ⟨0, by omega⟩ ⟨m % k, Nat.mod_lt _ (by omega)⟩ := by
+      intro m
+      induction m with
+      | zero => intro h0; omega
+      | succ m ih =>
+        intro _
+        by_cases hm : m = 0
+        · subst hm
+          exact Relation.TransGen.single ⟨Finset.mem_univ _, Finset.mem_univ _, hk, by simp⟩
+        · refine (ih (by omega)).tail ⟨Finset.mem_univ _, Finset.mem_univ _, hk, ?_⟩
+          simp [Nat.mod_add_mod]
+    have hloop := hwalk k (by omega)
+    simp only [Nat.mod_self] at hloop
+    exact hA ⟨0, by omega⟩ (Finset.mem_univ _) hloop
+  · intro hne
+    obtain ⟨i₀, hi₀⟩ : ∃ i₀ : Fin k, i₀ ∉ S := by
+      by_contra hall; push Not at hall
+      exact hne (Finset.eq_univ_iff_forall.mpr hall)
+    let rank : Fin k → ℕ := fun i => (i.val + k - i₀.val) % k
+    have hstep : ∀ u v : Fin k, u ∈ S → v ∈ S → (dirCycle k).adj u v → rank u < rank v := by
+      intro u v _ hvS hadj
+      have hv_ne : v.val ≠ i₀.val := fun h => hi₀ (Fin.ext h ▸ hvS)
+      have hru := mod_dist_eq i₀.isLt u.isLt
+      have hrv := mod_dist_eq i₀.isLt v.isLt
+      have hvval : v.val = if u.val + 1 < k then u.val + 1 else 0 := by
+        rw [← hadj.2]
+        split_ifs with hlt
+        · exact Nat.mod_eq_of_lt hlt
+        · have : u.val + 1 = k := by omega
+          rw [this, Nat.mod_self]
+      dsimp only [rank]
+      split_ifs at hru hrv hvval <;> omega
+    have hlt_tr : ∀ a b : Fin k,
+        Relation.TransGen (fun x y => x ∈ S ∧ y ∈ S ∧ (dirCycle k).adj x y) a b →
+        rank a < rank b := by
+      intro a b h
+      induction h with
+      | single hab => exact hstep _ _ hab.1 hab.2.1 hab.2.2
+      | tail _ hbc ih => exact ih.trans (hstep _ _ hbc.1 hbc.2.1 hbc.2.2)
+    intro v _ htr
+    exact lt_irrefl (rank v) (hlt_tr v v htr)
+
+/-- Witness that `Finset.univ` on `Fin k` is nonempty whenever `2 ≤ k`. -/
+lemma univ_fin_nonempty {k : ℕ} (hk : 2 ≤ k) : (Finset.univ : Finset (Fin k)).Nonempty :=
+  ⟨⟨0, by omega⟩, Finset.mem_univ _⟩
+
+/-- **Exact Weighted Fractional Dichromatic Formula on Directed Cycles (`k ≥ 2`):**
+For every `k ≥ 2` and every nonnegative demand vector `p : Fin k → ℝ`,
+`vecChiFWeighted (dirCycle k) p = max (max_i p_i) ((∑_i p_i) / (k - 1))`. -/
+theorem dirCycle_vecChiFWeighted_eq {k : ℕ} (hk : 2 ≤ k) {p : Fin k → ℝ} (hp : ∀ i, 0 ≤ p i) :
+    (dirCycle k).vecChiFWeighted p =
+      max (Finset.univ.sup' (univ_fin_nonempty hk) p) ((∑ i : Fin k, p i) / ((k : ℝ) - 1)) := by
+  have hk1_pos : (0 : ℝ) < (k : ℝ) - 1 := by
+    have : (2 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
+    linarith
+  set M : ℝ := Finset.univ.sup' (univ_fin_nonempty hk) p
+  set T : ℝ := max M ((∑ i : Fin k, p i) / ((k : ℝ) - 1))
+  have hM_nn : 0 ≤ M := (hp ⟨0, by omega⟩).trans (Finset.le_sup' p (Finset.mem_univ _))
+  have hT_nn : 0 ≤ T := hM_nn.trans (le_max_left _ _)
+  have hp_le_T : ∀ i : Fin k, p i ≤ T := fun i =>
+    (Finset.le_sup' p (Finset.mem_univ i)).trans (le_max_left _ _)
+  have hsum_le_T : ∑ i : Fin k, p i ≤ ((k : ℝ) - 1) * T := by
+    have h1 : (∑ i : Fin k, p i) / ((k : ℝ) - 1) ≤ T := le_max_right _ _
+    exact (div_le_iff₀ hk1_pos).1 h1 |>.trans_eq (mul_comm _ _)
+  apply le_antisymm
+  · rw [← (dirCycle k).hasWeightedFracAcyclicCover_iff_vecChiFWeighted_le hp]
+    let d : Fin k → ℝ := fun i => T - p i
+    have hd_nn : ∀ i : Fin k, 0 ≤ d i := fun i => sub_nonneg.2 (hp_le_T i)
+    have hsum_d : ∑ i : Fin k, d i = (k : ℝ) * T - ∑ i : Fin k, p i := by
+      simp only [d, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+        nsmul_eq_mul]
+    have hT_le_d : T ≤ ∑ i : Fin k, d i := by linarith
+    let b : Fin k → ℝ := fun i =>
+      if ∑ j : Fin k, d j = 0 then 0 else (T / ∑ j : Fin k, d j) * d i
+    have hb_nn : ∀ i : Fin k, 0 ≤ b i := fun i => by
+      dsimp only [b]
+      split_ifs with h0
+      · exact le_rfl
+      · have hd_pos : 0 < ∑ j : Fin k, d j :=
+          lt_of_le_of_ne (Finset.sum_nonneg fun j _ => hd_nn j) (Ne.symm h0)
+        exact mul_nonneg (div_nonneg hT_nn hd_pos.le) (hd_nn i)
+    have hb_le_d : ∀ i : Fin k, b i ≤ d i := fun i => by
+      dsimp only [b]
+      split_ifs with h0
+      · exact hd_nn i
+      · have hd_pos : 0 < ∑ j : Fin k, d j :=
+          lt_of_le_of_ne (Finset.sum_nonneg fun j _ => hd_nn j) (Ne.symm h0)
+        have hfrac_le : T / ∑ j : Fin k, d j ≤ 1 := (div_le_one hd_pos).2 hT_le_d
+        calc (T / ∑ j : Fin k, d j) * d i ≤ 1 * d i := mul_le_mul_of_nonneg_right hfrac_le (hd_nn i)
+          _ = d i := one_mul _
+    have hb_sum : ∑ i : Fin k, b i = T := by
+      dsimp only [b]
+      by_cases h0 : ∑ j : Fin k, d j = 0
+      · simp only [h0, ↓reduceIte, Finset.sum_const_zero]
+        linarith
+      · simp only [h0, ↓reduceIte, ← Finset.mul_sum]
+        exact div_mul_cancel₀ T h0
+    let z : Finset (Fin k) → ℝ := fun S =>
+      ∑ i : Fin k, if S = Finset.univ.erase i then b i else 0
+    refine ⟨z, fun S => Finset.sum_nonneg fun i _ => by split_ifs; exact hb_nn i; exact le_rfl,
+      ?_, ?_, ?_⟩
+    · intro S hpos
+      rw [dirCycle_isAcyclicSet_iff hk]
+      intro huniv
+      have hz0 : z S = 0 := Finset.sum_eq_zero fun i _ => by
+        have hne : S ≠ Finset.univ.erase i := fun h => by
+          have : i ∈ S := huniv ▸ Finset.mem_univ i
+          rw [h] at this
+          exact Finset.notMem_erase i Finset.univ this
+        simp [hne]
+      linarith
+    · have htot : ∑ S : Finset (Fin k), z S = ∑ i : Fin k, b i := by
+        dsimp only [z]
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [Finset.sum_eq_single (Finset.univ.erase i)]
+        · simp
+        · intro S _ hne; simp [hne]
+        · intro h; exact absurd (Finset.mem_univ _) h
+      rw [htot, hb_sum]
+    · intro j
+      have hcov_eq : ∑ S ∈ Finset.univ.filter (fun S : Finset (Fin k) => j ∈ S), z S =
+          (∑ i : Fin k, b i) - b j := by
+        dsimp only [z]
+        rw [Finset.sum_comm]
+        have hinner : ∀ i : Fin k,
+            (∑ S ∈ Finset.univ.filter (fun S : Finset (Fin k) => j ∈ S),
+              if S = Finset.univ.erase i then b i else 0) =
+            if i = j then 0 else b i := by
+          intro i
+          by_cases hij : i = j
+          · subst hij
+            simp only [↓reduceIte]
+            refine Finset.sum_eq_zero fun S hS => ?_
+            have hne : S ≠ Finset.univ.erase i := fun h => by
+              have hjS : i ∈ S := (Finset.mem_filter.1 hS).2
+              rw [h] at hjS
+              exact Finset.notMem_erase i Finset.univ hjS
+            simp [hne]
+          · simp only [hij, ↓reduceIte]
+            have hmem : Finset.univ.erase i ∈ Finset.univ.filter (fun S : Finset (Fin k) => j ∈ S) :=
+              Finset.mem_filter.2 ⟨Finset.mem_univ _, Finset.mem_erase.2 ⟨Ne.symm hij, Finset.mem_univ j⟩⟩
+            rw [Finset.sum_eq_single (Finset.univ.erase i)]
+            · simp
+            · intro S _ hne; simp [hne]
+            · intro h; exact absurd hmem h
+        rw [Finset.sum_congr rfl fun i _ => hinner i, ← Finset.add_sum_erase _ _ (Finset.mem_univ j)]
+        have hsum_er : ∑ i ∈ Finset.univ.erase j, (if i = j then (0 : ℝ) else b i) =
+            ∑ i ∈ Finset.univ.erase j, b i :=
+          Finset.sum_congr rfl fun i hi => by simp [Finset.ne_of_mem_erase hi]
+        rw [hsum_er, ← Finset.add_sum_erase (Finset.univ : Finset (Fin k)) b (Finset.mem_univ j)]
+        simp only [↓reduceIte, zero_add]
+        ring
+      rw [hcov_eq, hb_sum]
+      have := hb_le_d j
+      dsimp only [d] at this
+      linarith
+  · obtain ⟨z, hz_nn, _, hz_ac, hz_sum, hz_cov⟩ :=
+      (dirCycle k).exists_optimal_weightedFracAcyclicCover hp
+    rw [← hz_sum]
+    apply max_le
+    · refine Finset.sup'_le (univ_fin_nonempty hk) p fun i _ => ?_
+      exact (hz_cov i).trans (Finset.sum_le_univ_sum_of_nonneg hz_nn)
+    · rw [div_le_iff₀ hk1_pos]
+      have hcard_le : ∀ S : Finset (Fin k), 0 < z S → (S.card : ℝ) ≤ (k : ℝ) - 1 := by
+        intro S hpos
+        have hne : S ≠ Finset.univ := (dirCycle_isAcyclicSet_iff hk S).1 (hz_ac S hpos)
+        have hlt : S.card < k := by
+          have := (Finset.card_lt_iff_ne_univ S).2 hne
+          simpa using this
+        have hnat : S.card ≤ k - 1 := by omega
+        have hcast : ((k - 1 : ℕ) : ℝ) = (k : ℝ) - 1 := by rw [Nat.cast_sub (by omega), Nat.cast_one]
+        exact (Nat.cast_le.2 hnat).trans_eq hcast
+      have hsum_cov : ∑ i : Fin k, p i ≤ ∑ S : Finset (Fin k), (S.card : ℝ) * z S := by
+        calc ∑ i : Fin k, p i
+            ≤ ∑ i : Fin k, ∑ S ∈ Finset.univ.filter (fun S : Finset (Fin k) => i ∈ S), z S :=
+              Finset.sum_le_sum fun i _ => hz_cov i
+          _ = ∑ i : Fin k, ∑ S : Finset (Fin k), if i ∈ S then z S else 0 := by
+              refine Finset.sum_congr rfl fun i _ => by rw [Finset.sum_filter]
+          _ = ∑ S : Finset (Fin k), ∑ i : Fin k, if i ∈ S then z S else 0 := Finset.sum_comm
+          _ = ∑ S : Finset (Fin k), (S.card : ℝ) * z S := by
+              refine Finset.sum_congr rfl fun S _ => ?_
+              rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter,
+                Finset.sum_const, nsmul_eq_mul]
+      have hupper : ∑ S : Finset (Fin k), (S.card : ℝ) * z S ≤
+          (∑ S : Finset (Fin k), z S) * ((k : ℝ) - 1) := by
+        rw [Finset.sum_mul]
+        refine Finset.sum_le_sum fun S _ => ?_
+        by_cases hpos : 0 < z S
+        · calc (S.card : ℝ) * z S = z S * (S.card : ℝ) := mul_comm _ _
+            _ ≤ z S * ((k : ℝ) - 1) := mul_le_mul_of_nonneg_left (hcard_le S hpos) hpos.le
+        · have hz0 : z S = 0 := le_antisymm (le_of_not_gt hpos) (hz_nn S)
+          simp [hz0]
+      exact hsum_cov.trans hupper
+
+/-- Exact fractional dichromatic number of a directed cycle `C_k` (`k ≥ 2`): `k / (k - 1)`. -/
+theorem dirCycle_vecChiF_eq {k : ℕ} (hk : 2 ≤ k) :
+    (dirCycle k).vecChiF = (k : ℝ) / ((k : ℝ) - 1) := by
+  rw [vecChiF, dirCycle_vecChiFWeighted_eq hk (fun _ => zero_le_one)]
+  have hsup : Finset.univ.sup' (univ_fin_nonempty hk) (fun _ : Fin k => (1 : ℝ)) = 1 := by
+    apply le_antisymm
+    · exact Finset.sup'_le _ _ fun _ _ => le_rfl
+    · exact Finset.le_sup' (fun _ : Fin k => (1 : ℝ)) (Finset.mem_univ ⟨0, by omega⟩)
+  have hsum : ∑ _i : Fin k, (1 : ℝ) = (k : ℝ) := by simp
+  rw [hsup, hsum, max_eq_right]
+  have hk1_pos : (0 : ℝ) < (k : ℝ) - 1 := by
+    have : (2 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
+    linarith
+  rw [le_div_iff₀ hk1_pos]
+  linarith
+
+/-- **Exact Directed-Cycle Blowup Formula (`k ≥ 2`):**
+For every `k ≥ 2` and every family of nonempty finite loopless fibers `H_0, ..., H_{k-1}`,
+`vecChiF(C_k[H_0, ..., H_{k-1}]) = max (max_i vecChiF(H_i), (∑_i vecChiF(H_i)) / (k - 1))`. -/
+theorem dirCycle_lex_vecChiF_eq {k : ℕ} (hk : 2 ≤ k)
+    {α : Fin k → Type*} [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] [∀ i, Nonempty (α i)]
+    (H : ∀ i : Fin k, Digraph (α i)) :
+    ((dirCycle k).lex H).vecChiF =
+      max (Finset.univ.sup' (univ_fin_nonempty hk) (fun i => (H i).vecChiF))
+          ((∑ i : Fin k, (H i).vecChiF) / ((k : ℝ) - 1)) := by
+  rw [lex_vecChiF_eq, dirCycle_vecChiFWeighted_eq hk (fun i => (H i).vecChiF_pos.le)]
+
+end DirectedCycleFormula
+
+end FractionalDichromatic
 
 end Digraph
 

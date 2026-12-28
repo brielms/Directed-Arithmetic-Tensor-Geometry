@@ -348,7 +348,7 @@ theorem chromatic_hasCovGe (D : Digraph V) {k : ℕ} (hk : 2 ≤ k) (c : V → F
   have hle_sum : ∑ p ∈ pairs, (a p.1 + a p.2) ≤ (pairs.card : ℝ) * (a p₀.1 + a p₀.2) := by
     calc ∑ p ∈ pairs, (a p.1 + a p.2)
         ≤ ∑ _p ∈ pairs, (a p₀.1 + a p₀.2) := Finset.sum_le_sum fun p hp => hmax p hp
-      _ = (pairs.card : ℝ) * (a p₀.1 + a p₀.2) := by simp
+      _ = (pairs.card : ℝ) * (a p₀.1 + a p₀.2) := by rw [Finset.sum_const, nsmul_eq_mul]
   have hge_pair : (2 / (k : ℝ)) * (∑ v : V, f v) ≤ a p₀.1 + a p₀.2 := by
     rw [hsum_pairs, hpairs_card, Nat.cast_mul] at hle_sum
     have hk_pos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast (by omega : 0 < k)
@@ -1613,5 +1613,319 @@ theorem round_hasHalfCovGe_half {n : ℕ} (D : Digraph (Fin n)) (hR : D.IsRound)
           exact ⟨K s₀, hK_qk s₀, by nlinarith⟩
 
 end RoundDigraphs
+
+/-! ## Target-Level Quadruple Strong-Prime Equivalence & Paper 2 Coupled-Polytope Wrappers -/
+
+section StrongPrimeAndPaper2CoupledPolytope
+
+/-- **Target-Level Localized Trimming Equivalence (`ES-QK`):**
+`2 * q_2(D) ≤ n` holds for all finite sink-free digraphs if and only if `HasCovGe D (1 / 2)` holds
+for all finite sink-free digraphs. -/
+theorem sinkFree_hasCovGe_half_iff_q2_le_half :
+    (∀ (n : ℕ) (D : Digraph (Fin n)), D.SinkFree → 2 * D.q2 ≤ n) ↔
+    (∀ (n : ℕ) (D : Digraph (Fin n)), D.SinkFree → D.HasCovGe (1 / 2 : ℝ)) := by
+  constructor
+  · intro h n D hSF
+    exact Digraph.sinkFree_hasCovGe_half_of_forall_q2 h D hSF
+  · intro h n D hSF
+    simpa using D.sinkFree_q2_le_half_of_hasCovGe_half hSF (h n D hSF)
+
+/-- **Target-Level Quadruple Universal Strong-Prime Equivalence (`ES-QK`):**
+The following four universal `ES-QK` assertions over all finite loopless digraphs are equivalent:
+1. **(SF-Q2):** `2 * q_2(D) ≤ |V(D)|` for every finite sink-free digraph `D`;
+2. **(COV-SC):** `HasCovGe D (1 / 2)` for every finite strongly connected digraph `D`;
+3. **(HS-ALL):** `HasHalfCovGe D (1 / 2)` for every finite digraph `D` (sinks allowed);
+4. **(HS-SP):** `HasHalfCovGe D (1 / 2)` for every finite strongly connected prime digraph `D`.
+Derived directly from the parametric Core theorems `universal_strong_prime_affine_equivalence`,
+`universal_sc_cov_equivalence`, blow-up renormalization, and localized trimming. -/
+theorem quadruple_universal_strong_prime_equivalence :
+    let SF_Q2 := ∀ (n : ℕ) (D : Digraph (Fin n)), D.SinkFree → 2 * D.q2 ≤ n
+    let COV_SC := ∀ (n : ℕ) (D : Digraph (Fin n)), D.IsStronglyConnected → D.HasCovGe (1 / 2 : ℝ)
+    let HS_ALL := ∀ (n : ℕ) (D : Digraph (Fin n)), D.HasHalfCovGe (1 / 2 : ℝ)
+    let HS_SP := ∀ (n : ℕ) (D : Digraph (Fin n)),
+      D.IsStronglyConnected → D.IsPrime → D.HasHalfCovGe (1 / 2 : ℝ)
+    (SF_Q2 ↔ COV_SC) ∧ (COV_SC ↔ HS_ALL) ∧ (HS_ALL ↔ HS_SP) := by
+  intro SF_Q2 COV_SC HS_ALL HS_SP
+  have hSF_to_HS : SF_Q2 → HS_ALL := by
+    intro hSF n D
+    apply Digraph.hasHalfCovGe_of_forall_blowup_cov D
+    intro k hk
+    let G := D.prodLex (Digraph.rotTournament k)
+    have hGSF : G.SinkFree :=
+      Digraph.prodLex_sinkFree_of_right D (Digraph.rotTournament_sinkFree hk)
+    exact Digraph.sinkFree_hasCovGe_half_of_forall_q2 hSF G hGSF
+  have hHS_to_COV : HS_ALL → COV_SC := fun h n D _ => D.hasCovGe_of_hasHalfCovGe (h n D)
+  have hCOV_to_SF : COV_SC → SF_Q2 := by
+    intro hCOV n D hSF
+    have hAll : ∀ (m : ℕ) (G : Digraph (Fin m)), G.HasCovGe (1 / 2 : ℝ) :=
+      (Digraph.universal_sc_cov_equivalence (θ := 1 / 2) (by norm_num)).2 hCOV
+    simpa using D.sinkFree_q2_le_half_of_hasCovGe_half hSF (hAll n D)
+  have hHS_iff_SP : HS_ALL ↔ HS_SP :=
+    Digraph.universal_strong_prime_affine_equivalence (lam := 1 / 2) (by norm_num)
+  exact ⟨⟨fun h => hHS_to_COV (hSF_to_HS h), hCOV_to_SF⟩,
+    ⟨fun h => hSF_to_HS (hCOV_to_SF h), hHS_to_COV⟩,
+    hHS_iff_SP⟩
+
+/-- **Paper 2 One-Parameter Affine Coupled-Polytope Substitution Theorem (`λ ∈ [0, 1]`):**
+Exact coupled-polytope equality and attainment for `γ_cov^(λ)(B[H])` on arbitrary nonempty
+lexicographic substitutions `B[H]`. -/
+theorem paper2_affine_coupled_polytope_substitution
+    {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    {α : ι → Type*} [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i)) {lam : ℝ} (hlam0 : 0 ≤ lam) (hlam1 : lam ≤ 1) :
+    (B.lex H).gammaAffineCov lam =
+      sSup {t : ℝ |
+        ∃ (μ : ProbLaw B.QKSub) (π : ∀ i, ProbLaw (H i).QKSub) (σ : ∀ i, ProbLaw (H i).IndepSub),
+          t = Finset.univ.inf' univ_sigma_nonempty fun x : Σ i, α i =>
+            baseInProb B μ x.1 +
+            baseStrictProb B μ x.1 * affineMarginal (H x.1) lam (π x.1) x.2 +
+            baseBypassProb B μ x.1 * affineMarginal (H x.1) lam (σ x.1) x.2} ∧
+    (∃ (μ : ProbLaw B.QKSub) (π : ∀ i, ProbLaw (H i).QKSub) (σ : ∀ i, ProbLaw (H i).IndepSub),
+      ∀ x : Σ i, α i,
+        (B.lex H).gammaAffineCov lam ≤
+          baseInProb B μ x.1 +
+          baseStrictProb B μ x.1 * affineMarginal (H x.1) lam (π x.1) x.2 +
+          baseBypassProb B μ x.1 * affineMarginal (H x.1) lam (σ x.1) x.2) :=
+  ⟨lex_gammaAffineCov_coupled_polytope_eq B H hlam0 hlam1,
+    (lex_gammaAffineCov_coupled_polytope_attained B H hlam0 hlam1).1⟩
+
+/-- **Paper 2 Full-Credit Coupled-Polytope Substitution Theorem (`λ = 1`):**
+Exact coupled-polytope characterization and attainment of `γ_cov(B[H])`. -/
+theorem paper2_full_cov_coupled_polytope_substitution
+    {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    {α : ι → Type*} [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i)) :
+    (B.lex H).gammaCov =
+      sSup {t : ℝ |
+        ∃ (μ : ProbLaw B.QKSub) (π : ∀ i, ProbLaw (H i).QKSub) (σ : ∀ i, ProbLaw (H i).IndepSub),
+          t = Finset.univ.inf' univ_sigma_nonempty fun x : Σ i, α i =>
+            baseInProb B μ x.1 +
+            baseStrictProb B μ x.1 * affineMarginal (H x.1) 1 (π x.1) x.2 +
+            baseBypassProb B μ x.1 * affineMarginal (H x.1) 1 (σ x.1) x.2} ∧
+    (∃ (μ : ProbLaw B.QKSub) (π : ∀ i, ProbLaw (H i).QKSub) (σ : ∀ i, ProbLaw (H i).IndepSub),
+      ∀ x : Σ i, α i,
+        (B.lex H).gammaCov ≤
+          baseInProb B μ x.1 +
+          baseStrictProb B μ x.1 * affineMarginal (H x.1) 1 (π x.1) x.2 +
+          baseBypassProb B μ x.1 * affineMarginal (H x.1) 1 (σ x.1) x.2) := by
+  rw [← (B.lex H).gammaAffineCov_one]
+  exact paper2_affine_coupled_polytope_substitution B H zero_le_one le_rfl
+
+/-- **Paper 2 Half-Credit Coupled-Polytope Substitution Theorem (`λ = 1 / 2`):**
+Exact coupled-polytope characterization and attainment of `γ_cov^(1/2)(B[H])`, closing Paper 2's
+half-self-credit coupled-polytope maximization theorem for arbitrary nonempty fiber-varying
+lexicographic substitutions. -/
+theorem paper2_half_cov_coupled_polytope_substitution
+    {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    {α : ι → Type*} [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] [∀ i, Nonempty (α i)]
+    (B : Digraph ι) (H : ∀ i, Digraph (α i)) :
+    (B.lex H).gammaHalfCov =
+      sSup {t : ℝ |
+        ∃ (μ : ProbLaw B.QKSub) (π : ∀ i, ProbLaw (H i).QKSub) (σ : ∀ i, ProbLaw (H i).IndepSub),
+          t = Finset.univ.inf' univ_sigma_nonempty fun x : Σ i, α i =>
+            baseInProb B μ x.1 +
+            baseStrictProb B μ x.1 * affineMarginal (H x.1) (1 / 2) (π x.1) x.2 +
+            baseBypassProb B μ x.1 * affineMarginal (H x.1) (1 / 2) (σ x.1) x.2} ∧
+    (∃ (μ : ProbLaw B.QKSub) (π : ∀ i, ProbLaw (H i).QKSub) (σ : ∀ i, ProbLaw (H i).IndepSub),
+      ∀ x : Σ i, α i,
+        (B.lex H).gammaHalfCov ≤
+          baseInProb B μ x.1 +
+          baseStrictProb B μ x.1 * affineMarginal (H x.1) (1 / 2) (π x.1) x.2 +
+          baseBypassProb B μ x.1 * affineMarginal (H x.1) (1 / 2) (σ x.1) x.2) := by
+  rw [← (B.lex H).gammaAffineCov_half]
+  exact paper2_affine_coupled_polytope_substitution B H (by norm_num) (by norm_num)
+
+/-- **Paper 2 Uniform Blow-Up Half-Credit Coupled-Polytope Theorem (`B.prodLex H`, `λ = 1 / 2`).** -/
+theorem paper2_prodLex_half_cov_coupled_polytope_substitution
+    {V W : Type*} [Fintype V] [DecidableEq V] [Nonempty V] [Fintype W] [DecidableEq W] [Nonempty W]
+    (B : Digraph V) (H : Digraph W) :
+    (B.prodLex H).gammaHalfCov =
+      sSup {t : ℝ |
+        ∃ (μ : ProbLaw B.QKSub) (π : V → ProbLaw H.QKSub) (σ : V → ProbLaw H.IndepSub),
+          t = Finset.univ.inf' Finset.univ_nonempty fun x : V × W =>
+            baseInProb B μ x.1 +
+            baseStrictProb B μ x.1 * affineMarginal H (1 / 2) (π x.1) x.2 +
+            baseBypassProb B μ x.1 * affineMarginal H (1 / 2) (σ x.1) x.2} :=
+  prodLex_gammaHalfCov_coupled_polytope_eq B H
+
+end StrongPrimeAndPaper2CoupledPolytope
+
+/-! ## Fractional Dichromatic & Directed-Cycle Blowup `ES-QK` Transfer Closures -/
+
+section FractionalDichromaticES
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+
+/-- **`ES-QK` Transfer from Asymmetric Fractional Dichromatic Bound `vecChiF(D.asym) ≤ 2`:**
+Every nonempty sink-free digraph `D` (digons allowed) with `D.asym.vecChiF ≤ 2` satisfies
+`HasCovGe D (1 / 2)`, `1 / 2 ≤ gammaCov D`, and `2 * q_2(D) ≤ |V|`. -/
+theorem es_qk_of_asym_vecChiF_le_two [Nonempty V] (D : Digraph V)
+    (hsf : D.SinkFree) (hchi : D.asym.vecChiF ≤ 2) :
+    D.HasCovGe (1 / 2 : ℝ) ∧ (1 / 2 : ℝ) ≤ D.gammaCov ∧ 2 * D.q2 ≤ Fintype.card V := by
+  have hcov : D.HasCovGe (1 / 2 : ℝ) :=
+    D.hasCovGe_inv_of_asym_hasFracAcyclicCover (by norm_num)
+      ((D.asym.hasFracAcyclicCover_iff_vecChiF_le 2).2 hchi)
+  exact ⟨hcov, (D.hasCovGe_iff_le_gammaCov (1 / 2)).1 hcov,
+    D.sinkFree_q2_le_half_of_hasCovGe_half hsf hcov⟩
+
+/-- **`ES-QK` Transfer from `vecChiF(D) ≤ 2`.** -/
+theorem es_qk_of_vecChiF_le_two [Nonempty V] (D : Digraph V)
+    (hsf : D.SinkFree) (hchi : D.vecChiF ≤ 2) :
+    D.HasCovGe (1 / 2 : ℝ) ∧ (1 / 2 : ℝ) ≤ D.gammaCov ∧ 2 * D.q2 ≤ Fintype.card V :=
+  es_qk_of_asym_vecChiF_le_two D hsf
+    ((vecChiF_mono_subdigraph (D₁ := D.asym) (D₂ := D) (fun _ _ h => h.1)).trans hchi)
+
+/-- **Directed-Cycle Blowup Coverage Transfer (`k ≥ 2`, digons & spanning subdigraphs allowed):**
+If `D.asym` is a spanning subdigraph of `C_k[H_0, ..., H_{k-1}]` (`k ≥ 2`, nonempty fibers `H_i`),
+then setting `T = max (max_i vecChiF(H_i), (∑_i vecChiF(H_i)) / (k - 1))`, we have
+`D.asym.vecChiF ≤ T`, `D.HasCovGe (1 / T)`, and `1 / T ≤ D.gammaCov`. -/
+theorem es_qk_cov_of_asym_subdigraph_dirCycle_lex {k : ℕ} (hk : 2 ≤ k)
+    {α : Fin k → Type*} [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] [∀ i, Nonempty (α i)]
+    (H : ∀ i : Fin k, Digraph (α i))
+    (D : Digraph (Σ i : Fin k, α i))
+    (hsub : ∀ x y, D.asym.adj x y → ((dirCycle k).lex H).adj x y) :
+    let T : ℝ := max (Finset.univ.sup' (univ_fin_nonempty hk) (fun i => (H i).vecChiF))
+      ((∑ i : Fin k, (H i).vecChiF) / ((k : ℝ) - 1))
+    D.asym.vecChiF ≤ T ∧ D.HasCovGe (1 / T) ∧ 1 / T ≤ D.gammaCov := by
+  have : Nonempty (Σ i : Fin k, α i) := ⟨⟨⟨0, by omega⟩, Classical.arbitrary _⟩⟩
+  intro T
+  have hle : D.asym.vecChiF ≤ T := by
+    calc D.asym.vecChiF ≤ ((dirCycle k).lex H).vecChiF := vecChiF_mono_subdigraph hsub
+      _ = T := dirCycle_lex_vecChiF_eq hk H
+  have hTpos : 0 < T := lt_of_lt_of_le D.asym.vecChiF_pos hle
+  have hcov : D.HasCovGe (1 / T) :=
+    D.hasCovGe_inv_of_asym_hasFracAcyclicCover hTpos
+      ((D.asym.hasFracAcyclicCover_iff_vecChiF_le T).2 hle)
+  exact ⟨hle, hcov, (D.hasCovGe_iff_le_gammaCov (1 / T)).1 hcov⟩
+
+/-- **`ES-QK` Directed-Cycle Blowup Closure (`k ≥ 2`, digons & spanning subdigraphs allowed):**
+If `D` is sink-free, `D.asym` is a spanning subdigraph of `C_k[H_0, ..., H_{k-1}]` (`k ≥ 2`),
+every fiber satisfies `vecChiF(H_i) ≤ 2`, and `∑_i vecChiF(H_i) ≤ 2 * (k - 1)`, then
+`D.HasCovGe (1 / 2)`, `1 / 2 ≤ D.gammaCov`, and `2 * D.q2 ≤ |V(D)|`. -/
+theorem es_qk_of_asym_subdigraph_dirCycle_lex {k : ℕ} (hk : 2 ≤ k)
+    {α : Fin k → Type*} [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] [∀ i, Nonempty (α i)]
+    (H : ∀ i : Fin k, Digraph (α i))
+    (D : Digraph (Σ i : Fin k, α i))
+    (hsf : D.SinkFree)
+    (hsub : ∀ x y, D.asym.adj x y → ((dirCycle k).lex H).adj x y)
+    (hfib : ∀ i : Fin k, (H i).vecChiF ≤ 2)
+    (hsum : ∑ i : Fin k, (H i).vecChiF ≤ 2 * ((k : ℝ) - 1)) :
+    D.HasCovGe (1 / 2 : ℝ) ∧ (1 / 2 : ℝ) ≤ D.gammaCov ∧
+      2 * D.q2 ≤ Fintype.card (Σ i : Fin k, α i) := by
+  have : Nonempty (Σ i : Fin k, α i) := ⟨⟨⟨0, by omega⟩, Classical.arbitrary _⟩⟩
+  have hk1_pos : (0 : ℝ) < (k : ℝ) - 1 := by
+    have : (2 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
+    linarith
+  have hT_le2 :
+      max (Finset.univ.sup' (univ_fin_nonempty hk) (fun i => (H i).vecChiF))
+          ((∑ i : Fin k, (H i).vecChiF) / ((k : ℝ) - 1)) ≤ 2 := by
+    apply max_le
+    · exact Finset.sup'_le _ _ fun i _ => hfib i
+    · rw [div_le_iff₀ hk1_pos]; exact hsum
+  have hchi : D.asym.vecChiF ≤ 2 :=
+    (es_qk_cov_of_asym_subdigraph_dirCycle_lex hk H D hsub).1.trans hT_le2
+  exact es_qk_of_asym_vecChiF_le_two D hsf hchi
+
+/-- Direct `ES-QK` closure for any directed-cycle lexicographic blowup `C_k[H_0, ..., H_{k-1}]`
+(`k ≥ 2`) satisfying `vecChiF(H_i) ≤ 2` and `∑_i vecChiF(H_i) ≤ 2 * (k - 1)`. -/
+theorem es_qk_of_dirCycle_lex {k : ℕ} (hk : 2 ≤ k)
+    {α : Fin k → Type*} [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] [∀ i, Nonempty (α i)]
+    (H : ∀ i : Fin k, Digraph (α i))
+    (hfib : ∀ i : Fin k, (H i).vecChiF ≤ 2)
+    (hsum : ∑ i : Fin k, (H i).vecChiF ≤ 2 * ((k : ℝ) - 1)) :
+    ((dirCycle k).lex H).HasCovGe (1 / 2 : ℝ) ∧
+    (1 / 2 : ℝ) ≤ ((dirCycle k).lex H).gammaCov ∧
+    2 * ((dirCycle k).lex H).q2 ≤ Fintype.card (Σ i : Fin k, α i) := by
+  have hsf : ((dirCycle k).lex H).SinkFree := by
+    intro ⟨i, _⟩
+    obtain ⟨j, hij⟩ := dirCycle_sinkFree hk i
+    exact ⟨⟨j, Classical.arbitrary (α j)⟩, Or.inl hij⟩
+  exact es_qk_of_asym_subdigraph_dirCycle_lex hk H ((dirCycle k).lex H) hsf
+    (fun _ _ h => h.1) hfib hsum
+
+/-- Exact evaluation on the 5-vertex tournament `C_3[1, C_3, 1]` via `dirCycle_lex_vecChiF_eq`:
+`vecChiF(C_3[1, C_3, 1]) = 7 / 4`, yielding `HasCovGe (4 / 7)` and `2 * q_2 ≤ 5`. -/
+theorem cycle3_blowup_1_C3_1_vecChiF :
+    let α : Fin 3 → Type := fun i => Fin (if i = 1 then 3 else 1)
+    let H : ∀ i : Fin 3, Digraph (α i) := fun i =>
+      if h : i = 1 then h ▸ dirCycle 3 else Digraph.empty (α i)
+    let D := (dirCycle 3).lex H
+    D.vecChiF = 7 / 4 ∧ D.HasCovGe (4 / 7 : ℝ) ∧ 2 * D.q2 ≤ Fintype.card (Σ i : Fin 3, α i) := by
+  let α : Fin 3 → Type := fun i => Fin (if i = 1 then 3 else 1)
+  have : ∀ i : Fin 3, Nonempty (α i) := fun i => ⟨⟨0, by split_ifs <;> omega⟩⟩
+  let H : ∀ i : Fin 3, Digraph (α i) := fun i =>
+    if h : i = 1 then h ▸ dirCycle 3 else Digraph.empty (α i)
+  have hH_empty : ∀ (i : Fin 3), i ≠ 1 → (H i).vecChiF = 1 := by
+    intro i hi
+    apply le_antisymm
+    · rw [← (H i).hasFracAcyclicCover_iff_vecChiF_le]
+      let f : Finset (α i) → ℝ := fun S => if S = Finset.univ then 1 else 0
+      have hf_nn : ∀ S : Finset (α i), 0 ≤ f S := fun S => by
+        by_cases hS : S = Finset.univ <;> simp [f, hS]
+      refine ⟨f, hf_nn, ?_, ?_, ?_⟩
+      · intro S _ v _ htr
+        have htr_false : ∀ a b : α i,
+            Relation.TransGen (fun x y => x ∈ S ∧ y ∈ S ∧ (H i).adj x y) a b → False := by
+          intro a b h
+          induction h with
+          | single hab =>
+            have hE : H i = Digraph.empty (α i) := by simp [H, hi]
+            have hadj := hab.2.2
+            rw [hE] at hadj
+            exact hadj
+          | tail _ _ ih => exact ih
+        exact htr_false v v htr
+      · dsimp only [f]
+        rw [Finset.sum_ite_eq']
+        simp
+      · intro v
+        have hmem : (Finset.univ : Finset (α i)) ∈
+            Finset.univ.filter (fun S : Finset (α i) => v ∈ S) :=
+          Finset.mem_filter.2 ⟨Finset.mem_univ _, Finset.mem_univ v⟩
+        have h1 : (1 : ℝ) = f Finset.univ := by simp [f]
+        rw [h1]
+        exact Finset.single_le_sum (f := f) (fun S _ => hf_nn S) hmem
+    · exact (H i).one_le_vecChiF
+  have hH0 : (H 0).vecChiF = 1 := hH_empty 0 (by decide)
+  have hH2 : (H 2).vecChiF = 1 := hH_empty 2 (by decide)
+  have hH1 : (H 1).vecChiF = 3 / 2 := by
+    have h1 : H 1 = dirCycle 3 := by simp [H]
+    have hdir := dirCycle_vecChiF_eq (k := 3) (by omega)
+    norm_num at hdir
+    simpa [h1] using hdir
+  have hchi : ((dirCycle 3).lex H).vecChiF = 7 / 4 := by
+    rw [dirCycle_lex_vecChiF_eq (by omega) H]
+    have huniv3 : (Finset.univ : Finset (Fin 3)) = {0, 1, 2} := by decide
+    have hsum : ∑ i : Fin 3, (H i).vecChiF = 7 / 2 := by
+      rw [huniv3]
+      simp [hH0, hH1, hH2]
+      norm_num
+    have hsup : Finset.univ.sup' (univ_fin_nonempty (k := 3) (by omega))
+        (fun i : Fin 3 => (H i).vecChiF) = 3 / 2 := by
+      apply le_antisymm
+      · refine Finset.sup'_le _ _ fun i _ => ?_
+        fin_cases i
+        · change (H 0).vecChiF ≤ 3 / 2; rw [hH0]; norm_num
+        · change (H 1).vecChiF ≤ 3 / 2; rw [hH1]
+        · change (H 2).vecChiF ≤ 3 / 2; rw [hH2]; norm_num
+      · rw [← hH1]
+        exact Finset.le_sup' (fun i : Fin 3 => (H i).vecChiF) (Finset.mem_univ 1)
+    rw [hsum, hsup]
+    norm_num
+  have hcov : ((dirCycle 3).lex H).HasCovGe (4 / 7 : ℝ) := by
+    have h1 := ((dirCycle 3).lex H).hasCovGe_inv_of_hasFracAcyclicCover (θ := 7 / 4) (by norm_num)
+      ((((dirCycle 3).lex H).hasFracAcyclicCover_iff_vecChiF_le (7 / 4)).2 hchi.le)
+    norm_num at h1
+    exact h1
+  have hsf : ((dirCycle 3).lex H).SinkFree := by
+    intro ⟨i, _⟩
+    obtain ⟨j, hij⟩ := dirCycle_sinkFree (k := 3) (by omega) i
+    exact ⟨⟨j, Classical.arbitrary (α j)⟩, Or.inl hij⟩
+  have hq2 : 2 * ((dirCycle 3).lex H).q2 ≤ Fintype.card (Σ i : Fin 3, α i) :=
+    ((dirCycle 3).lex H).sinkFree_q2_le_half_of_hasCovGe_half hsf
+      (((dirCycle 3).lex H).hasCovGe_mono hcov (by norm_num))
+  exact ⟨hchi, hcov, hq2⟩
+
+end FractionalDichromaticES
 
 end DATG.Targets.ES.RenormalizationClosures
