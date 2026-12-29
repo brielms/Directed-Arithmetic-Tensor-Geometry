@@ -31,12 +31,16 @@ import DATG.Core.DegeneratePeeling
 import DATG.Core.RepairSampling
 import DATG.Core.BackwardSeparator
 import DATG.Core.LightCycleCharge
+import DATG.Core.SignedTraversal
+import DATG.Core.OrientationBalance
+import DATG.Core.MapPeriods
+import DATG.Core.MapSectors
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (32 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (36 Purified Engines + Bridges)
 
-Unified root aggregator importing all thirty-two maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all thirty-six maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic` and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
 `[propext, Classical.choice, Quot.sound]`).
@@ -267,7 +271,41 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     (`realWeighted_subdiagonal_order_allQ`, `girth_subdiagonal_order_allQ`,
     `layered_power_sharp_ball_bound_subdiagonal_allS`), and the exact out-prime radius-`2`
     sharpness witness (`exists_outPrime_sharp_radius_two_witness`).
-33. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
+33. `DATG.Core.SignedTraversal`: Pure surface-free signed walk algebra (`stepSrc`, `stepDst`,
+    `stepRev`, `walkK`, `walkA`, `walkR`, `walkK_eq_add`), closed-walk reduction to simple circuits
+    (`split_closed_walk`), additive-group zero-period potential integration
+    (`potential_of_zero_periods`, `exists_ordinary_bit_of_even_R`), period-preserving binary prefix
+    switching (`switchBit`, `IsPrefixH`, `switch_path_sum`), and general 3-way DAG-flip / exact
+    2-of-3 linear-order / simultaneous-dicoloring splitting criteria
+    (`exact_three_orders_of_dag_partition`, `split_of_no_short_link_cycle`,
+    `two_mark_switch_and_split`, `split_of_marked_cost`, `simultaneous_dicoloring_of_marked_sources`).
+34. `DATG.Core.OrientationBalance`: Finite multigraph outdegree realization
+    (`exists_orientation_of_outdeg_demands`), multiplicity-3 crossing-supermodular base-box
+    decomposition bridged to `MatroidIntersection` (`exists_three_crossing_outdeg_decomp`,
+    `exists_even_residual_row_two_groups`), König regular bipartite edge-coloring, arbitrary-
+    multiplicity hierarchical cluster-tree orientation balancing (`ClusterTree`,
+    `exists_hierarchical_balanced_orientations`, `exists_grouped_balanced_orientations`), and
+    grouped even-residual 3-orientation selection (`exists_three_grouped_even_residual`).
+35. `DATG.Core.MapPeriods`: Dual face-load & map-reorientation primitives (`dSrc`, `dDst`,
+    `faceLoad`, `reorientMap`, `reorientFwdEquiv`, `FaceIncident`), exact genus-0 shore-cost
+    identities & avoided-vertex fiber invariance (`exists_shore_of_simple_circuit`), universal
+    loopless digon-free shore bound (`shore_k_ge_three`), zero- and one-mark `ZMod 3` potential
+    dicoloring (`planar_zero_or_one_mark_dicoloring`), two-mark exact 3-way DAG flips & exact
+    2-of-3 linear orders (`planar_two_mark_exact_three_dag_flips`, `planar_two_mark_exact_three_orders`),
+    marked-source dual balance (`marked_dual_balanced`), circulation shore inequality
+    (`shore_k_ge_three_mul_marked_half_cut`), and separated-mark & graph-distance-`≥ 3` exact
+    2-of-3 orders + simultaneous 2-dicoloring
+    (`planar_separated_marks_exact_orders_and_simultaneous_dicoloring`,
+    `planar_dist_three_marks_exact_orders_and_simultaneous_dicoloring`).
+36. `DATG.Core.MapSectors`: Planar cyclic sector decomposition along length-1 and length-2 pole
+    paths (`planar_adjacent_no_common_two_dicoloring`, `planar_lone_common_neighbor_two_dicoloring`,
+    `planar_multi_pillar_two_dicoloring`, `planar_close_poles_two_dicoloring`), unified two-mark
+    acyclic 2-coloring (`planar_two_mark_two_dicoloring`), componentwise unconditional two-mark
+    acyclic 2-coloring (`planar_two_mark_two_dicoloring_uncond`), and separated / distance-`≥ 3`
+    simultaneous precoloring `IsAcyclicColoring _ 2` bridges
+    (`planar_separated_marks_simultaneous_two_dicoloring`,
+    `planar_dist_three_marks_simultaneous_two_dicoloring`).
+37. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
     `HoleRotation`, `Coverage`, `CutFlow.MultiDigraph`, `DirectedConnectivity.CapDigraph`,
     `PlanarDuality.OrientedCombMap`, underlying `SimpleGraph`s, vertex-transitivity, and directed
     girth / `QFree`, plus the four-engine fusion proof of Alon–Tarsi (1992) Planar Bipartite
@@ -276,7 +314,7 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all thirty-two purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all thirty-six purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

@@ -4,7 +4,7 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all thirty-two purified
+Re-exports and witnesses headline kernel-verified theorems across all thirty-six purified
 `DATG.Core` engines and all six populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
 `NL`, `Tuza`, `SNC`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
@@ -3225,6 +3225,538 @@ theorem datg_v36_modular_showcase :
    datg_bundle_planar_matching_treewidth, datg_bundle_spectral_tracial_regularity,
    datg_bundle_target_tuza_nl, datg_bundle_target_es_qk, datg_bundle_target_snc,
    datg_bundle_target_woodall, datg_bundle_target_ch, datg_bundle_upper_half_plane⟩
+
+/-- Type specification for Bundle 11 (`datg_bundle_signed_traversal_marked_maps`): Sovereign
+`DATG.Core` Engines #33–#36 (`SignedTraversal`, `OrientationBalance`, `MapPeriods`, &
+`MapSectors`) together with triple-target exports `DATG.Targets.Woodall.TwoFaces`,
+`DATG.Targets.NL.MarkedFaces`, and `DATG.Targets.ES.MarkedAsym` — pure signed-traversal switching
+& simultaneous precoloring, crossing-supermodular & hierarchical orientation balancing, spherical
+shore-period exact 2-of-3 linear orders / 3-strong-flips / Woodall `k = 3` (including the cut-side
+two-arbitrary-faces dual theorem), close-pole planar sector decomposition & unconditional two-mark
+acyclic 2-coloring (connected and componentwise), and digons-allowed single- & multi-component
+marked-face `ES-QK` half-bounds including weighted half-weight quasi-kernels (21 flagship theorems). -/
+def SignedTraversalMarkedMapsSpec : Prop :=
+  -- (1) Engine #33: Two-Mark Prefix Switch & Split to Exact 3-Way DAG Flips + Exact 2-of-3 Orders
+  (∀ {V : Type u} {E : Type v} [Fintype V] [DecidableEq V] {src dst : E → V} {c : E → Bool}
+      {S : Finset V} {p : V → Bool} (_ : S.card ≤ 2)
+      (hA : ∀ u w, DATG.Core.SignedTraversal.IsSimpleCircuit src dst u w →
+        1 ≤ DATG.Core.SignedTraversal.walkA c w)
+      (_ : ∀ u w, DATG.Core.SignedTraversal.IsSimpleCircuit src dst u w →
+        2 ≤ DATG.Core.SignedTraversal.walkR c w)
+      (_ : ∀ e : E, src e ∉ S → dst e ∉ S → c e = xor (p (src e)) (p (dst e))),
+      let hloop := DATG.Core.SignedTraversal.loopless_of_simple_circuit_A_pos hA
+      ∃ (col : E → Fin 3) (ord : Fin 3 → V ≃ Fin (Fintype.card V)),
+        (∀ i : Fin 3, ∀ cyc : List V,
+          ¬ DATG.Core.DirectedConnectivity.IsDirCycle
+              (DATG.Core.SignedTraversal.flipDigraph src dst (fun e => decide (col e = i)) hloop) cyc) ∧
+        (∀ (i : Fin 3) (e : E),
+          if col e = i then (ord i (dst e)).1 < (ord i (src e)).1
+          else (ord i (src e)).1 < (ord i (dst e)).1) ∧
+        (∀ e : E,
+          (Finset.univ.filter fun i : Fin 3 => (ord i (src e)).1 < (ord i (dst e)).1).card = 2)) ∧
+  -- (2) Engine #33: Simultaneous Marked-Source Acyclic 2-Coloring
+  (∀ {V : Type u} {E : Type v} [Fintype V] [DecidableEq V] {src dst : E → V} {c : E → Bool}
+      {S : Finset V} {p : V → Bool} (hloop : ∀ e : E, src e ≠ dst e)
+      (_ : ∀ e : E, ¬ (src e ∈ S ∧ dst e ∈ S))
+      (_ : ∀ e : E, (src e ∈ S → c e = false) ∧ (dst e ∈ S → c e = true))
+      (_ : ∀ e : E, src e ∉ S → dst e ∉ S → c e = xor (p (src e)) (p (dst e)))
+      (_ : ∀ u w, DATG.Core.SignedTraversal.IsSimpleCircuit src dst u w → (∀ s ∈ w, s.2 = false) →
+        (∀ x ∈ w.map (DATG.Core.SignedTraversal.stepSrc src dst), x ∉ S) →
+        1 ≤ DATG.Core.SignedTraversal.walkR c w)
+      (_ : ∀ u w, DATG.Core.SignedTraversal.IsSimpleCircuit src dst u w → (∀ s ∈ w, s.2 = false) →
+        let t := ((w.map (DATG.Core.SignedTraversal.stepSrc src dst)).filter
+          (fun x => decide (x ∈ S))).length
+        1 ≤ t → (t : ℤ) < DATG.Core.SignedTraversal.walkR c w),
+      let D := DATG.Core.SignedTraversal.flipDigraph src dst (fun _ => false) hloop
+      let U₀ : Finset V := Finset.univ.filter fun v => v ∉ S ∧ p v = false
+      let U₁ : Finset V := Finset.univ.filter fun v => v ∉ S ∧ p v = true
+      Disjoint U₀ U₁ ∧ Disjoint U₀ S ∧ Disjoint U₁ S ∧
+      U₀ ∪ U₁ ∪ S = Finset.univ ∧
+      (∀ cyc : List V, DATG.Core.DirectedConnectivity.IsDirCycle D cyc → ¬ (∀ v ∈ cyc, v ∈ U₀ ∪ S)) ∧
+      (∀ cyc : List V, DATG.Core.DirectedConnectivity.IsDirCycle D cyc → ¬ (∀ v ∈ cyc, v ∈ U₁ ∪ S)) ∧
+      (∀ q : V → Bool, (∀ v : V, v ∉ S → q v = p v) →
+        ∀ (b : Bool) (cyc : List V),
+          DATG.Core.DirectedConnectivity.IsDirCycle D cyc → ¬ (∀ v ∈ cyc, q v = b))) ∧
+  -- (3) Engine #34: Multiplicity-3 Crossing-Supermodular Outdegree Decomposition
+  (∀ {V : Type u} {E : Type v} [Fintype V] [DecidableEq V] [Fintype E]
+      (u v : E → V) (d : V → ℕ)
+      (_ : ∑ x : V, d x = 3 * Fintype.card E)
+      (_ : ∀ X : Finset V, X.Nonempty → X ≠ Finset.univ →
+        3 + 3 * DATG.Core.OrientationBalance.internalCount u v X ≤ ∑ x ∈ X, d x),
+      ∃ a : Fin 3 → V → ℕ,
+        (∀ (i : Fin 3) (x : V), d x / 3 ≤ a i x ∧ a i x ≤ (d x + 2) / 3) ∧
+        (∀ i : Fin 3, ∑ x : V, a i x = Fintype.card E) ∧
+        (∀ (i : Fin 3) (X : Finset V), X.Nonempty → X ≠ Finset.univ →
+          1 + DATG.Core.OrientationBalance.internalCount u v X ≤ ∑ x ∈ X, a i x) ∧
+        (∀ x : V, a 0 x + a 1 x + a 2 x = d x)) ∧
+  -- (4) Engine #34: Multiplicity-3 Grouped Even-Residual Orientation Selector
+  (∀ {V : Type u} {E : Type v} {G : Type w}
+      [Fintype V] [DecidableEq V] [Fintype E] [DecidableEq E] [DecidableEq G]
+      (u v : E → V) (b : V → ℕ)
+      (_ : ∑ x : V, b x = 3 * Fintype.card E)
+      (_ : ∀ X : Finset V, 3 * DATG.Core.OrientationBalance.internalCount u v X ≤ ∑ x ∈ X, b x)
+      (grp : V → G) (g₁ g₂ : G)
+      (_ : ∀ g : G, g ≠ g₁ → g ≠ g₂ →
+        3 ∣ ∑ x ∈ Finset.univ.filter (fun x : V => grp x = g), b x),
+      ∃ (dir : Fin 3 → E → Bool) (i₀ : Fin 3),
+        (∀ x : V, ∑ i : Fin 3, DATG.Core.OrientationBalance.oriOutDeg u v (dir i) x = b x) ∧
+        (∀ g : G,
+          let Ug := Finset.univ.filter fun x : V => grp x = g
+          Even (∑ x ∈ Ug, b x - ∑ x ∈ Ug, DATG.Core.OrientationBalance.oriOutDeg u v (dir i₀) x)) ∧
+        (∀ X : Finset V, (∀ x y : V, grp x = grp y → (x ∈ X ↔ y ∈ X)) →
+          |3 * (∑ x ∈ X, (DATG.Core.OrientationBalance.oriOutDeg u v (dir i₀) x : ℤ)) -
+            (∑ x ∈ X, (b x : ℤ))| ≤ 2)) ∧
+  -- (5) Engine #35: Two-Mark Exact 3-Way DAG Flips & Exact 2-of-3 Linear Orders
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap)
+      (hloop : ∀ e : M.FwdDarts, M.src e ≠ M.tgt e)
+      (_ : ∀ e₁ e₂ : M.FwdDarts, ¬ (M.src e₁ = M.tgt e₂ ∧ M.tgt e₁ = M.src e₂))
+      (S : Finset M.Vertex) (_ : S.card ≤ 2)
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) →
+        ∃ v ∈ S, DATG.Core.MapPeriods.FaceIncident M.toCombMap v f),
+      ∃ (col : M.FwdDarts → Fin 3) (ord : Fin 3 → M.Vertex ≃ Fin (Fintype.card M.Vertex)),
+        (∀ i : Fin 3, ∀ cyc : List M.Vertex,
+          ¬ DATG.Core.DirectedConnectivity.IsDirCycle
+              (DATG.Core.SignedTraversal.flipDigraph M.src M.tgt (fun e => decide (col e = i)) hloop)
+              cyc) ∧
+        (∀ (i : Fin 3) (e : M.FwdDarts),
+          if col e = i then (ord i (M.tgt e)).1 < (ord i (M.src e)).1
+          else (ord i (M.src e)).1 < (ord i (M.tgt e)).1) ∧
+        (∀ e : M.FwdDarts,
+          (Finset.univ.filter fun i : Fin 3 =>
+            (ord i (M.src e)).1 < (ord i (M.tgt e)).1).card = 2)) ∧
+  -- (6) Engine #35: Separated-Marks Exact 2-of-3 Orders & Simultaneous 2-Dicoloring
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap)
+      (hloop : ∀ e : M.FwdDarts, M.src e ≠ M.tgt e)
+      (_ : ∀ e₁ e₂ : M.FwdDarts, ¬ (M.src e₁ = M.tgt e₂ ∧ M.tgt e₁ = M.src e₂))
+      (S : Finset M.Vertex) (_ : ∀ e : M.FwdDarts, ¬ (M.src e ∈ S ∧ M.tgt e ∈ S))
+      (assign : M.Face → Option M.Vertex)
+      (_ : ∀ f m, assign f = some m → m ∈ S ∧ DATG.Core.MapPeriods.FaceIncident M.toCombMap m f)
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) → (assign f).isSome)
+      (m₁ m₂ : M.Vertex)
+      (_ : ∀ m : M.Vertex, m ≠ m₁ → m ≠ m₂ →
+        3 ∣ ∑ f ∈ Finset.univ.filter (fun f => assign f = some m), DATG.Core.MapPeriods.faceLoad M f)
+      (_ : ∀ (u : M.Vertex) (w : List (M.FwdDarts × Bool)),
+        DATG.Core.SignedTraversal.IsSimpleCircuit M.src M.tgt u w →
+        3 * (((w.map (DATG.Core.SignedTraversal.stepSrc M.src M.tgt)).filter
+          fun x => decide (x ∈ S)).length : ℤ) ≤ DATG.Core.SignedTraversal.walkK w),
+      (∃ (col : M.FwdDarts → Fin 3) (ord : Fin 3 → M.Vertex ≃ Fin (Fintype.card M.Vertex)),
+        (∀ i : Fin 3, ∀ cyc : List M.Vertex,
+          ¬ DATG.Core.DirectedConnectivity.IsDirCycle
+              (DATG.Core.SignedTraversal.flipDigraph M.src M.tgt (fun e => decide (col e = i)) hloop)
+              cyc) ∧
+        (∀ (i : Fin 3) (e : M.FwdDarts),
+          if col e = i then (ord i (M.tgt e)).1 < (ord i (M.src e)).1
+          else (ord i (M.src e)).1 < (ord i (M.tgt e)).1) ∧
+        (∀ e : M.FwdDarts,
+          (Finset.univ.filter fun i : Fin 3 =>
+            (ord i (M.src e)).1 < (ord i (M.tgt e)).1).card = 2)) ∧
+      (∃ (p : M.Vertex → Bool),
+        let Dpr := DATG.Core.SignedTraversal.flipDigraph M.src M.tgt (fun _ => false) hloop
+        let U₀ : Finset M.Vertex := Finset.univ.filter fun v => v ∉ S ∧ p v = false
+        let U₁ : Finset M.Vertex := Finset.univ.filter fun v => v ∉ S ∧ p v = true
+        Disjoint U₀ U₁ ∧ Disjoint U₀ S ∧ Disjoint U₁ S ∧
+        U₀ ∪ U₁ ∪ S = Finset.univ ∧
+        (∀ cyc : List M.Vertex, DATG.Core.DirectedConnectivity.IsDirCycle Dpr cyc →
+          ¬ (∀ v ∈ cyc, v ∈ U₀ ∪ S)) ∧
+        (∀ cyc : List M.Vertex, DATG.Core.DirectedConnectivity.IsDirCycle Dpr cyc →
+          ¬ (∀ v ∈ cyc, v ∈ U₁ ∪ S)) ∧
+        (∀ q : M.Vertex → Bool, (∀ v : M.Vertex, v ∉ S → q v = p v) →
+          ∀ (b : Bool) (cyc : List M.Vertex),
+            DATG.Core.DirectedConnectivity.IsDirCycle Dpr cyc → ¬ (∀ v ∈ cyc, q v = b)))) ∧
+  -- (7) Engine #36: Close-Poles Planar Sector 2-Dicoloring Theorem
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      (a b : M.Vertex) (_ : a ≠ b)
+      (_ : (∃ d : D, M.vertOf d = a ∧ M.vertOf (M.α d) = b) ∨
+        (∃ u : M.Vertex, (∃ d₁ : D, M.vertOf d₁ = a ∧ M.vertOf (M.α d₁) = u) ∧
+          (∃ d₂ : D, M.vertOf d₂ = b ∧ M.vertOf (M.α d₂) = u)))
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) →
+        DATG.Core.MapPeriods.FaceIncident M.toCombMap a f ∨
+        DATG.Core.MapPeriods.FaceIncident M.toCombMap b f),
+      ∃ col : M.Vertex → Fin 2,
+        (M.toDigraph hS).IsAcyclicColoring 2 col ∧ col a = 1 ∧ col b = 1) ∧
+  -- (8) Engine #36: Unified Connected Two-Mark Core Acyclic 2-Coloring Theorem
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      (S : Finset M.Vertex) (_ : S.card ≤ 2)
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) →
+        ∃ v ∈ S, DATG.Core.MapPeriods.FaceIncident M.toCombMap v f),
+      ∃ col : M.Vertex → Fin 2,
+        (M.toDigraph hS).IsAcyclicColoring 2 col ∧ ∀ u ∈ S, ∀ v ∈ S, col u = col v) ∧
+  -- (9) Engine #36: Componentwise Unconditional Two-Mark Core Acyclic 2-Coloring Theorem
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      (_ : ∀ c : M.Comp, ∃ S_c : Finset M.Vertex, S_c.card ≤ 2 ∧
+        ∀ f : M.Face, DATG.Core.MapSectors.faceComp M.toCombMap f = c →
+          ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) →
+          ∃ v ∈ S_c, DATG.Core.MapPeriods.FaceIncident M.toCombMap v f),
+      ∃ col : M.Vertex → Fin 2, (M.toDigraph hS).IsAcyclicColoring 2 col) ∧
+  -- (10) Target Woodall.TwoFaces — Theorem I(1): Two-Mark Exact 3-Orders, 3-FAS, Strong Flips & Dual Woodall k=3
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap)
+      (hloop : ∀ e : M.FwdDarts, M.src e ≠ M.tgt e)
+      (_ : DATG.Targets.Woodall.ExactK3.NoDigons
+        (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph M hloop))
+      (S : Finset M.Vertex) (_ : S.card ≤ 2)
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) →
+        ∃ v ∈ S, DATG.Core.MapPeriods.FaceIncident M.toCombMap v f),
+      (∃ ord : Fin 3 → M.Vertex ≃ Fin (Fintype.card M.Vertex),
+        ∀ e : M.FwdDarts,
+          (Finset.univ.filter fun i : Fin 3 =>
+            (ord i (M.src e)).1 < (ord i (M.tgt e)).1).card = 2) ∧
+      DATG.Targets.Woodall.ExactK3.HasThreeDisjointFAS
+        (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph M hloop) ∧
+      (∃ F : Fin 3 → Finset M.FwdDarts,
+        (∀ i, M.IsFeedbackArcSet (F i)) ∧ (∀ i j, i ≠ j → Disjoint (F i) (F j))) ∧
+      (∃ J : Fin 3 → Finset M.FwdDarts,
+        (∀ i, M.IsDualDijoin (J i)) ∧ (∀ i j, i ≠ j → Disjoint (J i) (J j))) ∧
+      DATG.Targets.Woodall.Rank4And5.HasThreeStrongFlips M.dualMultiDigraph ∧
+      DATG.Core.CutFlow.HasDijoinPacking M.dualMultiDigraph (fun _ => 1) 3) ∧
+  -- (11) Target Woodall.TwoFaces — Theorem I(3): Cut-Side Two-Arbitrary-Faces 3-Strong-Flips & Woodall k=3
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (G : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : G.numComps = 1) (_ : G.IsPlanarMap)
+      (hG_loop : ∀ e : G.FwdDarts, G.src e ≠ G.tgt e)
+      (_ : ∀ U : Finset G.Vertex,
+        DATG.Core.CutFlow.IsDicutShore
+          (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph G hG_loop) U →
+        3 ≤ (DATG.Core.CutFlow.outArcs
+          (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph G hG_loop) U).card)
+      (f₁ f₂ : G.Face)
+      (_ : ∀ v : G.Vertex,
+        ¬ ((3 : ℤ) ∣
+          ((Finset.univ.filter fun e : G.FwdDarts => G.src e = v).card : ℤ) -
+          ((Finset.univ.filter fun e : G.FwdDarts => G.tgt e = v).card : ℤ)) →
+        DATG.Core.MapPeriods.FaceIncident G.toCombMap v f₁ ∨
+        DATG.Core.MapPeriods.FaceIncident G.toCombMap v f₂),
+      DATG.Targets.Woodall.Rank4And5.HasThreeStrongFlips
+        (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph G hG_loop) ∧
+      DATG.Core.CutFlow.HasDijoinPacking
+        (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph G hG_loop) (fun _ => 1) 3) ∧
+  -- (12) Target Woodall.TwoFaces — Theorem II: Separated-Marks Exact 3-Orders, Strong Flips & Woodall k=3
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap)
+      (hloop : ∀ e : M.FwdDarts, M.src e ≠ M.tgt e)
+      (_ : DATG.Targets.Woodall.ExactK3.NoDigons
+        (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph M hloop))
+      (S : Finset M.Vertex) (_ : ∀ e : M.FwdDarts, ¬ (M.src e ∈ S ∧ M.tgt e ∈ S))
+      (assign : M.Face → Option M.Vertex)
+      (_ : ∀ f m, assign f = some m → m ∈ S ∧ DATG.Core.MapPeriods.FaceIncident M.toCombMap m f)
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) → (assign f).isSome)
+      (m₁ m₂ : M.Vertex)
+      (_ : ∀ m : M.Vertex, m ≠ m₁ → m ≠ m₂ →
+        3 ∣ ∑ f ∈ Finset.univ.filter (fun f => assign f = some m), DATG.Core.MapPeriods.faceLoad M f)
+      (_ : ∀ (u : M.Vertex) (w : List (M.FwdDarts × Bool)),
+        DATG.Core.SignedTraversal.IsSimpleCircuit M.src M.tgt u w →
+        3 * (((w.map (DATG.Core.SignedTraversal.stepSrc M.src M.tgt)).filter
+          fun x => decide (x ∈ S)).length : ℤ) ≤ DATG.Core.SignedTraversal.walkK w),
+      (∃ ord : Fin 3 → M.Vertex ≃ Fin (Fintype.card M.Vertex),
+        ∀ e : M.FwdDarts,
+          (Finset.univ.filter fun i : Fin 3 =>
+            (ord i (M.src e)).1 < (ord i (M.tgt e)).1).card = 2) ∧
+      DATG.Targets.Woodall.ExactK3.HasThreeDisjointFAS
+        (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph M hloop) ∧
+      DATG.Targets.Woodall.Rank4And5.HasThreeStrongFlips M.dualMultiDigraph ∧
+      DATG.Core.CutFlow.HasDijoinPacking M.dualMultiDigraph (fun _ => 1) 3 ∧
+      (∃ p : M.Vertex → Bool,
+        ∀ q : M.Vertex → Bool, (∀ v : M.Vertex, v ∉ S → q v = p v) →
+          ∀ (b : Bool) (cyc : List M.Vertex),
+            DATG.Core.DirectedConnectivity.IsDirCycle
+              (DATG.Core.SignedTraversal.flipDigraph M.src M.tgt (fun _ => false) hloop) cyc →
+            ¬ (∀ v ∈ cyc, q v = b))) ∧
+  -- (13) Target Woodall.TwoFaces — Theorem II: Distance-≥3 Marks Woodall k=3
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap)
+      (hloop : ∀ e : M.FwdDarts, M.src e ≠ M.tgt e)
+      (_ : DATG.Targets.Woodall.ExactK3.NoDigons
+        (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph M hloop))
+      (S : Finset M.Vertex)
+      (_ : ∀ e : M.FwdDarts, ¬ (M.src e ∈ S ∧ M.tgt e ∈ S))
+      (_ : ∀ (e₁ e₂ : M.FwdDarts) (m₁ m₂ v : M.Vertex),
+        m₁ ∈ S → m₂ ∈ S → m₁ ≠ m₂ →
+        ((M.src e₁ = m₁ ∧ M.tgt e₁ = v) ∨ (M.src e₁ = v ∧ M.tgt e₁ = m₁)) →
+        ¬ ((M.src e₂ = m₂ ∧ M.tgt e₂ = v) ∨ (M.src e₂ = v ∧ M.tgt e₂ = m₂)))
+      (assign : M.Face → Option M.Vertex)
+      (_ : ∀ f m, assign f = some m → m ∈ S ∧ DATG.Core.MapPeriods.FaceIncident M.toCombMap m f)
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) → (assign f).isSome)
+      (m₁ m₂ : M.Vertex)
+      (_ : ∀ m : M.Vertex, m ≠ m₁ → m ≠ m₂ →
+        3 ∣ ∑ f ∈ Finset.univ.filter (fun f => assign f = some m), DATG.Core.MapPeriods.faceLoad M f),
+      (∃ ord : Fin 3 → M.Vertex ≃ Fin (Fintype.card M.Vertex),
+        ∀ e : M.FwdDarts,
+          (Finset.univ.filter fun i : Fin 3 =>
+            (ord i (M.src e)).1 < (ord i (M.tgt e)).1).card = 2) ∧
+      DATG.Targets.Woodall.ExactK3.HasThreeDisjointFAS
+        (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph M hloop) ∧
+      DATG.Targets.Woodall.Rank4And5.HasThreeStrongFlips M.dualMultiDigraph ∧
+      DATG.Core.CutFlow.HasDijoinPacking M.dualMultiDigraph (fun _ => 1) 3 ∧
+      (∃ p : M.Vertex → Bool,
+        ∀ q : M.Vertex → Bool, (∀ v : M.Vertex, v ∉ S → q v = p v) →
+          ∀ (b : Bool) (cyc : List M.Vertex),
+            DATG.Core.DirectedConnectivity.IsDirCycle
+              (DATG.Core.SignedTraversal.flipDigraph M.src M.tgt (fun _ => false) hloop) cyc →
+            ¬ (∀ v ∈ cyc, q v = b))) ∧
+  -- (14) Target NL.MarkedFaces — Theorem I(2): Connected Two-Mark Integral vecChi ≤ 2 & vecChiF ≤ 2
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      (S : Finset M.Vertex) (_ : S.card ≤ 2)
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) →
+        ∃ v ∈ S, DATG.Core.MapPeriods.FaceIncident M.toCombMap v f),
+      (∃ col : M.Vertex → Fin 2,
+        (M.toDigraph hS).IsAcyclicColoring 2 col ∧ ∀ u ∈ S, ∀ v ∈ S, col u = col v) ∧
+      (M.toDigraph hS).HasFracAcyclicCover 2) ∧
+  -- (15) Target NL.MarkedFaces — Componentwise Unconditional Two-Mark vecChi ≤ 2 & vecChiF ≤ 2
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      (_ : ∀ c : M.Comp, ∃ S_c : Finset M.Vertex, S_c.card ≤ 2 ∧
+        ∀ f : M.Face, DATG.Core.MapSectors.faceComp M.toCombMap f = c →
+          ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) →
+          ∃ v ∈ S_c, DATG.Core.MapPeriods.FaceIncident M.toCombMap v f),
+      (∃ col : M.Vertex → Fin 2, (M.toDigraph hS).IsAcyclicColoring 2 col) ∧
+      (M.toDigraph hS).HasFracAcyclicCover 2) ∧
+  -- (16) Target NL.MarkedFaces — Theorem II: Separated-Marks Simultaneous Precoloring vecChi ≤ 2
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      (S : Finset M.Vertex) (_ : ∀ e : M.FwdDarts, ¬ (M.src e ∈ S ∧ M.tgt e ∈ S))
+      (assign : M.Face → Option M.Vertex)
+      (_ : ∀ f m, assign f = some m → m ∈ S ∧ DATG.Core.MapPeriods.FaceIncident M.toCombMap m f)
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) → (assign f).isSome)
+      (m₁ m₂ : M.Vertex)
+      (_ : ∀ m : M.Vertex, m ≠ m₁ → m ≠ m₂ →
+        3 ∣ ∑ f ∈ Finset.univ.filter (fun f => assign f = some m), DATG.Core.MapPeriods.faceLoad M f)
+      (_ : ∀ (u : M.Vertex) (w : List (M.FwdDarts × Bool)),
+        DATG.Core.SignedTraversal.IsSimpleCircuit M.src M.tgt u w →
+        3 * (((w.map (DATG.Core.SignedTraversal.stepSrc M.src M.tgt)).filter
+          fun x => decide (x ∈ S)).length : ℤ) ≤ DATG.Core.SignedTraversal.walkK w),
+      (∃ p : M.Vertex → Fin 2,
+        (∀ q : M.Vertex → Bool,
+          (M.toDigraph hS).IsAcyclicColoring 2
+            (fun v => if v ∈ S then (if q v then 1 else 0) else p v)) ∧
+        (∀ q : M.Vertex → Fin 2, (∀ v : M.Vertex, v ∉ S → q v = p v) →
+          (M.toDigraph hS).IsAcyclicColoring 2 q)) ∧
+      (M.toDigraph hS).HasFracAcyclicCover 2) ∧
+  -- (17) Target NL.MarkedFaces — Theorem II: Distance-≥3 Marks Simultaneous Precoloring vecChi ≤ 2
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      (S : Finset M.Vertex)
+      (_ : ∀ e : M.FwdDarts, ¬ (M.src e ∈ S ∧ M.tgt e ∈ S))
+      (_ : ∀ (e₁ e₂ : M.FwdDarts) (m₁ m₂ v : M.Vertex),
+        m₁ ∈ S → m₂ ∈ S → m₁ ≠ m₂ →
+        ((M.src e₁ = m₁ ∧ M.tgt e₁ = v) ∨ (M.src e₁ = v ∧ M.tgt e₁ = m₁)) →
+        ¬ ((M.src e₂ = m₂ ∧ M.tgt e₂ = v) ∨ (M.src e₂ = v ∧ M.tgt e₂ = m₂)))
+      (assign : M.Face → Option M.Vertex)
+      (_ : ∀ f m, assign f = some m → m ∈ S ∧ DATG.Core.MapPeriods.FaceIncident M.toCombMap m f)
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) → (assign f).isSome)
+      (m₁ m₂ : M.Vertex)
+      (_ : ∀ m : M.Vertex, m ≠ m₁ → m ≠ m₂ →
+        3 ∣ ∑ f ∈ Finset.univ.filter (fun f => assign f = some m), DATG.Core.MapPeriods.faceLoad M f),
+      (∃ p : M.Vertex → Fin 2,
+        (∀ q : M.Vertex → Bool,
+          (M.toDigraph hS).IsAcyclicColoring 2
+            (fun v => if v ∈ S then (if q v then 1 else 0) else p v)) ∧
+        (∀ q : M.Vertex → Fin 2, (∀ v : M.Vertex, v ∉ S → q v = p v) →
+          (M.toDigraph hS).IsAcyclicColoring 2 q)) ∧
+      (M.toDigraph hS).HasFracAcyclicCover 2) ∧
+  -- (18) Target ES.MarkedAsym — Theorem I Single-Component ES-QK (Digons Allowed + Weighted Half-Weight QK)
+  (∀ {V : Type u} {Dart : Type v} [Fintype V] [DecidableEq V] [Nonempty V]
+      [Fintype Dart] [DecidableEq Dart]
+      (D : DATG.Core.HoleRotation.Digraph V) (_ : D.IsSinkFree)
+      (M : DATG.Core.PlanarDuality.OrientedCombMap Dart)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      (e : V ≃ M.Vertex)
+      (_ : ∀ u v : V, D.asym.adj u v ↔ (M.toDigraph hS).adj (e u) (e v))
+      (S : Finset M.Vertex) (_ : S.card ≤ 2)
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) →
+        ∃ v ∈ S, DATG.Core.MapPeriods.FaceIncident M.toCombMap v f),
+      have : Nonempty (DATG.Core.DPCG.QKSet (DATG.Core.Bridges.hrToDPCG D) 2) :=
+        DATG.Core.Bridges.nonempty_qkSet_two (DATG.Core.Bridges.hrToDPCG D)
+      D.asym.HasFracAcyclicCover 2 ∧
+      (DATG.Core.Bridges.hrToCov D).HasCovGe (1 / 2 : ℝ) ∧
+      (1 / 2 : ℝ) ≤ (DATG.Core.Bridges.hrToCov D).gammaCov ∧
+      (1 / 2 : ℝ) ≤ DATG.Core.DPCG.gammaCov (DATG.Core.Bridges.hrToDPCG D) 2 ∧
+      DATG.Core.DPCG.vQK (DATG.Core.Bridges.hrToDPCG D) 2 ≤ (1 / 2 : ℝ) ∧
+      2 * (DATG.Core.Bridges.hrToCov D).q2 ≤ Fintype.card V ∧
+      (∃ K : Finset V, D.IsQuasiKernel 2 K ∧ 2 * K.card ≤ Fintype.card V) ∧
+      (∀ w : V → ℝ, (∀ v : V, 0 ≤ w v) →
+        ∃ K : Finset V, D.IsQuasiKernel 2 K ∧ ∑ v ∈ K, w v ≤ (1 / 2 : ℝ) * ∑ v : V, w v)) ∧
+  -- (19) Target ES.MarkedAsym — Theorem I Multi-Component (Weak Components of D.asym) ES-QK
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      (D : DATG.Core.HoleRotation.Digraph V) (_ : D.IsSinkFree)
+      (_ : ∀ c : DATG.Targets.ES.MarkedAsym.WeakComp D.asym,
+        (∀ x y : DATG.Targets.ES.MarkedAsym.CompVert D.asym c,
+          ¬ (DATG.Targets.ES.MarkedAsym.induceWeakComp D.asym c).adj x y) ∨
+        ∃ (Dart : Type v) (_ : Fintype Dart) (_ : DecidableEq Dart)
+          (M : DATG.Core.PlanarDuality.OrientedCombMap Dart)
+          (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+          (e : DATG.Targets.ES.MarkedAsym.CompVert D.asym c ≃ M.Vertex),
+          (∀ x y : DATG.Targets.ES.MarkedAsym.CompVert D.asym c,
+            (DATG.Targets.ES.MarkedAsym.induceWeakComp D.asym c).adj x y ↔
+              (M.toDigraph hS).adj (e x) (e y)) ∧
+          ∃ S : Finset M.Vertex, S.card ≤ 2 ∧
+            ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) →
+              ∃ u ∈ S, DATG.Core.MapPeriods.FaceIncident M.toCombMap u f),
+      have : Nonempty (DATG.Core.DPCG.QKSet (DATG.Core.Bridges.hrToDPCG D) 2) :=
+        DATG.Core.Bridges.nonempty_qkSet_two (DATG.Core.Bridges.hrToDPCG D)
+      D.asym.HasFracAcyclicCover 2 ∧
+      (DATG.Core.Bridges.hrToCov D).HasCovGe (1 / 2 : ℝ) ∧
+      (1 / 2 : ℝ) ≤ (DATG.Core.Bridges.hrToCov D).gammaCov ∧
+      (1 / 2 : ℝ) ≤ DATG.Core.DPCG.gammaCov (DATG.Core.Bridges.hrToDPCG D) 2 ∧
+      DATG.Core.DPCG.vQK (DATG.Core.Bridges.hrToDPCG D) 2 ≤ (1 / 2 : ℝ) ∧
+      2 * (DATG.Core.Bridges.hrToCov D).q2 ≤ Fintype.card V ∧
+      (∃ K : Finset V, D.IsQuasiKernel 2 K ∧ 2 * K.card ≤ Fintype.card V) ∧
+      (∀ w : V → ℝ, (∀ v : V, 0 ≤ w v) →
+        ∃ K : Finset V, D.IsQuasiKernel 2 K ∧ ∑ v ∈ K, w v ≤ (1 / 2 : ℝ) * ∑ v : V, w v)) ∧
+  -- (20) Target ES.MarkedAsym — Theorem II Multi-Component Separated-Marks ES-QK
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      (D : DATG.Core.HoleRotation.Digraph V) (_ : D.IsSinkFree)
+      (_ : ∀ c : DATG.Targets.ES.MarkedAsym.WeakComp D.asym,
+        (∀ x y : DATG.Targets.ES.MarkedAsym.CompVert D.asym c,
+          ¬ (DATG.Targets.ES.MarkedAsym.induceWeakComp D.asym c).adj x y) ∨
+        ∃ (Dart : Type v) (_ : Fintype Dart) (_ : DecidableEq Dart)
+          (M : DATG.Core.PlanarDuality.OrientedCombMap Dart)
+          (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+          (e : DATG.Targets.ES.MarkedAsym.CompVert D.asym c ≃ M.Vertex),
+          (∀ x y : DATG.Targets.ES.MarkedAsym.CompVert D.asym c,
+            (DATG.Targets.ES.MarkedAsym.induceWeakComp D.asym c).adj x y ↔
+              (M.toDigraph hS).adj (e x) (e y)) ∧
+          ∃ (S : Finset M.Vertex)
+            (_ : ∀ ed : M.FwdDarts, ¬ (M.src ed ∈ S ∧ M.tgt ed ∈ S))
+            (assign : M.Face → Option M.Vertex)
+            (_ : ∀ f m, assign f = some m →
+              m ∈ S ∧ DATG.Core.MapPeriods.FaceIncident M.toCombMap m f)
+            (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) → (assign f).isSome)
+            (m₁ m₂ : M.Vertex),
+            (∀ m : M.Vertex, m ≠ m₁ → m ≠ m₂ →
+              3 ∣ ∑ f ∈ Finset.univ.filter (fun f => assign f = some m),
+                DATG.Core.MapPeriods.faceLoad M f) ∧
+            (∀ (u : M.Vertex) (w : List (M.FwdDarts × Bool)),
+              DATG.Core.SignedTraversal.IsSimpleCircuit M.src M.tgt u w →
+              3 * (((w.map (DATG.Core.SignedTraversal.stepSrc M.src M.tgt)).filter
+                fun x => decide (x ∈ S)).length : ℤ) ≤ DATG.Core.SignedTraversal.walkK w)),
+      have : Nonempty (DATG.Core.DPCG.QKSet (DATG.Core.Bridges.hrToDPCG D) 2) :=
+        DATG.Core.Bridges.nonempty_qkSet_two (DATG.Core.Bridges.hrToDPCG D)
+      D.asym.HasFracAcyclicCover 2 ∧
+      (DATG.Core.Bridges.hrToCov D).HasCovGe (1 / 2 : ℝ) ∧
+      (1 / 2 : ℝ) ≤ (DATG.Core.Bridges.hrToCov D).gammaCov ∧
+      (1 / 2 : ℝ) ≤ DATG.Core.DPCG.gammaCov (DATG.Core.Bridges.hrToDPCG D) 2 ∧
+      DATG.Core.DPCG.vQK (DATG.Core.Bridges.hrToDPCG D) 2 ≤ (1 / 2 : ℝ) ∧
+      2 * (DATG.Core.Bridges.hrToCov D).q2 ≤ Fintype.card V ∧
+      (∃ K : Finset V, D.IsQuasiKernel 2 K ∧ 2 * K.card ≤ Fintype.card V) ∧
+      (∀ w : V → ℝ, (∀ v : V, 0 ≤ w v) →
+        ∃ K : Finset V, D.IsQuasiKernel 2 K ∧ ∑ v ∈ K, w v ≤ (1 / 2 : ℝ) * ∑ v : V, w v)) ∧
+  -- (21) Target ES.MarkedAsym — Theorem II Multi-Component Distance-≥3 Marks ES-QK
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      (D : DATG.Core.HoleRotation.Digraph V) (_ : D.IsSinkFree)
+      (_ : ∀ c : DATG.Targets.ES.MarkedAsym.WeakComp D.asym,
+        (∀ x y : DATG.Targets.ES.MarkedAsym.CompVert D.asym c,
+          ¬ (DATG.Targets.ES.MarkedAsym.induceWeakComp D.asym c).adj x y) ∨
+        ∃ (Dart : Type v) (_ : Fintype Dart) (_ : DecidableEq Dart)
+          (M : DATG.Core.PlanarDuality.OrientedCombMap Dart)
+          (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+          (e : DATG.Targets.ES.MarkedAsym.CompVert D.asym c ≃ M.Vertex),
+          (∀ x y : DATG.Targets.ES.MarkedAsym.CompVert D.asym c,
+            (DATG.Targets.ES.MarkedAsym.induceWeakComp D.asym c).adj x y ↔
+              (M.toDigraph hS).adj (e x) (e y)) ∧
+          ∃ (S : Finset M.Vertex)
+            (_ : ∀ ed : M.FwdDarts, ¬ (M.src ed ∈ S ∧ M.tgt ed ∈ S))
+            (_ : ∀ (e₁ e₂ : M.FwdDarts) (m₁ m₂ v : M.Vertex),
+              m₁ ∈ S → m₂ ∈ S → m₁ ≠ m₂ →
+              ((M.src e₁ = m₁ ∧ M.tgt e₁ = v) ∨ (M.src e₁ = v ∧ M.tgt e₁ = m₁)) →
+              ¬ ((M.src e₂ = m₂ ∧ M.tgt e₂ = v) ∨ (M.src e₂ = v ∧ M.tgt e₂ = m₂)))
+            (assign : M.Face → Option M.Vertex)
+            (_ : ∀ f m, assign f = some m →
+              m ∈ S ∧ DATG.Core.MapPeriods.FaceIncident M.toCombMap m f)
+            (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) → (assign f).isSome)
+            (m₁ m₂ : M.Vertex),
+            ∀ m : M.Vertex, m ≠ m₁ → m ≠ m₂ →
+              3 ∣ ∑ f ∈ Finset.univ.filter (fun f => assign f = some m),
+                DATG.Core.MapPeriods.faceLoad M f),
+      have : Nonempty (DATG.Core.DPCG.QKSet (DATG.Core.Bridges.hrToDPCG D) 2) :=
+        DATG.Core.Bridges.nonempty_qkSet_two (DATG.Core.Bridges.hrToDPCG D)
+      D.asym.HasFracAcyclicCover 2 ∧
+      (DATG.Core.Bridges.hrToCov D).HasCovGe (1 / 2 : ℝ) ∧
+      (1 / 2 : ℝ) ≤ (DATG.Core.Bridges.hrToCov D).gammaCov ∧
+      (1 / 2 : ℝ) ≤ DATG.Core.DPCG.gammaCov (DATG.Core.Bridges.hrToDPCG D) 2 ∧
+      DATG.Core.DPCG.vQK (DATG.Core.Bridges.hrToDPCG D) 2 ≤ (1 / 2 : ℝ) ∧
+      2 * (DATG.Core.Bridges.hrToCov D).q2 ≤ Fintype.card V ∧
+      (∃ K : Finset V, D.IsQuasiKernel 2 K ∧ 2 * K.card ≤ Fintype.card V) ∧
+      (∀ w : V → ℝ, (∀ v : V, 0 ≤ w v) →
+        ∃ K : Finset V, D.IsQuasiKernel 2 K ∧ ∑ v ∈ K, w v ≤ (1 / 2 : ℝ) * ∑ v : V, w v))
+
+/-- **Bundle 11 (`datg_bundle_signed_traversal_marked_maps`)**: Triple-Target Signed-Traversal &
+Spherical-Period Engine (Core Engines #33–#36 + `Woodall.TwoFaces` + `NL.MarkedFaces` +
+`ES.MarkedAsym`, 21 flagship theorems). -/
+theorem datg_bundle_signed_traversal_marked_maps : SignedTraversalMarkedMapsSpec.{u, v, w} := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro V E _ _ src dst c S p hS hA hR hp
+    exact DATG.Core.SignedTraversal.two_mark_switch_and_split hS hA hR hp
+  · intro V E _ _ src dst c S p hloop hind hsrc_mark hp hord_pos hmark_gt
+    exact DATG.Core.SignedTraversal.simultaneous_dicoloring_of_marked_sources
+      hloop hind hsrc_mark hp hord_pos hmark_gt
+  · intro V E _ _ _ u v d hsum hcut
+    exact DATG.Core.OrientationBalance.exists_three_crossing_outdeg_decomp u v d hsum hcut
+  · intro V E G _ _ _ _ _ u v b hsum hcut grp g₁ g₂ hdiv
+    exact DATG.Core.OrientationBalance.exists_three_grouped_even_residual
+      u v b hsum hcut grp g₁ g₂ hdiv
+  · intro D _ _ M hconn hP hloop hnd S hS hdef
+    exact DATG.Core.MapPeriods.planar_two_mark_exact_three_dag_flips
+      M hconn hP hloop hnd S hS hdef
+  · intro D _ _ M hconn hP hloop hnd S hind assign hassign_inc hdef m₁ m₂ hmod3 hK_ge
+    exact DATG.Core.MapPeriods.planar_separated_marks_exact_orders_and_simultaneous_dicoloring
+      M hconn hP hloop hnd S hind assign hassign_inc hdef m₁ m₂ hmod3 hK_ge
+  · intro D _ _ M hconn hP hS a b hab hclose hdef
+    exact DATG.Core.MapSectors.planar_close_poles_two_dicoloring
+      M hconn hP hS a b hab hclose hdef
+  · intro D _ _ M hconn hP hS S hScard hdef
+    exact DATG.Core.MapSectors.planar_two_mark_two_dicoloring M hconn hP hS S hScard hdef
+  · intro D _ _ M hP hS hdef_comp
+    exact DATG.Core.MapSectors.planar_two_mark_two_dicoloring_uncond M hP hS hdef_comp
+  · intro D _ _ M hconn hP hloop hnd S hS hdef
+    exact DATG.Targets.Woodall.TwoFaces.planar_two_mark_exact_three_orders_and_fas
+      M hconn hP hloop hnd S hS hdef
+  · intro D _ _ G hconn hP hG_loop hmin_dicut f₁ f₂ hdef
+    exact DATG.Targets.Woodall.TwoFaces.planar_two_faces_three_strong_flips_and_woodall_k3
+      G hconn hP hG_loop hmin_dicut f₁ f₂ hdef
+  · intro D _ _ M hconn hP hloop hnd S hind assign hassign_inc hdef m₁ m₂ hmod3 hK_ge
+    exact DATG.Targets.Woodall.TwoFaces.planar_separated_marks_exact_three_orders_and_strong_flips
+      M hconn hP hloop hnd S hind assign hassign_inc hdef m₁ m₂ hmod3 hK_ge
+  · intro D _ _ M hconn hP hloop hnd S hno_adj hno_common assign hassign_inc hdef m₁ m₂ hmod3
+    exact DATG.Targets.Woodall.TwoFaces.planar_dist_three_marks_woodall_k3
+      M hconn hP hloop hnd S hno_adj hno_common assign hassign_inc hdef m₁ m₂ hmod3
+  · intro D _ _ M hconn hP hS S hScard hdef
+    exact DATG.Targets.NL.MarkedFaces.planar_two_mark_vecChi_le_two M hconn hP hS S hScard hdef
+  · intro D _ _ M hP hS hdef_comp
+    exact DATG.Targets.NL.MarkedFaces.planar_two_mark_vecChi_le_two_uncond M hP hS hdef_comp
+  · intro D _ _ M hconn hP hS S hind assign hassign_inc hdef m₁ m₂ hmod3 hK_ge
+    exact DATG.Targets.NL.MarkedFaces.planar_separated_marks_simultaneous_vecChi_le_two
+      M hconn hP hS S hind assign hassign_inc hdef m₁ m₂ hmod3 hK_ge
+  · intro D _ _ M hconn hP hS S hno_adj hno_common assign hassign_inc hdef m₁ m₂ hmod3
+    exact DATG.Targets.NL.MarkedFaces.planar_dist_three_marks_simultaneous_vecChi_le_two
+      M hconn hP hS S hno_adj hno_common assign hassign_inc hdef m₁ m₂ hmod3
+  · intro V Dart _ _ _ _ _ D hsf M hconn hP hS e he S hScard hdef
+    exact DATG.Targets.ES.MarkedAsym.planar_two_mark_asym_es_qk
+      D hsf M hconn hP hS e he S hScard hdef
+  · intro V _ _ _ D hsf hcomps
+    exact DATG.Targets.ES.MarkedAsym.planar_two_mark_weakComps_asym_es_qk.{u, v} D hsf hcomps
+  · intro V _ _ _ D hsf hcomps
+    exact DATG.Targets.ES.MarkedAsym.planar_separated_marks_weakComps_asym_es_qk.{u, v} D hsf hcomps
+  · intro V _ _ _ D hsf hcomps
+    exact DATG.Targets.ES.MarkedAsym.planar_dist_three_marks_weakComps_asym_es_qk.{u, v} D hsf hcomps
+
+/-- **DATG v3.7 Modular Master Showcase**: unified 1-line conjunction of all 11 named domain
+bundles (130 flagship theorems across all 36 Core engines and 6 Target pillars). -/
+theorem datg_v37_modular_showcase :
+    MinimaxCoverageSpec.{u, v, w} ∧ TUCutFlowMatroidsSpec.{u, v} ∧
+    PlanarMatchingTreewidthSpec.{u, v} ∧ SpectralTracialRegularitySpec.{u, v} ∧
+    TargetTuzaNLSpec.{u} ∧ TargetESQKSpec.{u, v} ∧ TargetSNCSpec.{u} ∧
+    TargetWoodallSpec.{u, v} ∧ TargetCHSpec.{u, v} ∧ UpperHalfPlaneSpec.{u} ∧
+    SignedTraversalMarkedMapsSpec.{u, v, w} :=
+  ⟨datg_bundle_minimax_coverage, datg_bundle_tu_cutflow_matroids,
+   datg_bundle_planar_matching_treewidth, datg_bundle_spectral_tracial_regularity,
+   datg_bundle_target_tuza_nl, datg_bundle_target_es_qk, datg_bundle_target_snc,
+   datg_bundle_target_woodall, datg_bundle_target_ch, datg_bundle_upper_half_plane,
+   datg_bundle_signed_traversal_marked_maps⟩
 
 end ModularV35Bundles
 
