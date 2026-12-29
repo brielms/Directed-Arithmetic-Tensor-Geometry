@@ -41,12 +41,13 @@ import DATG.Core.SignedTransshipment
 import DATG.Core.RootedSectors
 import DATG.Core.ProfileAutomaton
 import DATG.Core.InhomogeneousSchur
+import DATG.Core.CoupledMatching
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (42 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (43 Purified Engines + Bridges)
 
-Unified root aggregator importing all forty-two maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all forty-three maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic` and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
 `[propext, Classical.choice, Quot.sound]`).
@@ -366,7 +367,14 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     (`schurReward_separator_decomp_of_irreducible`), constructive pinned `M`-matrix Kac–Poisson
     potentials (`exists_kac_poisson_potential`), and exact coboundary positivity equivalences
     (`dotProduct_nonneg_iff_exists_coboundary_nonneg`, `dotProduct_pos_iff_exists_coboundary_pos`).
-43. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
+43. `DATG.Core.CoupledMatching`: Two-color complementary block covers (`twoClassCover_bound`),
+    finite-forest 3-block partial-matching 2-coloring (`forest_matching_twoColor_split`),
+    paired bipartite matching König duality with duplicable edges (`exists_opt_pairedMatching`,
+    `pairedMatching_reduced_cover_of_opt`, `pairedMatching_duality`), degree-`≤ 2` bipartite
+    multiset two-matching decomposition (`degTwo_multiset_eq_union_two_matchings`), subcubic
+    free-edge slot-charging credit (`subcubic_free_edge_credit`: `6 n₂₂ + 4 n₂₃ ≤ 9 (g₁ + g₂)`),
+    and generic well-founded averaged pair-descent (`averaged_pair_descent`).
+44. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
     `HoleRotation`, `Coverage`, `CutFlow.MultiDigraph`, `DirectedConnectivity.CapDigraph`,
     `PlanarDuality.OrientedCombMap`, underlying `SimpleGraph`s, vertex-transitivity, and directed
     girth / `QFree`, plus the four-engine fusion proof of Alon–Tarsi (1992) Planar Bipartite
@@ -375,7 +383,7 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all forty-two purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all forty-three purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

@@ -4,7 +4,7 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all forty-two purified
+Re-exports and witnesses headline kernel-verified theorems across all forty-three purified
 `DATG.Core` engines and all six populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
 `NL`, `Tuza`, `SNC`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
@@ -5690,6 +5690,764 @@ theorem datg_v39_modular_showcase :
    datg_bundle_signed_traversal_marked_maps,
    datg_bundle_multi_group_transshipment_rooted,
    datg_bundle_profile_schur_tuza_frontier⟩
+
+/-- Type specification for Bundle 14 (`datg_bundle_coupled_pivot_inactive_tuza`): Sovereign
+`DATG.Core` Engine #43 (`CoupledMatching`) together with both v3.10 Study #127 Tuza modules
+(`Tuza.CapThreeCoupledPivot` & `Tuza.InactiveCenterCompression`) — complementary block covers,
+forest partial-matching 2-coloring, paired bipartite matching König duality with duplicable edges,
+degree-`≤ 2` multiset two-matching decomposition, subcubic free-edge slot-charging credit,
+generic well-founded averaged pair-descent, coupled vertex-pivot duality, all-multiplicity local
+defect law, exponentially sharpened all-`d` multiplicity-cap gap, unbounded-multiplicity sparse-
+inactive gap, orientation-forced safe-side cap-3 defect & Staton marked-arc cover yielding sharp
+oriented `MultLeThree` `73τ ≤ 144ν` and hereditary arbitrary-multiplicity 1-arc-glued cap-3 /
+partial-3-tree hierarchy, exact exchange calculus & activity-maximizer loss bounds, split-inactive
+global `2τ ≤ 3ν`, forest splitting, random-order `6τ ≤ 6A + 6t + 9D + 3f + b`, fair-bit
+`4τ ≤ 4A + 4t + 9D + f`, cap-3 repair-matching refinement, inactive-subfamily recursion,
+7-vertex circulant & sharp `I(5, 2)`-free gap minima, 8- and 9-vertex forced-3 obstructions,
+sharp oriented `ExactThreeReg ≥ 27` + 27-triangle blowup rigidity, `QR₁₁`, and the infinite
+odd-rim unsplit obstruction family (41 flagship theorems). -/
+def CoupledPivotInactiveTuzaSpec : Prop :=
+  -- (1) Engine #43: Two-Color Complementary Block Cover Bound
+  (∀ {ι : Type u} {Col : Type v} [DecidableEq Col]
+      (I : Finset ι) (block : ι → Finset Col) (L : Finset Col),
+      L ⊆ I.biUnion block →
+      ∀ (rows : Finset (Finset Col)),
+      (∀ r ∈ rows, r.Nonempty) → (∀ r ∈ rows, r ⊆ I.biUnion block) →
+      ∀ (col : Col → Bool),
+      (∀ i ∈ I, (∃ e ∈ block i, col e = false) ∧ (∃ e ∈ block i, col e = true)) →
+      let unsplit := rows.filter fun r =>
+        Disjoint r L ∧ ((∀ e ∈ r, col e = false) ∨ (∀ e ∈ r, col e = true))
+      ∃ C₀ C₁ : Finset Col,
+        L ⊆ C₀ ∧ L ⊆ C₁ ∧
+        (∀ i ∈ I, (∃ e ∈ C₀, e ∈ block i) ∧ (∃ e ∈ C₁, e ∈ block i)) ∧
+        (∀ r ∈ rows, (∃ e ∈ C₀, e ∈ r) ∧ (∃ e ∈ C₁, e ∈ r)) ∧
+        C₀.card + C₁.card ≤ (∑ i ∈ I, (block i).card) + L.card + unsplit.card ∧
+        2 * min C₀.card C₁.card ≤ (∑ i ∈ I, (block i).card) + L.card + unsplit.card) ∧
+  -- (2) Engine #43: Forest 3-Block Partial-Matching Two-Color Splitting Lemma
+  (∀ {ι : Type u} {Col : Type v} [DecidableEq ι] [DecidableEq Col] [Fintype ι]
+      (block : ι → Finset Col),
+      (∀ i : ι, (block i).card = 3) →
+      (Pairwise fun i j : ι => Disjoint (block i) (block j)) →
+      ∀ (T : SimpleGraph ι), T.IsAcyclic →
+      ∀ (Req : ι → ι → Col → Col → Prop),
+      (∀ i j a b, T.Adj i j → Req i j a b → a ∈ block i ∧ b ∈ block j) →
+      (∀ i j a b, T.Adj i j → Req i j a b → Req j i b a) →
+      (∀ i j a₁ a₂ b, T.Adj i j → Req i j a₁ b → Req i j a₂ b → a₁ = a₂) →
+      (∀ i j, T.Adj i j →
+        ((block i ×ˢ block j).filter fun p : Col × Col => Req i j p.1 p.2).card ≤ 2) →
+      ∃ col : Col → Bool,
+        (∀ i : ι, (∃ e ∈ block i, col e = false) ∧ (∃ e ∈ block i, col e = true)) ∧
+        (∀ i j a b, T.Adj i j → Req i j a b → col a ≠ col b)) ∧
+  -- (3) Engine #43: Paired Bipartite Matching König Duality with Duplicable Edges
+  (∀ {E : Type u} {L : Type v} {R : Type w} [Fintype E] [DecidableEq E]
+      [DecidableEq L] [DecidableEq R]
+      (left : E → L) (right : E → R) (free : Finset E),
+      ∃ (M₁ M₂ : Finset E) (CL₁ CL₂ : Finset L) (CR₁ CR₂ : Finset R),
+        DATG.Core.CoupledMatching.IsOptPairedMatching left right free M₁ M₂ ∧
+        CL₁.card + CR₁.card = M₂.card ∧
+        (∀ e : E, e ∉ M₁ \ free → left e ∈ CL₁ ∨ right e ∈ CR₁) ∧
+        CL₂.card + CR₂.card = M₁.card ∧
+        (∀ e : E, e ∉ M₂ \ free → left e ∈ CL₂ ∨ right e ∈ CR₂)) ∧
+  -- (4) Engine #43: Degree-≤ 2 Bipartite Multiset Decomposition Into Two Matchings
+  (∀ {E : Type u} {L : Type v} {R : Type w} [Fintype E] [DecidableEq E]
+      [DecidableEq L] [DecidableEq R]
+      (left : E → L) (right : E → R) (free : Finset E) (m : E → ℕ),
+      (∀ e : E, m e ≤ if e ∈ free then 2 else 1) →
+      (∀ u : L, ∑ e ∈ Finset.univ.filter (fun e => left e = u), m e ≤ 2) →
+      (∀ v : R, ∑ e ∈ Finset.univ.filter (fun e => right e = v), m e ≤ 2) →
+      ∃ M₁ M₂ : Finset E,
+        DATG.Core.CoupledMatching.IsPairedMatching left right free M₁ M₂ ∧
+        ∀ e : E, (if e ∈ M₁ then 1 else 0) + (if e ∈ M₂ then 1 else 0) = m e) ∧
+  -- (5) Engine #43: Subcubic Free-Edge Slot-Charging Credit (6 n₂₂ + 4 n₂₃ ≤ 9 (g₁ + g₂))
+  (∀ {E : Type u} {L : Type v} {R : Type w} [Fintype E] [DecidableEq E]
+      [DecidableEq L] [DecidableEq R]
+      (left : E → L) (right : E → R) (free M₁ M₂ : Finset E),
+      DATG.Core.CoupledMatching.IsOptPairedMatching left right free M₁ M₂ →
+      (∀ u : L, (Finset.univ.filter fun e : E => left e = u).card ≤ 3) →
+      (∀ v : R, (Finset.univ.filter fun e : E => right e = v).card ≤ 3) →
+      (∀ e ∈ free,
+        2 ≤ (Finset.univ.filter fun f : E => left f = left e).card ∧
+        2 ≤ (Finset.univ.filter fun f : E => right f = right e).card) →
+      let degL (u : L) := (Finset.univ.filter fun e : E => left e = u).card
+      let degR (v : R) := (Finset.univ.filter fun e : E => right e = v).card
+      let n22 := (free.filter fun e => degL (left e) = 2 ∧ degR (right e) = 2).card
+      let n23 := (free.filter fun e =>
+        (degL (left e) = 2 ∧ degR (right e) = 3) ∨ (degL (left e) = 3 ∧ degR (right e) = 2)).card
+      6 * n22 + 4 * n23 ≤ 9 * ((M₁ ∩ free).card + (M₂ ∩ free).card)) ∧
+  -- (6) Engine #43: Well-Founded Averaged Pair-Descent Principle
+  (∀ {Elem : Type u} {ι : Type v} {α : Type w} [DecidableEq Elem] [DecidableEq ι]
+      [AddCommGroup α] [LinearOrder α] [IsOrderedAddMonoid α]
+      (D Φ : Finset Elem → α),
+      Φ ∅ ≤ D ∅ →
+      (∀ F : Finset Elem, F.Nonempty →
+        (∃ F' : Finset Elem, F'.card < F.card ∧ Φ F - Φ F' ≤ D F - D F') ∨
+        (∃ (I : Finset ι) (F₁ F₂ : ι → Finset Elem) (gain : ι → α),
+          I.Nonempty ∧
+          (∀ i ∈ I, (F₁ i).card < F.card ∧ (F₂ i).card < F.card) ∧
+          (∀ i ∈ I, D (F₁ i) + D (F₂ i) + gain i ≤ D F + D F) ∧
+          0 ≤ ∑ i ∈ I, (gain i + Φ (F₁ i) + Φ (F₂ i) - (Φ F + Φ F)))) →
+      ∀ F : Finset Elem, Φ F ≤ D F) ∧
+  -- (7) Target Tuza.CapThreeCoupledPivot: Coupled Two-Matching Vertex Pivot Duality (Eq. (6))
+  (∀ {V : Type u} [Fintype V] [DecidableEq V]
+      (D : DATG.Core.HoleRotation.Digraph V)
+      (F : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)) (v : V),
+      let B := {t : DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D //
+        t ∈ DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.trisAt D F v}
+      let freeSub : Finset B := Finset.univ.filter fun t =>
+        DATG.Targets.Tuza.CapThreeCoupledPivot.arcMult D F
+          (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.oppArcAt D v t.1) = 1
+      ∃ (M₁sub M₂sub : Finset B),
+        DATG.Core.CoupledMatching.IsOptPairedMatching
+          (fun t : B => DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.outArcAt D v t.1)
+          (fun t : B => DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inArcAt D v t.1)
+          freeSub M₁sub M₂sub ∧
+        let M₁ := M₁sub.image Subtype.val
+        let M₂ := M₂sub.image Subtype.val
+        let F₁ := DATG.Targets.Tuza.CapThreeCoupledPivot.coupledResidual D F M₁ v
+        let F₂ := DATG.Targets.Tuza.CapThreeCoupledPivot.coupledResidual D F M₂ v
+        let g₁ := (M₁.filter fun t => DATG.Targets.Tuza.CapThreeCoupledPivot.arcMult D F
+          (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.oppArcAt D v t) = 1).card
+        let g₂ := (M₂.filter fun t => DATG.Targets.Tuza.CapThreeCoupledPivot.arcMult D F
+          (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.oppArcAt D v t) = 1).card
+        M₁ ⊆ DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.trisAt D F v ∧
+        M₂ ⊆ DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.trisAt D F v ∧
+        M₁.card = M₁sub.card ∧ M₂.card = M₂sub.card ∧
+        g₁ = (M₁sub ∩ freeSub).card ∧ g₂ = (M₂sub ∩ freeSub).card ∧
+        (∀ t ∈ M₁ ∩ M₂, DATG.Targets.Tuza.CapThreeCoupledPivot.arcMult D F
+          (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.oppArcAt D v t) = 1) ∧
+        (∀ t₁ ∈ M₁, ∀ t₂ ∈ M₁, t₁ ≠ t₂ →
+          DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.outArcAt D v t₁ ≠
+            DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.outArcAt D v t₂ ∧
+          DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inArcAt D v t₁ ≠
+            DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inArcAt D v t₂) ∧
+        (∀ t₁ ∈ M₂, ∀ t₂ ∈ M₂, t₁ ≠ t₂ →
+          DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.outArcAt D v t₁ ≠
+            DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.outArcAt D v t₂ ∧
+          DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inArcAt D v t₁ ≠
+            DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inArcAt D v t₂) ∧
+        M₁.card + DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.nuSel D F₁ ≤
+          DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.nuSel D F ∧
+        M₂.card + DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.nuSel D F₂ ≤
+          DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.nuSel D F ∧
+        DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F + g₁ ≤
+          M₂.card + M₁.card + DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F₁ ∧
+        DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F + g₂ ≤
+          M₁.card + M₂.card + DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F₂ ∧
+        DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tuzaDefect D F₁ +
+          DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tuzaDefect D F₂ +
+          (g₁ : ℤ) + (g₂ : ℤ) ≤
+          2 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tuzaDefect D F) ∧
+  -- (8) Target Tuza.CapThreeCoupledPivot: All-Multiplicity Local Defect Law (Eq. (8))
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V},
+      D.IsOriented →
+      ∀ F : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D),
+      ∑ T ∈ F, DATG.Targets.Tuza.CapThreeCoupledPivot.defectWeightQ
+        (DATG.Targets.Tuza.CapThreeCoupledPivot.triLoad D F T) ≤
+        (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tuzaDefect D F : ℚ)) ∧
+  -- (9) Target Tuza.CapThreeCoupledPivot: Exponentially Sharpened All-d Gap (Selected, Eq. (9))
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V},
+      D.IsOriented →
+      ∀ {F : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)} {d : ℕ},
+      2 ≤ d → DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.MultCap D F d →
+      let P_d := 2 ^ (3 * d - 3) * Nat.choose (3 * d) 3
+      (12 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.nuSel D F : ℤ) ≤
+        ((P_d + 8 : ℕ) : ℤ) * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tuzaDefect D F ∧
+      (P_d + 8) * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F ≤
+        (2 * P_d + 4) * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.nuSel D F) ∧
+  -- (10) Target Tuza.CapThreeCoupledPivot: Exponentially Sharpened All-d Gap (Full Family)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V},
+      D.IsOriented →
+      ∀ {d : ℕ}, 2 ≤ d →
+      (∀ e : DATG.Targets.Tuza.OrientedTuzaThreeHalves.Arc D,
+        (DATG.Targets.Tuza.OrientedTuzaThreeHalves.trisContaining D e).card ≤ d) →
+      let P_d := 2 ^ (3 * d - 3) * Nat.choose (3 * d) 3
+      (P_d + 8) * DATG.Targets.Tuza.OrientedTuzaThreeHalves.tauC3 D ≤
+        (2 * P_d + 4) * DATG.Targets.Tuza.OrientedTuzaThreeHalves.nuC3 D) ∧
+  -- (11) Target Tuza.CapThreeCoupledPivot: Unbounded-Multiplicity Sparse Inactive-Centers Gap
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V},
+      D.IsOriented →
+      ∀ {F M : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)},
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.IsTriPacking D F M →
+      M.card = DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.nuSel D F →
+      ∀ {r : ℕ} {ρ : ℚ}, 0 ≤ ρ →
+      ρ * ((DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters D F M).card : ℚ) ≤
+        (((DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters D F M).filter
+          fun T => DATG.Targets.Tuza.CapThreeCoupledPivot.triLoad D F T ≤ r).card : ℚ) →
+      let z := ρ * DATG.Targets.Tuza.CapThreeCoupledPivot.defectWeightQ r
+      z * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.nuSel D F : ℚ) ≤
+        (3 + 2 * z) * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tuzaDefect D F : ℚ)) ∧
+  -- (12) Target Tuza.CapThreeCoupledPivot: Orientation-Forced Safe Side on Label Death
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V},
+      D.IsOriented →
+      ∀ {F M : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)} {v : V},
+      M ⊆ DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.trisAt D F v →
+      (∀ t₁ ∈ M, ∀ t₂ ∈ M, t₁ ≠ t₂ →
+        DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.outArcAt D v t₁ ≠
+          DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.outArcAt D v t₂ ∧
+        DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inArcAt D v t₁ ≠
+          DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inArcAt D v t₂) →
+      ∀ {T U : DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D},
+      T ∈ F → v ∉ DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.triVerts D T →
+      U ∈ M →
+      DATG.Targets.Tuza.OrientedTuzaThreeHalves.triHasArc D T
+        (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.oppArcAt D v U) →
+      ∃ side ∈ (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs D T).erase
+          (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.oppArcAt D v U),
+        (∀ R ∈ F, R ≠ T → DATG.Targets.Tuza.OrientedTuzaThreeHalves.triHasArc D R side →
+          R ∈ DATG.Targets.Tuza.CapThreeCoupledPivot.coupledResidual D F M v) ∧
+        (∀ W ∈ DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.trisAt D F v,
+          DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.oppArcAt D v W ≠ side) ∧
+        (∀ R ∈ F, DATG.Targets.Tuza.OrientedTuzaThreeHalves.triHasArc D R side →
+          v ∉ DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.triVerts D R)) ∧
+  -- (13) Target Tuza.CapThreeCoupledPivot: Cap-3 Defect Lower Bound (m ≤ 168 σ)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V},
+      D.IsOriented →
+      ∀ {F : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)},
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.MultCap D F 3 →
+      ((DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.usedArcs D F).card : ℤ) ≤
+        168 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tuzaDefect D F) ∧
+  -- (14) Target Tuza.CapThreeCoupledPivot: Cap-3 Staton Marked-Arc Cover (7τ ≤ 3m)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V}
+      {F : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)},
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.MultCap D F 3 →
+      7 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F ≤
+        3 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.usedArcs D F).card) ∧
+  -- (15) Target Tuza.CapThreeCoupledPivot (Study #127 Headline): Selected Cap-3 73τ ≤ 144ν
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V},
+      D.IsOriented →
+      ∀ {F : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)},
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.MultCap D F 3 →
+      73 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F ≤
+        144 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.nuSel D F) ∧
+  -- (16) Target Tuza.CapThreeCoupledPivot (Study #127 Headline): Full Oriented MultLeThree 73τ ≤ 144ν
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V},
+      D.IsOriented → DATG.Targets.Tuza.MultLeThree.MultLeThree D →
+      73 * DATG.Targets.Tuza.OrientedTuzaThreeHalves.tauC3 D ≤
+        144 * DATG.Targets.Tuza.OrientedTuzaThreeHalves.nuC3 D) ∧
+  -- (17) Target Tuza.CapThreeCoupledPivot: Hereditary Arbitrary-Multiplicity Glued Cap-3 / Width-3 73τ ≤ 144ν
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V},
+      D.IsOriented →
+      ∀ {F : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)},
+      DATG.Targets.Tuza.CapThreeCoupledPivot.GluedCapThreeWidthThree D F →
+      (∀ F' ⊆ F,
+        73 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F' ≤
+          144 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.nuSel D F') ∧
+      (∀ F' ⊆ F, ∀ c : DATG.Targets.Tuza.OrientedTuzaThreeHalves.Arc D → ℕ, (∀ e, c e ≤ 1) →
+        73 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.setTauBin
+            (F'.image (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs D)) c ≤
+          144 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.setNuBin
+            (F'.image (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs D)) c)) ∧
+  -- (18) Target Tuza.InactiveCenterCompression: Exact Exchange Contact Update (Eq. (1))
+  (∀ {V : Type u} [Fintype V] [DecidableEq V]
+      (D : DATG.Core.HoleRotation.Digraph V)
+      (M S X : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D))
+      (R : DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D),
+      DATG.Targets.Tuza.InactiveCenterCompression.contacts D ((M \ S) ∪ X) R =
+        (DATG.Targets.Tuza.InactiveCenterCompression.contacts D M R \ S) ∪
+        (X.filter fun Q => ¬ Disjoint
+          (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs D R)
+          (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs D Q))) ∧
+  -- (19) Target Tuza.InactiveCenterCompression: No Inactive Center Can Leave Alone (1-for-1)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V}
+      {F M : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)} {k : ℕ},
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.IsLocallyExchangeMax D F M k →
+      ∀ {I : DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D},
+      I ∈ DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters D F M →
+      DATG.Targets.Tuza.InactiveCenterCompression.exchangePool D F M {I} = ∅) ∧
+  -- (20) Target Tuza.InactiveCenterCompression: Two-Inactive 2-for-2 Exchange iff Two Bridges
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V},
+      D.IsOriented →
+      ∀ {F M : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)} {k : ℕ},
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.IsLocallyExchangeMax D F M k →
+      ∀ {I J : DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D},
+      I ∈ DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters D F M →
+      J ∈ DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters D F M →
+      I ≠ J →
+      (∀ R ∈ DATG.Targets.Tuza.InactiveCenterCompression.exchangePool D F M {I, J},
+        DATG.Targets.Tuza.InactiveCenterCompression.contacts D M R = {I, J}) ∧
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.IsTriPacking D
+        (DATG.Targets.Tuza.InactiveCenterCompression.exchangePool D F M {I, J})
+        (DATG.Targets.Tuza.InactiveCenterCompression.exchangePool D F M {I, J}) ∧
+      (DATG.Targets.Tuza.InactiveCenterCompression.exchangePool D F M {I, J}).card ≤ 2 ∧
+      ((∃ X : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D),
+          DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.IsTriPacking D
+            (DATG.Targets.Tuza.InactiveCenterCompression.exchangePool D F M {I, J}) X ∧
+          X.card = 2) ↔
+        (DATG.Targets.Tuza.InactiveCenterCompression.exchangePool D F M {I, J}).card = 2)) ∧
+  -- (21) Target Tuza.InactiveCenterCompression: Activity-Maximizer Loss Bound |G_I| ≤ |B(P)| (Zero Cap)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V}
+      {F M : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)},
+      DATG.Targets.Tuza.InactiveCenterCompression.IsActivityMaxPacking D F M →
+      ∀ {I P : DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D},
+      I ∈ DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.activeCenters D F M →
+      P ∈ DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.privComps D F M I →
+      (DATG.Targets.Tuza.InactiveCenterCompression.iaTargets D F M I).card ≤
+        (DATG.Targets.Tuza.InactiveCenterCompression.blockedActives D F M I P).card) ∧
+  -- (22) Target Tuza.InactiveCenterCompression: Activity-Maximizer Cap-d Potential Bound (Eq. (2))
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V}
+      {F M : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)} {d : ℕ},
+      DATG.Targets.Tuza.InactiveCenterCompression.IsActivityMaxPacking D F M →
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.MultCap D F d →
+      ∑ I ∈ DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.activeCenters D F M,
+        (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.privComps D F M I).card *
+          (DATG.Targets.Tuza.InactiveCenterCompression.iaTargets D F M I).card ≤
+        2 * (d - 1) *
+          (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.singleCompCenters D F M).card) ∧
+  -- (23) Target Tuza.InactiveCenterCompression: Simultaneous Disjoint Private Reps ⇒ f = t = 0
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V}
+      {F M : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)},
+      DATG.Targets.Tuza.InactiveCenterCompression.IsActivityMaxPacking D F M →
+      ∀ (rep : DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D →
+          DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D),
+      (∀ I ∈ DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.activeCenters D F M,
+        rep I ∈ DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.privComps D F M I) →
+      (∀ I ∈ DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.activeCenters D F M,
+       ∀ J ∈ DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.activeCenters D F M,
+        I ≠ J → Disjoint
+          (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs D (rep I))
+          (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs D (rep J))) →
+      DATG.Targets.Tuza.InactiveCenterCompression.iaRows D F M = ∅ ∧
+      DATG.Targets.Tuza.InactiveCenterCompression.forcedInactiveArcs D F M = ∅ ∧
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.residualRows D F M = ∅) ∧
+  -- (24) Target Tuza.InactiveCenterCompression: Two-Color Complementary Inactive Cover (Eq. (3))
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V}
+      {F M : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)},
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.IsLocallyExchangeMax D F M 1 →
+      ∀ (col : DATG.Targets.Tuza.OrientedTuzaThreeHalves.Arc D → Bool),
+      DATG.Targets.Tuza.InactiveCenterCompression.IsProperBlockTwoColoring D F M col →
+      2 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F ≤
+        2 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.activeCenters D F M).card +
+        2 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.residualRows D F M).card +
+        3 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters D F M).card +
+        (DATG.Targets.Tuza.InactiveCenterCompression.forcedInactiveArcs D F M).card +
+        (DATG.Targets.Tuza.InactiveCenterCompression.monochromaticII D F M col).card) ∧
+  -- (25) Target Tuza.InactiveCenterCompression: Split-Inactive Global 2τ ≤ 3ν & 4τ ≤ 7ν (Zero Cap!)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V},
+      D.IsOriented →
+      ∀ {F M : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)},
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.IsLocallyExchangeMax D F M 3 →
+      ∀ (col : DATG.Targets.Tuza.OrientedTuzaThreeHalves.Arc D → Bool),
+      DATG.Targets.Tuza.InactiveCenterCompression.IsProperBlockTwoColoring D F M col →
+      ((DATG.Targets.Tuza.InactiveCenterCompression.forcedInactiveArcs D F M).card +
+          (DATG.Targets.Tuza.InactiveCenterCompression.monochromaticII D F M col).card +
+          2 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.residualRows D F M).card ≤
+          (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.activeCenters D F M).card →
+        2 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F ≤
+          3 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.nuSel D F) ∧
+      ((DATG.Targets.Tuza.InactiveCenterCompression.forcedInactiveArcs D F M).card = 0 →
+        (DATG.Targets.Tuza.InactiveCenterCompression.monochromaticII D F M col).card = 0 →
+        2 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F ≤
+          3 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.nuSel D F) ∧
+      (2 * ((DATG.Targets.Tuza.InactiveCenterCompression.forcedInactiveArcs D F M).card +
+          (DATG.Targets.Tuza.InactiveCenterCompression.monochromaticII D F M col).card) ≤
+          (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters D F M).card →
+        4 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F ≤
+          7 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.nuSel D F)) ∧
+  -- (26) Target Tuza.InactiveCenterCompression: Forest II-Constraints Always Split (u = 0)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V},
+      D.IsOriented →
+      ∀ {F M : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)},
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.IsLocallyExchangeMax D F M 1 →
+      ∀ (choosePair : DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D →
+          DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D ×
+          DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D),
+      (∀ R ∈ DATG.Targets.Tuza.InactiveCenterCompression.iiRows D F M,
+        (choosePair R).1 ∈ DATG.Targets.Tuza.InactiveCenterCompression.contacts D M R ∩
+          DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters D F M ∧
+        (choosePair R).2 ∈ DATG.Targets.Tuza.InactiveCenterCompression.contacts D M R ∩
+          DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters D F M ∧
+        (choosePair R).1 ≠ (choosePair R).2) →
+      (DATG.Targets.Tuza.InactiveCenterCompression.chosenPairGraph D F M choosePair).IsAcyclic →
+      ∃ col : DATG.Targets.Tuza.OrientedTuzaThreeHalves.Arc D → Bool,
+        DATG.Targets.Tuza.InactiveCenterCompression.IsProperBlockTwoColoring D F M col ∧
+        DATG.Targets.Tuza.InactiveCenterCompression.monochromaticII D F M col = ∅ ∧
+        2 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F ≤
+          2 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.activeCenters D F M).card +
+          2 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.residualRows D F M).card +
+          3 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters D F M).card +
+          (DATG.Targets.Tuza.InactiveCenterCompression.forcedInactiveArcs D F M).card) ∧
+  -- (27) Target Tuza.InactiveCenterCompression: Random-Order Bound 6τ ≤ 6A + 6t + 9D + 3f + b (Eq. (4))
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V}
+      {F M : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)},
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.IsLocallyExchangeMax D F M 1 →
+      6 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F ≤
+        6 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.activeCenters D F M).card +
+        6 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.residualRows D F M).card +
+        9 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters D F M).card +
+        3 * (DATG.Targets.Tuza.InactiveCenterCompression.forcedInactiveArcs D F M).card +
+        (DATG.Targets.Tuza.InactiveCenterCompression.ii2Rows D F M).card) ∧
+  -- (28) Target Tuza.InactiveCenterCompression: Random-Order 3f + b ≤ 2D ⇒ 6τ ≤ 11ν
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V},
+      D.IsOriented →
+      ∀ {F M : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)},
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.IsLocallyExchangeMax D F M 3 →
+      3 * (DATG.Targets.Tuza.InactiveCenterCompression.forcedInactiveArcs D F M).card +
+        (DATG.Targets.Tuza.InactiveCenterCompression.ii2Rows D F M).card ≤
+        2 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters D F M).card →
+      6 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F ≤
+        11 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.nuSel D F) ∧
+  -- (29) Target Tuza.InactiveCenterCompression: Fair-Bit Cut Bound 4τ ≤ 4A + 4t + 9D + f
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V}
+      {F M : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)},
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.IsLocallyExchangeMax D F M 1 →
+      4 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F ≤
+        4 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.activeCenters D F M).card +
+        4 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.residualRows D F M).card +
+        9 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters D F M).card +
+        (DATG.Targets.Tuza.InactiveCenterCompression.forcedInactiveArcs D F M).card) ∧
+  -- (30) Target Tuza.InactiveCenterCompression: Cap-3 Repair-Matching Refinement (Eq. (5))
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V}
+      {F M : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)},
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.IsLocallyExchangeMax D F M 1 →
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.MultCap D F 3 →
+      60 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F +
+        (2 * (DATG.Targets.Tuza.InactiveCenterCompression.ii2Rows D F M).card -
+          3 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters D F M).card) ≤
+        60 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.activeCenters D F M).card +
+        60 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.residualRows D F M).card +
+        90 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters D F M).card +
+        30 * (DATG.Targets.Tuza.InactiveCenterCompression.forcedInactiveArcs D F M).card +
+        10 * (DATG.Targets.Tuza.InactiveCenterCompression.ii2Rows D F M).card ∧
+      60 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F ≤
+        60 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.activeCenters D F M).card +
+        60 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.residualRows D F M).card +
+        117 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters D F M).card +
+        26 * (DATG.Targets.Tuza.InactiveCenterCompression.forcedInactiveArcs D F M).card) ∧
+  -- (31) Target Tuza.InactiveCenterCompression: Inactive Subfamily Recursion Bound (§2.3)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V}
+      {F M : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)},
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.IsLocallyExchangeMax D F M 1 →
+      (M.card = DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.nuSel D F →
+        DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.nuSel D
+          (DATG.Targets.Tuza.InactiveCenterCompression.inactiveOnlySubfamily D F M) =
+        (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters D F M).card) ∧
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F ≤
+        (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.activeCenters D F M).card +
+        (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.residualRows D F M).card +
+        DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D
+          (DATG.Targets.Tuza.InactiveCenterCompression.inactiveOnlySubfamily D F M) +
+        (DATG.Targets.Tuza.InactiveCenterCompression.forcedInactiveArcs D F M).card +
+        (DATG.Targets.Tuza.InactiveCenterCompression.mixedII2Rows D F M).card) ∧
+  -- (32) Target Tuza.InactiveCenterCompression: Circulant 7-Vertex K₄-Free Gap & Unavoidable Inactivity
+  (DATG.Targets.Tuza.InactiveCenterCompression.c7Digraph.IsOriented ∧
+    DATG.Targets.Tuza.InactiveCenterCompression.K4Free
+      DATG.Targets.Tuza.InactiveCenterCompression.c7Digraph ∧
+    Fintype.card (DATG.Targets.Tuza.OrientedTuzaThreeHalves.Arc
+      DATG.Targets.Tuza.InactiveCenterCompression.c7Digraph) = 14 ∧
+    Fintype.card (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri
+      DATG.Targets.Tuza.InactiveCenterCompression.c7Digraph) = 7 ∧
+    DATG.Targets.Tuza.OrientedTuzaThreeHalves.nuC3
+      DATG.Targets.Tuza.InactiveCenterCompression.c7Digraph = 3 ∧
+    DATG.Targets.Tuza.OrientedTuzaThreeHalves.tauC3
+      DATG.Targets.Tuza.InactiveCenterCompression.c7Digraph = 4 ∧
+    ∀ M : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri
+        DATG.Targets.Tuza.InactiveCenterCompression.c7Digraph),
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.IsTriPacking
+        DATG.Targets.Tuza.InactiveCenterCompression.c7Digraph Finset.univ M →
+      M.card = 3 →
+      (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.activeCenters
+        DATG.Targets.Tuza.InactiveCenterCompression.c7Digraph Finset.univ M).card = 2 ∧
+      (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters
+        DATG.Targets.Tuza.InactiveCenterCompression.c7Digraph Finset.univ M).card = 1 ∧
+      (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.residualRows
+        DATG.Targets.Tuza.InactiveCenterCompression.c7Digraph Finset.univ M).card = 0 ∧
+      (DATG.Targets.Tuza.InactiveCenterCompression.forcedInactiveArcs
+        DATG.Targets.Tuza.InactiveCenterCompression.c7Digraph Finset.univ M).card = 2 ∧
+      2 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.activeCenters
+          DATG.Targets.Tuza.InactiveCenterCompression.c7Digraph Finset.univ M).card +
+        2 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.residualRows
+          DATG.Targets.Tuza.InactiveCenterCompression.c7Digraph Finset.univ M).card +
+        3 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters
+          DATG.Targets.Tuza.InactiveCenterCompression.c7Digraph Finset.univ M).card <
+        2 * DATG.Targets.Tuza.OrientedTuzaThreeHalves.tauC3
+          DATG.Targets.Tuza.InactiveCenterCompression.c7Digraph) ∧
+  -- (33) Target Tuza.InactiveCenterCompression: Sharp I(5, 2)-Free Gap Minima (≥ 7v, ≥ 14a, ≥ 7r)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V},
+      D.IsOriented → DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.I52Free D →
+      ∀ {F : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)},
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.nuSel D F <
+        DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F →
+      7 ≤ (DATG.Targets.Tuza.InactiveCenterCompression.usedVerts D F).card ∧
+      14 ≤ (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.usedArcs D F).card ∧
+      7 ≤ F.card) ∧
+  -- (34) Target Tuza.InactiveCenterCompression: 8-Vertex 19-Arc 10-Row I(5, 2)-Free Forced Triple
+  (DATG.Targets.Tuza.InactiveCenterCompression.eightDigraph.IsOriented ∧
+    DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.I52Free
+      DATG.Targets.Tuza.InactiveCenterCompression.eightDigraph ∧
+    Fintype.card (DATG.Targets.Tuza.OrientedTuzaThreeHalves.Arc
+      DATG.Targets.Tuza.InactiveCenterCompression.eightDigraph) = 19 ∧
+    Fintype.card (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri
+      DATG.Targets.Tuza.InactiveCenterCompression.eightDigraph) = 10 ∧
+    DATG.Targets.Tuza.OrientedTuzaThreeHalves.nuC3
+      DATG.Targets.Tuza.InactiveCenterCompression.eightDigraph = 4 ∧
+    DATG.Targets.Tuza.OrientedTuzaThreeHalves.tauC3
+      DATG.Targets.Tuza.InactiveCenterCompression.eightDigraph = 5 ∧
+    ∃ M : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri
+        DATG.Targets.Tuza.InactiveCenterCompression.eightDigraph),
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.IsTriPacking
+        DATG.Targets.Tuza.InactiveCenterCompression.eightDigraph Finset.univ M ∧
+      M.card = 4 ∧
+      (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.activeCenters
+        DATG.Targets.Tuza.InactiveCenterCompression.eightDigraph Finset.univ M).card = 3 ∧
+      (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters
+        DATG.Targets.Tuza.InactiveCenterCompression.eightDigraph Finset.univ M).card = 1 ∧
+      (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.residualRows
+        DATG.Targets.Tuza.InactiveCenterCompression.eightDigraph Finset.univ M).card = 0 ∧
+      (DATG.Targets.Tuza.InactiveCenterCompression.forcedInactiveArcs
+        DATG.Targets.Tuza.InactiveCenterCompression.eightDigraph Finset.univ M).card = 3 ∧
+      ∃ J ∈ DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters
+          DATG.Targets.Tuza.InactiveCenterCompression.eightDigraph Finset.univ M,
+        DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs
+          DATG.Targets.Tuza.InactiveCenterCompression.eightDigraph J ⊆
+          DATG.Targets.Tuza.InactiveCenterCompression.forcedInactiveArcs
+            DATG.Targets.Tuza.InactiveCenterCompression.eightDigraph Finset.univ M) ∧
+  -- (35) Target Tuza.InactiveCenterCompression: 9-Vertex K₄-Free All-Activity-Maximizers Forced Triple
+  (DATG.Targets.Tuza.InactiveCenterCompression.nineDigraph.IsOriented ∧
+    DATG.Targets.Tuza.InactiveCenterCompression.K4Free
+      DATG.Targets.Tuza.InactiveCenterCompression.nineDigraph ∧
+    Fintype.card (DATG.Targets.Tuza.OrientedTuzaThreeHalves.Arc
+      DATG.Targets.Tuza.InactiveCenterCompression.nineDigraph) = 22 ∧
+    DATG.Targets.Tuza.InactiveCenterCompression.nineSelF.card = 12 ∧
+    DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.nuSel
+      DATG.Targets.Tuza.InactiveCenterCompression.nineDigraph
+      DATG.Targets.Tuza.InactiveCenterCompression.nineSelF = 5 ∧
+    DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel
+      DATG.Targets.Tuza.InactiveCenterCompression.nineDigraph
+      DATG.Targets.Tuza.InactiveCenterCompression.nineSelF = 6 ∧
+    (∀ M : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri
+        DATG.Targets.Tuza.InactiveCenterCompression.nineDigraph),
+      DATG.Targets.Tuza.InactiveCenterCompression.IsActivityMaxPacking
+        DATG.Targets.Tuza.InactiveCenterCompression.nineDigraph
+        DATG.Targets.Tuza.InactiveCenterCompression.nineSelF M →
+      (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.activeCenters
+        DATG.Targets.Tuza.InactiveCenterCompression.nineDigraph
+        DATG.Targets.Tuza.InactiveCenterCompression.nineSelF M).card = 4 ∧
+      (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters
+        DATG.Targets.Tuza.InactiveCenterCompression.nineDigraph
+        DATG.Targets.Tuza.InactiveCenterCompression.nineSelF M).card = 1 ∧
+      (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.residualRows
+        DATG.Targets.Tuza.InactiveCenterCompression.nineDigraph
+        DATG.Targets.Tuza.InactiveCenterCompression.nineSelF M).card = 0 ∧
+      (DATG.Targets.Tuza.InactiveCenterCompression.forcedInactiveArcs
+        DATG.Targets.Tuza.InactiveCenterCompression.nineDigraph
+        DATG.Targets.Tuza.InactiveCenterCompression.nineSelF M).card = 3 ∧
+      ∃ J ∈ DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters
+          DATG.Targets.Tuza.InactiveCenterCompression.nineDigraph
+          DATG.Targets.Tuza.InactiveCenterCompression.nineSelF M,
+        DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs
+          DATG.Targets.Tuza.InactiveCenterCompression.nineDigraph J ⊆
+          DATG.Targets.Tuza.InactiveCenterCompression.forcedInactiveArcs
+            DATG.Targets.Tuza.InactiveCenterCompression.nineDigraph
+            DATG.Targets.Tuza.InactiveCenterCompression.nineSelF M) ∧
+    DATG.Targets.Tuza.OrientedTuzaThreeHalves.nuC3
+      DATG.Targets.Tuza.InactiveCenterCompression.nineDigraph = 6 ∧
+    DATG.Targets.Tuza.OrientedTuzaThreeHalves.tauC3
+      DATG.Targets.Tuza.InactiveCenterCompression.nineDigraph = 6) ∧
+  -- (36) Target Tuza.InactiveCenterCompression: Sharp Selected ExactThreeReg Minimum (≥ 9v, ≥ 27 Rows)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V},
+      D.IsOriented →
+      ∀ {F : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)},
+      DATG.Targets.Tuza.InactiveCenterCompression.SelectedExactThreeReg D F → F.Nonempty →
+      9 ≤ (DATG.Targets.Tuza.InactiveCenterCompression.usedVerts D F).card ∧
+      (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.usedArcs D F).card = F.card ∧
+      27 ≤ F.card) ∧
+  -- (37) Target Tuza.InactiveCenterCompression: Sharp Full ExactThreeReg Minimum ≥ 27 & Half-Bound
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V},
+      D.IsOriented → DATG.Targets.Tuza.MultLeThree.ExactThreeReg D →
+      Nonempty (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D) →
+      9 ≤ (DATG.Targets.Tuza.InactiveCenterCompression.usedVerts D Finset.univ).card ∧
+      (DATG.Targets.Tuza.MultLeThree.activeArcs D).card =
+        Fintype.card (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D) ∧
+      27 ≤ Fintype.card (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D) ∧
+      2 * DATG.Targets.Tuza.OrientedTuzaThreeHalves.tauC3 D ≤
+        Fintype.card (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)) ∧
+  -- (38) Target Tuza.InactiveCenterCompression: ExactThreeReg Equality Rigidity ↔ 27-Row Blowup
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V},
+      D.IsOriented →
+      ∀ {F : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)}, F.Nonempty →
+      ((DATG.Targets.Tuza.InactiveCenterCompression.SelectedExactThreeReg D F ∧ F.card = 27) ↔
+        DATG.Targets.Tuza.InactiveCenterCompression.IsCyclicThreeBlowup27 D F)) ∧
+  -- (39) Target Tuza.InactiveCenterCompression: 27-Row Blowup Has ν = τ = 9 & All Packings Inactive
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V},
+      D.IsOriented →
+      ∀ {F : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)},
+      DATG.Targets.Tuza.InactiveCenterCompression.IsCyclicThreeBlowup27 D F →
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.nuSel D F = 9 ∧
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F = 9 ∧
+      ∀ M : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D),
+        DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.IsTriPacking D F M → M.card = 9 →
+        DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.activeCenters D F M = ∅ ∧
+        DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters D F M = M) ∧
+  -- (40) Target Tuza.InactiveCenterCompression: QR₁₁ ExactThreeReg (ν = 17, τ = 20, All Max Packings A = 2)
+  (DATG.Targets.Tuza.InactiveCenterCompression.qr11Digraph.IsOriented ∧
+    DATG.Targets.Tuza.MultLeThree.ExactThreeReg
+      DATG.Targets.Tuza.InactiveCenterCompression.qr11Digraph ∧
+    Fintype.card (DATG.Targets.Tuza.OrientedTuzaThreeHalves.Arc
+      DATG.Targets.Tuza.InactiveCenterCompression.qr11Digraph) = 55 ∧
+    Fintype.card (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri
+      DATG.Targets.Tuza.InactiveCenterCompression.qr11Digraph) = 55 ∧
+    DATG.Targets.Tuza.OrientedTuzaThreeHalves.nuC3
+      DATG.Targets.Tuza.InactiveCenterCompression.qr11Digraph = 17 ∧
+    DATG.Targets.Tuza.OrientedTuzaThreeHalves.tauC3
+      DATG.Targets.Tuza.InactiveCenterCompression.qr11Digraph = 20 ∧
+    ∀ M : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri
+        DATG.Targets.Tuza.InactiveCenterCompression.qr11Digraph),
+      DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.IsTriPacking
+        DATG.Targets.Tuza.InactiveCenterCompression.qr11Digraph Finset.univ M →
+      M.card = 17 →
+      (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.activeCenters
+        DATG.Targets.Tuza.InactiveCenterCompression.qr11Digraph Finset.univ M).card = 2 ∧
+      (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters
+        DATG.Targets.Tuza.InactiveCenterCompression.qr11Digraph Finset.univ M).card = 15) ∧
+  -- (41) Target Tuza.InactiveCenterCompression: Infinite Odd-Rim Unsplit Obstruction Family (Odd k ≥ 5)
+  (∀ (k : ℕ) (hk5 : 5 ≤ k), Odd k →
+      (DATG.Targets.Tuza.InactiveCenterCompression.oddRimDigraph k hk5).IsOriented ∧
+      Fintype.card (Fin k ⊕ Fin k) = 2 * k ∧
+      Fintype.card (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri
+        (DATG.Targets.Tuza.InactiveCenterCompression.oddRimDigraph k hk5)) = 2 * k ∧
+      DATG.Targets.Tuza.OrientedTuzaThreeHalves.nuC3
+        (DATG.Targets.Tuza.InactiveCenterCompression.oddRimDigraph k hk5) = k ∧
+      DATG.Targets.Tuza.OrientedTuzaThreeHalves.tauC3
+        (DATG.Targets.Tuza.InactiveCenterCompression.oddRimDigraph k hk5) = k ∧
+      ∃ M : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri
+          (DATG.Targets.Tuza.InactiveCenterCompression.oddRimDigraph k hk5)),
+        DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.IsTriPacking
+          (DATG.Targets.Tuza.InactiveCenterCompression.oddRimDigraph k hk5) Finset.univ M ∧
+        M.card = k ∧
+        (∀ M' : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri
+            (DATG.Targets.Tuza.InactiveCenterCompression.oddRimDigraph k hk5)),
+          DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.IsTriPacking
+            (DATG.Targets.Tuza.InactiveCenterCompression.oddRimDigraph k hk5) Finset.univ M' →
+          M'.card = k → M' = M) ∧
+        DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.activeCenters
+          (DATG.Targets.Tuza.InactiveCenterCompression.oddRimDigraph k hk5) Finset.univ M = ∅ ∧
+        DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.inactiveCenters
+          (DATG.Targets.Tuza.InactiveCenterCompression.oddRimDigraph k hk5) Finset.univ M = M ∧
+        DATG.Targets.Tuza.InactiveCenterCompression.forcedInactiveArcs
+          (DATG.Targets.Tuza.InactiveCenterCompression.oddRimDigraph k hk5) Finset.univ M = ∅ ∧
+        ∀ col : DATG.Targets.Tuza.OrientedTuzaThreeHalves.Arc
+            (DATG.Targets.Tuza.InactiveCenterCompression.oddRimDigraph k hk5) → Bool,
+          DATG.Targets.Tuza.InactiveCenterCompression.IsProperBlockTwoColoring
+            (DATG.Targets.Tuza.InactiveCenterCompression.oddRimDigraph k hk5) Finset.univ M col →
+          (DATG.Targets.Tuza.InactiveCenterCompression.monochromaticII
+            (DATG.Targets.Tuza.InactiveCenterCompression.oddRimDigraph k hk5) Finset.univ M col).Nonempty)
+
+/-- **Bundle 14 (`datg_bundle_coupled_pivot_inactive_tuza`)**: DATG v3.10 Study #127
+Coupled-Pivot & Inactive-Center Tuza Suite — Core Engine #43 (`CoupledMatching`) + both new Tuza
+modules (`CapThreeCoupledPivot` & `InactiveCenterCompression`: 41 flagship theorems). -/
+theorem datg_bundle_coupled_pivot_inactive_tuza :
+    CoupledPivotInactiveTuzaSpec.{u, v, w} := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+          ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro ι Col _ I block L hL rows hne hsub col hboth
+    exact DATG.Core.CoupledMatching.twoClassCover_bound I block L hL rows hne hsub col hboth
+  · intro ι Col _ _ _ block hcard hdisj T hacyc Req hmem hsym hright hsize
+    exact DATG.Core.CoupledMatching.forest_matching_twoColor_split
+      block hcard hdisj T hacyc Req hmem hsym hright hsize
+  · intro E L R _ _ _ _ left right free
+    exact DATG.Core.CoupledMatching.pairedMatching_duality left right free
+  · intro E L R _ _ _ _ left right free m hcap hdegL hdegR
+    exact DATG.Core.CoupledMatching.degTwo_multiset_eq_union_two_matchings
+      left right free m hcap hdegL hdegR
+  · intro E L R _ _ _ _ left right free M₁ M₂ hopt hsubL hsubR hfree_deg
+    exact DATG.Core.CoupledMatching.subcubic_free_edge_credit
+      left right free M₁ M₂ hopt hsubL hsubR hfree_deg
+  · intro Elem ι α _ _ _ _ _ D Φ hEmpty hStep F
+    exact DATG.Core.CoupledMatching.averaged_pair_descent D Φ hEmpty hStep F
+  · intro V _ _ D F v
+    exact DATG.Targets.Tuza.CapThreeCoupledPivot.coupled_vertex_pivot_duality D F v
+  · intro V _ _ D hOr F
+    exact DATG.Targets.Tuza.CapThreeCoupledPivot.local_defect_sum_bound hOr F
+  · intro V _ _ D hOr F d hd hmult
+    exact DATG.Targets.Tuza.CapThreeCoupledPivot.fixed_mult_cap_tuza_exp_gap hOr hd hmult
+  · intro V _ _ D hOr d hd hmult
+    exact DATG.Targets.Tuza.CapThreeCoupledPivot.fixed_mult_cap_tuza_exp_gap_univ hOr hd hmult
+  · intro V _ _ D hOr F M hM hmax r ρ hρ hsparse
+    exact DATG.Targets.Tuza.CapThreeCoupledPivot.sparse_inactive_centers_gap
+      hOr hM hmax hρ hsparse
+  · intro V _ _ D hOr F M v hMsub hMdist T U hTF hvT hUM hTe
+    exact DATG.Targets.Tuza.CapThreeCoupledPivot.orientation_forced_safe_side
+      hOr hMsub hMdist hTF hvT hUM hTe
+  · intro V _ _ D hOr F hcap
+    exact DATG.Targets.Tuza.CapThreeCoupledPivot.oriented_multLeThree_defect_ge_usedArcs hOr hcap
+  · intro V _ _ D F hcap
+    exact DATG.Targets.Tuza.CapThreeCoupledPivot.oriented_multLeThree_tau_le_three_sevenths_usedArcs hcap
+  · intro V _ _ D hOr F hcap
+    exact DATG.Targets.Tuza.CapThreeCoupledPivot.oriented_multLeThree_sel_tuza_144_73 hOr hcap
+  · intro V _ _ D hOr hmult
+    exact DATG.Targets.Tuza.CapThreeCoupledPivot.oriented_multLeThree_tuza_144_73 hOr hmult
+  · intro V _ _ D hOr F hG
+    exact DATG.Targets.Tuza.CapThreeCoupledPivot.glued_capThree_and_widthThree_tuza_144_73 hOr hG
+  · intro V _ _ D M S X R
+    exact DATG.Targets.Tuza.InactiveCenterCompression.contacts_after_exchange D M S X R
+  · intro V _ _ D F M k hM I hI
+    exact DATG.Targets.Tuza.InactiveCenterCompression.inactive_cannot_leave_alone hM hI
+  · intro V _ _ D hOr F M k hM I J hI hJ hIJ
+    exact DATG.Targets.Tuza.InactiveCenterCompression.two_inactive_exchange_iff_two_bridges
+      hOr hM hI hJ hIJ
+  · intro V _ _ D F M hAct I P hI hP
+    exact DATG.Targets.Tuza.InactiveCenterCompression.inactive_ia_targets_card_le_blocked
+      hAct hI hP
+  · intro V _ _ D F M d hAct hcap
+    exact DATG.Targets.Tuza.InactiveCenterCompression.sum_privComps_mul_ia_targets_le hAct hcap
+  · intro V _ _ D F M hAct rep hrep_mem hrep_disj
+    exact DATG.Targets.Tuza.InactiveCenterCompression.simultaneous_disjoint_privReps_imp_f_t_zero
+      hAct rep hrep_mem hrep_disj
+  · intro V _ _ D F M hM col hcol
+    exact DATG.Targets.Tuza.InactiveCenterCompression.twoColor_inactive_cover_bound hM col hcol
+  · intro V _ _ D hOr F M hM col hcol
+    exact DATG.Targets.Tuza.InactiveCenterCompression.split_inactive_tuza_three_halves
+      hOr hM col hcol
+  · intro V _ _ D hOr F M hM choosePair hchoose_mem hforest
+    exact DATG.Targets.Tuza.InactiveCenterCompression.forest_ii_constraints_split
+      hOr hM choosePair hchoose_mem hforest
+  · intro V _ _ D F M hM
+    exact DATG.Targets.Tuza.InactiveCenterCompression.random_order_inactive_bound hM
+  · intro V _ _ D hOr F M hM hfb
+    exact DATG.Targets.Tuza.InactiveCenterCompression.random_order_eleven_sixths hOr hM hfb
+  · intro V _ _ D F M hM
+    exact DATG.Targets.Tuza.InactiveCenterCompression.fair_bit_cut_inactive_bound hM
+  · intro V _ _ D F M hM hcap
+    exact DATG.Targets.Tuza.InactiveCenterCompression.capThree_repair_matching_inactive_bound hM hcap
+  · intro V _ _ D F M hM
+    exact DATG.Targets.Tuza.InactiveCenterCompression.inactive_subfamily_recursion_bound hM
+  · exact DATG.Targets.Tuza.InactiveCenterCompression.c7_circulant_gap_and_unavoidable_inactivity
+  · intro V _ _ D hor hI52 F hgap
+    exact DATG.Targets.Tuza.InactiveCenterCompression.i52Free_gap_minima hor hI52 hgap
+  · exact DATG.Targets.Tuza.InactiveCenterCompression.eight_vertex_i52Free_three_forced
+  · exact DATG.Targets.Tuza.InactiveCenterCompression.nine_vertex_k4Free_all_actMax_three_forced
+  · intro V _ _ D hOr F hreg hFne
+    exact DATG.Targets.Tuza.InactiveCenterCompression.oriented_exactThreeReg_ge_27 hOr hreg hFne
+  · intro V _ _ D hOr hreg hne
+    exact DATG.Targets.Tuza.InactiveCenterCompression.oriented_exactThreeReg_univ_ge_27 hOr hreg hne
+  · intro V _ _ D hOr F hFne
+    exact DATG.Targets.Tuza.InactiveCenterCompression.oriented_exactThreeReg_eq_27_iff_blowup hOr hFne
+  · intro V _ _ D hOr F hb
+    exact DATG.Targets.Tuza.InactiveCenterCompression.blowup27_nu_tau_all_inactive hOr hb
+  · exact DATG.Targets.Tuza.InactiveCenterCompression.qr11_nu_17_tau_20_all_packings_A_eq_2
+  · intro k hk5 hodd
+    exact DATG.Targets.Tuza.InactiveCenterCompression.odd_rim_unsplit_family k hk5 hodd
+
+/-- **DATG v3.10 Modular Master Showcase**: unified conjunction of `datg_v39_modular_showcase`
+with Bundle 14 (`279` flagship theorems across `14` named domain bundles, all `43` Sovereign Core
+engines, and all `6` Target pillars). -/
+theorem datg_v310_modular_showcase :
+    MinimaxCoverageSpec.{u, v, w} ∧ TUCutFlowMatroidsSpec.{u, v} ∧
+    PlanarMatchingTreewidthSpec.{u, v} ∧ SpectralTracialRegularitySpec.{u, v} ∧
+    TargetTuzaNLSpec.{u} ∧ TargetESQKSpec.{u, v} ∧ TargetSNCSpec.{u} ∧
+    TargetWoodallSpec.{u, v} ∧ TargetCHSpec.{u, v} ∧ UpperHalfPlaneSpec.{u} ∧
+    SignedTraversalMarkedMapsSpec.{u, v, w} ∧
+    MultiGroupTransshipmentRootedSpec.{u, v, w} ∧
+    ProfileSchurTuzaFrontierSpec.{u, v, w} ∧
+    CoupledPivotInactiveTuzaSpec.{u, v, w} :=
+  ⟨datg_bundle_minimax_coverage, datg_bundle_tu_cutflow_matroids,
+   datg_bundle_planar_matching_treewidth, datg_bundle_spectral_tracial_regularity,
+   datg_bundle_target_tuza_nl, datg_bundle_target_es_qk, datg_bundle_target_snc,
+   datg_bundle_target_woodall, datg_bundle_target_ch, datg_bundle_upper_half_plane,
+   datg_bundle_signed_traversal_marked_maps,
+   datg_bundle_multi_group_transshipment_rooted,
+   datg_bundle_profile_schur_tuza_frontier,
+   datg_bundle_coupled_pivot_inactive_tuza⟩
 
 end ModularV35Bundles
 

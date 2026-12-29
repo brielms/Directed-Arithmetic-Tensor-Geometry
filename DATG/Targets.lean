@@ -40,6 +40,8 @@ import DATG.Targets.Tuza.MultLeThree
 import DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap
 import DATG.Targets.Tuza.WidthThreeFourThirdsCert
 import DATG.Targets.Tuza.WidthThreeFourThirds
+import DATG.Targets.Tuza.CapThreeCoupledPivot
+import DATG.Targets.Tuza.InactiveCenterCompression
 import DATG.Targets.SNC
 
 /-!
