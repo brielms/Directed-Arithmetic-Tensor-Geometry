@@ -15,3 +15,6 @@ rev = "v4.35.0"
 
 [[lean_lib]]
 name = "DATG"
+
+[[lean_lib]]
+name = "Challenge"

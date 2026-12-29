@@ -4,7 +4,7 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all forty-three purified
+Re-exports and witnesses headline kernel-verified theorems across all forty-five purified
 `DATG.Core` engines and all six populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
 `NL`, `Tuza`, `SNC`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
@@ -6448,6 +6448,169 @@ theorem datg_v310_modular_showcase :
    datg_bundle_multi_group_transshipment_rooted,
    datg_bundle_profile_schur_tuza_frontier,
    datg_bundle_coupled_pivot_inactive_tuza⟩
+
+/-- Specification of **Bundle 15 (`datg_bundle_tensor_types_contraction`)**: Core Engine #44
+(`TensorPowerAndTypes`) & Core Engine #45 (`MapContraction`) — 14 headline theorems. -/
+abbrev TensorTypesContractionSpec : Prop :=
+  -- (1) Engine #44: Frequent Logarithmic-Slack Tensor-Power Trick
+  (∀ {a b c d : ℝ},
+      (∃ᶠ n : ℕ in Filter.atTop, (n : ℝ) * a ≤ (n : ℝ) * b + c * Real.log (n : ℝ) + d) →
+      a ≤ b) ∧
+  -- (2) Engine #44: Multiplicative Tensor-Power Trick with Polynomial-Exponential Slack
+  (∀ {x y c d : ℝ}, 0 ≤ x → 0 ≤ y →
+      (∀ n : ℕ, 1 ≤ n → x ^ n ≤ c * y ^ n * Real.exp (d * Real.log (n : ℝ))) → x ≤ y) ∧
+  -- (3) Engine #44: Quadratic Tensor-Power Trick & Multiplicative ε-Slack Elimination
+  ((∀ {a b c d : ℝ},
+      (∀ᶠ n : ℕ in Filter.atTop, (n : ℝ) ^ 2 * a ≤ (n : ℝ) ^ 2 * b + (n : ℝ) * c + d) →
+      a ≤ b) ∧
+   (∀ {x y : ℝ}, (∀ ε : ℝ, 0 < ε → x ≤ y * Real.exp ε) → x ≤ y)) ∧
+  -- (4) Engine #44: Type-Counting Bound for Permutation-Invariant Maps
+  (∀ {α : Type u} {β : Type v} [Fintype α] [DecidableEq α] [DecidableEq β]
+      {n : ℕ} (f : (Fin n → α) → β),
+      (∀ (w : Fin n → α) (σ : Equiv.Perm (Fin n)), f (w ∘ σ) = f w) →
+      (Finset.univ.image f).card ≤ (n + 1) ^ Fintype.card α) ∧
+  -- (5) Engine #44: Two-Sided Method-of-Types Entropy Bounds for Rearrangement Classes
+  (∀ {α : Type u} [Fintype α] [DecidableEq α] {n : ℕ} (hn : 0 < n) (w₀ : Fin n → α),
+      Real.exp ((n : ℝ) * DATG.Core.EntropicLLL.shannonEntropy
+          (DATG.Core.TensorPowerAndTypes.empiricalDist hn w₀)) /
+          ((n + 1 : ℝ) ^ Fintype.card α) ≤
+        (Fintype.card (DATG.Core.TensorPowerAndTypes.Rearrangement w₀) : ℝ) ∧
+      (Fintype.card (DATG.Core.TensorPowerAndTypes.Rearrangement w₀) : ℝ) ≤
+        Real.exp ((n : ℝ) * DATG.Core.EntropicLLL.shannonEntropy
+          (DATG.Core.TensorPowerAndTypes.empiricalDist hn w₀))) ∧
+  -- (6) Engine #44: Uniform Fibre Resampling Lookup Bijection & Exact Entropy Law
+  ((∀ {Γ : Type u} {α : Type v} [DecidableEq Γ] (κ : Γ → α),
+      Function.Bijective (DATG.Core.TensorPowerAndTypes.FibreTable.lookUp (κ := κ))) ∧
+   (∀ {Γ : Type u} {α : Type v} [Fintype Γ] [DecidableEq Γ] [DecidableEq α]
+      (κ : Γ → α) (μ : DATG.Core.EntropicLLL.ProbSpace Γ),
+      DATG.Core.EntropicLLL.rvEntropy
+          (DATG.Core.EntropicLLL.prodProb μ
+            (DATG.Core.DPCG.Simplex.uniform (α := DATG.Core.TensorPowerAndTypes.FibreTable κ)))
+          (fun z : Γ × DATG.Core.TensorPowerAndTypes.FibreTable κ => (z.1, z.2.1 z.1)) =
+        DATG.Core.EntropicLLL.shannonEntropy μ +
+          ∑ x : Γ, μ x * Real.log (DATG.Core.TensorPowerAndTypes.fibreCard κ (κ x) : ℝ))) ∧
+  -- (7) Engine #44: Conditional Pair Entropy Subadditivity & Real-Valued Fiber Cardinality
+  ((∀ {Ω : Type u} {α : Type v} {β : Type w} [Fintype Ω] [Fintype α] [Fintype β]
+      (μ : DATG.Core.EntropicLLL.ProbSpace Ω) (X : Ω → α) (Y : Ω → β) (Z : Ω → β),
+      DATG.Core.EntropicLLL.condEntropy μ (DATG.Core.EntropicLLL.pairRV X Y) Z ≤
+        DATG.Core.EntropicLLL.condEntropy μ X Z + DATG.Core.EntropicLLL.condEntropy μ Y Z) ∧
+   (∀ {α : Type u} {β : Type v} {f : α → β} {s : Set α} {t : Set β} {x y : ℝ},
+      Set.MapsTo f s t → Set.CardLE t x → 0 ≤ y →
+      (∀ b ∈ t, Set.CardLE (s ∩ f ⁻¹' {b}) y) → Set.CardLE s (x * y))) ∧
+  -- (8) Engine #45: Exact Two-Way Combinatorial-Map Deletion–Contraction Duality
+  (∀ {D : Type u} [Fintype D] [DecidableEq D]
+      (M : DATG.Core.PlanarDuality.CombMap D) (d₀ : D),
+      (DATG.Core.MapContraction.contractEdge M d₀).dualMap = M.dualMap.deleteEdge d₀ ∧
+      (M.deleteEdge d₀).dualMap = DATG.Core.MapContraction.contractEdge M.dualMap d₀) ∧
+  -- (9) Engine #45: Universal Edge-Contraction Genus Monotonicity & Planarity Heredity
+  (∀ {D : Type u} [Fintype D] [DecidableEq D]
+      (M : DATG.Core.PlanarDuality.CombMap D) (d₀ : D),
+      (DATG.Core.MapContraction.contractEdge M d₀).numEdges + 1 = M.numEdges ∧
+      (DATG.Core.MapContraction.contractEdge M d₀).genus ≤ M.genus ∧
+      (M.IsPlanarMap → (DATG.Core.MapContraction.contractEdge M d₀).IsPlanarMap)) ∧
+  -- (10) Engine #45: Exact Non-Isolated Non-Loop Edge-Contraction Invariants (V' = V-1, F' = F, C' = C, χ' = χ)
+  (∀ {D : Type u} [Fintype D] [DecidableEq D]
+      (M : DATG.Core.PlanarDuality.CombMap D) (d₀ : D),
+      DATG.Core.MapContraction.IsNonLoop M d₀ →
+      ¬ DATG.Core.MapContraction.IsIsolatedEdge M d₀ →
+      (DATG.Core.MapContraction.contractEdge M d₀).numVertices + 1 = M.numVertices ∧
+      (DATG.Core.MapContraction.contractEdge M d₀).numFaces = M.numFaces ∧
+      (DATG.Core.MapContraction.contractEdge M d₀).numComps = M.numComps ∧
+      (DATG.Core.MapContraction.contractEdge M d₀).eulerChar = M.eulerChar) ∧
+  -- (11) Engine #45: Universal Non-Loop Exact Genus & Planarity Equivalence
+  (∀ {D : Type u} [Fintype D] [DecidableEq D]
+      (M : DATG.Core.PlanarDuality.CombMap D) (d₀ : D),
+      DATG.Core.MapContraction.IsNonLoop M d₀ →
+      (DATG.Core.MapContraction.contractEdge M d₀).genus = M.genus ∧
+      ((DATG.Core.MapContraction.contractEdge M d₀).IsPlanarMap ↔ M.IsPlanarMap)) ∧
+  -- (12) Engine #45: Exact Vertex-Orbit Merging Characterization under Non-Loop Contraction
+  (∀ {D : Type u} [Fintype D] [DecidableEq D]
+      (M : DATG.Core.PlanarDuality.CombMap D) (d₀ : D),
+      DATG.Core.MapContraction.IsNonLoop M d₀ →
+      ∀ x y : {d : D // d ≠ d₀ ∧ d ≠ M.α d₀},
+        (DATG.Core.MapContraction.contractEdge M d₀).vertOf x =
+          (DATG.Core.MapContraction.contractEdge M d₀).vertOf y ↔
+        M.vertOf x.1 = M.vertOf y.1 ∨
+        ((M.vertOf x.1 = M.vertOf d₀ ∨ M.vertOf x.1 = M.vertOf (M.α d₀)) ∧
+         (M.vertOf y.1 = M.vertOf d₀ ∨ M.vertOf y.1 = M.vertOf (M.α d₀)))) ∧
+  -- (13) Engine #45: Exact Face-Permutation Splicing under Edge Contraction
+  (∀ {D : Type u} [Fintype D] [DecidableEq D]
+      (M : DATG.Core.PlanarDuality.CombMap D) (d₀ : D),
+      (DATG.Core.MapContraction.contractEdge M d₀).φ =
+        DATG.Core.PlanarDuality.spliceOutPair M.φ (M.α_ne d₀).symm) ∧
+  -- (14) Engine #45: Exact Oriented Combinatorial-Map Deletion–Contraction Duality
+  (∀ {D : Type u} [Fintype D] [DecidableEq D]
+      (M : DATG.Core.PlanarDuality.OrientedCombMap D) (d₀ : D),
+      (DATG.Core.MapContraction.contractEdgeOriented M d₀).dualOrientedMap =
+        DATG.Core.MapContraction.deleteEdgeOriented M.dualOrientedMap d₀ ∧
+      (DATG.Core.MapContraction.deleteEdgeOriented M d₀).dualOrientedMap =
+        DATG.Core.MapContraction.contractEdgeOriented M.dualOrientedMap d₀)
+
+/-- **Bundle 15 (`datg_bundle_tensor_types_contraction`)**: Core Engines #44
+(`TensorPowerAndTypes`) & #45 (`MapContraction`: `14` flagship theorems). -/
+theorem datg_bundle_tensor_types_contraction :
+    TensorTypesContractionSpec.{u, v, w} := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro a b c d h
+    exact DATG.Core.TensorPowerAndTypes.le_of_frequently_nat_mul_le_add_log h
+  · intro x y c d hx hy h
+    exact DATG.Core.TensorPowerAndTypes.le_of_forall_pow_le_pow_mul_exp hx hy h
+  · exact ⟨fun h => DATG.Core.TensorPowerAndTypes.le_of_eventually_mul_sq_le h,
+           fun h => DATG.Core.TensorPowerAndTypes.le_of_forall_lt_exp h⟩
+  · intro α β _ _ _ n f hinv
+    exact DATG.Core.TensorPowerAndTypes.card_image_le_of_comp_perm f hinv
+  · intro α _ _ n hn w₀
+    exact ⟨DATG.Core.TensorPowerAndTypes.exp_entropy_div_le_card_rearrangement hn w₀,
+           DATG.Core.TensorPowerAndTypes.card_rearrangement_le_exp_entropy hn w₀⟩
+  · exact ⟨fun κ => DATG.Core.TensorPowerAndTypes.bijective_lookUp (κ := κ),
+           fun κ μ => DATG.Core.TensorPowerAndTypes.rvEntropy_uniform_fibre_resampling κ μ⟩
+  · exact ⟨fun μ X Y Z => DATG.Core.TensorPowerAndTypes.condEntropy_pair_subadd μ X Y Z,
+           fun hmaps ht hy hfib => DATG.Core.TensorPowerAndTypes.CardLE.of_fibers hmaps ht hy hfib⟩
+  · intro D _ _ M d₀
+    exact ⟨DATG.Core.MapContraction.contractEdge_dualMap M d₀,
+           DATG.Core.MapContraction.deleteEdge_dualMap M d₀⟩
+  · intro D _ _ M d₀
+    exact ⟨DATG.Core.MapContraction.contractEdge_numEdges M d₀,
+           DATG.Core.MapContraction.contractEdge_genus_le M d₀,
+           fun hP => DATG.Core.MapContraction.planar_contractEdge_isPlanar hP d₀⟩
+  · intro D _ _ M d₀ hnl hniso
+    exact ⟨DATG.Core.MapContraction.contractEdge_numVertices hnl hniso,
+           DATG.Core.MapContraction.contractEdge_numFaces hnl hniso,
+           DATG.Core.MapContraction.contractEdge_numComps hnl hniso,
+           DATG.Core.MapContraction.contractEdge_eulerChar hnl hniso⟩
+  · intro D _ _ M d₀ hnl
+    exact ⟨DATG.Core.MapContraction.contractEdge_genus_eq hnl,
+           DATG.Core.MapContraction.contractEdge_isPlanar_iff hnl⟩
+  · intro D _ _ M d₀ hnl x y
+    exact DATG.Core.MapContraction.contractEdge_vertOf_eq_iff hnl x y
+  · intro D _ _ M d₀
+    exact DATG.Core.MapContraction.contractEdge_φ M d₀
+  · intro D _ _ M d₀
+    exact ⟨DATG.Core.MapContraction.contractEdgeOriented_dual M d₀,
+           DATG.Core.MapContraction.deleteEdgeOriented_dual M d₀⟩
+
+/-- **DATG v3.11 Modular Master Showcase**: unified conjunction of `datg_v310_modular_showcase`
+with Bundle 15 (`293` flagship theorems across `15` named domain bundles, all `45` Sovereign Core
+engines, and all `6` Target pillars). -/
+theorem datg_v311_modular_showcase :
+    MinimaxCoverageSpec.{u, v, w} ∧ TUCutFlowMatroidsSpec.{u, v} ∧
+    PlanarMatchingTreewidthSpec.{u, v} ∧ SpectralTracialRegularitySpec.{u, v} ∧
+    TargetTuzaNLSpec.{u} ∧ TargetESQKSpec.{u, v} ∧ TargetSNCSpec.{u} ∧
+    TargetWoodallSpec.{u, v} ∧ TargetCHSpec.{u, v} ∧ UpperHalfPlaneSpec.{u} ∧
+    SignedTraversalMarkedMapsSpec.{u, v, w} ∧
+    MultiGroupTransshipmentRootedSpec.{u, v, w} ∧
+    ProfileSchurTuzaFrontierSpec.{u, v, w} ∧
+    CoupledPivotInactiveTuzaSpec.{u, v, w} ∧
+    TensorTypesContractionSpec.{u, v, w} :=
+  ⟨datg_bundle_minimax_coverage, datg_bundle_tu_cutflow_matroids,
+   datg_bundle_planar_matching_treewidth, datg_bundle_spectral_tracial_regularity,
+   datg_bundle_target_tuza_nl, datg_bundle_target_es_qk, datg_bundle_target_snc,
+   datg_bundle_target_woodall, datg_bundle_target_ch, datg_bundle_upper_half_plane,
+   datg_bundle_signed_traversal_marked_maps,
+   datg_bundle_multi_group_transshipment_rooted,
+   datg_bundle_profile_schur_tuza_frontier,
+   datg_bundle_coupled_pivot_inactive_tuza,
+   datg_bundle_tensor_types_contraction⟩
 
 end ModularV35Bundles
 

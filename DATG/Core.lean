@@ -42,12 +42,14 @@ import DATG.Core.RootedSectors
 import DATG.Core.ProfileAutomaton
 import DATG.Core.InhomogeneousSchur
 import DATG.Core.CoupledMatching
+import DATG.Core.TensorPowerAndTypes
+import DATG.Core.MapContraction
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (43 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (45 Purified Engines + Bridges)
 
-Unified root aggregator importing all forty-three maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all forty-five maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic` and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
 `[propext, Classical.choice, Quot.sound]`).
@@ -374,7 +376,22 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     multiset two-matching decomposition (`degTwo_multiset_eq_union_two_matchings`), subcubic
     free-edge slot-charging credit (`subcubic_free_edge_credit`: `6 n₂₂ + 4 n₂₃ ≤ 9 (g₁ + g₂)`),
     and generic well-founded averaged pair-descent (`averaged_pair_descent`).
-44. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
+44. `DATG.Core.TensorPowerAndTypes`: Tensor-power amplification (`le_of_forall_nat_mul_le_add`,
+    `le_of_frequently_nat_mul_le_add_log`, `le_of_forall_pow_le_pow_mul_exp`,
+    `le_of_eventually_mul_sq_le`, `mul_log_eq_mul_log_of_pow_le_pow`, `le_of_forall_lt_exp`),
+    Method of Types & permutation-orbit counting (`letterCount`, `exists_perm_of_letterCount_eq`,
+    `card_image_le_of_comp_perm`, `Rearrangement`, `card_rearrangement_mul_prod_factorial`,
+    `card_rearrangement_le_exp_entropy`, `exp_entropy_div_le_card_rearrangement`), uniform fibre
+    resampling (`FibreTable`, `FibreTable.diagonal`, `FibreTable.lookUp`, `bijective_lookUp`,
+    `rvEntropy_uniform_fibre_resampling`, `condEntropy_pair_subadd`) bridged to `EntropicLLL`, and
+    the real-valued finite cardinality API (`Set.CardLE`, `CardLE.of_fibers`, `CardLE.biUnion_of_cardLE`).
+45. `DATG.Core.MapContraction`: Combinatorial-map edge contraction (`contractEdge`) built on
+    `PlanarDuality.CombMap`, exact face-permutation splicing (`contractEdge_φ`), exact two-way
+    deletion–contraction duality (`contractEdge_dualMap`, `deleteEdge_dualMap`), universal genus
+    monotonicity (`contractEdge_genus_le`) & planarity heredity (`planar_contractEdge_isPlanar`),
+    exact non-loop contraction invariants (`V' = V - 1`, `E' = E - 1`, `F' = F`, `C' = C`,
+    `contractEdge_genus_eq`, `contractEdge_vertOf_eq_iff`), and oriented-map contraction duality.
+46. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
     `HoleRotation`, `Coverage`, `CutFlow.MultiDigraph`, `DirectedConnectivity.CapDigraph`,
     `PlanarDuality.OrientedCombMap`, underlying `SimpleGraph`s, vertex-transitivity, and directed
     girth / `QFree`, plus the four-engine fusion proof of Alon–Tarsi (1992) Planar Bipartite
@@ -383,7 +400,7 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all forty-three purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all forty-five purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

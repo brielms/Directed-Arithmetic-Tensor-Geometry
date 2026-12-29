@@ -1,0 +1,16 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "DATG.ChallengeSolutions",
+  "theorem_names": [
+    "Challenge.ch_upper_half_plane_and_first_subdiagonal",
+    "Challenge.ch_real_weighted_diagonal_allQ",
+    "Challenge.ch_real_weighted_first_subdiagonal_allQ",
+    "Challenge.tuza_oriented_partial_three_tree_four_thirds",
+    "Challenge.tuza_oriented_mult_le_three_144_73",
+    "Challenge.tuza_oriented_exact_three_reg_ge_27",
+    "Challenge.es_qk_partial_three_tree_half",
+    "Challenge.es_qk_indegree_le_six_asym_le_five_half",
+    "Challenge.es_qk_indegree_le_six_bound",
+    "Challenge.nl_oriented_partial_three_tree_two_dicolorable"
+  ]
+}
