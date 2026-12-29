@@ -8,11 +8,11 @@ Every theorem in the library compiles with **zero `sorry`**, **zero `native_deci
 
 ## Start Here (For Readers Walking In Cold)
 
-If you want to verify what is actually proved here without reading the whole codebase:
+If you want to inspect what is actually proved here without reading the entire repository:
 
-1. **Read [`Challenge.lean`](Challenge.lean)** — **28 headline theorems** stated in plain Mathlib with **zero imports from `DATG`**. You can read every statement directly and verify that the definitions match textbook mathematics.
-2. **Run the independent kernel checker** (`tools/verify_comparator.lean`) — replays the compiled proofs from [`DATG/ChallengeSolutions.lean`](DATG/ChallengeSolutions.lean) in a fresh Lean kernel, checks that `ChallengeSolutions` never imports `Challenge`, and confirms all 28 statements match verbatim.
-3. **Browse the papers** in [`papers/`](papers/README.md) — six self-contained `amsart` manuscripts covering the main results in standard mathematical prose.
+1. **Read [`Challenge.lean`](Challenge.lean)** — **28 headline theorems** stated in plain Mathlib with **zero imports from `DATG`**, so every definition and statement can be audited directly against textbook mathematics.
+2. **Run the independent kernel checker** (`tools/verify_comparator.lean`) — replays the compiled proofs from [`DATG/ChallengeSolutions.lean`](DATG/ChallengeSolutions.lean) in a fresh Lean kernel, confirms `ChallengeSolutions` never imports `Challenge`, and checks that all 28 statements match verbatim.
+3. **Browse the papers** in [`papers/`](papers/README.md) — six self-contained `amsart` manuscripts presenting the main results in standard mathematical prose.
 
 ### At a Glance
 
@@ -22,45 +22,50 @@ If you want to verify what is actually proved here without reading the whole cod
 
 ---
 
-## Headline Verified Theorems
+## Status & Headline Verified Results
 
-All results below are proved in Lean 4.35 with no unverified assumptions (in particular, **none** of the planar theorems assume the Four-Color Theorem).
+> **Honesty note:** **None of the open conjectures below is solved in full by this repository.** Classical Seymour's Second Neighborhood Conjecture was settled externally in late 2026; every other target conjecture remains **open globally**.
+>
+> To make it clear what is actually new versus what extends or reproves existing mathematics, every item below is explicitly tagged:
+> - **`[New Result]`** — New theorem, new open subclass closure, or sharper bound than prior literature (as checked against our [literature audit](studies/core/neon25_literature_referee_audit/audit_report.md)).
+> - **`[Advancement]`** — Strengthens a published theorem (e.g., removes the Four-Color Theorem or Borodin's 5-coloring, drops regularity or total-degree assumptions, upgrades unweighted bounds to continuous real weights, or adds exact rigidity/obstructions).
+> - **`[DATG Reproof]`** — New, shorter, unified, or formally verified proof of a previously known theorem within the DATG framework.
 
-### 1. Caccetta–Häggkvist Conjecture (`DATG/Targets/CH/`)
-- **Full upper half-plane and first subdiagonal (all $q \ge 1$):** Every finite nonempty $q$-cycle-free digraph with minimum out-degree $d \in [1, q+1]$ satisfies $|V| \ge qd + 1$ ([`UpperHalfPlane.lean`](DATG/Targets/CH/UpperHalfPlane.lean)).
-- **Continuous real-weighted generalization:** For arbitrary real vertex weights $w_v \ge 1$ (unbounded $w_{\max}$) and weighted out-degree $\ge \delta$:
-  - $W \ge q\delta + (\sum w_v^2)/W$ for all $0 < \delta \le q$;
-  - $W \ge q\delta + 1$ unconditionally for all $0 < \delta \le q + 1$.
-- **Global bounds for all $(q, d)$:** Pure-kernel flag-algebra and cycle-packing bounds $200r \le 69|V|$ at $q = 3$, universal $3qr \le 4|V|$ for all $q \ge 2$, and $25qr \le 32|V|$ for large $q$.
-- **Algebraic and structural results:** Exact equivalence between Caccetta–Häggkvist and nonexistence of entrywise nonnegative inverses $(I + qA - J)^{-1} \ge 0$, dense $3$-block weighted `CH(3)` closure, and second-subdiagonal out-module reductions.
+### 1. Caccetta–Häggkvist Conjecture *(OPEN)* — [`DATG/Targets/CH/`](DATG/Targets/CH.lean)
+- **`[Advancement]`** **Upper half-plane and first subdiagonal ($1 \le d \le q + 1$, all $q \ge 1$) + continuous real-weighted upgrade:** Short, table-free proof that every finite nonempty $q$-cycle-free digraph with minimum out-degree $d \in [1, q+1]$ satisfies $|V| \ge qd + 1$, upgraded to arbitrary real vertex weights $w_v \ge 1$ (unbounded $w_{\max}$): $W \ge q\delta + (\sum w_v^2)/W$ for all $0 < \delta \le q$, and $W \ge q\delta + 1$ unconditionally for all $0 < \delta \le q + 1$ ([`UpperHalfPlane.lean`](DATG/Targets/CH/UpperHalfPlane.lean)).
+- **`[Advancement]`** **Certified global bounds for all $(q, d)$:** Pure-kernel flag-algebra and cycle-packing bounds $200r \le 69|V|$ ($0.345\,|V|$) at $q = 3$ (compare Shen 2002's $0.3542$ and Hladký–Král'–Norin 2017's $0.3465$), universal $3qr \le 4|V|$ for all $q \ge 2$, and $25qr \le 32|V|$ for large $q$.
+- **`[New Result]`** **Signed-inverse equivalence & structural rigidity:** Exact equivalence between Caccetta–Häggkvist and nonexistence of entrywise nonnegative $(I + qA - J)^{-1} \ge 0$, unconditional weighted `CH(3)` and strict $C < 1$ on dense $3$-block bridges, plus second-subdiagonal trap classification, out-module quotient contraction, and an all-$q \ge 2$ unweighted out-prime obstruction family ([`DenseBridgeRigidity.lean`](DATG/Targets/CH/DenseBridgeRigidity.lean), [`SecondSubdiagonalOutModules.lean`](DATG/Targets/CH/SecondSubdiagonalOutModules.lean)).
 
-### 2. Tuza's Conjecture — Oriented & Undirected (`DATG/Targets/Tuza/`)
-- **Oriented fractional rounding (beating $9/5$):** For every finite oriented graph and any family of directed triangles, $25\tau \le 42\tau^*$ ($\tau \le 1.68\,\tau^*$, improving Cooper–Grzesik–Kabela–Kráľ's $9/5$), yielding $\tau \le \frac{43}{25}\nu + \eta|V|^2$ and a uniform gap $\tau \le (2 - \varepsilon(\alpha))\nu$ whenever $\nu \ge \alpha|V|^2$ ([`PotentialRoundingFortyTwo.lean`](DATG/Targets/Tuza/PotentialRoundingFortyTwo.lean)).
-- **Universal tournament gap:** There exists a universal constant $\varepsilon > 0$ such that every finite tournament satisfies $\tau \le (2 - \varepsilon)\nu$ ([`FractionalAndTournamentGap.lean`](DATG/Targets/Tuza/FractionalAndTournamentGap.lean)).
-- **Global fractional bounds:** $3\tau^* = 3\nu^* \le 5\nu$ for **all** finite oriented graphs and **all** finite $K_4$-free undirected graphs, plus multiplicity-capped refinements $(3d - 2)\nu^* \le (5d - 4)\nu$.
-- **Oriented bounded-width and bounded-multiplicity:** Sharp hereditary $3\tau \le 4\nu$ on oriented partial $3$-trees, $23\tau \le 45\nu$ when every arc lies in at most $3$ directed triangles, $50\tau \le 93\nu$ for exact-3-regular families, and sharp minimum size $\ge 27$ for nonempty exact-3-regular oriented families.
-- **Undirected $K_4$-free graphs:** Hereditary $\tau \le 2\nu$ for all $4$-degenerate graphs (including partial $4$-trees), all **$8$-degenerate $K_4$-free graphs**, and all **$9$-degenerate cap-$3$ $K_4$-free graphs**, plus $W_5$-rigidity and cap-$2$ bounds ($2\tau \le 3\nu$, and $7\tau \le 10\nu$ when $W_5$-free) ([`UndirectedFrontier.lean`](DATG/Targets/Tuza/UndirectedFrontier.lean)).
-- **Planar graphs:** Unconditional oriented planar total unimodularity ($\tau = \nu$) and weighted undirected planar Tuza ($\tau \le 2\nu$) without the Four-Color Theorem.
+### 2. Tuza's Conjecture — Oriented & Undirected *(OPEN)* — [`DATG/Targets/Tuza/`](DATG/Targets/Tuza.lean)
+- **`[New Result]`** **Oriented fractional rounding beating $9/5$:** For every finite oriented graph and any family of directed triangles, $25\tau \le 42\tau^\ast$ ($\tau \le 1.68\,\tau^\ast$, improving Cooper–Grzesik–Kabela–Kráľ 2019's $9/5$), yielding $\tau \le \frac{43}{25}\nu + \eta|V|^2$ and a uniform gap $\tau \le (2 - \varepsilon(\alpha))\nu$ across all orders whenever $\nu \ge \alpha|V|^2$ ([`PotentialRoundingFortyTwo.lean`](DATG/Targets/Tuza/PotentialRoundingFortyTwo.lean)).
+- **`[New Result]`** **Universal tournament gap below $2\nu$:** There exists a universal constant $\varepsilon > 0$ such that every finite tournament satisfies $\tau \le (2 - \varepsilon)\nu$ (compare McDonald–Puleo–Tennenhouse 2020's $\tau \le 2\nu - 1$ for general directed multigraphs) ([`FractionalAndTournamentGap.lean`](DATG/Targets/Tuza/FractionalAndTournamentGap.lean)).
+- **`[New Result]`** **Global fractional bound $3\nu^\ast \le 5\nu$ for all oriented graphs and all $K_4$-free undirected graphs**, together with multiplicity-capped refinements $(3d - 2)\nu^\ast \le (5d - 4)\nu$ and exact $K_4$-free $W_5$-rigidity.
+- **`[New Result]`** **Oriented bounded-width and bounded-multiplicity closures:** Sharp hereditary $3\tau \le 4\nu$ on oriented partial $3$-trees, $23\tau \le 45\nu$ when every arc lies in at most $3$ directed triangles, $50\tau \le 93\nu$ for exact-$3$-regular families, and sharp minimum size $\ge 27$ for nonempty exact-$3$-regular families.
+- **`[New Result]`** **Undirected $K_4$-free degeneracy frontier:** Hereditary $\tau \le 2\nu$ for all **$8$-degenerate $K_4$-free graphs** and all **$9$-degenerate cap-$3$ $K_4$-free graphs** (extending Puleo 2015's $K_4$-free $\mathrm{MAD} < 7$), plus $4$-degenerate / partial $4$-tree hereditary $\tau \le 2\nu$ and cap-$2$ $(K_4, W_5)$-free $7\tau \le 10\nu$ ([`UndirectedFrontier.lean`](DATG/Targets/Tuza/UndirectedFrontier.lean)).
+- **`[New Result]` / `[Advancement]`** **Planar Tuza:** **`[New Result]`** Unconditional oriented planar $\vec C_3$ total unimodularity ($\tau = \nu$, laminar network matrix) and $3$-colorable planar $\tau = \nu$; **`[Advancement]`** Zero-4CT proof of weighted undirected planar Tuza $\tau \le 2\nu$ (removing the Four-Color Theorem from Chapuy et al. 2014 / Tuza 1990).
 
-### 3. Erdős–Székely Small Quasi-Kernels (`DATG/Targets/ES/`)
-- **Unrestricted asymmetric in-degree $\le 5$:** Every finite sink-free digraph (digons allowed, no cap on total in-degree) with asymmetric in-degree $\le 5$ has a $2$-quasi-kernel of size at most $|V|/2$ ([`AsymFiveAndWeightedDAG.lean`](DATG/Targets/ES/AsymFiveAndWeightedDAG.lean)).
-- **Unconditional bounded in-degree (digons allowed):** $1785\,q_2 \le 926\,|V|$ ($\approx 0.5188\,|V|$) for $\Delta^- \le 6$, and $9071\,q_2 \le 5040\,|V|$ ($\approx 0.5556\,|V|$) for $\Delta^- \le 7$ ([`UnconditionalSixReselection.lean`](DATG/Targets/ES/UnconditionalSixReselection.lean)).
-- **Bounded treewidth and planar digraphs:** Exact $2q_2 \le |V|$ for all partial $3$-trees (digons allowed); zero-4CT $2$-fold $9$-coloring of planar maps giving unconditional planar $12q_2 \le 7|V|$ and fractional load $v_{\mathrm{QK}} \le 7/12$ (sharpened to $34/63$ at $\Delta^- \le 3$ and $1/2$ at $\Delta^- \le 2$).
+### 3. Erdős–Székely Small Quasi-Kernels *(OPEN)* — [`DATG/Targets/ES/`](DATG/Targets/ES.lean)
+- **`[New Result]`** **Unrestricted asymmetric in-degree $\le 5$:** Every finite sink-free digraph with asymmetric in-degree $\le 5$ (arbitrary digons, no cap on total in-degree or out-degree) has a $2$-quasi-kernel of size at most $|V|/2$ ([`AsymFiveAndWeightedDAG.lean`](DATG/Targets/ES/AsymFiveAndWeightedDAG.lean)).
+- **`[New Result]`** **Unconditional bounded in-degree bounds (digons allowed) & all-$t \ge 3$ horizon:** $1785\,q_2 \le 926\,|V|$ ($\approx 0.5188\,|V|$) for $\Delta^- \le 6$, $9071\,q_2 \le 5040\,|V|$ ($\approx 0.5556\,|V|$) for $\Delta^- \le 7$ ([`UnconditionalSixReselection.lean`](DATG/Targets/ES/UnconditionalSixReselection.lean)), and unconditional $q_3 \le (|V| - \mathrm{def})/2 \le |V|/2$ (sharpening Huang–Yang 2026's $q_4 \le |V|/2$).
+- **`[New Result]`** **Partial $3$-trees & strong-prime renormalization:** Exact $2q_2 \le |V|$ on all partial $3$-trees (digons allowed); strong-prime renormalization fixed point collapsing `ES-QK` onto strongly connected module-prime digraphs (building on Ai–Gutin–Liu–Meng 2026), plus Singer and Kautz closures.
+- **`[Advancement]`** **Zero-4CT planar `ES-QK` (arbitrary digons):** Unconditional planar $12q_2 \le 7|V|$ and fractional load $v_{\mathrm{QK}} \le 7/12$ via $2$-fold $9$-coloring without the Four-Color Theorem, sharpened to $34/63$ at $\Delta^- \le 3$ and $1/2$ at $\Delta^- \le 2$ (note that unweighted planar $2q_2 \le |V|$ follows from 4CT via Kostochka–Luo–Shan 2022; our proofs use no 4CT).
 
-### 4. Neumann–Lara Dichromatic Conjecture (`DATG/Targets/NL/`)
-- **Acyclic $2$-coloring:** Every oriented partial $3$-tree is acyclically $2$-colorable; planar orientations with bounded defective faces or rooted marked subgraphs are acyclically $2$-colorable.
-- **Fractional dichromatic number:** $\vec\chi_f \le 7/3$ for all oriented partial $4$-trees; unconditional (non-planar) $\vec\chi_f \le 12/5$ for all oriented graphs with maximum degree $\Delta \le 5$; $\vec\chi_f < 5/2$ for $C_4$-free planar graphs ($84/37$), $\mathrm{MAD} < 36/7$, and dense planar graphs with structured tight cores ([`TightCoreAndOrderBounds.lean`](DATG/Targets/NL/TightCoreAndOrderBounds.lean)).
+### 4. Neumann–Lara Dichromatic Conjecture *(OPEN)* — [`DATG/Targets/NL/`](DATG/Targets/NL.lean)
+- **`[New Result]`** **Orientation-aware fractional dichromatic bounds:** $\vec\chi_f \le 7/3$ for all oriented partial $4$-trees, $\vec\chi_f \le 3/2$ for $K_4$-minor-free orientations, sharp small-order rigidity ($n \le 5 \Rightarrow 7/4$, order-$6$ $QR_7 - 0$), and Singer projective-plane refutation of $2$-stable $\vec\chi$-boundedness.
+- **`[Advancement]`** **Zero-Borodin and tight-core bounds below $5/2$:** Unconditional **non-planar** $\Delta \le 5 \implies \vec\chi_f \le 12/5$ (eliminating both planarity and Borodin's acyclic $5$-coloring), $\overline d < 120/23 \implies \alpha_{\mathrm{acyc}} > \frac{2}{5}|V|$, and tight-core convex-mixture closures $\vec\chi_f < 5/2$ on dense planar classes with $\mathrm{MAD} \in [36/7, 6)$ ([`TightCoreAndOrderBounds.lean`](DATG/Targets/NL/TightCoreAndOrderBounds.lean)).
+- **`[DATG Reproof]` / `[Advancement]`** **Acyclic $2$-coloring:** Formalized $\vec\chi \le 2$ for oriented partial $3$-trees (`[DATG Reproof]`), plus marked-face and rooted-triangle planar extensions (`[Advancement]`). *(Note: planar $C_4$-free $\vec\chi \le 2$ is already a one-line consequence of Raspaud–Wang 2008's undirected vertex-arboricity theorem $a(G) \le 2$; our planar $C_4$-free results are orientation-native / fractional alternative proofs.)*
 
-### 5. Woodall's Dicut–Dijoin Packing Conjecture (`DATG/Targets/Woodall/`)
-- **Exact $k = 3$ closures:** Every digraph with minimum dicut $\ge 3$ packs $3$ disjoint dijoins when the dicut system has rank $\le 4$ (globally or per $2$-connected block), on triangle-free planar digraphs, on partial $3$-trees, and on planar digraphs with up to $8$ defective faces ([`ExactK3.lean`](DATG/Targets/Woodall/ExactK3.lean), [`Rank4And5.lean`](DATG/Targets/Woodall/Rank4And5.lean)).
+### 5. Woodall's Dicut–Dijoin Packing Conjecture *(OPEN)* — [`DATG/Targets/Woodall/`](DATG/Targets/Woodall.lean)
+- **`[New Result]`** **Exact $k = 3$ structural closures:** Every digraph with minimum dicut $\ge 3$ packs $3$ disjoint dijoins when the dicut system has rank $\le 4$ (globally or per $2$-connected block), on triangle-free planar digraphs, under $\le 2$ bridge-component peeling, and on planar digraphs with up to $8$ defective faces or neutral cluster-tree transshipment — plus rank-$5$ tight-split reductions and refutations ([`ExactK3.lean`](DATG/Targets/Woodall/ExactK3.lean), [`Rank4And5.lean`](DATG/Targets/Woodall/Rank4And5.lean)).
+- **`[DATG Reproof]`** **Foundational minimax:** Full capacitated Lucchesi–Younger minimax ($\tau_{\mathrm{dj}} = \nu_{\mathrm{dc}}$) and unconditional fractional Woodall ($\nu^\ast_{\mathrm{dj}} = \tau_{\mathrm{dc}}$).
 
-### 6. Bermond–Thomassen Conjecture (`DATG/Targets/BT.lean`)
-- **General $k = 2$:** Short proof that every finite nonempty digraph with $\delta^+ \ge 3$ contains $2$ vertex-disjoint directed cycles.
-- **All-$k$ sparse and surface classes:** Unconditional all-$k$ ($\delta^+ \ge 2k - 1 \implies k$ vertex-disjoint directed cycles, digons allowed) for all **planar**, **toroidal ($\mathrm{genus} \le 1$)**, **$K_5$-minor-free**, and **partial $3$-tree** digraphs, plus a sharp planar $\delta^+ \ge 5$ six-digon theorem with tight icosahedron and octahedron witnesses ([`BT.lean`](DATG/Targets/BT.lean)).
+### 6. Bermond–Thomassen Conjecture *(OPEN for $4 \le k < 10^{9000}$)* — [`DATG/Targets/BT.lean`](DATG/Targets/BT.lean)
+- **`[New Result]`** **Planar six-digon theorem & all-$k$ surface/minor closures:** Sharp planar $\delta^+ \ge 5 \implies 6$ vertex-disjoint directed cycles (tight on the bidirected icosahedron); unconditional all-$k$ ($\delta^+ \ge 2k - 1 \implies k$ vertex-disjoint directed cycles, digons allowed) for **toroidal ($\mathrm{genus} \le 1$)**, **$K_5$-minor-free**, **partial $3$-tree**, and **oriented partial $5$-tree** digraphs (alongside planar); plus an Eulerian planar octahedron witness achieving an exact $2\times$ fractional-to-integral gap.
+- **`[DATG Reproof]`** **General $k = 2$ (Thomassen 1983):** Short self-contained contraction proof in Lean 4.35 ($\delta^+ \ge 3 \implies 2$ disjoint directed cycles).
 
-### 7. Seymour's Second Neighborhood & Sullivan's Conjectures (`DATG/Targets/SNC/`)
-- **Real-weighted Seymour's Second Neighborhood Theorem:** Direct proof via Galois residual submodularity without blowups ([`SNC.lean`](DATG/Targets/SNC.lean)).
-- **Two-Seymour-Vertices & Sullivan's Conjecture:** At least two Seymour vertices in every sink-free planar, $K_5$-minor-free, partial $3$-tree, or multi-terminal-SCC orientation ($\ge 6$ at $\delta^+ = 2$); all-degree real-weighted Eulerian Sullivan; Perron-spectral SNC; and oriented split Sullivan for tournament cores of size $\le 3$ with a $12$-vertex refutation of core localization at $|Y| = 4$ ([`TwoSeymourAndSullivan.lean`](DATG/Targets/SNC/TwoSeymourAndSullivan.lean)).
+### 7. Seymour's Second Neighborhood *(settled externally, 2026)* & Sullivan's Conjecture *(OPEN)* — [`DATG/Targets/SNC/`](DATG/Targets/SNC.lean)
+- **`[Advancement]` / `[DATG Reproof]`** **Zero-blowup real-weighted SNC:** Direct submodular proof of real-weighted Seymour's Second Neighborhood Theorem via left-Galois residuals without vertex blowups (extending Bourneuf–Charbit–Coulomb–Thomassé 2026; classical SNC was settled in 2026) ([`SNC.lean`](DATG/Targets/SNC.lean)).
+- **`[New Result]` / `[Advancement]`** **Two-Seymour-Vertices & Sullivan's Conjecture:** **`[Advancement]`** Two-Seymour-Vertices for sink-free planar ($\ge 6$ at $\delta^+ = 2$), $K_5$-minor-free, partial $3$-tree, and multi-terminal-SCC orientations, all-degree real-weighted Eulerian Sullivan, and Perron-spectral SNC; **`[New Result]`** Oriented split Sullivan for tournament cores $|Y| \le 3$ together with a $12$-vertex refutation of tournament-core localization at $|Y| = 4$ ([`TwoSeymourAndSullivan.lean`](DATG/Targets/SNC/TwoSeymourAndSullivan.lean)).
 
 ---
 
@@ -72,7 +77,7 @@ All results below are proved in Lean 4.35 with no unverified assumptions (in par
 | [`DATG/Core/`](DATG/Core.lean) | 48 general-purpose Lean 4.35 libraries (never import `DATG/Targets/`) |
 | [`DATG/Targets/`](DATG/Targets.lean) | Applications to the 7 conjectures (`CH`, `Tuza`, `ES`, `NL`, `Woodall`, `BT`, `SNC`) |
 | [`DATG/CATALOG.md`](DATG/CATALOG.md) | Complete module-by-module index and theorem counts for all 112 Lean files |
-| [`papers/`](papers/README.md) | Six standalone submission-ready `amsart` manuscripts (TeX + compiled PDFs) |
+| [`papers/`](papers/README.md) | Six standalone `amsart` manuscripts (TeX + compiled PDFs) |
 | [`treatise/`](treatise/README.md) | Expository monograph (`datg.pdf`, 314 pp.) |
 | [`studies/`](studies/README.md) | Research notes and exact-rational zero-float Python verification scripts |
 | [`tools/`](tools/) | Lean axiom/hygiene auditors, standalone comparator, and zero-float AST checker |
@@ -81,7 +86,9 @@ All results below are proved in Lean 4.35 with no unverified assumptions (in par
 
 ## Core Mathematical Library (`DATG/Core/`)
 
-`DATG/Core/` is strictly separated from the target conjectures: every module proves general theorems at their natural level of abstraction. Below is a high-level map; see [`DATG/CATALOG.md`](DATG/CATALOG.md) for the complete 48-module reference.
+`DATG/Core/` is strictly separated from the target conjectures: every module proves general theorems at their natural level of abstraction. It combines **`[DATG Reproof]`** formalizations of classical foundations (von Neumann, Tutte–Berge, Edmonds, Perron–Frobenius, Szemerédi Regularity, Shearer LLL, Alon–Tarsi, Staton, etc.) with **`[New Result]`** reusable engines developed for this project (continuous backward-separator weight transfer, left-Galois residuals, inhomogeneous Schur rewards, pure-kernel discharging compiler, linear triple nibble & neighborhood packing).
+
+See [`DATG/CATALOG.md`](DATG/CATALOG.md) for the complete 48-module reference.
 
 | Area | Key Formalized Tools & Classical Foundations |
 | :--- | :--- |
