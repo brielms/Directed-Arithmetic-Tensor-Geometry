@@ -6,13 +6,14 @@ import Mathlib.Basic.Real.Basic
 import Mathlib.Combinatorics.SimpleGraph.Basic
 import Mathlib.Data.Finset.Card
 import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.Fintype.Powerset
 import Mathlib.Logic.Relation
 import Mathlib.Order.Lattice.Nat
 
 /-!
 # DATG Flagship Challenge Specification (Pure Mathlib Statements Only)
 
-Standalone, statement-only specification of **16 flagship theorems** verified by the `DATG` library,
+Standalone, statement-only specification of **28 flagship theorems** verified by the `DATG` library,
 expressed exclusively in minimal, textbook pure-Mathlib primitives with **zero `DATG` imports**.
 
 An independent Lean 4.35 kernel comparator (`tools/verify_comparator.lean` + `comparator.json`)
@@ -130,7 +131,69 @@ def Digraph.IsAcyclicColoring {V : Type u} (D : Digraph V) (k : ℕ) (c : V → 
   ∀ i : Fin k, ∀ v : V,
     ¬ Relation.TransGen (fun x y => c x = i ∧ c y = i ∧ D.adj x y) v v
 
-/-! ## Flagship Challenge Theorems (16) -/
+/-- An induced acyclic vertex subset `S` of `D`: no directed closed walk staying inside `S`. -/
+def Digraph.IsAcyclic {V : Type u} (D : Digraph V) (S : Finset V) : Prop :=
+  ∀ v : V, ¬ Relation.TransGen (fun x y => x ∈ S ∧ y ∈ S ∧ D.adj x y) v v
+
+/-- Strict second out-neighborhood of `v`: vertices `w ≠ v` with `¬ (v → w)` reachable from `v`
+by a directed `2`-step path `v → u → w`. -/
+noncomputable def Digraph.secondOutN {V : Type u} [Fintype V] (D : Digraph V) (v : V) :
+    Finset V :=
+  Finset.univ.filter fun w => w ≠ v ∧ ¬ D.adj v w ∧ ∃ u : V, D.adj v u ∧ D.adj u w
+
+/-- A directed walk in `D`: consecutive vertices in the list are joined by directed arcs. -/
+def Digraph.IsDirWalk {V : Type u} (D : Digraph V) : List V → Prop
+  | [] => True
+  | [_] => True
+  | u :: v :: t => D.adj u v ∧ D.IsDirWalk (v :: t)
+
+/-- A simple directed cycle in `D`: nonempty duplicate-free walk with a closing arc from last to
+head (digons = directed `2`-cycles allowed). -/
+def Digraph.IsDirCycle {V : Type u} (D : Digraph V) (c : List V) : Prop :=
+  ∃ hne : c ≠ [], c.Nodup ∧ D.IsDirWalk c ∧ D.adj (c.getLast hne) (c.head hne)
+
+/-- `D` contains `k` pairwise vertex-disjoint simple directed cycles. -/
+def Digraph.HasKDisjointDirCycles {V : Type u} (D : Digraph V) (k : ℕ) : Prop :=
+  ∃ C : Fin k → List V,
+    (∀ i : Fin k, D.IsDirCycle (C i)) ∧
+    ∀ i j : Fin k, i ≠ j → ∀ v : V, v ∈ C i → v ∉ C j
+
+/-- A finite simple graph `G` is `k`-degenerate if every nonempty vertex subset `S` has a vertex
+with at most `k` neighbors inside `S`. -/
+def IsKDegenerate {V : Type u} (G : SimpleGraph V) (k : ℕ) : Prop :=
+  ∀ S : Finset V, S.Nonempty → ∃ z ∈ S, (S.filter fun u => G.Adj z u).card ≤ k
+
+/-- `G` is `K₄`-free: contains no `4`-vertex clique. -/
+def IsK4Free {V : Type u} (G : SimpleGraph V) : Prop :=
+  ∀ s : Finset V, s.card = 4 → ¬ ∀ u ∈ s, ∀ v ∈ s, u ≠ v → G.Adj u v
+
+/-- Undirected edges of a simple graph `G` represented as `2`-element cliques. -/
+abbrev UndirEdge {V : Type u} (G : SimpleGraph V) : Type u :=
+  {e : Finset V // e.card = 2 ∧ ∀ u ∈ e, ∀ v ∈ e, u ≠ v → G.Adj u v}
+
+/-- Undirected triangles of a simple graph `G` represented as `3`-element cliques. -/
+abbrev UndirTri {V : Type u} (G : SimpleGraph V) : Type u :=
+  {t : Finset V // t.card = 3 ∧ ∀ u ∈ t, ∀ v ∈ t, u ≠ v → G.Adj u v}
+
+/-- Undirected triangle `t` contains undirected edge `e`. -/
+def undirTriHasEdge {V : Type u} (G : SimpleGraph V) (t : UndirTri G) (e : UndirEdge G) : Prop :=
+  e.1 ⊆ t.1
+
+/-- Undirected triangle transversal number `τ(G)`: minimum size of an edge set hitting every
+triangle of `G`. -/
+noncomputable def tauUndir {V : Type u} (G : SimpleGraph V) : ℕ :=
+  sInf {k : ℕ | ∃ C : Finset (UndirEdge G),
+    (∀ t : UndirTri G, ∃ e ∈ C, undirTriHasEdge G t e) ∧ C.card = k}
+
+/-- Undirected triangle packing number `ν(G)`: maximum size of a pairwise edge-disjoint family
+of triangles of `G`. -/
+noncomputable def nuUndir {V : Type u} (G : SimpleGraph V) : ℕ :=
+  sSup {k : ℕ | ∃ P : Finset (UndirTri G),
+    (∀ t₁ ∈ P, ∀ t₂ ∈ P, t₁ ≠ t₂ →
+      ∀ e : UndirEdge G, ¬ (undirTriHasEdge G t₁ e ∧ undirTriHasEdge G t₂ e)) ∧
+    P.card = k}
+
+/-! ## Flagship Challenge Theorems (28) -/
 
 /-- **1. Caccetta–Häggkvist Upper Half-Plane & First Subdiagonal (All `q ≥ 1`, `1 ≤ d ≤ q + 1`):**
 every finite nonempty `q`-cycle-free digraph with minimum out-degree `≥ d` satisfies
@@ -274,5 +337,109 @@ theorem es_qk_indegree_le_seven_nine_sixteenths
     {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
     (hsf : D.IsSinkFree) (hΔ : ∀ v : V, D.inDeg v ≤ 7) :
     ∃ K : Finset V, D.IsQuasiKernel K ∧ 16 * K.card ≤ 9 * Fintype.card V := sorry
+
+/-- **17. Undirected Tuza on All `4`-Degenerate Simple Graphs (`τ ≤ 2ν`):**
+every finite `4`-degenerate simple graph satisfies `tauUndir G ≤ 2 * nuUndir G`. -/
+theorem tuza_undirected_four_degenerate
+    {V : Type u} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    (h4 : IsKDegenerate G 4) :
+    tauUndir G ≤ 2 * nuUndir G := sorry
+
+/-- **18. Undirected Tuza on All `8`-Degenerate `K₄`-Free Simple Graphs (`τ ≤ 2ν`):**
+every finite `8`-degenerate `K₄`-free simple graph satisfies `tauUndir G ≤ 2 * nuUndir G`. -/
+theorem tuza_undirected_eight_degenerate_k4_free
+    {V : Type u} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    (h8 : IsKDegenerate G 8) (hk4 : IsK4Free G) :
+    tauUndir G ≤ 2 * nuUndir G := sorry
+
+/-- **19. Global `K₄`-Free Undirected Fractional Tuza (`3ν* ≤ 5ν`):**
+for every finite `K₄`-free simple graph `G` and every fractional triangle packing `y`,
+`3 * ∑ t : UndirTri G, y t ≤ 5 * (nuUndir G : ℝ)`. -/
+theorem tuza_undirected_k4_free_frac_five_thirds
+    {V : Type u} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    (hk4 : IsK4Free G) (y : UndirTri G → ℝ)
+    (hy0 : ∀ t : UndirTri G, 0 ≤ y t)
+    (hy1 : ∀ e : UndirEdge G,
+      ∑ t ∈ Finset.univ.filter (fun t : UndirTri G => undirTriHasEdge G t e), y t ≤ 1) :
+    3 * ∑ t : UndirTri G, y t ≤ 5 * (nuUndir G : ℝ) := sorry
+
+/-- **20. Oriented Tuza Potential Rounding (`25τ ≤ 42τ*`):**
+for every finite oriented graph `D` and every fractional directed-triangle transversal `x`,
+`25 * (tauC3 D : ℝ) ≤ 42 * ∑ e : Arc D, x e`. -/
+theorem tuza_oriented_potential_rounding_42_25
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (hOr : D.IsOriented) (x : Arc D → ℝ)
+    (hx0 : ∀ e : Arc D, 0 ≤ x e)
+    (hx1 : ∀ t : DirTri D,
+      1 ≤ ∑ e ∈ Finset.univ.filter (fun e : Arc D => triHasArc D t e), x e) :
+    25 * (tauC3 D : ℝ) ≤ 42 * ∑ e : Arc D, x e := sorry
+
+/-- **21. Multiplicity-`≤ 3` Oriented Tuza (`23τ ≤ 45ν`):**
+every finite oriented graph in which every arc lies in at most `3` directed triangles satisfies
+`23 * tauC3 D ≤ 45 * nuC3 D`. -/
+theorem tuza_oriented_mult_le_three_45_23
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (hOr : D.IsOriented)
+    (hmult : ∀ e : Arc D, (Finset.univ.filter fun t : DirTri D => triHasArc D t e).card ≤ 3) :
+    23 * tauC3 D ≤ 45 * nuC3 D := sorry
+
+/-- **22. `α`-Packing-Dense Oriented Tuza Gap Below 2:**
+for every `α > 0`, there exists `ε > 0` such that every finite oriented graph `D` with
+`α * |V|^2 ≤ nuC3 D` satisfies `(tauC3 D : ℝ) ≤ (2 - ε) * (nuC3 D : ℝ)`. -/
+theorem tuza_oriented_alpha_packing_dense_gap {α : ℝ} (hα : 0 < α) :
+    ∃ ε : ℝ, 0 < ε ∧
+      ∀ (V : Type u) [Fintype V] [DecidableEq V] (D : Digraph V),
+        D.IsOriented →
+        α * (Fintype.card V : ℝ) ^ 2 ≤ (nuC3 D : ℝ) →
+        (tauC3 D : ℝ) ≤ (2 - ε) * (nuC3 D : ℝ) := sorry
+
+/-- **23. Bermond–Thomassen `k = 2` (Digons Allowed):**
+every finite nonempty digraph with `∀ v, 3 ≤ D.outDeg v` has `2` vertex-disjoint directed cycles. -/
+theorem bt_bermond_thomassen_k2
+    {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] (D : Digraph V)
+    (hdeg : ∀ v : V, 3 ≤ D.outDeg v) :
+    D.HasKDisjointDirCycles 2 := sorry
+
+/-- **24. All-`k` Bermond–Thomassen on Partial `3`-Trees (Digons Allowed):**
+for every `k ≥ 1`, every finite nonempty digraph on a partial `3`-tree with
+`∀ v, 2 * k - 1 ≤ D.outDeg v` has `k` vertex-disjoint directed cycles. -/
+theorem bt_bermond_thomassen_allK_partial_three_tree
+    {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] (D : Digraph V)
+    (h3 : IsPartialKTree D.underlying 3) {k : ℕ} (hk : 1 ≤ k)
+    (hdeg : ∀ v : V, 2 * k - 1 ≤ D.outDeg v) :
+    D.HasKDisjointDirCycles k := sorry
+
+/-- **25. All-Degree Eulerian Sullivan Theorem:**
+every finite nonempty Eulerian oriented graph `D` has a vertex `v` whose strict second
+out-neighborhood has cardinality `≥ D.inDeg v`. -/
+theorem snc_eulerian_sullivan_all_deg
+    {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] (D : Digraph V)
+    (hOr : D.IsOriented) (hEul : ∀ v : V, D.inDeg v = D.outDeg v) :
+    ∃ v : V, D.inDeg v ≤ (D.secondOutN v).card := sorry
+
+/-- **26. Unconditional Erdős–Székely Bound for `Δ⁻ ≤ 6` (`1785|K| ≤ 926|V|`, Digons Allowed):**
+every finite sink-free digraph with `inDeg v ≤ 6` for all `v` has a `2`-quasi-kernel `K` with
+`1785 * K.card ≤ 926 * Fintype.card V`. -/
+theorem es_qk_indegree_le_six_926_1785
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (hsf : D.IsSinkFree) (hΔ : ∀ v : V, D.inDeg v ≤ 6) :
+    ∃ K : Finset V, D.IsQuasiKernel K ∧ 1785 * K.card ≤ 926 * Fintype.card V := sorry
+
+/-- **27. Unconditional Erdős–Székely Bound for `Δ⁻ ≤ 7` (`9071|K| ≤ 5040|V|`, Digons Allowed):**
+every finite sink-free digraph with `inDeg v ≤ 7` for all `v` has a `2`-quasi-kernel `K` with
+`9071 * K.card ≤ 5040 * Fintype.card V`. -/
+theorem es_qk_indegree_le_seven_5040_9071
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (hsf : D.IsSinkFree) (hΔ : ∀ v : V, D.inDeg v ≤ 7) :
+    ∃ K : Finset V, D.IsQuasiKernel K ∧ 9071 * K.card ≤ 5040 * Fintype.card V := sorry
+
+/-- **28. Nonplanar `Δ ≤ 5` Weighted Acyclic Subset (`5 ∑ w ≤ 12 ∑_{v ∈ S} w`, Zero 4CT/Borodin):**
+every finite oriented graph `D` with `∀ v, D.inDeg v + D.outDeg v ≤ 5` and every nonnegative vertex
+weight `w : V → ℝ` has an induced acyclic subset `S` with `5 * ∑ v : V, w v ≤ 12 * ∑ v ∈ S, w v`. -/
+theorem nl_nonplanar_maxDeg_le_five_weighted_dag
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (hOr : D.IsOriented) (hΔ : ∀ v : V, D.inDeg v + D.outDeg v ≤ 5)
+    (w : V → ℝ) (hw : ∀ v : V, 0 ≤ w v) :
+    ∃ S : Finset V, D.IsAcyclic S ∧ 5 * ∑ v : V, w v ≤ 12 * ∑ v ∈ S, w v := sorry
 
 end Challenge

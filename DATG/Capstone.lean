@@ -4,9 +4,9 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all forty-seven purified
-`DATG.Core` engines and all six populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
-`NL`, `Tuza`, `SNC`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
+Re-exports and witnesses headline kernel-verified theorems across all forty-eight purified
+`DATG.Core` engines and all seven populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
+`NL`, `Tuza`, `SNC`, `BT`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
 -/
 
@@ -7150,6 +7150,799 @@ theorem datg_v312_modular_showcase :
    datg_bundle_tensor_types_contraction,
    datg_bundle_nibble_tournament_asymfive_planar⟩
 
+/-- Specification of **Bundle 17 (`datg_bundle_discharging_frontier_bt_and_rounding`)**: DATG v4.0
+Suite — Sovereign Core Engine #48 (`Discharging`), Undirected Tuza Frontier (`UndirectedFrontier`),
+Oriented Potential Rounding `25τ ≤ 42τ*` & Cap-3 `23τ ≤ 45ν` (`PotentialRoundingFortyTwo`),
+NEW 7th Target Pillar Bermond–Thomassen (`BT`), SNC Two-Seymour & Sullivan
+(`TwoSeymourAndSullivan`), Unconditional ES-QK Reselection (`UnconditionalSixReselection`),
+NL Zero-Borodin Order & Tight-Core Mixtures (`TightCoreAndOrderBounds`), and CH Second-Subdiagonal
+Out-Modules (`SecondSubdiagonalOutModules`: `64` flagship theorems). -/
+abbrev DischargingFrontierBTAndRoundingSpec : Prop :=
+  -- (1) Engine #48 Discharging: Exact Skew-Flow Charge Conservation
+  (∀ {V : Type u} {R : Type v} [Fintype V]
+      [AddCommGroup R] [LinearOrder R] [IsOrderedAddMonoid R]
+      (init : V → R) (flow : V → V → R),
+      (∀ u v : V, flow u v + flow v u = 0) →
+      ∑ v : V, DATG.Core.Discharging.finalChargeOfFlow init flow v = ∑ v : V, init v) ∧
+  -- (2) Engine #48 Discharging: Unified (a, b)-Euler Planar Vertex–Face Ledger
+  (∀ {D : Type u} [Fintype D] [DecidableEq D]
+      (M : DATG.Core.PlanarDuality.CombMap D),
+      Nonempty D → M.IsPlanarMap → ∀ {a : ℤ}, 0 ≤ a → ∀ b : ℤ,
+      (∑ v : M.Vertex, ((a - b) * (M.vertexDeg v : ℤ) - 2 * a)) +
+      (∑ f : M.Face, (b * (M.faceDeg f : ℤ) - 2 * a)) ≤ -4 * a) ∧
+  -- (3) Engine #48 Discharging: Pure-Kernel 3-Bucket Ring-Word Certificate (d = 5)
+  (DATG.Core.Discharging.checkAllRingWords 3
+      (fun w : DATG.Core.Discharging.RingWord 3 5 =>
+        !DATG.Core.Discharging.admissible3Deg5 w ||
+        decide (0 ≤ DATG.Core.Discharging.minFinalScaled3Deg5 w)) = true) ∧
+  -- (4) Engine #48 Discharging: Pure-Kernel 3-Bucket Ring-Word Certificate (d = 6)
+  (DATG.Core.Discharging.checkAllRingWords 3
+      (fun w : DATG.Core.Discharging.RingWord 3 6 =>
+        !DATG.Core.Discharging.admissible3Deg6 w ||
+        decide (0 ≤ DATG.Core.Discharging.minFinalScaled3Deg6 w)) = true) ∧
+  -- (5) Engine #48 Discharging: Pure-Kernel 3-Bucket Ring-Word Certificate (d = 7)
+  (DATG.Core.Discharging.checkAllRingWords 3
+      (fun w : DATG.Core.Discharging.RingWord 3 7 =>
+        !DATG.Core.Discharging.admissible3Deg7 w ||
+        decide (0 ≤ DATG.Core.Discharging.minFinalScaled3Deg7 w)) = true) ∧
+  -- (6) Engine #48 Discharging: Exact Admissible Ring-Word Total (57 + 94 + 863 = 1014)
+  (DATG.Core.Discharging.countAllRingWords 3 DATG.Core.Discharging.admissible3Deg5 +
+   DATG.Core.Discharging.countAllRingWords 3 DATG.Core.Discharging.admissible3Deg6 +
+   DATG.Core.Discharging.countAllRingWords 3 DATG.Core.Discharging.admissible3Deg7 = 1014) ∧
+  -- (7) Engine #48 Discharging: All-d ≥ 8 Donor Cyclic Slot-Shift Amortization
+  (∀ {m : ℕ} (_hm : 8 ≤ m)
+      (b : Fin m → Fin 3) (isBonus : Fin m → Bool) (s : Fin m → ℤ),
+      (∀ k : Fin m, isBonus k = true → b k = 0) →
+      (∀ k : Fin m, isBonus k = true →
+        b ⟨(k.1 + 1) % m, Nat.mod_lt _ (by omega)⟩ = 2) →
+      (∀ k : Fin m,
+        s k ≤ if b k = 0 then (if isBonus k then 12 else 6)
+              else if b k = 1 then 3 else 0) →
+      0 ≤ 24 * ((m : ℤ) - 6) - ∑ k : Fin m, s k) ∧
+  -- (8) Engine #48 Discharging: Planar Vacated-Disk Quotient Reducibility
+  (∀ {D : Type} [Fintype D] [DecidableEq D]
+      (M : DATG.Core.PlanarDuality.CombMap D),
+      M.IsPlanarMap →
+      ∀ (Del : Finset M.Vertex), Del.Nonempty → ∀ (es : List D),
+      (∀ d ∈ es, M.vertOf d ∈ Del ∨ M.vertOf (M.α d) ∈ Del) →
+      (∀ x y : M.Vertex, x ∉ Del → y ∉ Del →
+        DATG.Core.Discharging.dartListEqv M es x y → ¬ M.toSimpleGraph.Adj x y) →
+      ∃ (D' : Type) (_ : Fintype D') (_ : DecidableEq D') (M' : DATG.Core.PlanarDuality.CombMap D')
+        (π : DATG.Core.Discharging.GraphHom
+          (DATG.Core.Discharging.inducedSubgraph M.toSimpleGraph {v : M.Vertex | v ∉ Del})
+          M'.toSimpleGraph),
+        M'.IsPlanarMap ∧
+        M'.numVertices ≤ M.numVertices - Del.card ∧
+        M'.numVertices < M.numVertices ∧
+        (∀ a b : {v : M.Vertex // v ∉ Del}, M.toSimpleGraph.Adj a.1 b.1 →
+          M'.toSimpleGraph.Adj (π a) (π b)) ∧
+        (∀ a b : {v : M.Vertex // v ∉ Del},
+          DATG.Core.Discharging.dartListEqv M es a.1 b.1 → π a = π b)) ∧
+  -- (9) Engine #48 Discharging: Algebraic Jordan Simple-Dicycle Dual-Dicut Separation
+  (∀ {D : Type u} [Fintype D] [DecidableEq D]
+      (M : DATG.Core.PlanarDuality.CombMap D),
+      M.numComps = 1 → M.IsPlanarMap →
+      ∀ {m : ℕ} (_hm : 1 ≤ m) (c : Fin m → D),
+      (∀ k : Fin m,
+        M.vertOf (M.α (c k)) = M.vertOf (c ⟨(k.val + 1) % m, Nat.mod_lt _ (by omega)⟩)) →
+      Function.Injective (fun k => M.vertOf (c k)) →
+      (∀ i j : Fin m, c i ≠ M.α (c j)) →
+      ∃ U : Finset M.Face,
+        (∀ k : Fin m, M.faceOf (c k) ∈ U ∧ M.faceOf (M.α (c k)) ∉ U) ∧
+        (∀ x : D, (∀ k : Fin m, x ≠ c k) → (∀ k : Fin m, M.α x ≠ c k) →
+          (M.faceOf x ∈ U ↔ M.faceOf (M.α x) ∈ U)) ∧
+        (∀ x y : D, M.vertOf x = M.vertOf y → (∀ k : Fin m, M.vertOf x ≠ M.vertOf (c k)) →
+          (M.faceOf x ∈ U ↔ M.faceOf y ∈ U)) ∧
+        (∀ x y : D, (∀ k : Fin m, M.vertOf x ≠ M.vertOf (c k)) →
+          (∀ k : Fin m, M.vertOf y ≠ M.vertOf (c k)) →
+          M.faceOf x ∈ U → M.faceOf y ∉ U →
+          M.vertOf x ≠ M.vertOf y ∧ ¬ M.toSimpleGraph.Adj (M.vertOf x) (M.vertOf y))) ∧
+  -- (10) Target Tuza.UndirectedFrontier: All 4-Degenerate Hereditary Undirected Tuza (τ ≤ 2ν)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {G : SimpleGraph V},
+      DATG.Targets.Tuza.UndirectedFrontier.IsKDegenerate G 4 →
+      ∀ (H : Finset (DATG.Targets.Tuza.UndirectedFrontier.UndirTri G)),
+      DATG.Targets.Tuza.UndirectedFrontier.tauUndir G H ≤
+        2 * DATG.Targets.Tuza.UndirectedFrontier.nuUndir G H) ∧
+  -- (11) Target Tuza.UndirectedFrontier: All 8-Degenerate K₄-Free Hereditary Undirected Tuza
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {G : SimpleGraph V},
+      DATG.Targets.Tuza.UndirectedFrontier.IsKDegenerate G 8 →
+      G.CliqueFree 4 →
+      ∀ (H : Finset (DATG.Targets.Tuza.UndirectedFrontier.UndirTri G)),
+      DATG.Targets.Tuza.UndirectedFrontier.tauUndir G H ≤
+        2 * DATG.Targets.Tuza.UndirectedFrontier.nuUndir G H) ∧
+  -- (12) Target Tuza.UndirectedFrontier: All 9-Degenerate K₄-Free Cap-3 Hereditary Undirected Tuza
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {G : SimpleGraph V},
+      DATG.Targets.Tuza.UndirectedFrontier.IsKDegenerate G 9 →
+      G.CliqueFree 4 →
+      ∀ (H : Finset (DATG.Targets.Tuza.UndirectedFrontier.UndirTri G)),
+      DATG.Targets.Tuza.UndirectedFrontier.UndirMultCap G H 3 →
+      DATG.Targets.Tuza.UndirectedFrontier.tauUndir G H ≤
+        2 * DATG.Targets.Tuza.UndirectedFrontier.nuUndir G H) ∧
+  -- (13) Target Tuza.UndirectedFrontier: K₄-Free Conflict C₅ Forces Wheel W₅
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {G : SimpleGraph V},
+      G.CliqueFree 4 →
+      ∀ {t : Fin 5 → DATG.Targets.Tuza.UndirectedFrontier.UndirTri G},
+      Function.Injective t →
+      ∀ {e : Fin 5 → Sym2 V}, Function.Injective e →
+      (∀ i : Fin 5,
+        e i ∈ DATG.Targets.Tuza.UndirectedFrontier.triEdges (t i) ∧
+        e i ∈ DATG.Targets.Tuza.UndirectedFrontier.triEdges
+          (t ⟨(i.val + 1) % 5, Nat.mod_lt _ (by decide)⟩)) →
+      ∃ (hub : V) (rim : Fin 5 → V),
+        Function.Injective rim ∧
+        (∀ i : Fin 5, rim i ≠ hub) ∧
+        (∀ i : Fin 5, e i = s(hub, rim i)) ∧
+        (∀ i : Fin 5,
+          (t ⟨(i.val + 1) % 5, Nat.mod_lt _ (by decide)⟩).1 =
+            {hub, rim i, rim ⟨(i.val + 1) % 5, Nat.mod_lt _ (by decide)⟩})) ∧
+  -- (14) Target Tuza.UndirectedFrontier: Global K₄-Free Undirected Fractional Tuza (3ν* ≤ 5ν)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {G : SimpleGraph V},
+      G.CliqueFree 4 →
+      ∀ (H : Finset (DATG.Targets.Tuza.UndirectedFrontier.UndirTri G)),
+      DATG.Targets.Tuza.UndirectedFrontier.tauStarUndir G H =
+        DATG.Targets.Tuza.UndirectedFrontier.nuStarUndir G H ∧
+      3 * DATG.Targets.Tuza.UndirectedFrontier.nuStarUndir G H ≤
+        5 * (DATG.Targets.Tuza.UndirectedFrontier.nuUndir G H : ℝ)) ∧
+  -- (15) Target Tuza.UndirectedFrontier: All-d Multiplicity-Capped K₄-Free Fractional Tuza
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {G : SimpleGraph V},
+      G.CliqueFree 4 →
+      ∀ {H : Finset (DATG.Targets.Tuza.UndirectedFrontier.UndirTri G)} {d : ℕ},
+      2 ≤ d → DATG.Targets.Tuza.UndirectedFrontier.UndirMultCap G H d →
+      ((3 * d - 2 : ℕ) : ℝ) * DATG.Targets.Tuza.UndirectedFrontier.nuStarUndir G H ≤
+        ((5 * d - 4 : ℕ) : ℝ) * (DATG.Targets.Tuza.UndirectedFrontier.nuUndir G H : ℝ)) ∧
+  -- (16) Target Tuza.UndirectedFrontier: Unrestricted Cap-2 Undirected Tuza (τ ≤ 2ν)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+      (H : Finset (DATG.Targets.Tuza.UndirectedFrontier.UndirTri G)),
+      DATG.Targets.Tuza.UndirectedFrontier.UndirMultCap G H 2 →
+      DATG.Targets.Tuza.UndirectedFrontier.tauUndir G H ≤
+        2 * DATG.Targets.Tuza.UndirectedFrontier.nuUndir G H) ∧
+  -- (17) Target Tuza.UndirectedFrontier: Cap-2 K₄-Free Undirected Tuza (2τ ≤ 3ν)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {G : SimpleGraph V},
+      G.CliqueFree 4 →
+      ∀ {H : Finset (DATG.Targets.Tuza.UndirectedFrontier.UndirTri G)},
+      DATG.Targets.Tuza.UndirectedFrontier.UndirMultCap G H 2 →
+      2 * DATG.Targets.Tuza.UndirectedFrontier.tauUndir G H ≤
+        3 * DATG.Targets.Tuza.UndirectedFrontier.nuUndir G H) ∧
+  -- (18) Target Tuza.UndirectedFrontier: Cap-2 K₄-Free W₅-Free Undirected Tuza (7τ ≤ 10ν)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {G : SimpleGraph V},
+      G.CliqueFree 4 →
+      ∀ {H : Finset (DATG.Targets.Tuza.UndirectedFrontier.UndirTri G)},
+      DATG.Targets.Tuza.UndirectedFrontier.UndirMultCap G H 2 →
+      DATG.Targets.Tuza.UndirectedFrontier.W5Free G H →
+      7 * DATG.Targets.Tuza.UndirectedFrontier.tauUndir G H ≤
+        10 * DATG.Targets.Tuza.UndirectedFrontier.nuUndir G H) ∧
+  -- (19) Target Tuza.UndirectedFrontier: Cap-3 K₄-Free Neighborhood-Deletion Packing Floor
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {G : SimpleGraph V},
+      G.CliqueFree 4 →
+      ∀ {H : Finset (DATG.Targets.Tuza.UndirectedFrontier.UndirTri G)},
+      DATG.Targets.Tuza.UndirectedFrontier.UndirMultCap G H 3 →
+      617603 * H.card ≤ 2770625 * DATG.Targets.Tuza.UndirectedFrontier.nuUndir G H ∧
+      2 * H.card ≤ 9 * DATG.Targets.Tuza.UndirectedFrontier.nuUndir G H ∧
+      9 * DATG.Targets.Tuza.UndirectedFrontier.tauUndir G H ≤
+        50 * DATG.Targets.Tuza.UndirectedFrontier.nuUndir G H) ∧
+  -- (20) Target Tuza.PotentialRoundingFortyTwo: Affine Signed-Potential Rounding (4τ ≤ 7τ*)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] (D : DATG.Core.HoleRotation.Digraph V)
+      (F : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)),
+      4 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F : ℝ) ≤
+        7 * DATG.Targets.Tuza.FractionalAndTournamentGap.tauStarSel D F) ∧
+  -- (21) Target Tuza.PotentialRoundingFortyTwo: Hybrid Finite-Alphabet Rounding (135τ ≤ 226τ*)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] (D : DATG.Core.HoleRotation.Digraph V)
+      (F : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)),
+      135 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F : ℝ) ≤
+        226 * DATG.Targets.Tuza.FractionalAndTournamentGap.tauStarSel D F) ∧
+  -- (22) Target Tuza.PotentialRoundingFortyTwo: Hybrid Finite-Alphabet Rounding (250τ ≤ 419τ*)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] (D : DATG.Core.HoleRotation.Digraph V)
+      (F : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)),
+      250 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F : ℝ) ≤
+        419 * DATG.Targets.Tuza.FractionalAndTournamentGap.tauStarSel D F) ∧
+  -- (23) Target Tuza.PotentialRoundingFortyTwo: Headline Potential Rounding (25τ ≤ 42τ*)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] (D : DATG.Core.HoleRotation.Digraph V)
+      (F : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)),
+      25 * (DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F : ℝ) ≤
+        42 * DATG.Targets.Tuza.FractionalAndTournamentGap.tauStarSel D F) ∧
+  -- (24) Target Tuza.PotentialRoundingFortyTwo: Dense Oriented Tuza (43/25 + η n²)
+  (∀ {η : ℝ}, 0 < η →
+      ∃ N : ℕ, ∀ (V : Type u) [Fintype V] [DecidableEq V] (D : DATG.Core.HoleRotation.Digraph V),
+        D.IsOriented → N ≤ Fintype.card V →
+        (DATG.Targets.Tuza.OrientedTuzaThreeHalves.tauC3 D : ℝ) ≤
+          (43 / 25 : ℝ) * (DATG.Targets.Tuza.OrientedTuzaThreeHalves.nuC3 D : ℝ) +
+          η * (Fintype.card V : ℝ) ^ 2) ∧
+  -- (25) Target Tuza.PotentialRoundingFortyTwo: α-Packing-Dense Oriented Tuza Gap Below 2
+  (∀ {α : ℝ}, 0 < α →
+      ∃ ε : ℝ, 0 < ε ∧
+        ∀ (V : Type u) [Fintype V] [DecidableEq V] (D : DATG.Core.HoleRotation.Digraph V),
+          D.IsOriented →
+          α * (Fintype.card V : ℝ) ^ 2 ≤
+            (DATG.Targets.Tuza.OrientedTuzaThreeHalves.nuC3 D : ℝ) →
+          (DATG.Targets.Tuza.OrientedTuzaThreeHalves.tauC3 D : ℝ) ≤
+            (2 - ε) * (DATG.Targets.Tuza.OrientedTuzaThreeHalves.nuC3 D : ℝ)) ∧
+  -- (26) Target Tuza.PotentialRoundingFortyTwo: Sharpened Oriented MultLeThree Tuza (23τ ≤ 45ν)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V},
+      D.IsOriented → DATG.Targets.Tuza.MultLeThree.MultLeThree D →
+      23 * DATG.Targets.Tuza.OrientedTuzaThreeHalves.tauC3 D ≤
+        45 * DATG.Targets.Tuza.OrientedTuzaThreeHalves.nuC3 D) ∧
+  -- (27) Target Tuza.PotentialRoundingFortyTwo: 1-Arc-Glued Cap-3 & Width-3 Hierarchy (23τ ≤ 45ν)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V},
+      D.IsOriented → ∀ {F : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)},
+      DATG.Targets.Tuza.CapThreeCoupledPivot.GluedCapThreeWidthThree D F →
+      (∀ F' ⊆ F, 23 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.tauSel D F' ≤
+        45 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.nuSel D F') ∧
+      (∀ F' ⊆ F, ∀ c : DATG.Targets.Tuza.OrientedTuzaThreeHalves.Arc D → ℕ, (∀ e, c e ≤ 1) →
+        23 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.setTauBin
+          (F'.image (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs D)) c ≤
+        45 * DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.setNuBin
+          (F'.image (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs D)) c)) ∧
+  -- (28) Target Tuza.PotentialRoundingFortyTwo: Abstract H₁₀ (τ*/ν = 4/3) Non-Orientability Separation
+  ((DATG.Targets.Tuza.PotentialRoundingFortyTwo.h10System.card = 10) ∧
+    (∀ r : Fin 10, (DATG.Targets.Tuza.PotentialRoundingFortyTwo.h10Cols r).card = 3) ∧
+    (∀ r₁ r₂ : Fin 10, r₁ ≠ r₂ →
+      (DATG.Targets.Tuza.PotentialRoundingFortyTwo.h10Cols r₁ ∩
+        DATG.Targets.Tuza.PotentialRoundingFortyTwo.h10Cols r₂).card ≤ 1) ∧
+    (∀ c : Fin 14, DATG.Core.HypergraphNeighborhoodPacking.colMult
+      DATG.Targets.Tuza.PotentialRoundingFortyTwo.h10Cols Finset.univ c ≤ 3) ∧
+    (∀ r₁ r₂ r₃ : Fin 10, r₁ ≠ r₂ → r₁ ≠ r₃ → r₂ ≠ r₃ →
+      ∀ c₁₂ c₁₃ c₂₃ : Fin 14, c₁₂ ≠ c₁₃ → c₁₂ ≠ c₂₃ → c₁₃ ≠ c₂₃ →
+        c₁₂ ∈ DATG.Targets.Tuza.PotentialRoundingFortyTwo.h10Cols r₁ →
+        c₁₂ ∈ DATG.Targets.Tuza.PotentialRoundingFortyTwo.h10Cols r₂ →
+        c₁₃ ∈ DATG.Targets.Tuza.PotentialRoundingFortyTwo.h10Cols r₁ →
+        c₁₃ ∈ DATG.Targets.Tuza.PotentialRoundingFortyTwo.h10Cols r₃ →
+        c₂₃ ∈ DATG.Targets.Tuza.PotentialRoundingFortyTwo.h10Cols r₂ →
+        c₂₃ ∈ DATG.Targets.Tuza.PotentialRoundingFortyTwo.h10Cols r₃ → False) ∧
+    DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.setNu
+      DATG.Targets.Tuza.PotentialRoundingFortyTwo.h10System = 3 ∧
+    DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap.setTau
+      DATG.Targets.Tuza.PotentialRoundingFortyTwo.h10System = 4 ∧
+    DATG.Core.TotalUnimodularity.tauStar
+      DATG.Targets.Tuza.PotentialRoundingFortyTwo.h10Matrix (fun _ => 1) (fun _ => 1) = 4 ∧
+    DATG.Core.TotalUnimodularity.nuStar
+      DATG.Targets.Tuza.PotentialRoundingFortyTwo.h10Matrix (fun _ => 1) (fun _ => 1) = 4 ∧
+    (∀ (V : Type u) [Fintype V] [DecidableEq V] (D : DATG.Core.HoleRotation.Digraph V),
+      D.IsOriented →
+      ¬ ∃ (fArc : Fin 14 → DATG.Targets.Tuza.OrientedTuzaThreeHalves.Arc D)
+          (fTri : Fin 10 → DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D),
+        Function.Injective fArc ∧ Function.Injective fTri ∧
+        ∀ r : Fin 10, ∀ c : Fin 14,
+          c ∈ DATG.Targets.Tuza.PotentialRoundingFortyTwo.h10Cols r ↔
+            DATG.Targets.Tuza.OrientedTuzaThreeHalves.triHasArc D (fTri r) (fArc c))) ∧
+  -- (29) Target BT (7th Pillar): General Bermond–Thomassen k = 2 (δ⁺ ≥ 3, Digons Allowed)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      (D : DATG.Core.Coverage.Digraph V),
+      (∀ v : V, 3 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      DATG.Targets.BT.HasKDisjointDirCycles D 2) ∧
+  -- (30) Target BT: Sharp Planar δ⁺ ≥ 5 Six-Digon Theorem (ν_cyc ≥ 6)
+  (∀ {D_dart : Type u} [Fintype D_dart] [DecidableEq D_dart]
+      (M : DATG.Core.PlanarDuality.CombMap D_dart),
+      M.IsPlanarMap → M.IsSimpleMap → ∀ [Nonempty M.Vertex]
+      {D : DATG.Core.Coverage.Digraph M.Vertex},
+      DATG.Targets.BT.underlyingGraph D ≤ M.toSimpleGraph →
+      (∀ v : M.Vertex, 5 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      DATG.Targets.BT.HasKDisjointDirCycles D 6) ∧
+  -- (31) Target BT: Sharpness of Six-Digon Bound on Bidirected Planar Icosahedron
+  (DATG.Targets.BT.icosahedronMap.IsPlanarMap ∧
+    DATG.Targets.BT.icosahedronMap.IsSimpleMap ∧
+    (∀ v : Fin 12, DATG.Core.DirectedConnectivity.outDeg DATG.Targets.BT.icosahedronBidir v = 5) ∧
+    DATG.Targets.BT.HasKDisjointDirCycles DATG.Targets.BT.icosahedronBidir 6 ∧
+    ¬ DATG.Targets.BT.HasKDisjointDirCycles DATG.Targets.BT.icosahedronBidir 7 ∧
+    DATG.Targets.BT.vcycNum DATG.Targets.BT.icosahedronBidir = 6) ∧
+  -- (32) Target BT: Unconditional All-k Bermond–Thomassen on Planar Digraphs (Digons Allowed)
+  (∀ {D_dart : Type u} [Fintype D_dart] [DecidableEq D_dart]
+      (M : DATG.Core.PlanarDuality.CombMap D_dart),
+      M.IsPlanarMap → M.IsSimpleMap → ∀ [Nonempty M.Vertex]
+      {D : DATG.Core.Coverage.Digraph M.Vertex},
+      DATG.Targets.BT.underlyingGraph D ≤ M.toSimpleGraph →
+      ∀ {k : ℕ}, 1 ≤ k →
+      (∀ v : M.Vertex, 2 * k - 1 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      DATG.Targets.BT.HasKDisjointDirCycles D k) ∧
+  -- (33) Target BT: Unconditional All-k Bermond–Thomassen on Toroidal Digraphs (genus ≤ 1)
+  (∀ {D_dart : Type u} [Fintype D_dart] [DecidableEq D_dart]
+      (M : DATG.Core.PlanarDuality.CombMap D_dart),
+      M.genus ≤ 1 → M.IsSimpleMap → ∀ [Nonempty M.Vertex]
+      {D : DATG.Core.Coverage.Digraph M.Vertex},
+      DATG.Targets.BT.underlyingGraph D ≤ M.toSimpleGraph →
+      ∀ {k : ℕ}, 1 ≤ k →
+      (∀ v : M.Vertex, 2 * k - 1 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      DATG.Targets.BT.HasKDisjointDirCycles D k) ∧
+  -- (34) Target BT: Unconditional All-k Bermond–Thomassen on K₅-Minor-Free Digraphs (Mader)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      (D : DATG.Core.Coverage.Digraph V),
+      DATG.Targets.BT.K5MinorFree (DATG.Targets.BT.underlyingGraph D) →
+      ∀ {k : ℕ}, 1 ≤ k →
+      (∀ v : V, 2 * k - 1 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      DATG.Targets.BT.HasKDisjointDirCycles D k) ∧
+  -- (35) Target BT: Unconditional All-k Bermond–Thomassen on Partial 3-Trees (Digons Allowed)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      (D : DATG.Core.Coverage.Digraph V),
+      DATG.Core.DirectedTreewidth.IsPartialKTree (DATG.Targets.BT.underlyingGraph D) 3 →
+      ∀ {k : ℕ}, 1 ≤ k →
+      (∀ v : V, 2 * k - 1 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      DATG.Targets.BT.HasKDisjointDirCycles D k) ∧
+  -- (36) Target BT: Unconditional All-k Bermond–Thomassen on Oriented Partial 5-Trees
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      (D : DATG.Core.Coverage.Digraph V),
+      (∀ u v : V, D.adj u v → ¬ D.adj v u) →
+      DATG.Core.DirectedTreewidth.IsPartialKTree (DATG.Targets.BT.underlyingGraph D) 5 →
+      ∀ {k : ℕ}, 1 ≤ k →
+      (∀ v : V, 2 * k - 1 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      DATG.Targets.BT.HasKDisjointDirCycles D k) ∧
+  -- (37) Target BT: Exact 2× Integrality Gap & δ⁺ = 3 Sharpness on Eulerian Planar Octahedron
+  (DATG.Targets.BT.octahedronMap.IsPlanarMap ∧
+    DATG.Targets.BT.octahedronMap.IsSimpleMap ∧
+    (∀ u v : Fin 6, DATG.Targets.BT.octahedronEulerian.adj u v →
+      ¬ DATG.Targets.BT.octahedronEulerian.adj v u) ∧
+    (∀ v : Fin 6,
+      DATG.Core.DirectedConnectivity.outDeg DATG.Targets.BT.octahedronEulerian v = 2 ∧
+      DATG.Core.DirectedConnectivity.inDeg DATG.Targets.BT.octahedronEulerian v = 2) ∧
+    DATG.Targets.BT.HasKDisjointDirCycles DATG.Targets.BT.octahedronEulerian 1 ∧
+    ¬ DATG.Targets.BT.HasKDisjointDirCycles DATG.Targets.BT.octahedronEulerian 2 ∧
+    DATG.Targets.BT.vcycNum DATG.Targets.BT.octahedronEulerian = 1 ∧
+    DATG.Core.CyclePacking.nuCycStar DATG.Targets.BT.octahedronEulerian = 2) ∧
+  -- (38) Target SNC.TwoSeymourAndSullivan: Planar Sink-Free Two-Seymour-Vertices Theorem
+  (∀ {D_dart : Type u} [Fintype D_dart] [DecidableEq D_dart]
+      (M : DATG.Core.PlanarDuality.CombMap D_dart),
+      M.IsPlanarMap → M.IsSimpleMap → ∀ [Nonempty M.Vertex]
+      {D : DATG.Core.Coverage.Digraph M.Vertex},
+      DATG.Targets.SNC.TwoSeymourAndSullivan.underlyingGraph D ≤ M.toSimpleGraph →
+      D.SinkFree → DATG.Core.GaloisResidual.IsOriented D →
+      2 ≤ (Finset.univ.filter (DATG.Targets.SNC.TwoSeymourAndSullivan.IsSeymourVertex D)).card) ∧
+  -- (39) Target SNC.TwoSeymourAndSullivan: Planar δ⁺ ≥ 2 Six-Seymour-Vertices Theorem
+  (∀ {D_dart : Type u} [Fintype D_dart] [DecidableEq D_dart]
+      (M : DATG.Core.PlanarDuality.CombMap D_dart),
+      M.IsPlanarMap → M.IsSimpleMap → ∀ [Nonempty M.Vertex]
+      {D : DATG.Core.Coverage.Digraph M.Vertex},
+      DATG.Targets.SNC.TwoSeymourAndSullivan.underlyingGraph D ≤ M.toSimpleGraph →
+      (∀ v : M.Vertex, 2 ≤ (D.outN {v}).card) → DATG.Core.GaloisResidual.IsOriented D →
+      6 ≤ (Finset.univ.filter (DATG.Targets.SNC.TwoSeymourAndSullivan.IsSeymourVertex D)).card) ∧
+  -- (40) Target SNC.TwoSeymourAndSullivan: K₅-Minor-Free Sink-Free Two-Seymour-Vertices Theorem
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] {D : DATG.Core.Coverage.Digraph V},
+      DATG.Targets.SNC.TwoSeymourAndSullivan.K5MinorFree
+        (DATG.Targets.SNC.TwoSeymourAndSullivan.underlyingGraph D) →
+      D.SinkFree → DATG.Core.GaloisResidual.IsOriented D →
+      2 ≤ (Finset.univ.filter (DATG.Targets.SNC.TwoSeymourAndSullivan.IsSeymourVertex D)).card) ∧
+  -- (41) Target SNC.TwoSeymourAndSullivan: Partial 3-Tree Sink-Free Two-Seymour-Vertices Theorem
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] {D : DATG.Core.Coverage.Digraph V},
+      DATG.Core.DirectedTreewidth.IsPartialKTree
+        (DATG.Targets.SNC.TwoSeymourAndSullivan.underlyingGraph D) 3 →
+      D.SinkFree → DATG.Core.GaloisResidual.IsOriented D →
+      2 ≤ (Finset.univ.filter (DATG.Targets.SNC.TwoSeymourAndSullivan.IsSeymourVertex D)).card) ∧
+  -- (42) Target SNC.TwoSeymourAndSullivan: Multi-Terminal-SCC Seymour Vertices Bound
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.Coverage.Digraph V},
+      DATG.Core.GaloisResidual.IsOriented D →
+      (DATG.Targets.SNC.TwoSeymourAndSullivan.terminalSCCs D).card ≤
+        (Finset.univ.filter (DATG.Targets.SNC.TwoSeymourAndSullivan.IsSeymourVertex D)).card) ∧
+  -- (43) Target SNC.TwoSeymourAndSullivan: Real-Weighted Sub-Balanced Sullivan Theorem
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] {D : DATG.Core.Coverage.Digraph V},
+      DATG.Core.GaloisResidual.IsOriented D →
+      ∀ {w : V → ℝ}, (∀ v : V, 0 ≤ w v) →
+      ∀ {w_in : V → ℝ}, (∀ v : V, w_in v ≤ ∑ x ∈ D.outN {v}, w x) →
+      ∃ v : V, w_in v ≤ ∑ y ∈ DATG.Core.GaloisResidual.secondOutN D v, w y) ∧
+  -- (44) Target SNC.TwoSeymourAndSullivan: All-Degree Eulerian Sullivan Theorem
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] {D : DATG.Core.Coverage.Digraph V},
+      DATG.Core.GaloisResidual.IsOriented D →
+      (∀ v : V, (D.inN {v}).card ≤ (D.outN {v}).card) →
+      (∀ v : V, (D.inN {v}).card = (D.outN {v}).card) ∧
+      ∃ v : V, DATG.Targets.SNC.TwoSeymourAndSullivan.IsSullivanVertex D v) ∧
+  -- (45) Target SNC.TwoSeymourAndSullivan: Perron-Spectral SNC on Strongly Connected Digraphs
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] {D : DATG.Core.Coverage.Digraph V},
+      2 ≤ Fintype.card V → DATG.Core.GaloisResidual.IsOriented D → D.IsStronglyConnected →
+      ∃ w : V → ℝ,
+        (∀ v : V, 0 < w v) ∧
+        (∑ v : V, w v = 1) ∧
+        0 < DATG.Core.SpectralPerron.perronRoot (DATG.Core.SpectralPerron.adjMatrix D) ∧
+        (DATG.Core.SpectralPerron.adjMatrix D) *ᵥ w =
+          DATG.Core.SpectralPerron.perronRoot (DATG.Core.SpectralPerron.adjMatrix D) • w ∧
+        ∃ v : V, DATG.Core.SpectralPerron.perronRoot (DATG.Core.SpectralPerron.adjMatrix D) * w v ≤
+          ∑ y ∈ DATG.Core.GaloisResidual.secondOutN D v, w y) ∧
+  -- (46) Target SNC.TwoSeymourAndSullivan: Oriented Split Sullivan (Source Core or |Y| ≤ 3)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      {D : DATG.Core.Coverage.Digraph V} {Y X : Finset V},
+      DATG.Targets.SNC.TwoSeymourAndSullivan.IsOrientedSplit D Y X →
+      (Y = ∅ ∨ (∃ y₀ ∈ Y, ∀ y ∈ Y, ¬ D.adj y y₀) ∨ Y.card ≤ 3) →
+      ∃ v : V, DATG.Targets.SNC.TwoSeymourAndSullivan.IsSullivanVertex D v) ∧
+  -- (47) Target SNC.TwoSeymourAndSullivan: Explicit 12-Vertex Split Core-Sullivan Refutation
+  (DATG.Targets.SNC.TwoSeymourAndSullivan.IsOrientedSplit
+      DATG.Targets.SNC.TwoSeymourAndSullivan.split12Digraph
+      DATG.Targets.SNC.TwoSeymourAndSullivan.split12Y
+      DATG.Targets.SNC.TwoSeymourAndSullivan.split12X ∧
+    DATG.Targets.SNC.TwoSeymourAndSullivan.split12Y.card = 4 ∧
+    DATG.Targets.SNC.TwoSeymourAndSullivan.split12X.card = 8 ∧
+    (∀ v : Fin 12,
+      1 ≤ (DATG.Targets.SNC.TwoSeymourAndSullivan.split12Digraph.inN {v}).card) ∧
+    (DATG.Core.GaloisResidual.secondOutN
+      DATG.Targets.SNC.TwoSeymourAndSullivan.split12Digraph 0).card + 1 =
+      (DATG.Targets.SNC.TwoSeymourAndSullivan.split12Digraph.inN {0}).card ∧
+    (DATG.Core.GaloisResidual.secondOutN
+      DATG.Targets.SNC.TwoSeymourAndSullivan.split12Digraph 1).card + 2 =
+      (DATG.Targets.SNC.TwoSeymourAndSullivan.split12Digraph.inN {1}).card ∧
+    (DATG.Core.GaloisResidual.secondOutN
+      DATG.Targets.SNC.TwoSeymourAndSullivan.split12Digraph 2).card + 2 =
+      (DATG.Targets.SNC.TwoSeymourAndSullivan.split12Digraph.inN {2}).card ∧
+    (DATG.Core.GaloisResidual.secondOutN
+      DATG.Targets.SNC.TwoSeymourAndSullivan.split12Digraph 3).card + 1 =
+      (DATG.Targets.SNC.TwoSeymourAndSullivan.split12Digraph.inN {3}).card ∧
+    (∀ y ∈ DATG.Targets.SNC.TwoSeymourAndSullivan.split12Y,
+      ¬ DATG.Targets.SNC.TwoSeymourAndSullivan.IsSullivanVertex
+        DATG.Targets.SNC.TwoSeymourAndSullivan.split12Digraph y) ∧
+    (∃ x ∈ DATG.Targets.SNC.TwoSeymourAndSullivan.split12X,
+      DATG.Targets.SNC.TwoSeymourAndSullivan.IsSullivanVertex
+        DATG.Targets.SNC.TwoSeymourAndSullivan.split12Digraph x)) ∧
+  -- (48) Target ES.UnconditionalSixReselection: Unconditional Δ⁻ ≤ 6 ⇒ 1785 q₂ ≤ 926 |V|
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] (D : DATG.Core.Coverage.Digraph V),
+      D.SinkFree → (∀ v : V, (D.inN {v}).card ≤ 6) →
+      1785 * D.q2 ≤ 926 * Fintype.card V) ∧
+  -- (49) Target ES.UnconditionalSixReselection: Unconditional Δ⁻ ≤ 7 ⇒ 9071 q₂ ≤ 5040 |V|
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] (D : DATG.Core.Coverage.Digraph V),
+      D.SinkFree → (∀ v : V, (D.inN {v}).card ≤ 7) →
+      9071 * D.q2 ≤ 5040 * Fintype.card V) ∧
+  -- (50) Target ES.UnconditionalSixReselection: Zero-4CT Planar Δ⁻ ≤ 3 ⇒ v_QK ≤ 34 / 63
+  (∀ {Dart : Type u} [Fintype Dart] [DecidableEq Dart]
+      (M : DATG.Core.PlanarDuality.CombMap Dart),
+      M.IsPlanarMap →
+      ∀ (G : DATG.Core.Coverage.Digraph M.Vertex),
+      (∀ u v : M.Vertex, G.adj u v → M.toSimpleGraph.Adj u v) →
+      G.SinkFree → (∀ v : M.Vertex, (G.inN {v}).card ≤ 3) →
+      DATG.Targets.ES.BrooksAndPlanar.HasQKLoadLe (DATG.Core.Bridges.covToHR G) (34 / 63 : ℝ) ∧
+      63 * G.q2 ≤ 34 * Fintype.card M.Vertex ∧
+      (∀ w : M.Vertex → ℝ, (∀ v : M.Vertex, 0 ≤ w v) →
+        ∃ Q : Finset M.Vertex, (DATG.Core.Bridges.covToHR G).IsQuasiKernel 2 Q ∧
+          63 * ∑ v ∈ Q, w v ≤ 34 * ∑ v : M.Vertex, w v) ∧
+      (∀ [Nonempty M.Vertex] [DecidableRel (DATG.Core.Bridges.covToDPCG G).adj]
+        [Fintype (DATG.Core.DPCG.QKSet (DATG.Core.Bridges.covToDPCG G) 2)]
+        [Nonempty (DATG.Core.DPCG.QKSet (DATG.Core.Bridges.covToDPCG G) 2)],
+        DATG.Core.DPCG.vQK (DATG.Core.Bridges.covToDPCG G) 2 ≤ 34 / 63)) ∧
+  -- (51) Target ES.UnconditionalSixReselection: Zero-4CT Planar Δ⁻ ≤ 2 Independent-Set Trace ≤ 155 / 378
+  (∀ {Dart : Type u} [Fintype Dart] [DecidableEq Dart]
+      (M : DATG.Core.PlanarDuality.CombMap Dart),
+      M.IsPlanarMap →
+      ∀ (G : DATG.Core.Coverage.Digraph M.Vertex),
+      (∀ u v : M.Vertex, G.adj u v → M.toSimpleGraph.Adj u v) →
+      (∀ v : M.Vertex, (G.inN {v}).card ≤ 2) →
+      ∀ (S : Finset M.Vertex), (DATG.Core.Bridges.covToHR G).IsIndep S →
+      ∀ (ex : M.Vertex → M.Vertex),
+      (∀ v : M.Vertex, (DATG.Core.Bridges.covToHR G).adj v (ex v)) →
+      DATG.Targets.ES.BrooksAndPlanar.HasKPCoverProb
+        (DATG.Core.Bridges.covToHR G) (S.image ex) (223 / 378 : ℝ) ∧
+      ∃ ν : Finset M.Vertex → ℝ,
+        DATG.Core.HoleRotation.Digraph.IsProbDist
+          ((DATG.Core.Bridges.covToHR G).qkFinset 2) ν ∧
+        ∀ s ∈ S,
+          ∑ Q ∈ (DATG.Core.Bridges.covToHR G).qkFinset 2, (if s ∈ Q then ν Q else 0) ≤
+            155 / 378) ∧
+  -- (52) Target ES.UnconditionalSixReselection: Zero-4CT Planar Δ⁻ ≤ 2 ⇒ v_QK ≤ 1 / 2
+  (∀ {Dart : Type u} [Fintype Dart] [DecidableEq Dart]
+      (M : DATG.Core.PlanarDuality.CombMap Dart),
+      M.IsPlanarMap →
+      ∀ (G : DATG.Core.Coverage.Digraph M.Vertex),
+      (∀ u v : M.Vertex, G.adj u v → M.toSimpleGraph.Adj u v) →
+      G.SinkFree → (∀ v : M.Vertex, (G.inN {v}).card ≤ 2) →
+      DATG.Targets.ES.BrooksAndPlanar.HasQKLoadLe (DATG.Core.Bridges.covToHR G) (1 / 2 : ℝ) ∧
+      2 * G.q2 ≤ Fintype.card M.Vertex ∧
+      (∀ w : M.Vertex → ℝ, (∀ v : M.Vertex, 0 ≤ w v) →
+        ∃ Q : Finset M.Vertex, (DATG.Core.Bridges.covToHR G).IsQuasiKernel 2 Q ∧
+          2 * ∑ v ∈ Q, w v ≤ ∑ v : M.Vertex, w v) ∧
+      (∀ [Nonempty M.Vertex] [DecidableRel (DATG.Core.Bridges.covToDPCG G).adj]
+        [Fintype (DATG.Core.DPCG.QKSet (DATG.Core.Bridges.covToDPCG G) 2)]
+        [Nonempty (DATG.Core.DPCG.QKSet (DATG.Core.Bridges.covToDPCG G) 2)],
+        DATG.Core.DPCG.vQK (DATG.Core.Bridges.covToDPCG G) 2 ≤ 1 / 2)) ∧
+  -- (53) Target ES.UnconditionalSixReselection: Oriented C₄ Sharpness (Δ⁻ = 1, v_QK ≥ 1 / 2)
+  (let C4 : DATG.Core.HoleRotation.Digraph (Fin 4) :=
+      { adj := fun u v => v.val = (u.val + 1) % 4
+        loopless := fun u h => by have := u.isLt; omega };
+    C4.IsSinkFree ∧
+    (∀ u v : Fin 4, C4.adj u v → ¬ C4.adj v u) ∧
+    (∀ v : Fin 4, C4.inDeg v = 1) ∧
+    (∀ Q : Finset (Fin 4), C4.IsQuasiKernel 2 Q → 2 ≤ Q.card) ∧
+    (∀ θ : ℝ, DATG.Targets.ES.BrooksAndPlanar.HasQKLoadLe C4 θ → (1 / 2 : ℝ) ≤ θ)) ∧
+  -- (54) Target NL.TightCoreAndOrderBounds: Nonplanar Δ ≤ 5 ⇒ vecChiF ≤ 12 / 5 (Zero Borodin/4CT)
+  (∀ {V : Type u} [Fintype V] (D : DATG.Core.HoleRotation.Digraph V),
+      D.IsOriented → (∀ v : V, D.totDeg v ≤ 5) →
+      DATG.Core.DirectedTreewidth.HasRandomDAG D (5 / 12) ∧ D.HasFracAcyclicCover (12 / 5)) ∧
+  -- (55) Target NL.TightCoreAndOrderBounds: Unbounded-Δ avgDeg < 120 / 23 ⇒ α_acyc > 2|V| / 5
+  (∀ {V : Type u} [Fintype V] [Nonempty V] (D : DATG.Core.HoleRotation.Digraph V),
+      D.IsOriented → DATG.Targets.NL.TightCoreAndOrderBounds.avgDeg D < 120 / 23 →
+      ∃ A : Finset V, D.IsAcyclic A ∧
+        ((24 / 35 : ℝ) - (23 / 420 : ℝ) * DATG.Targets.NL.TightCoreAndOrderBounds.avgDeg D) *
+          (Fintype.card V : ℝ) ≤ (A.card : ℝ) ∧
+        (2 / 5 : ℝ) * (Fintype.card V : ℝ) < (A.card : ℝ)) ∧
+  -- (56) Target NL.TightCoreAndOrderBounds: Hereditary MAD < 120 / 23 ⇒ α_acyc > 2|S| / 5
+  (∀ {V : Type u} [Fintype V] (D : DATG.Core.HoleRotation.Digraph V),
+      D.IsOriented → ∀ {d : ℝ}, d < 120 / 23 → ∀ (S : Finset V), S.Nonempty →
+      (∑ v ∈ S, (D.totDegOn S v : ℝ)) ≤ d * (S.card : ℝ) →
+      ∃ A : Finset V, A ⊆ S ∧ D.IsAcyclic A ∧
+        ((24 / 35 : ℝ) - (23 / 420 : ℝ) * d) * (S.card : ℝ) ≤ (A.card : ℝ) ∧
+        (2 / 5 : ℝ) * (S.card : ℝ) < (A.card : ℝ)) ∧
+  -- (57) Target NL.TightCoreAndOrderBounds: Borodin Tight-Core Convex Mixture (vecChiF < 5 / 2)
+  (∀ {V : Type u} [Fintype V] [Nonempty V]
+      (D : DATG.Core.HoleRotation.Digraph V) (c : V → Fin 5),
+      (∀ u v : V, D.adj u v → c u ≠ c v) →
+      (∀ i j : Fin 5, D.IsAcyclic (Finset.univ.filter fun v : V => c v = i ∨ c v = j)) →
+      ∀ {δ_T : ℝ}, 0 < δ_T →
+      DATG.Core.DirectedTreewidth.HasRandomDAG
+        (D.induce (· ∈ DATG.Targets.NL.TightCoreAndOrderBounds.tightCore D c)) (2 / 5 + δ_T) →
+      DATG.Core.DirectedTreewidth.HasRandomDAG D ((2 + 5 * δ_T) / (5 + 12 * δ_T)) ∧
+      D.HasFracAcyclicCover ((5 + 12 * δ_T) / (2 + 5 * δ_T)) ∧
+      (5 + 12 * δ_T) / (2 + 5 * δ_T) < 5 / 2) ∧
+  -- (58) Target NL.TightCoreAndOrderBounds: Acyclic Tight-Core ⇒ vecChiF ≤ 61 / 25
+  (∀ {V : Type u} [Fintype V] [Nonempty V]
+      (D : DATG.Core.HoleRotation.Digraph V) (c : V → Fin 5),
+      (∀ u v : V, D.adj u v → c u ≠ c v) →
+      (∀ i j : Fin 5, D.IsAcyclic (Finset.univ.filter fun v : V => c v = i ∨ c v = j)) →
+      D.IsAcyclic (DATG.Targets.NL.TightCoreAndOrderBounds.tightCore D c) →
+      DATG.Core.DirectedTreewidth.HasRandomDAG D (25 / 61) ∧ D.HasFracAcyclicCover (61 / 25)) ∧
+  -- (59) Target NL.TightCoreAndOrderBounds: 2-Dicolorable / Bipartite Tight-Core ⇒ vecChiF ≤ 62 / 25
+  (∀ {V : Type u} [Fintype V] [Nonempty V]
+      (D : DATG.Core.HoleRotation.Digraph V) (c : V → Fin 5),
+      (∀ u v : V, D.adj u v → c u ≠ c v) →
+      (∀ i j : Fin 5, D.IsAcyclic (Finset.univ.filter fun v : V => c v = i ∨ c v = j)) →
+      (∃ b : {v : V // v ∈ DATG.Targets.NL.TightCoreAndOrderBounds.tightCore D c} → Fin 2,
+        (D.induce (· ∈ DATG.Targets.NL.TightCoreAndOrderBounds.tightCore D c)).IsAcyclicColoring 2 b) →
+      DATG.Core.DirectedTreewidth.HasRandomDAG D (25 / 62) ∧ D.HasFracAcyclicCover (62 / 25)) ∧
+  -- (60) Target NL.TightCoreAndOrderBounds: Δ(D[T]) ≤ 5 Tight-Core ⇒ vecChiF ≤ 312 / 125
+  (∀ {V : Type u} [Fintype V] [Nonempty V]
+      (D : DATG.Core.HoleRotation.Digraph V),
+      D.IsOriented → ∀ (c : V → Fin 5),
+      (∀ u v : V, D.adj u v → c u ≠ c v) →
+      (∀ i j : Fin 5, D.IsAcyclic (Finset.univ.filter fun v : V => c v = i ∨ c v = j)) →
+      (∀ v ∈ DATG.Targets.NL.TightCoreAndOrderBounds.tightCore D c,
+        D.totDegOn (DATG.Targets.NL.TightCoreAndOrderBounds.tightCore D c) v ≤ 5) →
+      DATG.Core.DirectedTreewidth.HasRandomDAG D (125 / 312) ∧ D.HasFracAcyclicCover (312 / 125)) ∧
+  -- (61) Target CH.SecondSubdiagonalOutModules: All-q ≥ 2 Unweighted IsLightTrap2 Trichotomy
+  (∀ {V : Type u} [Fintype V] {G : DATG.Core.Coverage.Digraph V} {q : ℕ},
+      2 ≤ q → DATG.Core.GaloisResidual.QFree G q →
+      ∀ {T : Finset V},
+      DATG.Targets.CH.SecondSubdiagonalAndSchur.IsLightTrap2 G (fun _ => (1 : ℝ)) q
+        ((q + 2 : ℕ) : ℝ) T →
+      (T.card = q + 1 ∧ (DATG.Core.GaloisResidual.outBoundary G T).card = q + 1 ∧
+        DATG.Targets.CH.SecondSubdiagonalAndSchur.trapDeficit G (fun _ => (1 : ℝ))
+          ((q + 2 : ℕ) : ℝ) T = 2 ∧
+        DATG.Core.LightCycleCharge.IsDirCycleSet G (q + 1) T ∧
+        DATG.Core.LightCycleCharge.IsOutModule G T ∧
+        ∀ b ∈ DATG.Core.GaloisResidual.outBoundary G T, ∀ y ∈ T, ∀ r ≥ 1,
+          DATG.Core.GaloisResidual.ReachIn G r b y → q ≤ r) ∨
+      (T.card = q + 1 ∧ (DATG.Core.GaloisResidual.outBoundary G T).card = q + 2 ∧
+        DATG.Targets.CH.SecondSubdiagonalAndSchur.trapDeficit G (fun _ => (1 : ℝ))
+          ((q + 2 : ℕ) : ℝ) T = 1 ∧
+        DATG.Core.LightCycleCharge.IsDirCycleSet G (q + 1) T ∧
+        (∑ b ∈ DATG.Core.GaloisResidual.outBoundary G T,
+          DATG.Targets.CH.SecondSubdiagonalOutModules.trapMissingCount G T b ≤ q + 1) ∧
+        ∀ b ∈ DATG.Core.GaloisResidual.outBoundary G T, ∀ y ∈ T, ∀ r ≥ 1,
+          DATG.Core.GaloisResidual.ReachIn G r b y →
+            q ≤ r + DATG.Targets.CH.SecondSubdiagonalOutModules.trapMissingCount G T b) ∨
+      (T.card = q + 2 ∧ (DATG.Core.GaloisResidual.outBoundary G T).card = q + 1 ∧
+        DATG.Targets.CH.SecondSubdiagonalAndSchur.trapDeficit G (fun _ => (1 : ℝ))
+          ((q + 2 : ℕ) : ℝ) T = 1 ∧
+        q ≤ (T.filter fun x => (G.outN {x} ∩ T).card = 1).card ∧
+        ∀ x ∈ T, (G.outN {x} ∩ T).card = 1 →
+          DATG.Core.GaloisResidual.outBoundary G T ⊆ G.outN {x})) ∧
+  -- (62) Target CH.SecondSubdiagonalOutModules: Out-Module Quotient & Exact G_q = C_{q+1}[C_{q+1}] Order
+  (∀ (q : ℕ) (hq : 2 ≤ q),
+      DATG.Core.GaloisResidual.QFree
+        (DATG.Targets.CH.SecondSubdiagonalOutModules.blowupCycleGq q (by omega)) q ∧
+      (∀ u : Fin (q + 1) × Fin (q + 1),
+        DATG.Core.LayeredGirth.outDeg
+          (DATG.Targets.CH.SecondSubdiagonalOutModules.blowupCycleGq q (by omega)) u = q + 2) ∧
+      (∀ i : Fin (q + 1),
+        let Bi : Finset (Fin (q + 1) × Fin (q + 1)) := Finset.univ.filter fun u => u.1 = i
+        DATG.Core.LightCycleCharge.IsOutModule
+          (DATG.Targets.CH.SecondSubdiagonalOutModules.blowupCycleGq q (by omega)) Bi ∧
+        DATG.Targets.CH.SecondSubdiagonalAndSchur.IsLightTrap2
+          (DATG.Targets.CH.SecondSubdiagonalOutModules.blowupCycleGq q (by omega))
+          (fun _ => (1 : ℝ)) q ((q + 2 : ℕ) : ℝ) Bi ∧
+        DATG.Targets.CH.SecondSubdiagonalAndSchur.trapDeficit
+          (DATG.Targets.CH.SecondSubdiagonalOutModules.blowupCycleGq q (by omega))
+          (fun _ => (1 : ℝ)) ((q + 2 : ℕ) : ℝ) Bi = 2) ∧
+      ((q : ℝ) * ((q + 2 : ℕ) : ℝ) + 1 ≤
+          DATG.Core.LayeredGirth.totalWeight (fun _ : Fin (q + 1) × Fin (q + 1) => (1 : ℝ)) ∧
+        Fintype.card (Fin (q + 1) × Fin (q + 1)) = q * (q + 2) + 1)) ∧
+  -- (63) Target CH.SecondSubdiagonalOutModules: Odd-q ≥ 5 Trap-Free Second-Subdiagonal Exact Order
+  (∀ {V : Type u} [Fintype V] [Nonempty V] (G : DATG.Core.Coverage.Digraph V) {q : ℕ},
+      5 ≤ q → Odd q → DATG.Core.GaloisResidual.QFree G q →
+      ∀ {w : V → ℝ}, (∀ v, (1 : ℝ) ≤ w v) → ∀ {δ : ℝ},
+      0 < δ → δ ≤ ((q + 2 : ℕ) : ℝ) →
+      (∀ v, δ ≤ DATG.Core.LayeredGirth.wOutDeg G w v) →
+      DATG.Targets.CH.SecondSubdiagonalAndSchur.packTrapCharge G w q δ Finset.univ = 0 →
+      δ - (q : ℝ) ≤ (∑ v : V, (w v) ^ 2) / DATG.Core.LayeredGirth.totalWeight w →
+      (q : ℝ) * δ + 1 ≤ DATG.Core.LayeredGirth.totalWeight w) ∧
+  -- (64) Target CH.SecondSubdiagonalOutModules: All-q ≥ 2 Unweighted Out-Prime Obstruction D_op(q)
+  (∀ (q : ℕ) (hq : 2 ≤ q),
+      Fintype.card (DATG.Targets.CH.SecondSubdiagonalOutModules.DopVert q) = q ^ 2 + 3 * q + 1 ∧
+      (∀ v : DATG.Targets.CH.SecondSubdiagonalOutModules.DopVert q,
+        DATG.Core.LayeredGirth.outDeg
+          (DATG.Targets.CH.SecondSubdiagonalOutModules.DopDigraph q hq) v = q + 2) ∧
+      (∀ u v : DATG.Targets.CH.SecondSubdiagonalOutModules.DopVert q,
+        ∃ k : ℕ, DATG.Core.GaloisResidual.ReachIn
+          (DATG.Targets.CH.SecondSubdiagonalOutModules.DopDigraph q hq) k u v) ∧
+      DATG.Core.GaloisResidual.QFree
+        (DATG.Targets.CH.SecondSubdiagonalOutModules.DopDigraph q hq) q ∧
+      DATG.Core.LightCycleCharge.IsOutPrime
+        (DATG.Targets.CH.SecondSubdiagonalOutModules.DopDigraph q hq) ∧
+      (DATG.Core.DegeneratePeeling.puncturedOutBall
+        (DATG.Targets.CH.SecondSubdiagonalOutModules.DopDigraph q hq)
+        (DATG.Targets.CH.SecondSubdiagonalOutModules.dopRoot q hq) 2).card = 2 * (q + 2) - 1 ∧
+      DATG.Targets.CH.SecondSubdiagonalOutModules.dopT1 q ⊂
+        DATG.Targets.CH.SecondSubdiagonalOutModules.dopT2 q hq ∧
+      DATG.Targets.CH.SecondSubdiagonalAndSchur.IsLightTrap2
+        (DATG.Targets.CH.SecondSubdiagonalOutModules.DopDigraph q hq) (fun _ => (1 : ℝ)) q
+        ((q + 2 : ℕ) : ℝ) (DATG.Targets.CH.SecondSubdiagonalOutModules.dopT1 q) ∧
+      DATG.Targets.CH.SecondSubdiagonalAndSchur.IsLightTrap2
+        (DATG.Targets.CH.SecondSubdiagonalOutModules.DopDigraph q hq) (fun _ => (1 : ℝ)) q
+        ((q + 2 : ℕ) : ℝ) (DATG.Targets.CH.SecondSubdiagonalOutModules.dopT2 q hq) ∧
+      (DATG.Targets.CH.SecondSubdiagonalOutModules.dopT1 q ∩
+        DATG.Core.BackwardSeparator.seedBall
+          (DATG.Targets.CH.SecondSubdiagonalOutModules.DopDigraph q hq)
+          (DATG.Core.GaloisResidual.outBoundary
+            (DATG.Targets.CH.SecondSubdiagonalOutModules.DopDigraph q hq)
+            (DATG.Targets.CH.SecondSubdiagonalOutModules.dopT1 q)) 2).Nonempty)
+
+/-- **Bundle 17 (`datg_bundle_discharging_frontier_bt_and_rounding`)**: DATG v4.0 Suite — Core
+Engine #48 (`Discharging`), Undirected Tuza Frontier, Oriented Potential Rounding `25τ ≤ 42τ*` &
+Cap-3 `23τ ≤ 45ν`, NEW 7th Target Pillar Bermond–Thomassen (`BT`), SNC Two-Seymour & Sullivan,
+Unconditional ES-QK Reselection, NL Zero-Borodin Order & Tight-Core Mixtures, and CH
+Second-Subdiagonal Out-Modules (`64` flagship theorems). -/
+theorem datg_bundle_discharging_frontier_bt_and_rounding :
+    DischargingFrontierBTAndRoundingSpec.{u, v} := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+          ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+          ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+          ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro V R _ _ _ _ init flow hskew
+    exact DATG.Core.Discharging.sum_finalCharge_eq_sum_initCharge init flow hskew
+  · intro D _ _ M hne hP a ha b
+    exact DATG.Core.Discharging.euler_ab_ledger_planar_le M hne hP ha b
+  · exact DATG.Core.Discharging.cert_checkAll_ringWord3_deg5
+  · exact DATG.Core.Discharging.cert_checkAll_ringWord3_deg6
+  · exact DATG.Core.Discharging.cert_checkAll_ringWord3_deg7
+  · exact DATG.Core.Discharging.cert_admissible_total_1014
+  · intro m hm b isBonus s hbon_b hbon_next hs_le
+    exact DATG.Core.Discharging.highDeg_donor_finalCharge_nonneg hm b isBonus s hbon_b hbon_next hs_le
+  · intro D _ _ M hP Del hDel es hes hindep
+    exact DATG.Core.Discharging.planar_vacatedDisk_quotient M hP Del hDel es hes hindep
+  · intro D _ _ M hconn hP m hm c hstep hinj hnoopp
+    exact DATG.Core.Discharging.simple_dicycle_dual_dicut_separation M hconn hP hm c hstep hinj hnoopp
+  · intro V _ _ G h4 H
+    exact DATG.Targets.Tuza.UndirectedFrontier.fourDegenerate_hereditary_tuza_le_two h4 H
+  · intro V _ _ G h8 hk4 H
+    exact DATG.Targets.Tuza.UndirectedFrontier.eightDegenerate_k4Free_hereditary_tuza_le_two h8 hk4 H
+  · intro V _ _ G h9 hk4 H hcap
+    exact DATG.Targets.Tuza.UndirectedFrontier.nineDegenerate_k4Free_capThree_hereditary_tuza_le_two
+      h9 hk4 H hcap
+  · intro V _ _ G hk4 t ht e he hshare
+    exact DATG.Targets.Tuza.UndirectedFrontier.k4Free_conflict_c5_forces_W5 hk4 ht he hshare
+  · intro V _ _ G hk4 H
+    exact DATG.Targets.Tuza.UndirectedFrontier.k4Free_undir_frac_five_thirds hk4 H
+  · intro V _ _ G hk4 H d hd hmult
+    exact DATG.Targets.Tuza.UndirectedFrontier.k4Free_undir_frac_of_multCap hk4 hd hmult
+  · intro V _ _ G H hcap
+    exact DATG.Targets.Tuza.UndirectedFrontier.capTwo_undir_tuza_le_two G H hcap
+  · intro V _ _ G hk4 H hcap
+    exact DATG.Targets.Tuza.UndirectedFrontier.capTwo_k4Free_tuza_three_halves hk4 hcap
+  · intro V _ _ G hk4 H hcap hw5
+    exact DATG.Targets.Tuza.UndirectedFrontier.capTwo_k4Free_w5Free_tuza_ten_sevenths hk4 hcap hw5
+  · intro V _ _ G hk4 H hcap
+    exact DATG.Targets.Tuza.UndirectedFrontier.capThree_k4Free_packing_floor hk4 hcap
+  · intro V _ _ D F
+    exact DATG.Targets.Tuza.PotentialRoundingFortyTwo.oriented_sel_tau_le_seven_fourths_tauStar D F
+  · intro V _ _ D F
+    exact DATG.Targets.Tuza.PotentialRoundingFortyTwo.oriented_sel_tau_le_twoTwentySix_135_tauStar D F
+  · intro V _ _ D F
+    exact DATG.Targets.Tuza.PotentialRoundingFortyTwo.oriented_sel_tau_le_fourNineteen_250_tauStar D F
+  · intro V _ _ D F
+    exact DATG.Targets.Tuza.PotentialRoundingFortyTwo.oriented_sel_tau_le_fortyTwo_twentyFifths_tauStar D F
+  · intro η hη
+    exact DATG.Targets.Tuza.PotentialRoundingFortyTwo.dense_full_oriented_tuza_fortyThree_twentyFifths.{u} hη
+  · intro α hα
+    exact DATG.Targets.Tuza.PotentialRoundingFortyTwo.alpha_packing_dense_oriented_tuza_gap.{u} hα
+  · intro V _ _ D hOr hmult
+    exact DATG.Targets.Tuza.PotentialRoundingFortyTwo.oriented_multLeThree_tuza_45_23 hOr hmult
+  · intro V _ _ D hOr F hG
+    exact DATG.Targets.Tuza.PotentialRoundingFortyTwo.glued_capThree_and_widthThree_tuza_45_23 hOr hG
+  · exact DATG.Targets.Tuza.PotentialRoundingFortyTwo.abstract_H10_four_thirds_non_orientable.{u}
+  · intro V _ _ _ D hdeg
+    exact DATG.Targets.BT.bermond_thomassen_k2 D hdeg
+  · intro D_dart _ _ M hP hS _ D hemb hdeg5
+    exact DATG.Targets.BT.planar_deltaOut_ge_five_six_digons M hP hS hemb hdeg5
+  · exact DATG.Targets.BT.icosahedron_bidir_deltaOut_five_vcyc_six
+  · intro D_dart _ _ M hP hS _ D hemb k hk hdeg
+    exact DATG.Targets.BT.bermond_thomassen_allK_planar M hP hS hemb hk hdeg
+  · intro D_dart _ _ M hG hS _ D hemb k hk hdeg
+    exact DATG.Targets.BT.bermond_thomassen_allK_toroidal M hG hS hemb hk hdeg
+  · intro V _ _ _ D hfree k hk hdeg
+    exact DATG.Targets.BT.bermond_thomassen_allK_k5MinorFree D hfree hk hdeg
+  · intro V _ _ _ D h3 k hk hdeg
+    exact DATG.Targets.BT.bermond_thomassen_allK_partialThreeTree D h3 hk hdeg
+  · intro V _ _ _ D hOr h5 k hk hdeg
+    exact DATG.Targets.BT.bermond_thomassen_allK_partialFiveTree_oriented D hOr h5 hk hdeg
+  · exact DATG.Targets.BT.octahedron_eulerian_sharp_gap
+  · intro D_dart _ _ M hP hS _ D hemb hsf hOr
+    exact DATG.Targets.SNC.TwoSeymourAndSullivan.planar_sinkFree_two_seymour M hP hS hemb hsf hOr
+  · intro D_dart _ _ M hP hS _ D hemb hmin2 hOr
+    exact DATG.Targets.SNC.TwoSeymourAndSullivan.planar_deltaOut_two_six_seymour M hP hS hemb hmin2 hOr
+  · intro V _ _ _ D hfree hsf hOr
+    exact DATG.Targets.SNC.TwoSeymourAndSullivan.k5MinorFree_sinkFree_two_seymour hfree hsf hOr
+  · intro V _ _ _ D h3 hsf hOr
+    exact DATG.Targets.SNC.TwoSeymourAndSullivan.partialThreeTree_sinkFree_two_seymour h3 hsf hOr
+  · intro V _ _ D hOr
+    exact DATG.Targets.SNC.TwoSeymourAndSullivan.multiTerminalSCC_seymour_vertices hOr
+  · intro V _ _ _ D hOr w hw w_in hbal
+    exact DATG.Targets.SNC.TwoSeymourAndSullivan.weighted_subBalanced_sullivan hOr hw hbal
+  · intro V _ _ _ D hOr hbal
+    exact DATG.Targets.SNC.TwoSeymourAndSullivan.eulerian_sullivan_all_deg hOr hbal
+  · intro V _ _ _ D hcard hOr hSC
+    exact DATG.Targets.SNC.TwoSeymourAndSullivan.perron_spectral_snc hcard hOr hSC
+  · intro V _ _ _ D Y X hsplit hcond
+    exact DATG.Targets.SNC.TwoSeymourAndSullivan.split_sullivan_sourceCore_and_le_three hsplit hcond
+  · exact DATG.Targets.SNC.TwoSeymourAndSullivan.split12_core_sullivan_refutation
+  · intro V _ _ D hsf hΔ
+    exact DATG.Targets.ES.UnconditionalSixReselection.deltaIn_le_six_q2_le_926_1785 D hsf hΔ
+  · intro V _ _ D hsf hΔ
+    exact DATG.Targets.ES.UnconditionalSixReselection.deltaIn_le_seven_q2_le_5040_9071 D hsf hΔ
+  · intro Dart _ _ M hP G hsub hsf hΔ
+    exact DATG.Targets.ES.UnconditionalSixReselection.planar_deltaIn_le_three_vQK_le_34_63
+      M hP G hsub hsf hΔ
+  · intro Dart _ _ M hP G hsub hΔ S hS ex hex
+    exact DATG.Targets.ES.UnconditionalSixReselection.planar_deltaIn_le_two_indep_trace_le_155_378
+      M hP G hsub hΔ S hS ex hex
+  · intro Dart _ _ M hP G hsub hsf hΔ
+    exact DATG.Targets.ES.UnconditionalSixReselection.planar_deltaIn_le_two_vQK_le_half
+      M hP G hsub hsf hΔ
+  · exact DATG.Targets.ES.UnconditionalSixReselection.oriented_C4_deltaIn_one_vQK_ge_half
+  · intro V _ D hOr hΔ
+    exact DATG.Targets.NL.TightCoreAndOrderBounds.nonplanar_maxDeg_le_five_vecChiF_le_twelve_fifths
+      D hOr hΔ
+  · intro V _ _ D hOr havg
+    exact DATG.Targets.NL.TightCoreAndOrderBounds.avgDeg_lt_120_23_alphaAcyc_gt_two_fifths
+      D hOr havg
+  · intro V _ D hOr d hd S hS hdeg
+    exact DATG.Targets.NL.TightCoreAndOrderBounds.hereditary_mad_lt_120_23_alphaAcyc_gt_two_fifths
+      D hOr hd S hS hdeg
+  · intro V _ _ D c hprop hacyc δ_T hδ hT
+    exact DATG.Targets.NL.TightCoreAndOrderBounds.borodin_tightCore_convexMixture_vecChiF_lt_five_halves
+      D c hprop hacyc hδ hT
+  · intro V _ _ D c hprop hacyc hT
+    exact DATG.Targets.NL.TightCoreAndOrderBounds.borodin_tightCore_acyclic_vecChiF_le_61_25
+      D c hprop hacyc hT
+  · intro V _ _ D c hprop hacyc hT
+    exact DATG.Targets.NL.TightCoreAndOrderBounds.borodin_tightCore_bipartite_vecChiF_le_62_25
+      D c hprop hacyc hT
+  · intro V _ _ D hOr c hprop hacyc hT
+    exact DATG.Targets.NL.TightCoreAndOrderBounds.borodin_tightCore_maxDeg_le_five_vecChiF_le_312_125
+      D hOr c hprop hacyc hT
+  · intro V _ G q hq hQ T hT
+    exact DATG.Targets.CH.SecondSubdiagonalOutModules.isLightTrap2_trichotomy hq hQ hT
+  · intro q hq
+    exact DATG.Targets.CH.SecondSubdiagonalOutModules.outModule_quotient_qFree_and_exact_Gq_order q hq
+  · intro V _ _ G q hq hodd hQ w hw δ hδ_pos hδ_le hdeg htrapFree hsm
+    exact DATG.Targets.CH.SecondSubdiagonalOutModules.oddQ_secondSubdiagonal_trapFree_exact_order
+      G hq hodd hQ hw hδ_pos hδ_le hdeg htrapFree hsm
+  · intro q hq
+    exact DATG.Targets.CH.SecondSubdiagonalOutModules.outPrime_secondSubdiagonal_obstruction_Dop q hq
+
+/-- **DATG v4.0 Modular Master Showcase**: unified conjunction of `datg_v312_modular_showcase`
+with Bundle 17 (`394` flagship theorems across `17` named domain bundles, all `48` Sovereign Core
+engines, and all `7` Target pillars). -/
+theorem datg_v40_modular_showcase :
+    MinimaxCoverageSpec.{u, v, w} ∧ TUCutFlowMatroidsSpec.{u, v} ∧
+    PlanarMatchingTreewidthSpec.{u, v} ∧ SpectralTracialRegularitySpec.{u, v} ∧
+    TargetTuzaNLSpec.{u} ∧ TargetESQKSpec.{u, v} ∧ TargetSNCSpec.{u} ∧
+    TargetWoodallSpec.{u, v} ∧ TargetCHSpec.{u, v} ∧ UpperHalfPlaneSpec.{u} ∧
+    SignedTraversalMarkedMapsSpec.{u, v, w} ∧
+    MultiGroupTransshipmentRootedSpec.{u, v, w} ∧
+    ProfileSchurTuzaFrontierSpec.{u, v, w} ∧
+    CoupledPivotInactiveTuzaSpec.{u, v, w} ∧
+    TensorTypesContractionSpec.{u, v, w} ∧
+    NibbleTournamentAsymFivePlanarSpec.{u, v} ∧
+    DischargingFrontierBTAndRoundingSpec.{u, v} :=
+  ⟨datg_bundle_minimax_coverage, datg_bundle_tu_cutflow_matroids,
+   datg_bundle_planar_matching_treewidth, datg_bundle_spectral_tracial_regularity,
+   datg_bundle_target_tuza_nl, datg_bundle_target_es_qk, datg_bundle_target_snc,
+   datg_bundle_target_woodall, datg_bundle_target_ch, datg_bundle_upper_half_plane,
+   datg_bundle_signed_traversal_marked_maps,
+   datg_bundle_multi_group_transshipment_rooted,
+   datg_bundle_profile_schur_tuza_frontier,
+   datg_bundle_coupled_pivot_inactive_tuza,
+   datg_bundle_tensor_types_contraction,
+   datg_bundle_nibble_tournament_asymfive_planar,
+   datg_bundle_discharging_frontier_bt_and_rounding⟩
+
 end ModularV35Bundles
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
@@ -7162,5 +7955,18 @@ theorem datg_pillars_loaded :
    DATG.Targets.NL.nl_skeleton_ready,
    DATG.Targets.Tuza.tuza_skeleton_ready,
    DATG.Targets.SNC.snc_pillar_ready⟩
+
+/-- Verification sentinel confirming `DATG.Core` (48 engines) and all seven populated `DATG.Targets`
+pillars (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `SNC`, `BT`) load in `DATG` v4.0. -/
+theorem datg_v40_seven_pillars_loaded :
+    True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True :=
+  ⟨DATG.Core.core_engines_loaded,
+   DATG.Targets.CH.ch_skeleton_ready,
+   DATG.Targets.ES.es_skeleton_ready,
+   DATG.Targets.Woodall.woodall_skeleton_ready,
+   DATG.Targets.NL.nl_skeleton_ready,
+   DATG.Targets.Tuza.tuza_skeleton_ready,
+   DATG.Targets.SNC.snc_pillar_ready,
+   (fun _ => trivial) (@DATG.Targets.BT.bermond_thomassen_k2.{0})⟩
 
 end DATG.Capstone

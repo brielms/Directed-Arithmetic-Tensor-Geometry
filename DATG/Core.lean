@@ -46,17 +46,18 @@ import DATG.Core.TensorPowerAndTypes
 import DATG.Core.MapContraction
 import DATG.Core.LinearTripleNibble
 import DATG.Core.HypergraphNeighborhoodPacking
+import DATG.Core.Discharging
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (47 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (48 Purified Engines + Bridges)
 
-Unified root aggregator importing all forty-seven maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all forty-eight maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic` and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
 `[propext, Classical.choice, Quot.sound]`).
 
-All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `SNC`) live in
+All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `SNC`, `BT`) live in
 `DATG.Targets.*`, keeping `DATG.Core` strictly at its widest natural level of abstraction:
 
 1. `DATG.Core.DPCG`: Finite von Neumann minimax, complementary slackness, Fulkerson/reciprocal
@@ -403,7 +404,17 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     (`linearTriple_neighborhood_weight_bound`), triangle-free simple-graph independent set bound
     (`triangleFree_indepNum_ge_threeV_sub_E_div_five`, `3 |V| ≤ 5 α(G) + |E|`), and triangle-free
     degree-`≤ 2` matching bound (`degTwo_triangleFree_matching_ge_two_fifths`, `2 |E| ≤ 5 |M|`).
-48. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
+48. `DATG.Core.Discharging`: Exact rational & scaled-integer charge conservation
+    (`sum_finalCharge_eq_sum_initCharge`, `bipartite_charge_conservation`), unified `(a, b)`-Euler
+    vertex–face planar ledger (`euler_ab_ledger`, `euler_ab_ledger_planar_le`,
+    `triangulation_deg_sub_six_sum`), pure-kernel `decide +kernel` cyclic ring-word certifier
+    (`RingWord`, `checkAllRingWords`, 3-bucket `{5, 6, ≥7}` degree `5, 6, 7` certificates totaling
+    `1,014` words, & algebraic cyclic slot-shift telescoping `highDeg_donor_finalCharge_nonneg` for
+    all `d ≥ 8`), and homomorphism-hereditary planar combinatorial-map reducibility & surgery
+    (`IsHomHereditary`, `revMap`, `simplify_planar_map`, `planar_vacatedDisk_quotient`,
+    `triangulation_ring_step`, & `simple_dicycle_dual_dicut_separation`) built on `PlanarDuality`
+    and `MapContraction`.
+49. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
     `HoleRotation`, `Coverage`, `CutFlow.MultiDigraph`, `DirectedConnectivity.CapDigraph`,
     `PlanarDuality.OrientedCombMap`, underlying `SimpleGraph`s, vertex-transitivity, and directed
     girth / `QFree`, plus the four-engine fusion proof of Alon–Tarsi (1992) Planar Bipartite
@@ -412,7 +423,7 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all forty-seven purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all forty-eight purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

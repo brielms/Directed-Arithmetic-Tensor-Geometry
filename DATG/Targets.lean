@@ -9,6 +9,7 @@ import DATG.Targets.CH.UpperHalfPlane
 import DATG.Targets.CH.PeriodicTolls
 import DATG.Targets.CH.SecondSubdiagonalAndSchur
 import DATG.Targets.CH.DenseBridgeRigidity
+import DATG.Targets.CH.SecondSubdiagonalOutModules
 import DATG.Targets.ES
 import DATG.Targets.ES.RenormalizationClosures
 import DATG.Targets.ES.TotalBipartite
@@ -22,6 +23,7 @@ import DATG.Targets.ES.BrooksAndPlanar
 import DATG.Targets.ES.ObligationPruning
 import DATG.Targets.ES.AsymFiveAndWeightedDAG
 import DATG.Targets.ES.LocalPaletteAndTwoFoldPlanar
+import DATG.Targets.ES.UnconditionalSixReselection
 import DATG.Targets.Woodall
 import DATG.Targets.Woodall.ExactK3
 import DATG.Targets.Woodall.Rank4And5
@@ -34,6 +36,7 @@ import DATG.Targets.NL.Paper1Complete
 import DATG.Targets.NL.MarkedFaces
 import DATG.Targets.NL.MarkedRegions
 import DATG.Targets.NL.HereditaryAndC4Free
+import DATG.Targets.NL.TightCoreAndOrderBounds
 import DATG.Targets.Tuza
 import DATG.Targets.Tuza.OrientedTuzaThreeHalves
 import DATG.Targets.Tuza.DirectedBooks
@@ -46,7 +49,11 @@ import DATG.Targets.Tuza.CapThreeCoupledPivot
 import DATG.Targets.Tuza.InactiveCenterCompression
 import DATG.Targets.Tuza.FractionalAndTournamentGap
 import DATG.Targets.Tuza.CapThreeFortyNineTwentyFifths
+import DATG.Targets.Tuza.UndirectedFrontier
+import DATG.Targets.Tuza.PotentialRoundingFortyTwo
 import DATG.Targets.SNC
+import DATG.Targets.SNC.TwoSeymourAndSullivan
+import DATG.Targets.BT
 
 /-!
 # DATG.Targets — Extensible Registry of Target Problems & Domains

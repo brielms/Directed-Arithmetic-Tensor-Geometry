@@ -17,6 +17,18 @@
     "Challenge.tuza_oriented_exact_three_reg_93_50",
     "Challenge.es_qk_asym_indegree_le_five_half",
     "Challenge.es_qk_indegree_le_six_ten_nineteenths",
-    "Challenge.es_qk_indegree_le_seven_nine_sixteenths"
+    "Challenge.es_qk_indegree_le_seven_nine_sixteenths",
+    "Challenge.tuza_undirected_four_degenerate",
+    "Challenge.tuza_undirected_eight_degenerate_k4_free",
+    "Challenge.tuza_undirected_k4_free_frac_five_thirds",
+    "Challenge.tuza_oriented_potential_rounding_42_25",
+    "Challenge.tuza_oriented_mult_le_three_45_23",
+    "Challenge.tuza_oriented_alpha_packing_dense_gap",
+    "Challenge.bt_bermond_thomassen_k2",
+    "Challenge.bt_bermond_thomassen_allK_partial_three_tree",
+    "Challenge.snc_eulerian_sullivan_all_deg",
+    "Challenge.es_qk_indegree_le_six_926_1785",
+    "Challenge.es_qk_indegree_le_seven_5040_9071",
+    "Challenge.nl_nonplanar_maxDeg_le_five_weighted_dag"
   ]
 }
