@@ -7,6 +7,8 @@ import DATG.Targets.CH.SignedInverseAndStability
 import DATG.Targets.CH.ConnectivityAndStationary
 import DATG.Targets.CH.UpperHalfPlane
 import DATG.Targets.CH.PeriodicTolls
+import DATG.Targets.CH.SecondSubdiagonalAndSchur
+import DATG.Targets.CH.DenseBridgeRigidity
 import DATG.Targets.ES
 import DATG.Targets.ES.RenormalizationClosures
 import DATG.Targets.ES.TotalBipartite
@@ -15,6 +17,9 @@ import DATG.Targets.ES.AsymmetricIndegreeEight
 import DATG.Targets.ES.ClosuresAndPaper2Complete
 import DATG.Targets.ES.MarkedAsym
 import DATG.Targets.ES.MarkedRegions
+import DATG.Targets.ES.BoundedTreewidth
+import DATG.Targets.ES.BrooksAndPlanar
+import DATG.Targets.ES.ObligationPruning
 import DATG.Targets.Woodall
 import DATG.Targets.Woodall.ExactK3
 import DATG.Targets.Woodall.Rank4And5
@@ -26,9 +31,15 @@ import DATG.Targets.NL.ThreeColorPlanar
 import DATG.Targets.NL.Paper1Complete
 import DATG.Targets.NL.MarkedFaces
 import DATG.Targets.NL.MarkedRegions
+import DATG.Targets.NL.HereditaryAndC4Free
 import DATG.Targets.Tuza
 import DATG.Targets.Tuza.OrientedTuzaThreeHalves
 import DATG.Targets.Tuza.DirectedBooks
+import DATG.Targets.Tuza.BoundedTreewidth
+import DATG.Targets.Tuza.MultLeThree
+import DATG.Targets.Tuza.ActiveExchangeAndMultiplicityGap
+import DATG.Targets.Tuza.WidthThreeFourThirdsCert
+import DATG.Targets.Tuza.WidthThreeFourThirds
 import DATG.Targets.SNC
 
 /-!

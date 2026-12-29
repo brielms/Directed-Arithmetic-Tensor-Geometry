@@ -39,12 +39,14 @@ import DATG.Core.HeightSwitching
 import DATG.Core.FluxSplitting
 import DATG.Core.SignedTransshipment
 import DATG.Core.RootedSectors
+import DATG.Core.ProfileAutomaton
+import DATG.Core.InhomogeneousSchur
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (40 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (42 Purified Engines + Bridges)
 
-Unified root aggregator importing all forty maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all forty-two maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic` and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
 `[propext, Classical.choice, Quot.sound]`).
@@ -346,7 +348,25 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     `planar_fork_le_one_common_exact_three_orders`, `planar_three_path_two_dicoloring`,
     `planar_connected_three_marks_two_dicoloring`), and connected-skeleton / DAG-tree sector tests
     (`sector_skeleton_palette_two_dicoloring`, `planar_dag_tree_marks_no_common_two_dicoloring`).
-41. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
+41. `DATG.Core.ProfileAutomaton`: Witness-symmetry orbit gluing (`orbitGluing_iff`), unified
+    qualitative `BooleanProfileAutomaton` (multi-mask `BoolStepTree` / `BoolJoinTree` soundness,
+    two-hemisphere root gluing, & boundary-automorphism invariant top-down extension invariants),
+    quantitative min-plus `TropicalProfileAutomaton` with unconditional two-sided clamping
+    (`isClosedTropicalFamily_of_clamped`), 1-facet root soundness
+    (`tropical_oneFacet_root_soundness`, `tropical_rootBag_oneFacet_reduction`), no-scalar-potential
+    obstruction (`no_scalar_potential_of_joinIdempotent`), and simplicial clique-extension acyclic
+    colorings for oriented partial `3`-trees (`partialThreeTree_isAcyclicColoring_two`) and
+    partial `2`-trees (`partialTwoTree_hasFracAcyclicCover_three_halves`).
+42. `DATG.Core.InhomogeneousSchur`: Inhomogeneous Schur-reward compression (`schurReward`) and
+    stationary / coboundary conservation (`schurReward_stationary_conservation`,
+    `schurReward_add_coboundary_conservation`), general diagonal-scaling Schur conjugacy
+    (`diagonal_conjugacy_schur`) specialized to `weightBiasedMarkov` and `secondMarkov`
+    (`secondMarkov_schurReward_conjugacy`), Crabtree–Haynsworth iterated reward tower law
+    (`schurReward_tower`), cut-separator branch additivity
+    (`schurReward_separator_decomp_of_irreducible`), constructive pinned `M`-matrix Kac–Poisson
+    potentials (`exists_kac_poisson_potential`), and exact coboundary positivity equivalences
+    (`dotProduct_nonneg_iff_exists_coboundary_nonneg`, `dotProduct_pos_iff_exists_coboundary_pos`).
+43. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
     `HoleRotation`, `Coverage`, `CutFlow.MultiDigraph`, `DirectedConnectivity.CapDigraph`,
     `PlanarDuality.OrientedCombMap`, underlying `SimpleGraph`s, vertex-transitivity, and directed
     girth / `QFree`, plus the four-engine fusion proof of Alon–Tarsi (1992) Planar Bipartite
@@ -355,7 +375,7 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all forty purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all forty-two purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core
