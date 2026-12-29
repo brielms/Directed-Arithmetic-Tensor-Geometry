@@ -44,12 +44,14 @@ import DATG.Core.InhomogeneousSchur
 import DATG.Core.CoupledMatching
 import DATG.Core.TensorPowerAndTypes
 import DATG.Core.MapContraction
+import DATG.Core.LinearTripleNibble
+import DATG.Core.HypergraphNeighborhoodPacking
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (45 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (47 Purified Engines + Bridges)
 
-Unified root aggregator importing all forty-five maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all forty-seven maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic` and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
 `[propext, Classical.choice, Quot.sound]`).
@@ -391,7 +393,17 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     monotonicity (`contractEdge_genus_le`) & planarity heredity (`planar_contractEdge_isPlanar`),
     exact non-loop contraction invariants (`V' = V - 1`, `E' = E - 1`, `F' = F`, `C' = C`,
     `contractEdge_genus_eq`, `contractEdge_vertOf_eq_iff`), and oriented-map contraction duality.
-46. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
+46. `DATG.Core.LinearTripleNibble`: Reversed product-sampling witness extraction
+    (`exists_pos_prob_subset_ge_prodExpect`), finite linear 3-uniform small-weight nibble packing
+    (`linearTriple_smallWeight_packing`, `y T ≤ 10^(-32) ⇒ |P| ≥ (99/100) ∑ y`) built on
+    `RepairSampling`, randomized padded interval block partition (`padded_interval_partition`),
+    and dyadic sparse two-busy ordered-pair scale summation (`sparse_pairs_two_busy_bound`).
+47. `DATG.Core.HypergraphNeighborhoodPacking`: Abstract root-summed neighborhood-deletion packing
+    lower bound for finite linear 3-uniform cap-3 6-cycle-free set systems
+    (`linearTriple_neighborhood_weight_bound`), triangle-free simple-graph independent set bound
+    (`triangleFree_indepNum_ge_threeV_sub_E_div_five`, `3 |V| ≤ 5 α(G) + |E|`), and triangle-free
+    degree-`≤ 2` matching bound (`degTwo_triangleFree_matching_ge_two_fifths`, `2 |E| ≤ 5 |M|`).
+48. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
     `HoleRotation`, `Coverage`, `CutFlow.MultiDigraph`, `DirectedConnectivity.CapDigraph`,
     `PlanarDuality.OrientedCombMap`, underlying `SimpleGraph`s, vertex-transitivity, and directed
     girth / `QFree`, plus the four-engine fusion proof of Alon–Tarsi (1992) Planar Bipartite
@@ -400,7 +412,7 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all forty-five purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all forty-seven purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

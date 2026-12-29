@@ -11,6 +11,12 @@
     "Challenge.es_qk_partial_three_tree_half",
     "Challenge.es_qk_indegree_le_six_asym_le_five_half",
     "Challenge.es_qk_indegree_le_six_bound",
-    "Challenge.nl_oriented_partial_three_tree_two_dicolorable"
+    "Challenge.nl_oriented_partial_three_tree_two_dicolorable",
+    "Challenge.tuza_tournament_universal_gap",
+    "Challenge.tuza_oriented_mult_le_three_49_25",
+    "Challenge.tuza_oriented_exact_three_reg_93_50",
+    "Challenge.es_qk_asym_indegree_le_five_half",
+    "Challenge.es_qk_indegree_le_six_ten_nineteenths",
+    "Challenge.es_qk_indegree_le_seven_nine_sixteenths"
   ]
 }

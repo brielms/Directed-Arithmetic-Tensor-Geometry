@@ -6,9 +6,12 @@ import DATG.Core.ProfileAutomaton
 import DATG.Targets.CH.UpperHalfPlane
 import DATG.Targets.ES.BoundedTreewidth
 import DATG.Targets.ES.ObligationPruning
+import DATG.Targets.ES.AsymFiveAndWeightedDAG
 import DATG.Targets.Tuza.WidthThreeFourThirds
 import DATG.Targets.Tuza.CapThreeCoupledPivot
 import DATG.Targets.Tuza.InactiveCenterCompression
+import DATG.Targets.Tuza.FractionalAndTournamentGap
+import DATG.Targets.Tuza.CapThreeFortyNineTwentyFifths
 
 /-!
 # DATG.ChallengeSolutions — Kernel-Verified Proofs of All Flagship Challenge Theorems
@@ -33,6 +36,10 @@ structure Digraph (V : Type u) where
 /-- An oriented graph: a loopless digraph with no digons (no pair of opposite arcs). -/
 def Digraph.IsOriented {V : Type u} (D : Digraph V) : Prop :=
   ∀ u v : V, D.adj u v → ¬ D.adj v u
+
+/-- Tournament: every pair of distinct vertices has a unique directed arc between them. -/
+def Digraph.IsTournament {V : Type u} (D : Digraph V) : Prop :=
+  ∀ u v : V, u ≠ v → (D.adj u v ∧ ¬ D.adj v u) ∨ (D.adj v u ∧ ¬ D.adj u v)
 
 /-- Sink-free digraph: every vertex has at least one outgoing arc. -/
 def Digraph.IsSinkFree {V : Type u} (D : Digraph V) : Prop :=
@@ -255,9 +262,18 @@ private lemma isAcyclicColoring_of_hr {V : Type u} [Fintype V] [DecidableEq V]
          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hbc.2.1⟩, hbc.2.2⟩
   exact hc i v (hlift hcyc)
 
+private lemma asym_inDeg_toHR {V : Type u} [Fintype V] (D : Digraph V) (v : V) :
+    (toHR D).asym.inDeg v = D.asymInDeg v := by
+  unfold DATG.Core.HoleRotation.Digraph.inDeg DATG.Core.HoleRotation.Digraph.inDegOn
+    DATG.Core.HoleRotation.Digraph.inNbrsOn Digraph.asymInDeg
+  congr 1
+  ext u
+  rw [Finset.mem_filter, Finset.mem_filter]
+  rfl
+
 end Bridges
 
-/-! ## Flagship Challenge Theorems (10) — Complete Kernel-Verified Proofs -/
+/-! ## Flagship Challenge Theorems (16) — Complete Kernel-Verified Proofs -/
 
 /-- **1. Caccetta–Häggkvist Upper Half-Plane & First Subdiagonal (All `q ≥ 1`, `1 ≤ d ≤ q + 1`):**
 every finite nonempty `q`-cycle-free digraph with minimum out-degree `≥ d` satisfies
@@ -396,11 +412,84 @@ theorem nl_oriented_partial_three_tree_two_dicolorable
       (partialKTree_toHR h3)
   exact ⟨c, isAcyclicColoring_of_hr hc⟩
 
+/-- **11. Universal Tournament `C₃`-Tuza Gap Below 2:**
+there exists a single universal positive natural number `Q` such that every finite tournament `D`
+(of arbitrary order and arbitrary score sequence) satisfies
+`Q * tauC3 D + nuC3 D ≤ 2 * Q * nuC3 D`. -/
+theorem tuza_tournament_universal_gap :
+    ∃ Q : ℕ, 0 < Q ∧
+      ∀ (V : Type u) [Fintype V] [DecidableEq V] (D : Digraph V),
+        D.IsTournament →
+        Q * tauC3 D + nuC3 D ≤ 2 * Q * nuC3 D := by
+  obtain ⟨Q, hQ_pos, hQ⟩ :=
+    DATG.Targets.Tuza.FractionalAndTournamentGap.tournament_universal_tuza_gap.{u}
+  refine ⟨Q, hQ_pos, fun V _ _ D hT => ?_⟩
+  rw [tauC3_eq_datg, nuC3_eq_datg]
+  exact hQ V (toCov D) hT
+
+/-- **12. Multiplicity-`≤ 3` Oriented Tuza (`25τ ≤ 49ν`):**
+every finite oriented graph in which every arc lies in at most `3` directed triangles satisfies
+`25 * tauC3 D ≤ 49 * nuC3 D`. -/
+theorem tuza_oriented_mult_le_three_49_25
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (hOr : D.IsOriented)
+    (hmult : ∀ e : Arc D, (Finset.univ.filter fun t : DirTri D => triHasArc D t e).card ≤ 3) :
+    25 * tauC3 D ≤ 49 * nuC3 D := by
+  rw [tauC3_eq_datg, nuC3_eq_datg]
+  exact DATG.Targets.Tuza.CapThreeFortyNineTwentyFifths.oriented_multLeThree_tuza_49_25 hOr hmult
+
+/-- **13. Oriented Exact-3-Regular Tuza (`50τ ≤ 93ν`):**
+every finite oriented graph in which every active arc lies in exactly `3` directed triangles
+satisfies `50 * tauC3 D ≤ 93 * nuC3 D`. -/
+theorem tuza_oriented_exact_three_reg_93_50
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (hOr : D.IsOriented)
+    (hreg : ∀ e : Arc D,
+      (Finset.univ.filter fun t : DirTri D => triHasArc D t e).card = 0 ∨
+      (Finset.univ.filter fun t : DirTri D => triHasArc D t e).card = 3) :
+    50 * tauC3 D ≤ 93 * nuC3 D := by
+  rw [tauC3_eq_datg, nuC3_eq_datg]
+  exact DATG.Targets.Tuza.CapThreeFortyNineTwentyFifths.oriented_exactThreeReg_tuza_93_50 hOr hreg
+
+/-- **14. Unrestricted Asymmetric-Indegree-`≤ 5` Erdős–Székely Quasi-Kernels (Digons Allowed, Zero Total-Indegree Cap):**
+every finite sink-free digraph with `asymInDeg v ≤ 5` for all `v` (arbitrary digons, zero cap on
+total in-degree or out-degree) has a `2`-quasi-kernel `K` with `2 * K.card ≤ Fintype.card V`. -/
+theorem es_qk_asym_indegree_le_five_half
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (hsf : D.IsSinkFree) (hΔa : ∀ v : V, D.asymInDeg v ≤ 5) :
+    ∃ K : Finset V, D.IsQuasiKernel K ∧ 2 * K.card ≤ Fintype.card V := by
+  obtain ⟨K, hK, hcard⟩ :=
+    DATG.Targets.ES.AsymFiveAndWeightedDAG.asymInDeg_le_five_es_qk_hr (toHR D) hsf
+      (fun v => by rw [asym_inDeg_toHR]; exact hΔa v)
+  exact ⟨K, isQuasiKernel_of_hr hK, hcard⟩
+
+/-- **15. Unconditional Erdős–Székely Bound for `Δ⁻ ≤ 6` (`19|K| ≤ 10|V|`, Digons Allowed):**
+every finite sink-free digraph with `inDeg v ≤ 6` for all `v` has a `2`-quasi-kernel `K` with
+`19 * K.card ≤ 10 * Fintype.card V`. -/
+theorem es_qk_indegree_le_six_ten_nineteenths
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (hsf : D.IsSinkFree) (hΔ : ∀ v : V, D.inDeg v ≤ 6) :
+    ∃ K : Finset V, D.IsQuasiKernel K ∧ 19 * K.card ≤ 10 * Fintype.card V := by
+  obtain ⟨K, hK, hcard⟩ :=
+    DATG.Targets.ES.AsymFiveAndWeightedDAG.deltaIn_le_six_q2_le_ten_nineteenths_hr (toHR D) hsf hΔ
+  exact ⟨K, isQuasiKernel_of_hr hK, hcard⟩
+
+/-- **16. Unconditional Erdős–Székely Bound for `Δ⁻ ≤ 7` (`16|K| ≤ 9|V|`, Digons Allowed):**
+every finite sink-free digraph with `inDeg v ≤ 7` for all `v` has a `2`-quasi-kernel `K` with
+`16 * K.card ≤ 9 * Fintype.card V`. -/
+theorem es_qk_indegree_le_seven_nine_sixteenths
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (hsf : D.IsSinkFree) (hΔ : ∀ v : V, D.inDeg v ≤ 7) :
+    ∃ K : Finset V, D.IsQuasiKernel K ∧ 16 * K.card ≤ 9 * Fintype.card V := by
+  obtain ⟨K, hK, hcard⟩ :=
+    DATG.Targets.ES.AsymFiveAndWeightedDAG.deltaIn_le_seven_q2_le_nine_sixteenths_hr (toHR D) hsf hΔ
+  exact ⟨K, isQuasiKernel_of_hr hK, hcard⟩
+
 end Challenge
 
 namespace DATG.ChallengeSolutions
 
-/-- Confirmation sentinel witnessing that all ten flagship `Challenge` theorems are kernel-verified. -/
+/-- Confirmation sentinel witnessing that all sixteen flagship `Challenge` theorems are kernel-verified. -/
 theorem challenge_solutions_loaded : True := trivial
 
 end DATG.ChallengeSolutions

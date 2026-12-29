@@ -12,7 +12,7 @@ import Mathlib.Order.Lattice.Nat
 /-!
 # DATG Flagship Challenge Specification (Pure Mathlib Statements Only)
 
-Standalone, statement-only specification of **10 flagship theorems** verified by the `DATG` library,
+Standalone, statement-only specification of **16 flagship theorems** verified by the `DATG` library,
 expressed exclusively in minimal, textbook pure-Mathlib primitives with **zero `DATG` imports**.
 
 An independent Lean 4.35 kernel comparator (`tools/verify_comparator.lean` + `comparator.json`)
@@ -37,6 +37,10 @@ structure Digraph (V : Type u) where
 /-- An oriented graph: a loopless digraph with no digons (no pair of opposite arcs). -/
 def Digraph.IsOriented {V : Type u} (D : Digraph V) : Prop :=
   ∀ u v : V, D.adj u v → ¬ D.adj v u
+
+/-- Tournament: every pair of distinct vertices has a unique directed arc between them. -/
+def Digraph.IsTournament {V : Type u} (D : Digraph V) : Prop :=
+  ∀ u v : V, u ≠ v → (D.adj u v ∧ ¬ D.adj v u) ∨ (D.adj v u ∧ ¬ D.adj u v)
 
 /-- Sink-free digraph: every vertex has at least one outgoing arc. -/
 def Digraph.IsSinkFree {V : Type u} (D : Digraph V) : Prop :=
@@ -126,7 +130,7 @@ def Digraph.IsAcyclicColoring {V : Type u} (D : Digraph V) (k : ℕ) (c : V → 
   ∀ i : Fin k, ∀ v : V,
     ¬ Relation.TransGen (fun x y => c x = i ∧ c y = i ∧ D.adj x y) v v
 
-/-! ## Flagship Challenge Theorems (10) -/
+/-! ## Flagship Challenge Theorems (16) -/
 
 /-- **1. Caccetta–Häggkvist Upper Half-Plane & First Subdiagonal (All `q ≥ 1`, `1 ≤ d ≤ q + 1`):**
 every finite nonempty `q`-cycle-free digraph with minimum out-degree `≥ d` satisfies
@@ -216,5 +220,59 @@ theorem nl_oriented_partial_three_tree_two_dicolorable
     {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
     (hOr : D.IsOriented) (h3 : IsPartialKTree D.underlying 3) :
     ∃ c : V → Fin 2, D.IsAcyclicColoring 2 c := sorry
+
+/-- **11. Universal Tournament `C₃`-Tuza Gap Below 2:**
+there exists a single universal positive natural number `Q` such that every finite tournament `D`
+(of arbitrary order and arbitrary score sequence) satisfies
+`Q * tauC3 D + nuC3 D ≤ 2 * Q * nuC3 D`. -/
+theorem tuza_tournament_universal_gap :
+    ∃ Q : ℕ, 0 < Q ∧
+      ∀ (V : Type u) [Fintype V] [DecidableEq V] (D : Digraph V),
+        D.IsTournament →
+        Q * tauC3 D + nuC3 D ≤ 2 * Q * nuC3 D := sorry
+
+/-- **12. Multiplicity-`≤ 3` Oriented Tuza (`25τ ≤ 49ν`):**
+every finite oriented graph in which every arc lies in at most `3` directed triangles satisfies
+`25 * tauC3 D ≤ 49 * nuC3 D`. -/
+theorem tuza_oriented_mult_le_three_49_25
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (hOr : D.IsOriented)
+    (hmult : ∀ e : Arc D, (Finset.univ.filter fun t : DirTri D => triHasArc D t e).card ≤ 3) :
+    25 * tauC3 D ≤ 49 * nuC3 D := sorry
+
+/-- **13. Oriented Exact-3-Regular Tuza (`50τ ≤ 93ν`):**
+every finite oriented graph in which every active arc lies in exactly `3` directed triangles
+satisfies `50 * tauC3 D ≤ 93 * nuC3 D`. -/
+theorem tuza_oriented_exact_three_reg_93_50
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (hOr : D.IsOriented)
+    (hreg : ∀ e : Arc D,
+      (Finset.univ.filter fun t : DirTri D => triHasArc D t e).card = 0 ∨
+      (Finset.univ.filter fun t : DirTri D => triHasArc D t e).card = 3) :
+    50 * tauC3 D ≤ 93 * nuC3 D := sorry
+
+/-- **14. Unrestricted Asymmetric-Indegree-`≤ 5` Erdős–Székely Quasi-Kernels (Digons Allowed, Zero Total-Indegree Cap):**
+every finite sink-free digraph with `asymInDeg v ≤ 5` for all `v` (arbitrary digons, zero cap on
+total in-degree or out-degree) has a `2`-quasi-kernel `K` with `2 * K.card ≤ Fintype.card V`. -/
+theorem es_qk_asym_indegree_le_five_half
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (hsf : D.IsSinkFree) (hΔa : ∀ v : V, D.asymInDeg v ≤ 5) :
+    ∃ K : Finset V, D.IsQuasiKernel K ∧ 2 * K.card ≤ Fintype.card V := sorry
+
+/-- **15. Unconditional Erdős–Székely Bound for `Δ⁻ ≤ 6` (`19|K| ≤ 10|V|`, Digons Allowed):**
+every finite sink-free digraph with `inDeg v ≤ 6` for all `v` has a `2`-quasi-kernel `K` with
+`19 * K.card ≤ 10 * Fintype.card V`. -/
+theorem es_qk_indegree_le_six_ten_nineteenths
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (hsf : D.IsSinkFree) (hΔ : ∀ v : V, D.inDeg v ≤ 6) :
+    ∃ K : Finset V, D.IsQuasiKernel K ∧ 19 * K.card ≤ 10 * Fintype.card V := sorry
+
+/-- **16. Unconditional Erdős–Székely Bound for `Δ⁻ ≤ 7` (`16|K| ≤ 9|V|`, Digons Allowed):**
+every finite sink-free digraph with `inDeg v ≤ 7` for all `v` has a `2`-quasi-kernel `K` with
+`16 * K.card ≤ 9 * Fintype.card V`. -/
+theorem es_qk_indegree_le_seven_nine_sixteenths
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (hsf : D.IsSinkFree) (hΔ : ∀ v : V, D.inDeg v ≤ 7) :
+    ∃ K : Finset V, D.IsQuasiKernel K ∧ 16 * K.card ≤ 9 * Fintype.card V := sorry
 
 end Challenge

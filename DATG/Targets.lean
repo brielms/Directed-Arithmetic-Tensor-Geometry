@@ -20,6 +20,8 @@ import DATG.Targets.ES.MarkedRegions
 import DATG.Targets.ES.BoundedTreewidth
 import DATG.Targets.ES.BrooksAndPlanar
 import DATG.Targets.ES.ObligationPruning
+import DATG.Targets.ES.AsymFiveAndWeightedDAG
+import DATG.Targets.ES.LocalPaletteAndTwoFoldPlanar
 import DATG.Targets.Woodall
 import DATG.Targets.Woodall.ExactK3
 import DATG.Targets.Woodall.Rank4And5
@@ -42,6 +44,8 @@ import DATG.Targets.Tuza.WidthThreeFourThirdsCert
 import DATG.Targets.Tuza.WidthThreeFourThirds
 import DATG.Targets.Tuza.CapThreeCoupledPivot
 import DATG.Targets.Tuza.InactiveCenterCompression
+import DATG.Targets.Tuza.FractionalAndTournamentGap
+import DATG.Targets.Tuza.CapThreeFortyNineTwentyFifths
 import DATG.Targets.SNC
 
 /-!
