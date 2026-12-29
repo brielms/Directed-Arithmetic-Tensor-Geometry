@@ -35,12 +35,16 @@ import DATG.Core.SignedTraversal
 import DATG.Core.OrientationBalance
 import DATG.Core.MapPeriods
 import DATG.Core.MapSectors
+import DATG.Core.HeightSwitching
+import DATG.Core.FluxSplitting
+import DATG.Core.SignedTransshipment
+import DATG.Core.RootedSectors
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (36 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (40 Purified Engines + Bridges)
 
-Unified root aggregator importing all thirty-six maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all forty maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic` and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
 `[propext, Classical.choice, Quot.sound]`).
@@ -305,7 +309,44 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     simultaneous precoloring `IsAcyclicColoring _ 2` bridges
     (`planar_separated_marks_simultaneous_two_dicoloring`,
     `planar_dist_three_marks_simultaneous_two_dicoloring`).
-37. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
+37. `DATG.Core.HeightSwitching`: General finite Bellman–Ford difference-constraint solver
+    (`exists_int_potential_of_no_neg_circuit`), exact integer height switching & successive
+    binary prefix-switch decomposition (`int_switch_decomp_prefix_switches`), exact integer &
+    binary switch criteria for acyclic short links (`exists_int_switch_acyclic_links_iff`,
+    `exists_binary_switch_acyclic_links_iff`, `exists_int_switch_three_marks_iff`,
+    `exists_binary_switch_three_marks_iff`), and Periodic Transition Toll Lemma
+    (`exists_toll_potential_of_closed_word_bound`, `no_short_return_of_uniform_toll`,
+    `no_short_changed_return_of_uniform_toll`).
+38. `DATG.Core.FluxSplitting`: Unrestricted flux splitting & four-terminal always-splits theorem
+    (`r_submodular`, `exists_flux_split_iff`, `exists_unit_flux_of_card_odd_le_four`,
+    `exists_flux_split_of_card_odd_le_four`), master planar `≤ 8` defective-face exact 3-order
+    theorem (`planar_le_eight_defects_exact_three_orders`), weighted cubic-dual perfect-matching
+    2-dicoloring for sphere triangulations (`planar_triangulation_weighted_matching_two_dicoloring`,
+    `N ≤ 4, 5, 7`), book-incidence König matching (`book_incidence_cover_le_pack_add_oddHit`,
+    `book_incidence_bipartite_cover_eq_pack`), and arbitrary-multigraph signed Euler-tour
+    2-balancing (`euler_tour_two_coloring_balance`).
+39. `DATG.Core.SignedTransshipment`: Dual star contraction (`FaceGroup`, `contractedLoad`) &
+    exact reserved-edge realization (`exists_ordinary_orientation_with_reserved_iff`), ordered-gap
+    acyclic routing & master synthesis (`ordered_gaps_existence_iff`,
+    `ordered_gaps_exact_orders_and_simultaneous_dicoloring`,
+    `ordered_gaps_simultaneous_dicoloring_only`), two-gap capacities & integral dual transshipment
+    (`exists_integral_dual_transshipment_iff`), neutral cluster partitions & hierarchical
+    `ClusterTree` transshipment (`neutral_cluster_partition_orders_and_dicoloring`,
+    `cluster_tree_routed_transshipment`), and three separated marks in 5-connected sphere
+    triangulations (`planar_sharp_three_separated_marks_exact_orders_and_dicoloring`,
+    `planar_fiveConn_three_separated_marks_exact_orders_and_dicoloring`).
+40. `DATG.Core.RootedSectors`: Connected-mark `ZMod 3` cyclic labeling
+    (`exists_cyclicLabeling_of_connected_marks`), block-rank exact-triple engine & two-triangle
+    label-space theorem (`exact_three_orders_of_block_ranks`,
+    `exact_three_orders_of_two_cyclic_labelings`, `exact_three_orders_of_injective_mark_labeling`),
+    universal order & boundary-DAG gluing, rooted marked triangle extension theorems
+    (`planar_rooted_triangle_exact_three_orders_extension`,
+    `planar_rooted_triangle_nonconstant_two_dicoloring_extension`), 3-mark directed path, fork, &
+    unified connected 3-mark theorems (`planar_directed_three_path_exact_three_orders`,
+    `planar_fork_le_one_common_exact_three_orders`, `planar_three_path_two_dicoloring`,
+    `planar_connected_three_marks_two_dicoloring`), and connected-skeleton / DAG-tree sector tests
+    (`sector_skeleton_palette_two_dicoloring`, `planar_dag_tree_marks_no_common_two_dicoloring`).
+41. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
     `HoleRotation`, `Coverage`, `CutFlow.MultiDigraph`, `DirectedConnectivity.CapDigraph`,
     `PlanarDuality.OrientedCombMap`, underlying `SimpleGraph`s, vertex-transitivity, and directed
     girth / `QFree`, plus the four-engine fusion proof of Alon–Tarsi (1992) Planar Bipartite
@@ -314,7 +355,7 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all thirty-six purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all forty purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

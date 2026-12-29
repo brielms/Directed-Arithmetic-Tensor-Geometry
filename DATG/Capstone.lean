@@ -4,7 +4,7 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all thirty-six purified
+Re-exports and witnesses headline kernel-verified theorems across all forty purified
 `DATG.Core` engines and all six populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
 `NL`, `Tuza`, `SNC`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
@@ -3757,6 +3757,795 @@ theorem datg_v37_modular_showcase :
    datg_bundle_target_tuza_nl, datg_bundle_target_es_qk, datg_bundle_target_snc,
    datg_bundle_target_woodall, datg_bundle_target_ch, datg_bundle_upper_half_plane,
    datg_bundle_signed_traversal_marked_maps⟩
+
+/-- Type specification for Bundle 12 (`datg_bundle_multi_group_transshipment_rooted`): Sovereign
+`DATG.Core` Engines #37–#40 (`HeightSwitching`, `FluxSplitting`, `SignedTransshipment`, &
+`RootedSectors`) together with all five Study #125 Target export suites
+(`DATG.Targets.Woodall.MarkedRegions`, `DATG.Targets.NL.MarkedRegions`,
+`DATG.Targets.ES.MarkedRegions`, `DATG.Targets.Tuza.DirectedBooks`, and
+`DATG.Targets.CH.PeriodicTolls`) — Bellman–Ford difference constraints & 3-mark height-switching
+criterion, `≤ 8` arbitrary defective faces (primal & cut-side dual), weighted Petersen matching
+sphere triangulations (`N + N / 3 < 2 * g`), integral dual transshipment & unbounded unbalanced
+cluster-tree routing, 5-connected sphere triangulations with 3 separated marks, two-triangle label
+spaces, rooted marked triangle exact-order & 2-coloring extensions, unified connected 3-mark and
+DAG-tree 2-dicoloring, heterogeneous weak-componentwise digons-allowed `ES-QK`, arbitrary-multiplicity
+directed-book `C₃`-Tuza (`τ ≤ ν + r`, bipartite `τ = ν`, signed 2-balancing), and CH periodic
+transition tolls (32 flagship theorems). -/
+def MultiGroupTransshipmentRootedSpec : Prop :=
+  -- (1) Engine #37: General Integral Difference-Constraint Theorem
+  (∀ {V : Type u} {I : Type v} [Fintype V] [DecidableEq V] [Fintype I]
+      (cSrc cDst : I → V) (cWt : I → ℤ),
+      (∃ h : V → ℤ, ∀ i : I, h (cSrc i) - h (cDst i) ≤ cWt i) ↔
+      (∀ (u : V) (w : List I),
+        DATG.Core.HeightSwitching.IsSimpleConstrCircuit cSrc cDst u w →
+        0 ≤ DATG.Core.HeightSwitching.constrWalkWt cWt w)) ∧
+  -- (2) Engine #37 (Theorem 4): Three-Mark Exact 4-Inequality Integer Height-Switching Criterion
+  (∀ {V : Type u} {E : Type v} [Fintype V] [DecidableEq V] [Fintype E]
+      (src dst : E → V) (c : E → Bool) (m : Fin 3 → V) (_ : Function.Injective m),
+      let S : Finset V := Finset.univ.image m
+      (∃ h : V → ℤ,
+        DATG.Core.HeightSwitching.IsFeasibleHeight src dst c h ∧
+        ∀ cyc : List {v : V // v ∈ S},
+          ¬ DATG.Core.DirectedConnectivity.IsDirCycle
+              (DATG.Core.SignedTraversal.linkDigraph src dst
+                (DATG.Core.HeightSwitching.switchBitInt src dst c h) S) cyc) ↔
+      (∃ σ : Equiv.Perm (Fin 3),
+        let x := m (σ 0); let y := m (σ 1); let z := m (σ 2)
+        (2 : WithTop ℤ) ≤
+          DATG.Core.HeightSwitching.minWalkA src dst c y x +
+            DATG.Core.HeightSwitching.minWalkR src dst c y x ∧
+        (2 : WithTop ℤ) ≤
+          DATG.Core.HeightSwitching.minWalkA src dst c z x +
+            DATG.Core.HeightSwitching.minWalkR src dst c z x ∧
+        (2 : WithTop ℤ) ≤
+          DATG.Core.HeightSwitching.minWalkA src dst c z y +
+            DATG.Core.HeightSwitching.minWalkR src dst c z y ∧
+        (4 : WithTop ℤ) ≤
+          DATG.Core.HeightSwitching.minWalkR src dst c y x +
+            DATG.Core.HeightSwitching.minWalkR src dst c z y +
+            DATG.Core.HeightSwitching.minWalkA src dst c z x)) ∧
+  -- (3) Engine #37 (§9.2): Periodic Transition Toll Potential Characterization
+  (∀ {V : Type u} {E : Type v} [Fintype V] [DecidableEq V] [Fintype E]
+      (src dst : E → V) (ℓ b : E → ℤ),
+      (∃ h : V → ℤ, ∀ e : E, b e ≤ ℓ e + h (src e) - h (dst e)) ↔
+      (∀ (u : V) (w : List E),
+        DATG.Core.HeightSwitching.IsConstrWalk src dst u u w →
+        (w.map b).sum ≤ (w.map ℓ).sum)) ∧
+  -- (4) Engine #38: Four-Terminal Always-Splits Flux Orientation Theorem
+  (∀ {V : Type u} {EM : Type v} {EZ : Type w}
+      [Fintype V] [DecidableEq V] [Fintype EM] [DecidableEq EM] [Fintype EZ]
+      (uM vM : EM → V) (uZ vZ : EZ → V)
+      (_ : ∀ X : Finset V, X.Nonempty → X ≠ Finset.univ →
+        2 ≤ DATG.Core.FluxSplitting.fluxCap uM vM uZ vZ X)
+      (_ : (DATG.Core.FluxSplitting.oddTerminals uM vM).card ≤ 4),
+      ∃ dir : EM → Bool, ∀ X : Finset V, X.Nonempty → X ≠ Finset.univ →
+        1 ≤ DATG.Core.FluxSplitting.inCutM uM vM dir X + DATG.Core.FluxSplitting.outCutZ uZ vZ X ∧
+        1 ≤ DATG.Core.FluxSplitting.outCutM uM vM dir X + DATG.Core.FluxSplitting.outCutZ uZ vZ X) ∧
+  -- (5) Engine #38 (Theorem 3): Master Planar ≤ 8 Defective-Face Exact Three-Order Theorem
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap)
+      (hloop : ∀ e : M.FwdDarts, M.src e ≠ M.tgt e)
+      (_ : ∀ e₁ e₂ : M.FwdDarts, ¬ (M.src e₁ = M.tgt e₂ ∧ M.tgt e₁ = M.src e₂))
+      (_ : (Finset.univ.filter fun f : M.Face => ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f)).card ≤ 8),
+      ∃ (col : M.FwdDarts → Fin 3) (ord : Fin 3 → M.Vertex ≃ Fin (Fintype.card M.Vertex)),
+        (∀ i : Fin 3, ∀ cyc : List M.Vertex,
+          ¬ DATG.Core.DirectedConnectivity.IsDirCycle
+              (DATG.Core.SignedTraversal.flipDigraph M.src M.tgt (fun e => decide (col e = i)) hloop) cyc) ∧
+        (∀ (i : Fin 3) (e : M.FwdDarts),
+          if col e = i then (ord i (M.tgt e)).1 < (ord i (M.src e)).1
+          else (ord i (M.src e)).1 < (ord i (M.tgt e)).1) ∧
+        (∀ e : M.FwdDarts,
+          (Finset.univ.filter fun i : Fin 3 =>
+            (ord i (M.src e)).1 < (ord i (M.tgt e)).1).card = 2)) ∧
+  -- (6) Engine #38 (Theorem 8): Weighted Petersen Matching 2-Dicoloring for Sphere Triangulations
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      (_ : ∀ f : M.Face, M.faceDeg f = 3) (_ : 4 ≤ M.numVertices) (g : ℕ)
+      (_ : ∀ (u : M.Vertex) (w : List (M.FwdDarts × Bool)),
+        DATG.Core.FluxSplitting.IsSeparatingDirCircuit M u w → g ≤ w.length)
+      (_ : let N := (Finset.univ.filter fun f : M.Face => ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f)).card
+        N + N / 3 < 2 * g),
+      ∃ col : M.Vertex → Fin 2, (M.toDigraph hS).IsAcyclicColoring 2 col) ∧
+  -- (7) Engine #39 (Theorem 1): Integral Dual Transshipment Characterization
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) {S P : Finset M.Vertex}
+      (_ : DATG.Core.SignedTransshipment.IsTwoGapSet M S P)
+      {e : DATG.Core.SignedTransshipment.FaceGroup M S → ℤ}
+      (_ : ∑ U : DATG.Core.SignedTransshipment.FaceGroup M S, e U = 0),
+      (∃ f : DATG.Core.SignedTransshipment.DualArc M S → ℕ,
+        (∀ a : DATG.Core.SignedTransshipment.DualArc M S,
+          f a ≤ DATG.Core.SignedTransshipment.dualArcCap M S P a) ∧
+        (∀ U : DATG.Core.SignedTransshipment.FaceGroup M S,
+          DATG.Core.CutFlow.div (DATG.Core.SignedTransshipment.dualTransDigraph M S)
+            (fun a => (f a : ℤ)) U = -e U)) ↔
+      (∀ X : Finset (DATG.Core.SignedTransshipment.FaceGroup M S),
+        0 ≤ DATG.Core.SignedTransshipment.shoreQF M S
+              (DATG.Core.SignedTransshipment.twoGapReservedSet M S P) X + ∑ U ∈ X, e U)) ∧
+  -- (8) Engine #39 (Theorem 1): Master Ordered-Gap Exact Orders & Simultaneous 2-Dicoloring
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap)
+      (hloop : ∀ e : M.FwdDarts, M.src e ≠ M.tgt e)
+      (S : Finset M.Vertex) (_ : ∀ e : M.FwdDarts, ¬ (M.src e ∈ S ∧ M.tgt e ∈ S))
+      {e : DATG.Core.SignedTransshipment.FaceGroup M S → ℤ}
+      (_ : DATG.Core.SignedTransshipment.IsValidErrorVector M S e)
+      (_ : ∀ (u : M.Vertex) (w : List (M.FwdDarts × Bool)),
+        DATG.Core.SignedTraversal.IsSimpleCircuit M.src M.tgt u w →
+        (∀ x ∈ w.map (DATG.Core.SignedTraversal.stepSrc M.src M.tgt), x ∉ S) →
+        ∀ X : Finset (DATG.Core.SignedTransshipment.FaceGroup M S),
+          (∀ ed : M.FwdDarts, (ed, false) ∈ w ↔
+            M.faceOf ed.1 ∈ DATG.Core.SignedTransshipment.liftGroupShore M S X ∧
+            M.faceOf (M.α ed.1) ∉ DATG.Core.SignedTransshipment.liftGroupShore M S X) →
+          (∀ ed : M.FwdDarts, (ed, true) ∈ w ↔
+            M.faceOf ed.1 ∉ DATG.Core.SignedTransshipment.liftGroupShore M S X ∧
+            M.faceOf (M.α ed.1) ∈ DATG.Core.SignedTransshipment.liftGroupShore M S X) →
+          3 - DATG.Core.SignedTraversal.walkK w ≤ ∑ U ∈ X, e U ∧
+          ∑ U ∈ X, e U ≤ 2 * DATG.Core.SignedTraversal.walkK w - 6)
+      (pos gap : M.Vertex → ℕ)
+      (_ : DATG.Core.SignedTransshipment.IsAdmissibleGap M S pos gap)
+      (_ : ∀ X : Finset (DATG.Core.SignedTransshipment.FaceGroup M S),
+        0 ≤ DATG.Core.SignedTransshipment.shoreQF M S
+              (DATG.Core.SignedTransshipment.gapReservedSet M S gap) X + ∑ U ∈ X, e U),
+      (∃ (col : M.FwdDarts → Fin 3) (ord : Fin 3 → M.Vertex ≃ Fin (Fintype.card M.Vertex)),
+        (∀ i : Fin 3, ∀ cyc : List M.Vertex,
+          ¬ DATG.Core.DirectedConnectivity.IsDirCycle
+              (DATG.Core.SignedTraversal.flipDigraph M.src M.tgt (fun ed => decide (col ed = i)) hloop) cyc) ∧
+        (∀ i : Fin 3, ∀ U : Finset M.Face,
+          ¬ (DATG.Core.MapPeriods.reorientMap M (fun ed => decide (col ed = i))).IsDualDicutShore U) ∧
+        (∀ (i : Fin 3) (ed : M.FwdDarts),
+          if col ed = i then (ord i (M.tgt ed)).1 < (ord i (M.src ed)).1
+          else (ord i (M.src ed)).1 < (ord i (M.tgt ed)).1) ∧
+        (∀ ed : M.FwdDarts,
+          (Finset.univ.filter fun i : Fin 3 =>
+            (ord i (M.src ed)).1 < (ord i (M.tgt ed)).1).card = 2)) ∧
+      (∃ (p : M.Vertex → Bool),
+        let Dpr := DATG.Core.SignedTraversal.flipDigraph M.src M.tgt (fun _ => false) hloop
+        let U₀ : Finset M.Vertex := Finset.univ.filter fun v => v ∉ S ∧ p v = false
+        let U₁ : Finset M.Vertex := Finset.univ.filter fun v => v ∉ S ∧ p v = true
+        Disjoint U₀ U₁ ∧ Disjoint U₀ S ∧ Disjoint U₁ S ∧
+        U₀ ∪ U₁ ∪ S = Finset.univ ∧
+        (∀ cyc : List M.Vertex, DATG.Core.DirectedConnectivity.IsDirCycle Dpr cyc →
+          ¬ (∀ v ∈ cyc, v ∈ U₀ ∪ S)) ∧
+        (∀ cyc : List M.Vertex, DATG.Core.DirectedConnectivity.IsDirCycle Dpr cyc →
+          ¬ (∀ v ∈ cyc, v ∈ U₁ ∪ S)) ∧
+        (∀ q : M.Vertex → Bool, (∀ v : M.Vertex, v ∉ S → q v = p v) →
+          (∀ (b : Bool) (cyc : List M.Vertex),
+            DATG.Core.DirectedConnectivity.IsDirCycle Dpr cyc → ¬ (∀ v ∈ cyc, q v = b)) ∧
+          (∀ hS : M.IsSimpleMap,
+            (M.toDigraph hS).IsAcyclicColoring 2 (fun v => if q v then 1 else 0))))) ∧
+  -- (9) Engine #39 (Theorem 2): Five-Connected Sphere Triangulation with Three Separated Marks
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      (_ : DATG.Core.SignedTransshipment.IsTriangulation M.toCombMap)
+      (_ : DATG.Core.SignedTransshipment.IsFiveConnected M.toCombMap)
+      (S : Finset M.Vertex) (_ : S.card ≤ 3)
+      (_ : DATG.Core.SignedTransshipment.PairwiseDistGe M.toCombMap S 5)
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) →
+        ∃ m ∈ S, DATG.Core.MapPeriods.FaceIncident M.toCombMap m f)
+      (_ : DATG.Core.SignedTransshipment.EveryChordlessMarkPentagonHasOneInteriorSide M.toCombMap S),
+      let hloop : ∀ e : M.FwdDarts, M.src e ≠ M.tgt e :=
+        (DATG.Core.SignedTransshipment.simple_hloop_hnd hS).1
+      (∃ (col : M.FwdDarts → Fin 3) (ord : Fin 3 → M.Vertex ≃ Fin (Fintype.card M.Vertex)),
+        (∀ i : Fin 3, ∀ cyc : List M.Vertex,
+          ¬ DATG.Core.DirectedConnectivity.IsDirCycle
+              (DATG.Core.SignedTraversal.flipDigraph M.src M.tgt (fun ed => decide (col ed = i)) hloop) cyc) ∧
+        (∀ i : Fin 3, ∀ U : Finset M.Face,
+          ¬ (DATG.Core.MapPeriods.reorientMap M (fun ed => decide (col ed = i))).IsDualDicutShore U) ∧
+        (∀ (i : Fin 3) (ed : M.FwdDarts),
+          if col ed = i then (ord i (M.tgt ed)).1 < (ord i (M.src ed)).1
+          else (ord i (M.src ed)).1 < (ord i (M.tgt ed)).1) ∧
+        (∀ ed : M.FwdDarts,
+          (Finset.univ.filter fun i : Fin 3 =>
+            (ord i (M.src ed)).1 < (ord i (M.tgt ed)).1).card = 2)) ∧
+      (∃ (p : M.Vertex → Bool),
+        let Dpr := DATG.Core.SignedTraversal.flipDigraph M.src M.tgt (fun _ => false) hloop
+        let U₀ : Finset M.Vertex := Finset.univ.filter fun v => v ∉ S ∧ p v = false
+        let U₁ : Finset M.Vertex := Finset.univ.filter fun v => v ∉ S ∧ p v = true
+        Disjoint U₀ U₁ ∧ Disjoint U₀ S ∧ Disjoint U₁ S ∧
+        U₀ ∪ U₁ ∪ S = Finset.univ ∧
+        (∀ cyc : List M.Vertex, DATG.Core.DirectedConnectivity.IsDirCycle Dpr cyc →
+          ¬ (∀ v ∈ cyc, v ∈ U₀ ∪ S)) ∧
+        (∀ cyc : List M.Vertex, DATG.Core.DirectedConnectivity.IsDirCycle Dpr cyc →
+          ¬ (∀ v ∈ cyc, v ∈ U₁ ∪ S)) ∧
+        (∀ q : M.Vertex → Bool, (∀ v : M.Vertex, v ∉ S → q v = p v) →
+          (∀ (b : Bool) (cyc : List M.Vertex),
+            DATG.Core.DirectedConnectivity.IsDirCycle Dpr cyc → ¬ (∀ v ∈ cyc, q v = b)) ∧
+          (M.toDigraph hS).IsAcyclicColoring 2 (fun v => if q v then 1 else 0)))) ∧
+  -- (10) Engine #40 (Theorem 5): Two Directed Triangles as Label Spaces
+  (∀ {V : Type u} {E : Type v} [Fintype V] [DecidableEq V]
+      {src dst : E → V} (hloop : ∀ e : E, src e ≠ dst e)
+      (S : Finset V) (labO labS : V → ZMod 3)
+      (_ : DATG.Core.RootedSectors.IsCyclicLabeling src dst {v | v ∉ S} labO)
+      (_ : DATG.Core.RootedSectors.IsCyclicLabeling src dst {v | v ∈ S} labS)
+      (_ : ∀ (a b : ZMod 3) (cyc : List {v : V // (v ∉ S ∧ labO v = a) ∨ (v ∈ S ∧ labS v = b)}),
+        ¬ DATG.Core.DirectedConnectivity.IsDirCycle
+            (DATG.Core.RootedSectors.blockDigraph src dst hloop
+              (fun v => (v ∉ S ∧ labO v = a) ∨ (v ∈ S ∧ labS v = b))) cyc),
+      ∃ (col : E → Fin 3) (ord : Fin 3 → V ≃ Fin (Fintype.card V)),
+        (∀ i : Fin 3, ∀ cyc : List V,
+          ¬ DATG.Core.DirectedConnectivity.IsDirCycle
+              (DATG.Core.SignedTraversal.flipDigraph src dst (fun e => decide (col e = i)) hloop) cyc) ∧
+        (∀ (i : Fin 3) (e : E),
+          if col e = i then (ord i (dst e)).1 < (ord i (src e)).1
+          else (ord i (src e)).1 < (ord i (dst e)).1) ∧
+        (∀ e : E,
+          (Finset.univ.filter fun i : Fin 3 => (ord i (src e)).1 < (ord i (dst e)).1).card = 2)) ∧
+  -- (11) Engine #40 (Theorem 6A): Rooted Marked Triangle Exact Three-Order Extension
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      {a b c : M.Vertex} (_ : a ≠ b) (_ : b ≠ c) (_ : c ≠ a)
+      (_ : (M.toDigraph hS).undirAdj a b) (_ : (M.toDigraph hS).undirAdj b c)
+      (_ : (M.toDigraph hS).undirAdj c a)
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) →
+        ∃ v ∈ ({a, b, c} : Finset M.Vertex), DATG.Core.MapPeriods.FaceIncident M.toCombMap v f)
+      (rootOrd : Fin 3 → Fin 3 ≃ Fin 3)
+      (_ : DATG.Core.RootedSectors.IsExactTripleOn
+        (fun p q : Fin 3 => (M.toDigraph hS).adj (![a, b, c] p) (![a, b, c] q)) rootOrd),
+      ∃ (col : M.FwdDarts → Fin 3) (ord : Fin 3 → M.Vertex ≃ Fin (Fintype.card M.Vertex)),
+        (∀ i : Fin 3, ∀ cyc : List M.Vertex,
+          ¬ DATG.Core.DirectedConnectivity.IsDirCycle
+              (DATG.Core.SignedTraversal.flipDigraph M.src M.tgt (fun e => decide (col e = i))
+                (DATG.Core.MapSectors.isSimpleMap_loopless M hS)) cyc) ∧
+        (∀ (i : Fin 3) (e : M.FwdDarts),
+          if col e = i then (ord i (M.tgt e)).1 < (ord i (M.src e)).1
+          else (ord i (M.src e)).1 < (ord i (M.tgt e)).1) ∧
+        (∀ e : M.FwdDarts,
+          (Finset.univ.filter fun i : Fin 3 => (ord i (M.src e)).1 < (ord i (M.tgt e)).1).card = 2) ∧
+        (∀ (i p q : Fin 3),
+          (ord i (![a, b, c] p)).1 < (ord i (![a, b, c] q)).1 ↔ (rootOrd i p).1 < (rootOrd i q).1)) ∧
+  -- (12) Engine #40 (Theorem 7): Unified Connected 3-Mark Acyclic 2-Coloring
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      (S : Finset M.Vertex) (_ : S.card ≤ 3)
+      (_ : ∀ u ∈ S, ∀ v ∈ S, Relation.ReflTransGen (DATG.Core.RootedSectors.MarkAdj M.toCombMap S) u v)
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) →
+        ∃ v ∈ S, DATG.Core.MapPeriods.FaceIncident M.toCombMap v f),
+      ∃ col : M.Vertex → Fin 2, (M.toDigraph hS).IsAcyclicColoring 2 col) ∧
+  -- (13) Target Woodall.MarkedRegions (Theorem 3 Primal): ≤ 8 Defects Anywhere Woodall k=3
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap)
+      (hloop : ∀ e : M.FwdDarts, M.src e ≠ M.tgt e)
+      (_ : DATG.Targets.Woodall.ExactK3.NoDigons
+        (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph M hloop))
+      (_ : (Finset.univ.filter fun f : M.Face => ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f)).card ≤ 8),
+      (∃ ord : Fin 3 → M.Vertex ≃ Fin (Fintype.card M.Vertex),
+        ∀ e : M.FwdDarts,
+          (Finset.univ.filter fun i : Fin 3 =>
+            (ord i (M.src e)).1 < (ord i (M.tgt e)).1).card = 2) ∧
+      DATG.Targets.Woodall.ExactK3.HasThreeDisjointFAS
+        (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph M hloop) ∧
+      (∃ F : Fin 3 → Finset M.FwdDarts,
+        (∀ i, M.IsFeedbackArcSet (F i)) ∧ (∀ i j, i ≠ j → Disjoint (F i) (F j))) ∧
+      (∃ J : Fin 3 → Finset M.FwdDarts,
+        (∀ i, M.IsDualDijoin (J i)) ∧ (∀ i j, i ≠ j → Disjoint (J i) (J j))) ∧
+      DATG.Targets.Woodall.Rank4And5.HasThreeStrongFlips M.dualMultiDigraph ∧
+      DATG.Core.CutFlow.HasDijoinPacking M.dualMultiDigraph (fun _ => 1) 3) ∧
+  -- (14) Target Woodall.MarkedRegions (Theorem 3 Cut-Side Dual): ≤ 8 Imbalanced Vertices Woodall k=3
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (G : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : G.numComps = 1) (_ : G.IsPlanarMap)
+      (hG_loop : ∀ e : G.FwdDarts, G.src e ≠ G.tgt e)
+      (_ : ∀ U : Finset G.Vertex,
+        DATG.Core.CutFlow.IsDicutShore
+          (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph G hG_loop) U →
+        3 ≤ (DATG.Core.CutFlow.outArcs
+          (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph G hG_loop) U).card)
+      (_ : (Finset.univ.filter fun v : G.Vertex =>
+        ¬ ((3 : ℤ) ∣
+          ((Finset.univ.filter fun e : G.FwdDarts => G.src e = v).card : ℤ) -
+          ((Finset.univ.filter fun e : G.FwdDarts => G.tgt e = v).card : ℤ))).card ≤ 8),
+      DATG.Targets.Woodall.Rank4And5.HasThreeStrongFlips
+        (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph G hG_loop) ∧
+      DATG.Core.CutFlow.HasDijoinPacking
+        (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph G hG_loop) (fun _ => 1) 3) ∧
+  -- (15) Target Woodall.MarkedRegions (Theorem 1): Cluster-Tree Unbounded Unbalanced Groups Woodall k=3
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap)
+      (hloop : ∀ e : M.FwdDarts, M.src e ≠ M.tgt e)
+      (S P : Finset M.Vertex) (_ : ∀ e : M.FwdDarts, ¬ (M.src e ∈ S ∧ M.tgt e ∈ S))
+      (_ : DATG.Core.SignedTransshipment.IsTwoGapSet M S P)
+      {e : DATG.Core.SignedTransshipment.FaceGroup M S → ℤ}
+      (_ : DATG.Core.SignedTransshipment.IsValidErrorVector M S e)
+      (_ : ∀ (u : M.Vertex) (w : List (M.FwdDarts × Bool)),
+        DATG.Core.SignedTraversal.IsSimpleCircuit M.src M.tgt u w →
+        (∀ x ∈ w.map (DATG.Core.SignedTraversal.stepSrc M.src M.tgt), x ∉ S) →
+        ∀ X : Finset (DATG.Core.SignedTransshipment.FaceGroup M S),
+          (∀ ed : M.FwdDarts, (ed, false) ∈ w ↔
+            M.faceOf ed.1 ∈ DATG.Core.SignedTransshipment.liftGroupShore M S X ∧
+            M.faceOf (M.α ed.1) ∉ DATG.Core.SignedTransshipment.liftGroupShore M S X) →
+          (∀ ed : M.FwdDarts, (ed, true) ∈ w ↔
+            M.faceOf ed.1 ∉ DATG.Core.SignedTransshipment.liftGroupShore M S X ∧
+            M.faceOf (M.α ed.1) ∈ DATG.Core.SignedTransshipment.liftGroupShore M S X) →
+          3 - DATG.Core.SignedTraversal.walkK w ≤ ∑ U ∈ X, e U ∧
+          ∑ U ∈ X, e U ≤ 2 * DATG.Core.SignedTraversal.walkK w - 6)
+      (T : DATG.Core.OrientationBalance.ClusterTree (DATG.Core.SignedTransshipment.FaceGroup M S))
+      (_ : T.IsPartition)
+      (rep : Finset (DATG.Core.SignedTransshipment.FaceGroup M S) →
+        DATG.Core.SignedTransshipment.FaceGroup M S)
+      (_ : ∀ U : DATG.Core.SignedTransshipment.FaceGroup M S, rep {U} = U)
+      (route : Finset (DATG.Core.SignedTransshipment.FaceGroup M S) ×
+        Finset (DATG.Core.SignedTransshipment.FaceGroup M S) →
+        DATG.Core.SignedTransshipment.DualArc M S → ℤ)
+      (_ : ∀ ep ∈ DATG.Core.SignedTransshipment.clusterTreeEdges T,
+        ∀ U : DATG.Core.SignedTransshipment.FaceGroup M S,
+          DATG.Core.CutFlow.div (DATG.Core.SignedTransshipment.dualTransDigraph M S) (route ep) U =
+            (if U = rep ep.1 then -(∑ x ∈ ep.1, e x) else 0) +
+            (if U = rep ep.2 then (∑ x ∈ ep.1, e x) else 0))
+      (_ : ∀ a : DATG.Core.SignedTransshipment.DualArc M S,
+        ((DATG.Core.SignedTransshipment.clusterTreeEdges T).map fun ep => route ep a).sum -
+        ((DATG.Core.SignedTransshipment.clusterTreeEdges T).map fun ep =>
+          route ep (DATG.Core.SignedTransshipment.dualArcRev a)).sum ≤
+          (DATG.Core.SignedTransshipment.dualArcCap M S P a : ℤ)),
+      (∃ ord : Fin 3 → M.Vertex ≃ Fin (Fintype.card M.Vertex),
+        ∀ ed : M.FwdDarts,
+          (Finset.univ.filter fun i : Fin 3 =>
+            (ord i (M.src ed)).1 < (ord i (M.tgt ed)).1).card = 2) ∧
+      DATG.Targets.Woodall.ExactK3.HasThreeDisjointFAS
+        (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph M hloop) ∧
+      (∃ F : Fin 3 → Finset M.FwdDarts,
+        (∀ i, M.IsFeedbackArcSet (F i)) ∧ (∀ i j, i ≠ j → Disjoint (F i) (F j))) ∧
+      (∃ J : Fin 3 → Finset M.FwdDarts,
+        (∀ i, M.IsDualDijoin (J i)) ∧ (∀ i j, i ≠ j → Disjoint (J i) (J j))) ∧
+      DATG.Targets.Woodall.Rank4And5.HasThreeStrongFlips M.dualMultiDigraph ∧
+      DATG.Core.CutFlow.HasDijoinPacking M.dualMultiDigraph (fun _ => 1) 3 ∧
+      (∃ p : M.Vertex → Bool,
+        ∀ q : M.Vertex → Bool, (∀ v : M.Vertex, v ∉ S → q v = p v) →
+          ∀ (b : Bool) (cyc : List M.Vertex),
+            DATG.Core.DirectedConnectivity.IsDirCycle
+              (DATG.Core.SignedTraversal.flipDigraph M.src M.tgt (fun _ => false) hloop) cyc →
+            ¬ (∀ v ∈ cyc, q v = b))) ∧
+  -- (16) Target Woodall.MarkedRegions (Theorem 2): Five-Connected 3 Separated Marks Woodall k=3
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      (_ : DATG.Core.SignedTransshipment.IsTriangulation M.toCombMap)
+      (_ : DATG.Core.SignedTransshipment.IsFiveConnected M.toCombMap)
+      (S : Finset M.Vertex) (_ : S.card ≤ 3)
+      (_ : DATG.Core.SignedTransshipment.PairwiseDistGe M.toCombMap S 5)
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) →
+        ∃ m ∈ S, DATG.Core.MapPeriods.FaceIncident M.toCombMap m f)
+      (_ : DATG.Core.SignedTransshipment.EveryChordlessMarkPentagonHasOneInteriorSide M.toCombMap S),
+      let hloop : ∀ e : M.FwdDarts, M.src e ≠ M.tgt e :=
+        (DATG.Core.SignedTransshipment.simple_hloop_hnd hS).1
+      (∃ ord : Fin 3 → M.Vertex ≃ Fin (Fintype.card M.Vertex),
+        ∀ ed : M.FwdDarts,
+          (Finset.univ.filter fun i : Fin 3 =>
+            (ord i (M.src ed)).1 < (ord i (M.tgt ed)).1).card = 2) ∧
+      DATG.Targets.Woodall.ExactK3.HasThreeDisjointFAS
+        (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph M hloop) ∧
+      (∃ F : Fin 3 → Finset M.FwdDarts,
+        (∀ i, M.IsFeedbackArcSet (F i)) ∧ (∀ i j, i ≠ j → Disjoint (F i) (F j))) ∧
+      (∃ J : Fin 3 → Finset M.FwdDarts,
+        (∀ i, M.IsDualDijoin (J i)) ∧ (∀ i j, i ≠ j → Disjoint (J i) (J j))) ∧
+      DATG.Targets.Woodall.Rank4And5.HasThreeStrongFlips M.dualMultiDigraph ∧
+      DATG.Core.CutFlow.HasDijoinPacking M.dualMultiDigraph (fun _ => 1) 3 ∧
+      (∃ p : M.Vertex → Bool,
+        ∀ q : M.Vertex → Bool, (∀ v : M.Vertex, v ∉ S → q v = p v) →
+          ∀ (b : Bool) (cyc : List M.Vertex),
+            DATG.Core.DirectedConnectivity.IsDirCycle
+              (DATG.Core.SignedTraversal.flipDigraph M.src M.tgt (fun _ => false) hloop) cyc →
+            ¬ (∀ v ∈ cyc, q v = b))) ∧
+  -- (17) Target Woodall.MarkedRegions (Theorem 6): Rooted Marked Triangle Extension + Woodall k=3
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      {a b c : M.Vertex} (_ : a ≠ b) (_ : b ≠ c) (_ : c ≠ a)
+      (_ : (M.toDigraph hS).undirAdj a b) (_ : (M.toDigraph hS).undirAdj b c)
+      (_ : (M.toDigraph hS).undirAdj c a)
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) →
+        ∃ v ∈ ({a, b, c} : Finset M.Vertex), DATG.Core.MapPeriods.FaceIncident M.toCombMap v f)
+      (rootOrd : Fin 3 → Fin 3 ≃ Fin 3)
+      (_ : DATG.Core.RootedSectors.IsExactTripleOn
+        (fun p q : Fin 3 => (M.toDigraph hS).adj (![a, b, c] p) (![a, b, c] q)) rootOrd),
+      let hloop := DATG.Core.MapSectors.isSimpleMap_loopless M hS
+      (∃ ord : Fin 3 → M.Vertex ≃ Fin (Fintype.card M.Vertex),
+        (∀ e : M.FwdDarts,
+          (Finset.univ.filter fun i : Fin 3 => (ord i (M.src e)).1 < (ord i (M.tgt e)).1).card = 2) ∧
+        (∀ (i p q : Fin 3),
+          (ord i (![a, b, c] p)).1 < (ord i (![a, b, c] q)).1 ↔ (rootOrd i p).1 < (rootOrd i q).1)) ∧
+      DATG.Targets.Woodall.ExactK3.HasThreeDisjointFAS
+        (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph M hloop) ∧
+      (∃ F : Fin 3 → Finset M.FwdDarts,
+        (∀ i, M.IsFeedbackArcSet (F i)) ∧ (∀ i j, i ≠ j → Disjoint (F i) (F j))) ∧
+      (∃ J : Fin 3 → Finset M.FwdDarts,
+        (∀ i, M.IsDualDijoin (J i)) ∧ (∀ i j, i ≠ j → Disjoint (J i) (J j))) ∧
+      DATG.Targets.Woodall.Rank4And5.HasThreeStrongFlips M.dualMultiDigraph ∧
+      DATG.Core.CutFlow.HasDijoinPacking M.dualMultiDigraph (fun _ => 1) 3) ∧
+  -- (18) Target Woodall.MarkedRegions (Theorem 7A): Directed 3-Mark Path Woodall k=3
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      {a c b : M.Vertex} (_ : a ≠ c) (_ : c ≠ b) (_ : a ≠ b)
+      (_ : (M.toDigraph hS).adj a c) (_ : (M.toDigraph hS).adj c b)
+      (_ : ¬ (M.toDigraph hS).adj a b)
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) →
+        ∃ v ∈ ({a, c, b} : Finset M.Vertex), DATG.Core.MapPeriods.FaceIncident M.toCombMap v f),
+      let hloop := DATG.Core.MapSectors.isSimpleMap_loopless M hS
+      (∃ ord : Fin 3 → M.Vertex ≃ Fin (Fintype.card M.Vertex),
+        ∀ e : M.FwdDarts,
+          (Finset.univ.filter fun i : Fin 3 =>
+            (ord i (M.src e)).1 < (ord i (M.tgt e)).1).card = 2) ∧
+      DATG.Targets.Woodall.ExactK3.HasThreeDisjointFAS
+        (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph M hloop) ∧
+      (∃ F : Fin 3 → Finset M.FwdDarts,
+        (∀ i, M.IsFeedbackArcSet (F i)) ∧ (∀ i j, i ≠ j → Disjoint (F i) (F j))) ∧
+      (∃ J : Fin 3 → Finset M.FwdDarts,
+        (∀ i, M.IsDualDijoin (J i)) ∧ (∀ i j, i ≠ j → Disjoint (J i) (J j))) ∧
+      DATG.Targets.Woodall.Rank4And5.HasThreeStrongFlips M.dualMultiDigraph ∧
+      DATG.Core.CutFlow.HasDijoinPacking M.dualMultiDigraph (fun _ => 1) 3) ∧
+  -- (19) Target Woodall.MarkedRegions (Theorem 7C): Fork ≤ 1 Common Neighbor Woodall k=3
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      {a c b : M.Vertex} (_ : a ≠ c) (_ : c ≠ b) (_ : a ≠ b)
+      (_ : ((M.toDigraph hS).adj a c ∧ (M.toDigraph hS).adj b c) ∨
+           ((M.toDigraph hS).adj c a ∧ (M.toDigraph hS).adj c b))
+      (_ : ¬ (M.toDigraph hS).undirAdj a b)
+      (_ : ∀ x₁ x₂ : M.Vertex,
+        x₁ ∉ ({a, c, b} : Finset M.Vertex) → x₂ ∉ ({a, c, b} : Finset M.Vertex) →
+        (M.toDigraph hS).undirAdj a x₁ → (M.toDigraph hS).undirAdj b x₁ →
+        (M.toDigraph hS).undirAdj a x₂ → (M.toDigraph hS).undirAdj b x₂ → x₁ = x₂)
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) →
+        ∃ v ∈ ({a, c, b} : Finset M.Vertex), DATG.Core.MapPeriods.FaceIncident M.toCombMap v f),
+      let hloop := DATG.Core.MapSectors.isSimpleMap_loopless M hS
+      (∃ ord : Fin 3 → M.Vertex ≃ Fin (Fintype.card M.Vertex),
+        ∀ e : M.FwdDarts,
+          (Finset.univ.filter fun i : Fin 3 =>
+            (ord i (M.src e)).1 < (ord i (M.tgt e)).1).card = 2) ∧
+      DATG.Targets.Woodall.ExactK3.HasThreeDisjointFAS
+        (DATG.Targets.Woodall.ExactK3.orientedToMultiDigraph M hloop) ∧
+      (∃ F : Fin 3 → Finset M.FwdDarts,
+        (∀ i, M.IsFeedbackArcSet (F i)) ∧ (∀ i j, i ≠ j → Disjoint (F i) (F j))) ∧
+      (∃ J : Fin 3 → Finset M.FwdDarts,
+        (∀ i, M.IsDualDijoin (J i)) ∧ (∀ i j, i ≠ j → Disjoint (J i) (J j))) ∧
+      DATG.Targets.Woodall.Rank4And5.HasThreeStrongFlips M.dualMultiDigraph ∧
+      DATG.Core.CutFlow.HasDijoinPacking M.dualMultiDigraph (fun _ => 1) 3) ∧
+  -- (20) Target NL.MarkedRegions (Theorem 8): Weighted Petersen Sphere Triangulation vecChi ≤ 2
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      (_ : ∀ f : M.Face, M.faceDeg f = 3) (_ : 4 ≤ M.numVertices) (g : ℕ)
+      (_ : ∀ (u : M.Vertex) (w : List (M.FwdDarts × Bool)),
+        DATG.Core.FluxSplitting.IsSeparatingDirCircuit M u w → g ≤ w.length)
+      (_ : let N := (Finset.univ.filter fun f : M.Face => ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f)).card
+        N + N / 3 < 2 * g),
+      (∃ col : M.Vertex → Fin 2, (M.toDigraph hS).IsAcyclicColoring 2 col) ∧
+      (M.toDigraph hS).HasFracAcyclicCover 2) ∧
+  -- (21) Target NL.MarkedRegions (Theorem 1): Cluster-Tree Unbounded Unbalanced Simultaneous vecChi ≤ 2
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      (S P : Finset M.Vertex) (_ : ∀ e : M.FwdDarts, ¬ (M.src e ∈ S ∧ M.tgt e ∈ S))
+      (_ : DATG.Core.SignedTransshipment.IsTwoGapSet M S P)
+      {e : DATG.Core.SignedTransshipment.FaceGroup M S → ℤ}
+      (_ : DATG.Core.SignedTransshipment.IsValidErrorVector M S e)
+      (_ : ∀ (u : M.Vertex) (w : List (M.FwdDarts × Bool)),
+        DATG.Core.SignedTraversal.IsSimpleCircuit M.src M.tgt u w →
+        (∀ x ∈ w.map (DATG.Core.SignedTraversal.stepSrc M.src M.tgt), x ∉ S) →
+        ∀ X : Finset (DATG.Core.SignedTransshipment.FaceGroup M S),
+          (∀ ed : M.FwdDarts, (ed, false) ∈ w ↔
+            M.faceOf ed.1 ∈ DATG.Core.SignedTransshipment.liftGroupShore M S X ∧
+            M.faceOf (M.α ed.1) ∉ DATG.Core.SignedTransshipment.liftGroupShore M S X) →
+          (∀ ed : M.FwdDarts, (ed, true) ∈ w ↔
+            M.faceOf ed.1 ∉ DATG.Core.SignedTransshipment.liftGroupShore M S X ∧
+            M.faceOf (M.α ed.1) ∈ DATG.Core.SignedTransshipment.liftGroupShore M S X) →
+          ∑ U ∈ X, e U ≤ 2 * DATG.Core.SignedTraversal.walkK w - 6)
+      (T : DATG.Core.OrientationBalance.ClusterTree (DATG.Core.SignedTransshipment.FaceGroup M S))
+      (_ : T.IsPartition)
+      (rep : Finset (DATG.Core.SignedTransshipment.FaceGroup M S) →
+        DATG.Core.SignedTransshipment.FaceGroup M S)
+      (_ : ∀ U : DATG.Core.SignedTransshipment.FaceGroup M S, rep {U} = U)
+      (route : Finset (DATG.Core.SignedTransshipment.FaceGroup M S) ×
+        Finset (DATG.Core.SignedTransshipment.FaceGroup M S) →
+        DATG.Core.SignedTransshipment.DualArc M S → ℤ)
+      (_ : ∀ ep ∈ DATG.Core.SignedTransshipment.clusterTreeEdges T,
+        ∀ U : DATG.Core.SignedTransshipment.FaceGroup M S,
+          DATG.Core.CutFlow.div (DATG.Core.SignedTransshipment.dualTransDigraph M S) (route ep) U =
+            (if U = rep ep.1 then -(∑ x ∈ ep.1, e x) else 0) +
+            (if U = rep ep.2 then (∑ x ∈ ep.1, e x) else 0))
+      (_ : ∀ a : DATG.Core.SignedTransshipment.DualArc M S,
+        ((DATG.Core.SignedTransshipment.clusterTreeEdges T).map fun ep => route ep a).sum -
+        ((DATG.Core.SignedTransshipment.clusterTreeEdges T).map fun ep =>
+          route ep (DATG.Core.SignedTransshipment.dualArcRev a)).sum ≤
+          (DATG.Core.SignedTransshipment.dualArcCap M S P a : ℤ)),
+      (∃ p : M.Vertex → Fin 2,
+        (∀ q : M.Vertex → Bool,
+          (M.toDigraph hS).IsAcyclicColoring 2
+            (fun v => if v ∈ S then (if q v then 1 else 0) else p v)) ∧
+        (∀ q : M.Vertex → Fin 2, (∀ v : M.Vertex, v ∉ S → q v = p v) →
+          (M.toDigraph hS).IsAcyclicColoring 2 q)) ∧
+      (M.toDigraph hS).HasFracAcyclicCover 2) ∧
+  -- (22) Target NL.MarkedRegions (Theorem 2): Five-Connected 3 Separated Marks Simultaneous vecChi ≤ 2
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      (_ : DATG.Core.SignedTransshipment.IsTriangulation M.toCombMap)
+      (_ : DATG.Core.SignedTransshipment.IsFiveConnected M.toCombMap)
+      (S : Finset M.Vertex) (_ : S.card ≤ 3)
+      (_ : DATG.Core.SignedTransshipment.PairwiseDistGe M.toCombMap S 5)
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) →
+        ∃ m ∈ S, DATG.Core.MapPeriods.FaceIncident M.toCombMap m f)
+      (_ : DATG.Core.SignedTransshipment.EveryChordlessMarkPentagonHasOneInteriorSide M.toCombMap S),
+      (∃ p : M.Vertex → Fin 2,
+        (∀ q : M.Vertex → Bool,
+          (M.toDigraph hS).IsAcyclicColoring 2
+            (fun v => if v ∈ S then (if q v then 1 else 0) else p v)) ∧
+        (∀ q : M.Vertex → Fin 2, (∀ v : M.Vertex, v ∉ S → q v = p v) →
+          (M.toDigraph hS).IsAcyclicColoring 2 q)) ∧
+      (M.toDigraph hS).HasFracAcyclicCover 2) ∧
+  -- (23) Target NL.MarkedRegions (Theorem 6B): Rooted Marked Triangle Nonconstant 2-Coloring Extension
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      {a b c : M.Vertex} (_ : a ≠ b) (_ : b ≠ c) (_ : c ≠ a)
+      (_ : (M.toDigraph hS).undirAdj a b) (_ : (M.toDigraph hS).undirAdj b c)
+      (_ : (M.toDigraph hS).undirAdj c a)
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) →
+        ∃ v ∈ ({a, b, c} : Finset M.Vertex), DATG.Core.MapPeriods.FaceIncident M.toCombMap v f)
+      (cR : Fin 3 → Fin 2) (_ : ¬ (cR 0 = cR 1 ∧ cR 1 = cR 2)),
+      (∃ col : M.Vertex → Fin 2,
+        col a = cR 0 ∧ col b = cR 1 ∧ col c = cR 2 ∧
+        (M.toDigraph hS).IsAcyclicColoring 2 col ∧
+        (∀ (p q : Fin 3) (x : M.Vertex), p ≠ q → cR p = cR q →
+          x ∉ ({a, b, c} : Finset M.Vertex) →
+          (M.toDigraph hS).undirAdj (![a, b, c] p) x →
+          (M.toDigraph hS).undirAdj (![a, b, c] q) x →
+          col x ≠ cR p)) ∧
+      (M.toDigraph hS).HasFracAcyclicCover 2) ∧
+  -- (24) Target NL.MarkedRegions (Theorem 7): Connected 3-Mark Subgraph vecChi ≤ 2
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      (S : Finset M.Vertex) (_ : S.card ≤ 3)
+      (_ : ∀ u ∈ S, ∀ v ∈ S, Relation.ReflTransGen (DATG.Core.RootedSectors.MarkAdj M.toCombMap S) u v)
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) →
+        ∃ v ∈ S, DATG.Core.MapPeriods.FaceIncident M.toCombMap v f),
+      (∃ col : M.Vertex → Fin 2, (M.toDigraph hS).IsAcyclicColoring 2 col) ∧
+      (M.toDigraph hS).HasFracAcyclicCover 2) ∧
+  -- (25) Target NL.MarkedRegions (§7.4): DAG-Tree Marks vecChi ≤ 2
+  (∀ {D : Type u} [Fintype D] [DecidableEq D] (M : DATG.Core.PlanarDuality.OrientedCombMap D)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      (S : Finset M.Vertex)
+      (_ : ∀ u ∈ S, ∀ v ∈ S, Relation.ReflTransGen (DATG.Core.RootedSectors.MarkAdj M.toCombMap S) u v)
+      (_ : (M.toDigraph hS).IsAcyclic S)
+      (_ : ∀ v : M.Vertex, v ∉ S → ∀ s₁ ∈ S, ∀ s₂ ∈ S,
+        (M.toDigraph hS).undirAdj s₁ v → (M.toDigraph hS).undirAdj s₂ v → s₁ = s₂)
+      (_ : ∀ f : M.Face, ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f) →
+        ∃ v ∈ S, DATG.Core.MapPeriods.FaceIncident M.toCombMap v f),
+      (∃ col : M.Vertex → Fin 2, (M.toDigraph hS).IsAcyclicColoring 2 col ∧ ∀ s ∈ S, col s = 1) ∧
+      (M.toDigraph hS).HasFracAcyclicCover 2) ∧
+  -- (26) Target ES.MarkedRegions (Theorem 8): Weighted Petersen Sphere Triangulation Digons-Allowed ES-QK
+  (∀ {V : Type u} {Dart : Type v} [Fintype V] [DecidableEq V] [Nonempty V]
+      [Fintype Dart] [DecidableEq Dart]
+      (D : DATG.Core.HoleRotation.Digraph V) (_ : D.IsSinkFree)
+      (M : DATG.Core.PlanarDuality.OrientedCombMap Dart)
+      (_ : M.numComps = 1) (_ : M.IsPlanarMap) (hS : M.IsSimpleMap)
+      (e : V ≃ M.Vertex)
+      (_ : ∀ u v : V, D.asym.adj u v ↔ (M.toDigraph hS).adj (e u) (e v))
+      (_ : ∀ f : M.Face, M.faceDeg f = 3) (_ : 4 ≤ M.numVertices) (g : ℕ)
+      (_ : ∀ (u : M.Vertex) (w : List (M.FwdDarts × Bool)),
+        DATG.Core.FluxSplitting.IsSeparatingDirCircuit M u w → g ≤ w.length)
+      (_ : let N := (Finset.univ.filter fun f : M.Face => ¬ (3 ∣ DATG.Core.MapPeriods.faceLoad M f)).card
+        N + N / 3 < 2 * g),
+      have : Nonempty (DATG.Core.DPCG.QKSet (DATG.Core.Bridges.hrToDPCG D) 2) :=
+        DATG.Core.Bridges.nonempty_qkSet_two (DATG.Core.Bridges.hrToDPCG D)
+      D.asym.HasFracAcyclicCover 2 ∧
+      (DATG.Core.Bridges.hrToCov D).HasCovGe (1 / 2 : ℝ) ∧
+      (1 / 2 : ℝ) ≤ (DATG.Core.Bridges.hrToCov D).gammaCov ∧
+      (1 / 2 : ℝ) ≤ DATG.Core.DPCG.gammaCov (DATG.Core.Bridges.hrToDPCG D) 2 ∧
+      DATG.Core.DPCG.vQK (DATG.Core.Bridges.hrToDPCG D) 2 ≤ (1 / 2 : ℝ) ∧
+      2 * (DATG.Core.Bridges.hrToCov D).q2 ≤ Fintype.card V ∧
+      (∃ K : Finset V, D.IsQuasiKernel 2 K ∧ 2 * K.card ≤ Fintype.card V) ∧
+      (∀ w : V → ℝ, (∀ v : V, 0 ≤ w v) →
+        ∃ K : Finset V, D.IsQuasiKernel 2 K ∧ ∑ v ∈ K, w v ≤ (1 / 2 : ℝ) * ∑ v : V, w v)) ∧
+  -- (27) Target ES.MarkedRegions: Unified Weak-Componentwise Heterogeneous Study #125 ES-QK Lift
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      (D : DATG.Core.HoleRotation.Digraph V) (_ : D.IsSinkFree)
+      (_ : ∀ c : DATG.Targets.ES.MarkedAsym.WeakComp D.asym,
+        DATG.Targets.ES.MarkedRegions.IsMarkedRegionComponent.{u, v}
+          (DATG.Targets.ES.MarkedAsym.induceWeakComp D.asym c)),
+      have : Nonempty (DATG.Core.DPCG.QKSet (DATG.Core.Bridges.hrToDPCG D) 2) :=
+        DATG.Core.Bridges.nonempty_qkSet_two (DATG.Core.Bridges.hrToDPCG D)
+      D.asym.HasFracAcyclicCover 2 ∧
+      (DATG.Core.Bridges.hrToCov D).HasCovGe (1 / 2 : ℝ) ∧
+      (1 / 2 : ℝ) ≤ (DATG.Core.Bridges.hrToCov D).gammaCov ∧
+      (1 / 2 : ℝ) ≤ DATG.Core.DPCG.gammaCov (DATG.Core.Bridges.hrToDPCG D) 2 ∧
+      DATG.Core.DPCG.vQK (DATG.Core.Bridges.hrToDPCG D) 2 ≤ (1 / 2 : ℝ) ∧
+      2 * (DATG.Core.Bridges.hrToCov D).q2 ≤ Fintype.card V ∧
+      (∃ K : Finset V, D.IsQuasiKernel 2 K ∧ 2 * K.card ≤ Fintype.card V) ∧
+      (∀ w : V → ℝ, (∀ v : V, 0 ≤ w v) →
+        ∃ K : Finset V, D.IsQuasiKernel 2 K ∧ ∑ v ∈ K, w v ≤ (1 / 2 : ℝ) * ∑ v : V, w v)) ∧
+  -- (28) Target Tuza.DirectedBooks (§9.2): Directed-Book Odd-Cycle-Hitting Tuza Bound (τ ≤ ν + r)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] (D : DATG.Core.HoleRotation.Digraph V)
+      (_ : ∀ t : DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D,
+        (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs D t ∩
+          DATG.Targets.Tuza.DirectedBooks.sharedArcs D).card ≤ 2)
+      (R : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.Arc D))
+      (_ : ∀ (x : DATG.Targets.Tuza.OrientedTuzaThreeHalves.Arc D)
+        (w : List (DATG.Core.FluxSplitting.SharedPairEdge
+          (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs D) R × Bool)),
+        DATG.Core.SignedTraversal.IsSimpleCircuit
+          (fun e : DATG.Core.FluxSplitting.SharedPairEdge
+            (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs D) R => e.1.2.1)
+          (fun e : DATG.Core.FluxSplitting.SharedPairEdge
+            (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs D) R => e.1.2.2) x w →
+        Even w.length),
+      (∃ (C : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.Arc D))
+         (P : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)),
+        (∀ t : DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D,
+          ∃ e ∈ C, DATG.Targets.Tuza.OrientedTuzaThreeHalves.triHasArc D t e) ∧
+        (∀ t₁ ∈ P, ∀ t₂ ∈ P, t₁ ≠ t₂ →
+          Disjoint (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs D t₁)
+            (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs D t₂)) ∧
+        C.card ≤ P.card + R.card) ∧
+      DATG.Targets.Tuza.OrientedTuzaThreeHalves.tauC3 D ≤
+        DATG.Targets.Tuza.OrientedTuzaThreeHalves.nuC3 D + R.card) ∧
+  -- (29) Target Tuza.DirectedBooks (§9.2): Exact Bipartite Directed-Book Equality (τ = ν)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] (D : DATG.Core.HoleRotation.Digraph V)
+      (_ : ∀ t : DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D,
+        (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs D t ∩
+          DATG.Targets.Tuza.DirectedBooks.sharedArcs D).card ≤ 2)
+      (_ : ∀ (x : DATG.Targets.Tuza.OrientedTuzaThreeHalves.Arc D)
+        (w : List (DATG.Core.FluxSplitting.SharedPairEdge
+          (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs D) ∅ × Bool)),
+        DATG.Core.SignedTraversal.IsSimpleCircuit
+          (fun e : DATG.Core.FluxSplitting.SharedPairEdge
+            (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs D) ∅ => e.1.2.1)
+          (fun e : DATG.Core.FluxSplitting.SharedPairEdge
+            (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs D) ∅ => e.1.2.2) x w →
+        Even w.length),
+      (∃ (C : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.Arc D))
+         (P : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D)),
+        (∀ t : DATG.Targets.Tuza.OrientedTuzaThreeHalves.DirTri D,
+          ∃ e ∈ C, DATG.Targets.Tuza.OrientedTuzaThreeHalves.triHasArc D t e) ∧
+        (∀ t₁ ∈ P, ∀ t₂ ∈ P, t₁ ≠ t₂ →
+          Disjoint (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs D t₁)
+            (DATG.Targets.Tuza.OrientedTuzaThreeHalves.triArcs D t₂)) ∧
+        C.card = P.card) ∧
+      DATG.Targets.Tuza.OrientedTuzaThreeHalves.tauC3 D =
+        DATG.Targets.Tuza.OrientedTuzaThreeHalves.nuC3 D) ∧
+  -- (30) Target Tuza.DirectedBooks (§9.2): Signed Euler-Tour 2-Balancing of Book Incidences
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] (D : DATG.Core.HoleRotation.Digraph V),
+      ∃ col : DATG.Targets.Tuza.DirectedBooks.BookTriEdge D → Bool,
+        ∀ a₀ : DATG.Targets.Tuza.OrientedTuzaThreeHalves.Arc D,
+          let u := DATG.Targets.Tuza.DirectedBooks.bookSpineU D
+          let v := DATG.Targets.Tuza.DirectedBooks.bookSpineV D
+          let C : Finset (DATG.Targets.Tuza.OrientedTuzaThreeHalves.Arc D) :=
+            Finset.univ.filter fun a => DATG.Core.FluxSplitting.MultiCompRel u v a₀ a
+          let EC : Finset (DATG.Targets.Tuza.DirectedBooks.BookTriEdge D) :=
+            Finset.univ.filter fun t => u t ∈ C
+          ((∃ y ∈ C, Odd (DATG.Core.FluxSplitting.degM u v y)) →
+            ∀ a ∈ C,
+              |(DATG.Core.FluxSplitting.colDeg u v col true a : ℤ) -
+                (DATG.Core.FluxSplitting.colDeg u v col false a : ℤ)| ≤ 1) ∧
+          ((∀ y ∈ C, Even (DATG.Core.FluxSplitting.degM u v y)) → Even EC.card →
+            ∀ a ∈ C,
+              (DATG.Core.FluxSplitting.colDeg u v col true a : ℤ) -
+                (DATG.Core.FluxSplitting.colDeg u v col false a : ℤ) = 0) ∧
+          ((∀ y ∈ C, Even (DATG.Core.FluxSplitting.degM u v y)) → Odd EC.card →
+            ∃ r ∈ C,
+              |(DATG.Core.FluxSplitting.colDeg u v col true r : ℤ) -
+                (DATG.Core.FluxSplitting.colDeg u v col false r : ℤ)| = 2 ∧
+              ∀ a ∈ C, a ≠ r →
+                (DATG.Core.FluxSplitting.colDeg u v col true a : ℤ) -
+                  (DATG.Core.FluxSplitting.colDeg u v col false a : ℤ) = 0)) ∧
+  -- (31) Target CH.PeriodicTolls (§9.2): CH Transition-Toll Potential Characterization
+  (∀ {V : Type u} {E : Type v} [Fintype V] [DecidableEq V] [Fintype E]
+      (src dst : E → V) (ℓ b : E → ℤ),
+      (∃ h : V → ℤ, ∀ e : E, b e ≤ ℓ e + h (src e) - h (dst e)) ↔
+      (∀ (u : V) (w : List E),
+        DATG.Core.HeightSwitching.IsConstrWalk src dst u u w →
+        (w.map b).sum ≤ (w.map ℓ).sum)) ∧
+  -- (32) Target CH.PeriodicTolls (§9.2): CH Simultaneous Arc-Change Short-Return Exclusion
+  (∀ {V : Type u} {E : Type v} [Fintype V] [DecidableEq V] [Fintype E]
+      (src dst : E → V) (ℓ : E → ℤ) {q s : ℕ} (_ : 1 ≤ s)
+      (_ : ∀ (u : V) (w : List E),
+        DATG.Core.HeightSwitching.IsConstrWalk src dst u u w →
+        (w.length : ℤ) * ((q / s + 1 : ℕ) : ℤ) ≤ (w.map ℓ).sum)
+      {u : V} {w : List E} {L : ℤ}
+      (_ : DATG.Core.HeightSwitching.IsConstrWalk src dst u u w)
+      (_ : s ≤ w.length) (_ : (w.map ℓ).sum ≤ L),
+      (q : ℤ) < L)
+
+/-- **Bundle 12 (`datg_bundle_multi_group_transshipment_rooted`)**: Study #125 Multi-Group
+Transshipment, Height Switching, Weighted Petersen Matching, & Rooted-Sector Suite (Core Engines
+#37–#40 + `Woodall.MarkedRegions` + `NL.MarkedRegions` + `ES.MarkedRegions` + `Tuza.DirectedBooks` +
+`CH.PeriodicTolls`, 32 flagship theorems). -/
+theorem datg_bundle_multi_group_transshipment_rooted :
+    MultiGroupTransshipmentRootedSpec.{u, v, w} := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+          ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro V I _ _ _ cSrc cDst cWt
+    exact DATG.Core.HeightSwitching.exists_int_potential_of_no_neg_circuit cSrc cDst cWt
+  · intro V E _ _ _ src dst c m hm
+    exact DATG.Core.HeightSwitching.exists_int_switch_three_marks_iff src dst c m hm
+  · intro V E _ _ _ src dst ℓ b
+    exact DATG.Core.HeightSwitching.exists_toll_potential_of_closed_word_bound src dst ℓ b
+  · intro V EM EZ _ _ _ _ _ uM vM uZ vZ hr hT
+    exact DATG.Core.FluxSplitting.exists_flux_split_of_card_odd_le_four uM vM uZ vZ hr hT
+  · intro D _ _ M hconn hP hloop hnd hdef
+    exact DATG.Core.FluxSplitting.planar_le_eight_defects_exact_three_orders
+      M hconn hP hloop hnd hdef
+  · intro D _ _ M hconn hP hS htri hV4 g hg hN
+    exact DATG.Core.FluxSplitting.planar_triangulation_weighted_matching_two_dicoloring
+      M hconn hP hS htri hV4 g hg hN
+  · intro D _ _ M hconn S P hPG e hsum0
+    exact DATG.Core.SignedTransshipment.exists_integral_dual_transshipment_iff M hconn hPG hsum0
+  · intro D _ _ M hconn hP hloop S hind e he h4 pos gap hadm h6
+    exact DATG.Core.SignedTransshipment.ordered_gaps_exact_orders_and_simultaneous_dicoloring
+      M hconn hP hloop S hind he h4 pos gap hadm h6
+  · intro D _ _ M hconn hP hS htri h5 S hScard hdist5 hcov hone
+    exact DATG.Core.SignedTransshipment.planar_fiveConn_three_separated_marks_exact_orders_and_dicoloring
+      M hconn hP hS htri h5 S hScard hdist5 hcov hone
+  · intro V E _ _ src dst hloop S labO labS hO hS htie
+    exact DATG.Core.RootedSectors.exact_three_orders_of_two_cyclic_labelings
+      hloop S labO labS hO hS htie
+  · intro D _ _ M hconn hP hS a b c hab hbc hca h_ab h_bc h_ca hdef rootOrd hex
+    exact DATG.Core.RootedSectors.planar_rooted_triangle_exact_three_orders_extension
+      M hconn hP hS hab hbc hca h_ab h_bc h_ca hdef rootOrd hex
+  · intro D _ _ M hconn hP hS S hScard hS_conn hdef
+    exact DATG.Core.RootedSectors.planar_connected_three_marks_two_dicoloring
+      M hconn hP hS S hScard hS_conn hdef
+  · intro D _ _ M hconn hP hloop hnd hdef
+    exact DATG.Targets.Woodall.MarkedRegions.planar_le_eight_defects_exact_orders_and_woodall_k3
+      M hconn hP hloop hnd hdef
+  · intro D _ _ G hconn hP hG_loop hmin_dicut himb
+    exact DATG.Targets.Woodall.MarkedRegions.planar_le_eight_imbalanced_vertices_woodall_k3
+      G hconn hP hG_loop hmin_dicut himb
+  · intro D _ _ M hconn hP hloop S P hind hPG e he h4 T hT rep hrep_sing route hroute_div hcap_cancel
+    exact DATG.Targets.Woodall.MarkedRegions.planar_cluster_tree_unbounded_unbalanced_woodall_k3
+      M hconn hP hloop S P hind hPG he h4 T hT rep hrep_sing route hroute_div hcap_cancel
+  · intro D _ _ M hconn hP hS htri h5 S hScard hdist5 hcov hone
+    exact DATG.Targets.Woodall.MarkedRegions.planar_fiveConn_three_separated_marks_woodall_k3
+      M hconn hP hS htri h5 S hScard hdist5 hcov hone
+  · intro D _ _ M hconn hP hS a b c hab hbc hca h_ab h_bc h_ca hdef rootOrd hex
+    exact DATG.Targets.Woodall.MarkedRegions.planar_rooted_triangle_exact_orders_and_woodall_k3
+      M hconn hP hS hab hbc hca h_ab h_bc h_ca hdef rootOrd hex
+  · intro D _ _ M hconn hP hS a c b hac_ne hcb_ne hab_ne hac hcb hno_ab hdef
+    exact DATG.Targets.Woodall.MarkedRegions.planar_directed_three_path_woodall_k3
+      M hconn hP hS hac_ne hcb_ne hab_ne hac hcb hno_ab hdef
+  · intro D _ _ M hconn hP hS a c b hac_ne hcb_ne hab_ne hfork hno_ab hle1 hdef
+    exact DATG.Targets.Woodall.MarkedRegions.planar_fork_le_one_common_woodall_k3
+      M hconn hP hS hac_ne hcb_ne hab_ne hfork hno_ab hle1 hdef
+  · intro D _ _ M hconn hP hS htri hV4 g hg hN
+    exact DATG.Targets.NL.MarkedRegions.planar_triangulation_weighted_matching_vecChi_le_two
+      M hconn hP hS htri hV4 g hg hN
+  · intro D _ _ M hconn hP hS S P hind hPG e he hR_upper T hT rep hrep_sing route hroute_div hcap_cancel
+    exact DATG.Targets.NL.MarkedRegions.planar_cluster_tree_unbounded_unbalanced_vecChi_le_two
+      M hconn hP hS S P hind hPG he hR_upper T hT rep hrep_sing route hroute_div hcap_cancel
+  · intro D _ _ M hconn hP hS htri h5 S hScard hdist5 hcov hone
+    exact DATG.Targets.NL.MarkedRegions.planar_fiveConn_three_separated_marks_simultaneous_vecChi_le_two
+      M hconn hP hS htri h5 S hScard hdist5 hcov hone
+  · intro D _ _ M hconn hP hS a b c hab hbc hca h_ab h_bc h_ca hdef cR hnonconst
+    exact DATG.Targets.NL.MarkedRegions.planar_rooted_triangle_nonconstant_vecChi_le_two
+      M hconn hP hS hab hbc hca h_ab h_bc h_ca hdef cR hnonconst
+  · intro D _ _ M hconn hP hS S hScard hS_conn hdef
+    exact DATG.Targets.NL.MarkedRegions.planar_connected_three_marks_vecChi_le_two
+      M hconn hP hS S hScard hS_conn hdef
+  · intro D _ _ M hconn hP hS S hS_conn hS_ac hno_com hdef
+    exact DATG.Targets.NL.MarkedRegions.planar_dag_tree_marks_vecChi_le_two
+      M hconn hP hS S hS_conn hS_ac hno_com hdef
+  · intro V Dart _ _ _ _ _ D hsf M hconn hP hS e he htri hV4 g hg hN
+    exact DATG.Targets.ES.MarkedRegions.planar_triangulation_weighted_matching_asym_es_qk
+      D hsf M hconn hP hS e he htri hV4 g hg hN
+  · intro V _ _ _ D hsf hcomps
+    exact DATG.Targets.ES.MarkedRegions.planar_marked_regions_weakComps_asym_es_qk.{u, v} D hsf hcomps
+  · intro V _ _ D hle2 R hoddHit
+    exact DATG.Targets.Tuza.DirectedBooks.directed_book_tau_le_nu_add_oddHit D hle2 R hoddHit
+  · intro V _ _ D hle2 hbip
+    exact DATG.Targets.Tuza.DirectedBooks.directed_book_bipartite_tau_eq_nu D hle2 hbip
+  · intro V _ _ D
+    exact DATG.Targets.Tuza.DirectedBooks.directed_book_signed_two_balance D
+  · intro V E _ _ _ src dst ℓ b
+    exact DATG.Targets.CH.PeriodicTolls.ch_transition_toll_potential_iff src dst ℓ b
+  · intro V E _ _ _ src dst ℓ q s hs htoll u w L hw hslen hL
+    exact DATG.Targets.CH.PeriodicTolls.ch_no_short_changed_return_of_uniform_toll
+      src dst ℓ hs htoll hw hslen hL
+
+/-- **DATG v3.8 Modular Master Showcase**: unified 1-line conjunction of all 12 named domain
+bundles (162 flagship theorems across all 40 Core engines and 6 Target pillars). -/
+theorem datg_v38_modular_showcase :
+    MinimaxCoverageSpec.{u, v, w} ∧ TUCutFlowMatroidsSpec.{u, v} ∧
+    PlanarMatchingTreewidthSpec.{u, v} ∧ SpectralTracialRegularitySpec.{u, v} ∧
+    TargetTuzaNLSpec.{u} ∧ TargetESQKSpec.{u, v} ∧ TargetSNCSpec.{u} ∧
+    TargetWoodallSpec.{u, v} ∧ TargetCHSpec.{u, v} ∧ UpperHalfPlaneSpec.{u} ∧
+    SignedTraversalMarkedMapsSpec.{u, v, w} ∧
+    MultiGroupTransshipmentRootedSpec.{u, v, w} :=
+  ⟨datg_bundle_minimax_coverage, datg_bundle_tu_cutflow_matroids,
+   datg_bundle_planar_matching_treewidth, datg_bundle_spectral_tracial_regularity,
+   datg_bundle_target_tuza_nl, datg_bundle_target_es_qk, datg_bundle_target_snc,
+   datg_bundle_target_woodall, datg_bundle_target_ch, datg_bundle_upper_half_plane,
+   datg_bundle_signed_traversal_marked_maps,
+   datg_bundle_multi_group_transshipment_rooted⟩
 
 end ModularV35Bundles
 
