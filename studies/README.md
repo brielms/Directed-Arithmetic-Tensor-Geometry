@@ -1,15 +1,27 @@
-# Audited Research Studies & Zero-Float Verifiers
+# Research Studies & Exact-Rational Verifiers (`studies/`)
 
-Extensible organization separating core field work from plug-in target domains:
-- `core/` — Unified meta-calculus (DPCG operads, Hole-Rotation, `Test LBW`, Ehrhart dilation, literature referee audit)
-- `targets/ch/` — All-$q$ Caccetta–Häggkvist
-- `targets/es/` — Erdős–Székely small quasi-kernels
-- `targets/woodall/` — Woodall dicut–dijoin packing
-- `targets/nl/` — Neumann-Lara planar dichromatic & stability
-- `targets/tuza/` — Tuza triangle packing–covering
-- `targets/snc/` — Seymour's Second Neighborhood Theorem (settled benchmark; zero-blowup real-weighted proof)
-- `targets/<next>/` — Add any new conjecture or theorem family directly as a sibling directory
+This directory holds working mathematical reports (`report.md`) and standalone exact-rational Python verification scripts (`verify_*.py`) produced during proof discovery and counterexample search, before results are formalized in Lean 4.35.
 
-Historical logs: `ROADMAP.md` tracks the active DATG research & formalization roadmap; `LEADS_LEDGER.md` is preserved as the frozen historical archive of the legacy 69-module `LeanCH` corpus & Waves #1–#5 (superseded for live accounting by [`DATG/CATALOG.md`](../DATG/CATALOG.md) and [`treatise/datg.pdf`](../treatise/datg.pdf)).
+## Directory Structure
 
-Every `verify_*.py` script under `studies/` is executed and audited via `python3 tools/audit_zero_float.py studies/` (and all remaining `*.py` scripts are AST-audited in CI with `--ast-only`).
+- `core/` — Cross-cutting general methods (minimax, discharging, profile automata, nibble/rounding, literature audits)
+- `targets/ch/` — Caccetta–Häggkvist conjecture
+- `targets/tuza/` — Tuza's triangle packing–covering conjecture (oriented and undirected)
+- `targets/es/` — Erdős–Székely small quasi-kernel conjecture
+- `targets/nl/` — Neumann–Lara dichromatic conjecture
+- `targets/woodall/` — Woodall's dicut–dijoin packing conjecture
+- `targets/snc/` — Seymour's second neighborhood and Sullivan's conjectures
+
+Historical planning documents (`ROADMAP.md`, `LEADS_LEDGER.md`) are kept here for archival reference; for the current verified theorem inventory, see [`DATG/CATALOG.md`](../DATG/CATALOG.md).
+
+---
+
+## Exact-Rational Audit Policy
+
+Every Python script under `studies/` uses only Python's standard library with exact `int` and `fractions.Fraction` arithmetic — **no floating-point literals, no raw `/` divisions, and no numerical solver tolerances**.
+
+Run the full AST audit and replay every `verify_*.py` suite from the repository root:
+
+```bash
+python3 -u -B -W error tools/audit_zero_float.py studies/
+```
