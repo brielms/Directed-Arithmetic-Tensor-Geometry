@@ -10,6 +10,7 @@ import DATG.Targets.CH.PeriodicTolls
 import DATG.Targets.CH.SecondSubdiagonalAndSchur
 import DATG.Targets.CH.DenseBridgeRigidity
 import DATG.Targets.CH.SecondSubdiagonalOutModules
+import DATG.Targets.CH.IrregularFibersAndRecurrence
 import DATG.Targets.ES
 import DATG.Targets.ES.RenormalizationClosures
 import DATG.Targets.ES.TotalBipartite
@@ -24,6 +25,8 @@ import DATG.Targets.ES.ObligationPruning
 import DATG.Targets.ES.AsymFiveAndWeightedDAG
 import DATG.Targets.ES.LocalPaletteAndTwoFoldPlanar
 import DATG.Targets.ES.UnconditionalSixReselection
+import DATG.Targets.ES.TwoFoldThresholdPlanar
+import DATG.Targets.ES.RescuedSixColorAndGlobalSix
 import DATG.Targets.Woodall
 import DATG.Targets.Woodall.ExactK3
 import DATG.Targets.Woodall.Rank4And5
@@ -51,9 +54,13 @@ import DATG.Targets.Tuza.FractionalAndTournamentGap
 import DATG.Targets.Tuza.CapThreeFortyNineTwentyFifths
 import DATG.Targets.Tuza.UndirectedFrontier
 import DATG.Targets.Tuza.PotentialRoundingFortyTwo
+import DATG.Targets.Tuza.InterfaceCoupledNibble
+import DATG.Targets.Tuza.UndirectedCapThreeAndRounding
+import DATG.Targets.Tuza.K4FreeGlobalFiftyNine
 import DATG.Targets.SNC
 import DATG.Targets.SNC.TwoSeymourAndSullivan
 import DATG.Targets.BT
+import DATG.Targets.BT.ExactK3
 
 /-!
 # DATG.Targets — Extensible Registry of Target Problems & Domains

@@ -18,6 +18,14 @@ import DATG.Targets.BT
 import DATG.Targets.SNC.TwoSeymourAndSullivan
 import DATG.Targets.ES.UnconditionalSixReselection
 import DATG.Targets.NL.TightCoreAndOrderBounds
+import DATG.Core.FeedbackArcDeficit
+import DATG.Core.LovaszTheta
+import DATG.Core.ListColoring
+import DATG.Core.SPaths
+import DATG.Targets.BT.ExactK3
+import DATG.Targets.Tuza.K4FreeGlobalFiftyNine
+import DATG.Targets.Tuza.UndirectedCapThreeAndRounding
+import DATG.Targets.CH.IrregularFibersAndRecurrence
 
 /-!
 # DATG.ChallengeSolutions — Kernel-Verified Proofs of All Flagship Challenge Theorems
@@ -196,6 +204,175 @@ noncomputable def nuUndir {V : Type u} (G : SimpleGraph V) : ℕ :=
     (∀ t₁ ∈ P, ∀ t₂ ∈ P, t₁ ≠ t₂ →
       ∀ e : UndirEdge G, ¬ (undirTriHasEdge G t₁ e ∧ undirTriHasEdge G t₂ e)) ∧
     P.card = k}
+
+/-- Undirected triangle transversal number `τ(G, H)` restricted to a triangle family `H`. -/
+noncomputable def tauUndirOn {V : Type u} (G : SimpleGraph V) (H : Finset (UndirTri G)) : ℕ :=
+  sInf {k : ℕ | ∃ C : Finset (UndirEdge G),
+    (∀ t ∈ H, ∃ e ∈ C, undirTriHasEdge G t e) ∧ C.card = k}
+
+/-- Undirected triangle packing number `ν(G, H)` restricted to a triangle family `H`. -/
+noncomputable def nuUndirOn {V : Type u} (G : SimpleGraph V) (H : Finset (UndirTri G)) : ℕ :=
+  sSup {k : ℕ | ∃ P : Finset (UndirTri G), P ⊆ H ∧
+    (∀ t₁ ∈ P, ∀ t₂ ∈ P, t₁ ≠ t₂ →
+      ∀ e : UndirEdge G, ¬ (undirTriHasEdge G t₁ e ∧ undirTriHasEdge G t₂ e)) ∧
+    P.card = k}
+
+/-- Delete a finite set of directed arcs `F ⊆ V × V` from `D`. -/
+def Digraph.deleteArcs {V : Type u} (D : Digraph V) (F : Finset (V × V)) : Digraph V where
+  adj u v := D.adj u v ∧ (u, v) ∉ F
+  loopless v h := D.loopless v h.1
+
+/-- `F ⊆ V × V` is a feedback arc set of `D` if `D \ F` has no simple directed cycle. -/
+def Digraph.IsFeedbackArcSet {V : Type u} (D : Digraph V) (F : Finset (V × V)) : Prop :=
+  ∀ c : List V, ¬ (D.deleteArcs F).IsDirCycle c
+
+/-- Minimum cardinality `β(D)` of a feedback arc set of `D`. -/
+noncomputable def Digraph.fasNum {V : Type u} (D : Digraph V) : ℕ :=
+  sInf {k : ℕ | ∃ F : Finset (V × V), D.IsFeedbackArcSet F ∧ F.card = k}
+
+/-- Number `γ(D)` of unordered distinct non-adjacent vertex pairs in a finite digraph `D`. -/
+noncomputable def Digraph.nonEdgeCount {V : Type u} [Fintype V] (D : Digraph V) : ℕ :=
+  ((Finset.univ.powersetCard 2).filter fun e => ∀ u ∈ e, ∀ v ∈ e, ¬ D.adj u v).card
+
+/-- Independence number `α(G)` of a finite simple graph `G`. -/
+noncomputable def indepNum {V : Type u} [Fintype V] (G : SimpleGraph V) : ℕ :=
+  (Finset.univ.powerset.filter (fun I : Finset V => ∀ u ∈ I, ∀ v ∈ I, ¬ G.Adj u v)).sup Finset.card
+
+/-- Orthonormal representation of `G` in `ℝ^d`: unit vectors `u v` with `u x ⬝ᵥ u y = 0` for
+distinct non-adjacent vertices `x, y`. -/
+def IsOrthoRep {V : Type u} (G : SimpleGraph V) (d : ℕ) (u : V → Fin d → ℝ) : Prop :=
+  (∀ v : V, u v ⬝ᵥ u v = 1) ∧ ∀ x y : V, x ≠ y → ¬ G.Adj x y → u x ⬝ᵥ u y = 0
+
+/-- Lovász `ϑ`-function via orthonormal representations and unit handles `c ∈ ℝ^d`. -/
+noncomputable def lovaszTheta {V : Type u} (G : SimpleGraph V) : ℝ :=
+  sInf {t : ℝ | 0 ≤ t ∧ ∃ (d : ℕ) (u : V → Fin d → ℝ) (c : Fin d → ℝ),
+    IsOrthoRep G d u ∧ c ⬝ᵥ c = 1 ∧ ∀ v : V, 1 ≤ t * (c ⬝ᵥ u v) ^ 2}
+
+/-- Predicate that `K : Finset V` is a clique of `G`. -/
+def IsCliqueFinset {V : Type u} (G : SimpleGraph V) (K : Finset V) : Prop :=
+  ∀ u ∈ K, ∀ v ∈ K, u ≠ v → G.Adj u v
+
+/-- Fractional clique cover number `χ̄_f(G)` of a finite simple graph `G`. -/
+noncomputable def fracCliqueCover {V : Type u} [Fintype V] (G : SimpleGraph V) : ℝ :=
+  sInf {s : ℝ | ∃ y : Finset V → ℝ,
+    (∀ K : Finset V, 0 ≤ y K) ∧
+    (∀ K : Finset V, ¬ IsCliqueFinset G K → y K = 0) ∧
+    (∀ v : V, 1 ≤ ∑ K : Finset V, if v ∈ K then y K else 0) ∧
+    s = ∑ K : Finset V, y K}
+
+/-- Integer clique cover number `χ̄(G)` of a finite simple graph `G`. -/
+noncomputable def cliqueCover {V : Type u} (G : SimpleGraph V) : ℕ :=
+  sInf {m : ℕ | ∃ C : Fin m → Finset V,
+    (∀ r : Fin m, IsCliqueFinset G (C r)) ∧ ∀ v : V, ∃ r : Fin m, v ∈ C r}
+
+/-- The canonical 5-cycle `C₅` on `Fin 5`. -/
+def graphC5 : SimpleGraph (Fin 5) where
+  Adj i j := (i.val + 1) % 5 = j.val ∨ (j.val + 1) % 5 = i.val
+  symm := ⟨fun _ _ h => h.symm⟩
+  loopless := ⟨fun i h => by omega⟩
+
+/-- Proper `L`-list-coloring of a simple graph `G`. -/
+def HasListColoring {V C : Type u} (G : SimpleGraph V) (L : V → Finset C) : Prop :=
+  ∃ c : V → C, (∀ v : V, c v ∈ L v) ∧ ∀ u v : V, G.Adj u v → c u ≠ c v
+
+/-- Orbit equivalence relation of a permutation `π : Equiv.Perm D`. -/
+def permOrbitSetoid {D : Type u} (π : Equiv.Perm D) : Setoid D where
+  r := π.SameCycle
+  iseqv := ⟨fun x => Equiv.Perm.SameCycle.refl π x, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂⟩
+
+/-- Finite combinatorial map / rotation system `(D, α, σ)` on dart set `D`. -/
+structure CombMap (D : Type u) where
+  α : Equiv.Perm D
+  σ : Equiv.Perm D
+  α_invol : ∀ d : D, α (α d) = d
+  α_ne : ∀ d : D, α d ≠ d
+
+/-- Face permutation `φ := σ⁻¹ * α` of a combinatorial map `M`. -/
+def CombMap.φ {D : Type u} (M : CombMap D) : Equiv.Perm D := M.σ⁻¹ * M.α
+
+/-- Vertices of `M` (cycles of `σ`). -/
+abbrev CombMap.Vertex {D : Type u} (M : CombMap D) : Type u := Quotient (permOrbitSetoid M.σ)
+
+/-- Connected-component setoid of `M` generated by `σ` and `α`. -/
+def CombMap.compSetoid {D : Type u} (M : CombMap D) : Setoid D where
+  r := Relation.EqvGen fun x y => y = M.σ x ∨ y = M.α x
+  iseqv := Relation.EqvGen.is_equivalence _
+
+/-- Planarity of a finite combinatorial map `M`: Euler characteristic `V - E + F = 2 C`. -/
+noncomputable def CombMap.IsPlanar {D : Type u} [Fintype D] (M : CombMap D) : Prop :=
+  (Fintype.card (Quotient (permOrbitSetoid M.σ)) : ℤ) -
+  (Fintype.card (Quotient (permOrbitSetoid M.α)) : ℤ) +
+  (Fintype.card (Quotient (permOrbitSetoid M.φ)) : ℤ) =
+  2 * (Fintype.card (Quotient M.compSetoid) : ℤ)
+
+/-- Underlying simple graph on the vertices of a combinatorial map `M`. -/
+def CombMap.toSimpleGraph {D : Type u} (M : CombMap D) : SimpleGraph M.Vertex where
+  Adj u v := u ≠ v ∧ ∃ d : D,
+    Quotient.mk (permOrbitSetoid M.σ) d = u ∧
+    Quotient.mk (permOrbitSetoid M.σ) (M.α d) = v
+  symm := ⟨fun _ _ ⟨hne, d, h1, h2⟩ => ⟨hne.symm, M.α d, h2, by rwa [M.α_invol]⟩⟩
+  loopless := ⟨fun _ ⟨hne, _⟩ => hne rfl⟩
+
+/-- An `A`-path in `G`: duplicate-free path of length `≥ 2` whose endpoints lie in `A` and whose
+internal vertices all lie outside `A`. -/
+def IsAPath {V : Type u} (G : SimpleGraph V) (A : Finset V) (p : List V) : Prop :=
+  ∃ hne : p ≠ [],
+    p.Nodup ∧ p.IsChain G.Adj ∧ 2 ≤ p.length ∧
+    p.head hne ∈ A ∧ p.getLast hne ∈ A ∧
+    ∀ v ∈ p.tail.dropLast, v ∉ A
+
+/-- Maximum number of pairwise vertex-disjoint `A`-paths in `G`. -/
+noncomputable def maxAPaths {V : Type u} (G : SimpleGraph V) (A : Finset V) : ℕ :=
+  sSup {k : ℕ | ∃ P : Fin k → List V,
+    (∀ i : Fin k, IsAPath G A (P i)) ∧
+    ∀ i j : Fin k, i ≠ j → ∀ v : V, v ∈ P i → v ∉ P j}
+
+/-- Vertex-deleted subgraph `G - X` on `{v : V // v ∉ X}`. -/
+def deleteVerts {V : Type u} (G : SimpleGraph V) (X : Finset V) : SimpleGraph {v : V // v ∉ X} where
+  Adj x y := G.Adj x.1 y.1
+  symm := ⟨fun _ _ h => h.symm⟩
+  loopless := ⟨fun x h => G.loopless.irrefl x.1 h⟩
+
+/-- Gallai's dual objective `|X| + ∑_{C ∈ comp(G - X)} ⌊|C ∩ A| / 2⌋`. -/
+noncomputable def gallaiBound {V : Type u} [Fintype V] (G : SimpleGraph V) (A X : Finset V) : ℕ :=
+  X.card + ∑ C : (deleteVerts G X).ConnectedComponent,
+    (Finset.univ.filter fun x : {v : V // v ∉ X} =>
+      (deleteVerts G X).connectedComponentMk x = C ∧ x.1 ∈ A).card / 2
+
+/-- An `S`-path for a pairwise disjoint family `S : Fin r → Finset V`: duplicate-free path of
+length `≥ 2` joining distinct parts `S i, S j` with no internal vertices in `⋃ S`. -/
+def IsSPath {V : Type u} (G : SimpleGraph V) {r : ℕ} (S : Fin r → Finset V) (p : List V) : Prop :=
+  ∃ hne : p ≠ [], p.Nodup ∧ p.IsChain G.Adj ∧ 2 ≤ p.length ∧
+    (∃ i j : Fin r, i ≠ j ∧ p.head hne ∈ S i ∧ p.getLast hne ∈ S j) ∧
+    (∀ v ∈ p.tail.dropLast, ∀ i : Fin r, v ∉ S i)
+
+/-- Maximum number of pairwise vertex-disjoint `S`-paths in `G`. -/
+noncomputable def maxSPaths {V : Type u} (G : SimpleGraph V) {r : ℕ} (S : Fin r → Finset V) : ℕ :=
+  sSup {k : ℕ | ∃ P : Fin k → List V,
+    (∀ i : Fin k, IsSPath G S (P i)) ∧
+    ∀ i j : Fin k, i ≠ j → ∀ v : V, v ∈ P i → v ∉ P j}
+
+/-- Mader boundary of `U` relative to terminal union `⋃ S` and separator `U₀`. -/
+noncomputable def maderBoundary {V : Type u} (G : SimpleGraph V) {r : ℕ}
+    (S : Fin r → Finset V) (U₀ U : Finset V) : Finset V :=
+  U.filter fun v => (∃ i : Fin r, v ∈ S i) ∨ ∃ w : V, w ∉ U₀ ∧ w ∉ U ∧ G.Adj v w
+
+/-- A Mader partition `(U₀, parts)` of `V` for `(G, S)`. -/
+structure MaderPartition {V : Type u} [Fintype V] (G : SimpleGraph V) {r : ℕ}
+    (S : Fin r → Finset V) where
+  U₀ : Finset V
+  parts : Finset (Finset V)
+  parts_disj : ∀ U₁ ∈ parts, ∀ U₂ ∈ parts, U₁ ≠ U₂ → Disjoint U₁ U₂
+  disj_U₀ : ∀ U ∈ parts, Disjoint U₀ U
+  cover : ∀ v : V, v ∈ U₀ ∨ ∃ U ∈ parts, v ∈ U
+  blocks : ∀ p : List V, IsSPath G S p →
+    (∃ v ∈ p, v ∈ U₀) ∨
+    (∃ U ∈ parts, ∃ (i : ℕ) (hi : i + 1 < p.length), p[i] ∈ U ∧ p[i + 1] ∈ U)
+
+/-- Objective value `|U₀| + ∑_{U ∈ parts} ⌊|B(U)| / 2⌋` of a Mader partition. -/
+noncomputable def MaderPartition.val {V : Type u} [Fintype V] {G : SimpleGraph V} {r : ℕ}
+    {S : Fin r → Finset V} (P : MaderPartition G S) : ℕ :=
+  P.U₀.card + ∑ U ∈ P.parts, (maderBoundary G S P.U₀ U).card / 2
 
 /-! ## Private Bridge Lemmas into `DATG` -/
 
@@ -529,9 +706,156 @@ private lemma nuUndir_eq_datg {V : Type u} [Fintype V] [DecidableEq V] (G : Simp
     rw [← hcard]
     exact le_csSup hbddS ⟨P, (hpack_iff P).mpr hP, rfl⟩
 
+private lemma tauUndirOn_eq_datg {V : Type u} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    (H : Finset (UndirTri G)) :
+    tauUndirOn G H = DATG.Targets.Tuza.UndirectedFrontier.tauUndir G H := by
+  unfold tauUndirOn DATG.Targets.Tuza.UndirectedFrontier.tauUndir
+  congr 1
+  ext k
+  constructor
+  · rintro ⟨C, hC, rfl⟩
+    let eEq := undirEdgeEquiv G
+    let C' : Finset (Sym2 V) := C.image fun e => (eEq.symm e).1
+    refine ⟨C', ⟨fun s hs => ?_, fun t ht => ?_⟩, ?_⟩
+    · rcases Finset.mem_image.mp hs with ⟨e, _, rfl⟩
+      exact (eEq.symm e).2
+    · obtain ⟨e, heC, het⟩ := hC t ht
+      refine ⟨(eEq.symm e).1, Finset.mem_image_of_mem _ heC, ?_⟩
+      rw [← undirTriHasEdge_sym2_iff G t (eEq.symm e)]
+      change undirTriHasEdge G t (eEq (eEq.symm e))
+      simpa only [Equiv.apply_symm_apply] using het
+    · exact Finset.card_image_of_injective C fun a b hab =>
+        eEq.symm.injective (Subtype.ext hab)
+  · rintro ⟨C, ⟨hCsub, hCcov⟩, rfl⟩
+    let eEq := undirEdgeEquiv G
+    let C' : Finset (UndirEdge G) :=
+      C.attach.image fun s => eEq ⟨s.1, hCsub s.2⟩
+    refine ⟨C', fun t ht => ?_, ?_⟩
+    · obtain ⟨s, hsC, hst⟩ := hCcov t ht
+      refine ⟨eEq ⟨s, hCsub hsC⟩, Finset.mem_image_of_mem _ (Finset.mem_attach C ⟨s, hsC⟩), ?_⟩
+      exact (undirTriHasEdge_sym2_iff G t ⟨s, hCsub hsC⟩).mpr hst
+    · rw [Finset.card_image_of_injective, Finset.card_attach]
+      intro a b hab
+      have h1 : (⟨a.1, hCsub a.2⟩ : {e : Sym2 V // e ∈ G.edgeFinset}) = ⟨b.1, hCsub b.2⟩ :=
+        eEq.injective hab
+      exact Subtype.ext (congrArg (fun x : {e : Sym2 V // e ∈ G.edgeFinset} => x.1) h1)
+
+private lemma nuUndirOn_eq_datg {V : Type u} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    (H : Finset (UndirTri G)) :
+    nuUndirOn G H = DATG.Targets.Tuza.UndirectedFrontier.nuUndir G H := by
+  let S : Set ℕ := {k : ℕ | ∃ P : Finset (UndirTri G), P ⊆ H ∧
+    (∀ t₁ ∈ P, ∀ t₂ ∈ P, t₁ ≠ t₂ →
+      ∀ e : UndirEdge G, ¬ (undirTriHasEdge G t₁ e ∧ undirTriHasEdge G t₂ e)) ∧
+    P.card = k}
+  have hpack_iff : ∀ P : Finset (UndirTri G),
+      (P ⊆ H ∧ ∀ t₁ ∈ P, ∀ t₂ ∈ P, t₁ ≠ t₂ →
+        ∀ e : UndirEdge G, ¬ (undirTriHasEdge G t₁ e ∧ undirTriHasEdge G t₂ e)) ↔
+        DATG.Targets.Tuza.UndirectedFrontier.IsUndirTriPacking G H P := by
+    intro P
+    let eEq := undirEdgeEquiv G
+    constructor
+    · rintro ⟨hPH, hP⟩
+      refine ⟨hPH, fun t₁ h1 t₂ h2 hne => ?_⟩
+      rw [Finset.disjoint_left]
+      intro s hs1 hs2
+      have hsE : s ∈ G.edgeFinset :=
+        DATG.Targets.Tuza.UndirectedFrontier.triEdges_subset_edgeFinset t₁ hs1
+      exact hP t₁ h1 t₂ h2 hne (eEq ⟨s, hsE⟩)
+        ⟨(undirTriHasEdge_sym2_iff G t₁ ⟨s, hsE⟩).mpr hs1,
+         (undirTriHasEdge_sym2_iff G t₂ ⟨s, hsE⟩).mpr hs2⟩
+    · intro hP
+      refine ⟨hP.1, fun t₁ h1 t₂ h2 hne e ⟨he1, he2⟩ => ?_⟩
+      have h1' : (eEq.symm e).1 ∈ DATG.Targets.Tuza.UndirectedFrontier.triEdges t₁ :=
+        (undirTriHasEdge_sym2_iff G t₁ (eEq.symm e)).mp
+          (by change undirTriHasEdge G t₁ (eEq (eEq.symm e)); simpa only [Equiv.apply_symm_apply] using he1)
+      have h2' : (eEq.symm e).1 ∈ DATG.Targets.Tuza.UndirectedFrontier.triEdges t₂ :=
+        (undirTriHasEdge_sym2_iff G t₂ (eEq.symm e)).mp
+          (by change undirTriHasEdge G t₂ (eEq (eEq.symm e)); simpa only [Equiv.apply_symm_apply] using he2)
+      exact Finset.disjoint_left.mp (hP.2 t₁ h1 t₂ h2 hne) h1' h2'
+  have hneS : S.Nonempty := ⟨0, ∅, Finset.empty_subset H, fun _ h => absurd h (Finset.notMem_empty _), rfl⟩
+  have hbddS : BddAbove S := by
+    refine ⟨Fintype.card (UndirTri G), ?_⟩
+    rintro k ⟨P, _, _, rfl⟩
+    exact Finset.card_le_univ P
+  change sSup S = DATG.Targets.Tuza.UndirectedFrontier.nuUndir G H
+  apply le_antisymm
+  · refine csSup_le hneS ?_
+    rintro k ⟨P, hPH, hP, rfl⟩
+    exact DATG.Targets.Tuza.UndirectedFrontier.card_le_nuUndir ((hpack_iff P).mp ⟨hPH, hP⟩)
+  · obtain ⟨P, hP, hcard⟩ :=
+      DATG.Targets.Tuza.UndirectedFrontier.exists_max_undirTriPacking G H
+    rw [← hcard]
+    have h' := (hpack_iff P).mpr hP
+    exact le_csSup hbddS ⟨P, h'.1, h'.2, rfl⟩
+
+private lemma isDirWalk_iff_cov {V : Type u} {D : Digraph V} :
+    ∀ {c : List V}, D.IsDirWalk c ↔ DATG.Core.DirectedConnectivity.IsDirWalk (toCov D) c
+  | [] => Iff.rfl
+  | [_] => Iff.rfl
+  | _ :: _ :: _ => and_congr Iff.rfl isDirWalk_iff_cov
+
+private lemma isDirCycle_iff_cov {V : Type u} {D : Digraph V} {c : List V} :
+    D.IsDirCycle c ↔ DATG.Core.DirectedConnectivity.IsDirCycle (toCov D) c := by
+  unfold Digraph.IsDirCycle DATG.Core.DirectedConnectivity.IsDirCycle
+  exact exists_congr fun _ => and_congr Iff.rfl (and_congr isDirWalk_iff_cov Iff.rfl)
+
+private lemma fasNum_toCov {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V) :
+    D.fasNum = DATG.Core.FeedbackArcDeficit.fasNum (toCov D) := by
+  unfold Digraph.fasNum DATG.Core.FeedbackArcDeficit.fasNum
+  congr 1
+  ext k
+  refine exists_congr fun F => and_congr ?_ Iff.rfl
+  unfold Digraph.IsFeedbackArcSet DATG.Core.FeedbackArcDeficit.IsFeedbackArcSet
+    DATG.Core.FeedbackArcDeficit.IsAcyclic
+  refine forall_congr' fun c => not_congr ?_
+  have hdel : toCov (D.deleteArcs F) = DATG.Core.FeedbackArcDeficit.deleteArcs (toCov D) F := rfl
+  rw [← hdel]
+  exact isDirCycle_iff_cov
+
+private lemma nonEdgeCount_toCov {V : Type u} [Fintype V] [_inst : DecidableEq V] (D : Digraph V) :
+    D.nonEdgeCount = DATG.Core.FeedbackArcDeficit.nonEdgeCount (toCov D) := by
+  obtain rfl : _inst = Classical.decEq V := Subsingleton.elim _ _
+  unfold Digraph.nonEdgeCount DATG.Core.FeedbackArcDeficit.nonEdgeCount
+  symm
+  refine Finset.card_bij (fun e _ => e.toFinset) ?_ ?_ ?_
+  · intro e he
+    induction e using Sym2.ind with | _ a b =>
+    have hne := (DATG.Core.FeedbackArcDeficit.mem_nonEdgePairs_mk (D := toCov D)).mp he
+    have hto : (s(a, b) : Sym2 V).toFinset = {a, b} := by
+      ext x; simp [Sym2.mem_toFinset, Sym2.mem_iff]
+    rw [Finset.mem_filter, Finset.mem_powersetCard, hto]
+    refine ⟨⟨Finset.subset_univ _, Finset.card_pair hne.1⟩, fun u hu v hv => ?_⟩
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hu hv
+    rcases hu with rfl | rfl <;> rcases hv with rfl | rfl
+    · exact D.loopless _
+    · exact hne.2.1
+    · exact hne.2.2
+    · exact D.loopless _
+  · intro e₁ _ e₂ _ hEq
+    ext x
+    rw [← Sym2.mem_toFinset, ← Sym2.mem_toFinset, hEq]
+  · intro s hs
+    rw [Finset.mem_filter, Finset.mem_powersetCard] at hs
+    obtain ⟨⟨_, hcard⟩, hno⟩ := hs
+    obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp hcard
+    refine ⟨s(a, b), ?_, ?_⟩
+    · rw [DATG.Core.FeedbackArcDeficit.mem_nonEdgePairs_mk]
+      exact ⟨hab, hno a (by simp) b (by simp), hno b (by simp) a (by simp)⟩
+    · ext x; simp [Sym2.mem_toFinset, Sym2.mem_iff]
+
+private lemma fracCliqueCover_eq_datg {V : Type*} [Fintype V] [inst : DecidableEq V]
+    (G : SimpleGraph V) :
+    fracCliqueCover G = DATG.Core.LovaszTheta.fracCliqueCover G := by
+  obtain rfl : inst = Classical.decEq V := Subsingleton.elim _ _
+  unfold fracCliqueCover DATG.Core.LovaszTheta.fracCliqueCover DATG.Core.LovaszTheta.IsFracCliqueCover
+  congr 1
+  ext s
+  refine exists_congr fun y => ?_
+  tauto
+
 end Bridges
 
-/-! ## Flagship Challenge Theorems (28) — Complete Kernel-Verified Proofs -/
+/-! ## Flagship Challenge Theorems (36) — Complete Kernel-Verified Proofs -/
 
 /-- **1. Caccetta–Häggkvist Upper Half-Plane & First Subdiagonal (All `q ≥ 1`, `1 ≤ d ≤ q + 1`):**
 every finite nonempty `q`-cycle-free digraph with minimum out-degree `≥ d` satisfies
@@ -1019,11 +1343,284 @@ theorem nl_nonplanar_maxDeg_le_five_weighted_dag
     rw [← Finset.sum_div, le_div_iff₀ hsum_pos] at hS_wt
     linarith
 
+/-- **29. Chudnovsky–Seymour–Sullivan Theorem (2008):**
+every finite triangle-free oriented graph (`IsQFree 3`) with at least one non-adjacent vertex pair
+(`0 < D.nonEdgeCount`) satisfies `D.fasNum < D.nonEdgeCount` (`β(D) < γ(D)`). -/
+theorem css_triangle_free_fas_lt_nonEdge
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (hQ : D.IsQFree 3) (hne : 0 < D.nonEdgeCount) :
+    D.fasNum < D.nonEdgeCount := by
+  rw [nonEdgeCount_toCov] at hne
+  rw [fasNum_toCov, nonEdgeCount_toCov]
+  exact DATG.Core.FeedbackArcDeficit.qFree3_fas_lt_nonEdgeCount (qFree_toCov hQ) hne
+
+/-- **30. Lovász Sandwich Inequality & Exact Pentagon Capacity (`ϑ(C₅) = √5 < 5/2`):**
+for every finite simple graph `G`, `α(G) ≤ ϑ(G) ≤ χ̄_f(G) ≤ χ̄(G)`, and for the 5-cycle `C₅`,
+`ϑ(C₅) = √5 < 5 / 2 = χ̄_f(C₅)`. -/
+theorem lovasz_sandwich_and_c5_theta :
+    (∀ {V : Type u} [Fintype V] (G : SimpleGraph V),
+      (indepNum G : ℝ) ≤ lovaszTheta G ∧
+      lovaszTheta G ≤ fracCliqueCover G ∧
+      fracCliqueCover G ≤ (cliqueCover G : ℝ)) ∧
+    (lovaszTheta graphC5 = Real.sqrt 5 ∧
+      lovaszTheta graphC5 < (5 / 2 : ℝ) ∧
+      fracCliqueCover graphC5 = (5 / 2 : ℝ)) := by
+  refine ⟨fun {V} _ G => ?_, ?_⟩
+  · let : DecidableEq V := Classical.decEq V
+    rw [fracCliqueCover_eq_datg G]
+    exact DATG.Core.LovaszTheta.lovasz_sandwich G
+  · have hc5_eq : graphC5 = DATG.Core.LovaszTheta.graphC5 := by ext i j; rfl
+    have htheta : lovaszTheta graphC5 = Real.sqrt 5 := by
+      rw [hc5_eq]
+      exact DATG.Core.LovaszTheta.lovaszTheta_C5_eq_sqrt_five
+    have hfcc : fracCliqueCover graphC5 = (5 / 2 : ℝ) := by
+      rw [fracCliqueCover_eq_datg graphC5, hc5_eq]
+      exact DATG.Core.LovaszTheta.fracCliqueCover_C5_eq_five_halves
+    have hlt : lovaszTheta graphC5 < (5 / 2 : ℝ) := by
+      rw [← hfcc, fracCliqueCover_eq_datg graphC5, hc5_eq]
+      exact DATG.Core.LovaszTheta.lovaszTheta_C5_lt_fracCliqueCover_C5
+    exact ⟨htheta, hlt, hfcc⟩
+
+/-- **31. Planar 5-Choosability (Thomassen 1994), Galvin's Theorem (`χ'_ℓ = Δ`), & Dinitz's Conjecture:**
+every finite planar combinatorial map is `5`-choosable, every finite bipartite simple graph of
+maximum degree `≤ Δ` is `Δ`-list-edge-colorable, and every `n × n` grid with lists of size `≥ n`
+admits a proper list coloring. -/
+theorem planar_five_choosable_and_galvin_dinitz :
+    (∀ {D : Type u} [Fintype D] (M : CombMap D), M.IsPlanar →
+      ∀ {C : Type u} (L : M.Vertex → Finset C), (∀ v : M.Vertex, 5 ≤ (L v).card) →
+      HasListColoring M.toSimpleGraph L) ∧
+    (∀ {V C : Type u} [Fintype V] (G : SimpleGraph V) (Δ : ℕ),
+      (∃ φ : V → Bool, ∀ u v : V, G.Adj u v → φ u ≠ φ v) →
+      (∀ v : V, (Finset.univ.filter fun u : V => G.Adj v u).card ≤ Δ) →
+      ∀ (L : UndirEdge G → Finset C), (∀ e : UndirEdge G, Δ ≤ (L e).card) →
+      ∃ c : UndirEdge G → C,
+        (∀ e : UndirEdge G, c e ∈ L e) ∧
+        ∀ e₁ e₂ : UndirEdge G, e₁ ≠ e₂ → (∃ v : V, v ∈ e₁.1 ∧ v ∈ e₂.1) → c e₁ ≠ c e₂) ∧
+    (∀ {C : Type u} (n : ℕ) (L : Fin n → Fin n → Finset C),
+      (∀ i j : Fin n, n ≤ (L i j).card) →
+      ∃ f : Fin n → Fin n → C,
+        (∀ i j : Fin n, f i j ∈ L i j) ∧
+        (∀ i j₁ j₂ : Fin n, j₁ ≠ j₂ → f i j₁ ≠ f i j₂) ∧
+        (∀ i₁ i₂ j : Fin n, i₁ ≠ i₂ → f i₁ j ≠ f i₂ j)) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro D _ M hP C L hL
+    let : DecidableEq D := Classical.decEq D
+    let : DecidableEq C := Classical.decEq C
+    let M' : DATG.Core.PlanarDuality.CombMap D :=
+      { α := M.α, σ := M.σ, α_invol := M.α_invol, α_ne := M.α_ne }
+    have hP' : M'.IsPlanarMap := by
+      unfold DATG.Core.PlanarDuality.CombMap.IsPlanarMap
+        DATG.Core.PlanarDuality.CombMap.eulerChar
+        DATG.Core.PlanarDuality.CombMap.numVertices
+        DATG.Core.PlanarDuality.CombMap.numEdges
+        DATG.Core.PlanarDuality.CombMap.numFaces
+        DATG.Core.PlanarDuality.CombMap.numComps
+        DATG.Core.PlanarDuality.numOrbits
+      have hV : Fintype.card (DATG.Core.PlanarDuality.Orbit M'.σ) =
+          Fintype.card (Quotient (permOrbitSetoid M.σ)) :=
+        Fintype.card_congr (Equiv.refl _)
+      have hE : Fintype.card (DATG.Core.PlanarDuality.Orbit M'.α) =
+          Fintype.card (Quotient (permOrbitSetoid M.α)) :=
+        Fintype.card_congr (Equiv.refl _)
+      have hF : Fintype.card (DATG.Core.PlanarDuality.Orbit M'.φ) =
+          Fintype.card (Quotient (permOrbitSetoid M.φ)) :=
+        Fintype.card_congr (Equiv.refl _)
+      have hC : Fintype.card M'.Comp = Fintype.card (Quotient M.compSetoid) :=
+        Fintype.card_congr (Equiv.refl _)
+      rw [hV, hE, hF, hC]
+      exact hP
+    have h5 := DATG.Core.ListColoring.planar_combMap_five_choosable M' hP'
+    exact h5.hasListColoring_anyType L hL
+  · intro V C _ G Δ hBip hΔ L hL
+    let : DecidableEq V := Classical.decEq V
+    let : DecidableEq C := Classical.decEq C
+    have hΔ' : ∀ v : V, G.degree v ≤ Δ := by
+      intro v
+      have hdeg : G.degree v = (Finset.univ.filter fun u : V => G.Adj v u).card := by
+        rw [SimpleGraph.degree]
+        congr 1
+        ext u
+        simp [SimpleGraph.mem_neighborFinset]
+      rw [hdeg]
+      exact hΔ v
+    let eEq := undirEdgeEquiv G
+    obtain ⟨c', hc'_mem, hc'_adj⟩ :=
+      DATG.Core.ListColoring.bipartite_lineGraph_hasListColoring G Δ hBip hΔ'
+        (fun e => L (eEq e)) (fun e => hL (eEq e))
+    refine ⟨fun e => c' (eEq.symm e), fun e => ?_, fun e₁ e₂ hne ⟨v, hv1, hv2⟩ => ?_⟩
+    · simpa [Equiv.apply_symm_apply] using hc'_mem (eEq.symm e)
+    · apply hc'_adj (eEq.symm e₁) (eEq.symm e₂)
+      refine ⟨fun h => hne (eEq.symm.injective h), v, ?_, ?_⟩
+      · have h1 : e₁.1 = (eEq.symm e₁).1.toFinset := by
+          have := congrArg Subtype.val (Equiv.apply_symm_apply eEq e₁)
+          exact this.symm
+        exact Sym2.mem_toFinset.mp (h1 ▸ hv1)
+      · have h2 : e₂.1 = (eEq.symm e₂).1.toFinset := by
+          have := congrArg Subtype.val (Equiv.apply_symm_apply eEq e₂)
+          exact this.symm
+        exact Sym2.mem_toFinset.mp (h2 ▸ hv2)
+  · intro C n L hL
+    let : DecidableEq C := Classical.decEq C
+    exact DATG.Core.ListColoring.dinitz_latin_square_list_coloring n L hL
+
+/-- **32. Gallai's `A`-Paths Min-Max (1961) & Mader's `S`-Paths Min-Max (1978):**
+for every finite simple graph `G`, both the maximum number of vertex-disjoint `A`-paths and the
+maximum number of vertex-disjoint `S`-paths equal their exact dual partition minima. -/
+theorem gallai_aPaths_and_mader_sPaths_minMax :
+    (∀ {V : Type u} [Fintype V] (G : SimpleGraph V) (A : Finset V),
+      (∀ X : Finset V, maxAPaths G A ≤ gallaiBound G A X) ∧
+      ∃ X : Finset V, maxAPaths G A = gallaiBound G A X) ∧
+    (∀ {V : Type u} [Fintype V] (G : SimpleGraph V) {r : ℕ} (S : Fin r → Finset V),
+      (∀ i j : Fin r, i ≠ j → Disjoint (S i) (S j)) →
+      (∀ P : MaderPartition G S, maxSPaths G S ≤ P.val) ∧
+      ∃ P : MaderPartition G S, maxSPaths G S = P.val) := by
+  refine ⟨?_, ?_⟩
+  · intro V _ G A
+    let : DecidableEq V := Classical.decEq V
+    have hgb : ∀ X : Finset V, gallaiBound G A X = DATG.Core.SPaths.gallaiBound G A X := by
+      intro X
+      unfold gallaiBound DATG.Core.SPaths.gallaiBound
+      congr 1
+      refine Fintype.sum_equiv (Equiv.refl _) _ _ fun C => ?_
+      congr 1
+      unfold DATG.Core.BlossomMatching.compVerts
+      rw [Finset.filter_filter]
+      refine Finset.card_bij (fun x _ => x) ?_ (fun _ _ _ _ h => h) ?_
+      · intro x hx
+        rw [Finset.mem_filter] at hx ⊢
+        exact ⟨Finset.mem_univ x, hx.2⟩
+      · intro x hx
+        rw [Finset.mem_filter] at hx
+        exact ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ x, hx.2⟩, rfl⟩
+    refine ⟨fun X => ?_, ?_⟩
+    · rw [hgb X]
+      exact DATG.Core.SPaths.gallai_aPaths_weak G A X
+    · obtain ⟨X, hX⟩ := DATG.Core.SPaths.gallai_aPaths_minMax G A
+      exact ⟨X, by rw [hgb X]; exact hX⟩
+  · intro V _ G r S hdisj
+    let : DecidableEq V := Classical.decEq V
+    have hisSPath_iff : ∀ p : List V, IsSPath G S p ↔ DATG.Core.SPaths.IsSPath G S p := by
+      intro p
+      unfold IsSPath DATG.Core.SPaths.IsSPath DATG.Core.SPaths.indexedUnion
+      refine exists_congr fun hne =>
+        and_congr Iff.rfl (and_congr Iff.rfl (and_congr Iff.rfl (and_congr Iff.rfl ?_)))
+      refine forall₂_congr fun v _ => ?_
+      simp [Finset.mem_biUnion]
+    have hmax_eq : maxSPaths G S = DATG.Core.SPaths.maxSPaths G S := by
+      unfold maxSPaths DATG.Core.SPaths.maxSPaths DATG.Core.SPaths.HasKDisjointSPaths
+      simp only [hisSPath_iff]
+    have hbd_eq : ∀ U₀ U : Finset V,
+        maderBoundary G S U₀ U =
+          DATG.Core.SPaths.maderBoundary G (DATG.Core.SPaths.indexedUnion S) U₀ U := by
+      intro U₀ U
+      ext v
+      unfold maderBoundary DATG.Core.SPaths.maderBoundary DATG.Core.SPaths.indexedUnion
+      simp [Finset.mem_filter, Finset.mem_biUnion]
+    refine ⟨fun P => ?_, ?_⟩
+    · let P' : DATG.Core.SPaths.MaderPartition G S :=
+        { U₀ := P.U₀
+          parts := P.parts
+          parts_disj := fun U₁ h1 U₂ h2 hne => P.parts_disj U₁ h1 U₂ h2 hne
+          disj_U₀ := P.disj_U₀
+          cover := by
+            ext v
+            simp only [Finset.mem_union, Finset.mem_biUnion, id_eq, Finset.mem_univ, iff_true]
+            exact P.cover v
+          blocks := fun p hp => P.blocks p ((hisSPath_iff p).mpr hp) }
+      have hval : P.val = P'.val := by
+        unfold MaderPartition.val DATG.Core.SPaths.MaderPartition.val
+        congr 1
+        refine Finset.sum_congr rfl fun U _ => ?_
+        rw [hbd_eq]
+      rw [hmax_eq, hval]
+      exact DATG.Core.SPaths.mader_sPaths_weak G hdisj P'
+    · obtain ⟨P', hP'⟩ := DATG.Core.SPaths.mader_sPaths_minMax G hdisj
+      let P : MaderPartition G S :=
+        { U₀ := P'.U₀
+          parts := P'.parts
+          parts_disj := fun U₁ h1 U₂ h2 hne => P'.parts_disj h1 h2 hne
+          disj_U₀ := P'.disj_U₀
+          cover := fun v => by
+            have hv : v ∈ P'.U₀ ∪ P'.parts.biUnion id := by rw [P'.cover]; exact Finset.mem_univ v
+            simpa [Finset.mem_union, Finset.mem_biUnion] using hv
+          blocks := fun p hp => P'.blocks p ((hisSPath_iff p).mp hp) }
+      have hval : P.val = P'.val := by
+        unfold MaderPartition.val DATG.Core.SPaths.MaderPartition.val
+        congr 1
+        refine Finset.sum_congr rfl fun U _ => ?_
+        rw [hbd_eq]
+      exact ⟨P, by rw [hmax_eq, hval, hP']⟩
+
+/-- **33. Bermond–Thomassen `k = 3` (Lichiardopol–Pór–Sereni 2009, Digons Allowed):**
+every finite nonempty digraph with `∀ v, 5 ≤ D.outDeg v` has `3` vertex-disjoint directed cycles. -/
+theorem bt_bermond_thomassen_k3
+    {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] (D : Digraph V)
+    (hdeg : ∀ v : V, 5 ≤ D.outDeg v) :
+    D.HasKDisjointDirCycles 3 :=
+  hasKDisjointDirCycles_of_bt (DATG.Targets.BT.ExactK3.bermond_thomassen_k3 (toCov D) hdeg)
+
+/-- **34. Global Unconditional `K₄`-Free Undirected Tuza (`59τ ≤ 153ν`):**
+every finite `K₄`-free simple graph `G` satisfies `59 * tauUndir G ≤ 153 * nuUndir G`. -/
+theorem tuza_undirected_k4_free_global_153_59
+    {V : Type u} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    (hk4 : IsK4Free G) :
+    59 * tauUndir G ≤ 153 * nuUndir G := by
+  rw [tauUndir_eq_datg, nuUndir_eq_datg]
+  exact DATG.Targets.Tuza.K4FreeGlobalFiftyNine.k4Free_global_tuza_153_59 (isK4Free_toCliqueFree hk4)
+
+/-- **35. Unconditional Cap-3 `K₄`-Free Undirected Tuza (`19τ ≤ 41ν`):**
+every cap-3 triangle family `H` in a finite `K₄`-free simple graph `G` satisfies
+`19 * tauUndirOn G H ≤ 41 * nuUndirOn G H`. -/
+theorem tuza_undirected_k4_free_cap3_41_19
+    {V : Type u} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    (hk4 : IsK4Free G) (H : Finset (UndirTri G))
+    (hcap : ∀ e : UndirEdge G, (H.filter fun t => undirTriHasEdge G t e).card ≤ 3) :
+    19 * tauUndirOn G H ≤ 41 * nuUndirOn G H := by
+  rw [tauUndirOn_eq_datg, nuUndirOn_eq_datg]
+  have hcap' : DATG.Targets.Tuza.UndirectedFrontier.UndirMultCap G H 3 := by
+    intro e
+    by_cases he : e ∈ G.edgeFinset
+    · let eEq := undirEdgeEquiv G
+      have hfilt : (H.filter fun t => e ∈ DATG.Targets.Tuza.UndirectedFrontier.triEdges t) =
+          H.filter fun t => undirTriHasEdge G t (eEq ⟨e, he⟩) := by
+        ext t
+        simp only [Finset.mem_filter, and_congr_right_iff]
+        intro _
+        exact (undirTriHasEdge_sym2_iff G t ⟨e, he⟩).symm
+      unfold DATG.Targets.Tuza.UndirectedFrontier.undirEdgeMult
+      rw [hfilt]
+      exact hcap (eEq ⟨e, he⟩)
+    · have hemp : H.filter (fun t => e ∈ DATG.Targets.Tuza.UndirectedFrontier.triEdges t) = ∅ := by
+        ext t
+        simp only [Finset.mem_filter, Finset.notMem_empty, iff_false, not_and]
+        intro _ hmem
+        exact he (DATG.Targets.Tuza.UndirectedFrontier.triEdges_subset_edgeFinset t hmem)
+      unfold DATG.Targets.Tuza.UndirectedFrontier.undirEdgeMult
+      rw [hemp, Finset.card_empty]
+      omega
+  exact DATG.Targets.Tuza.UndirectedCapThreeAndRounding.k4Free_cap3_unconditional_tuza_41_19
+    (isK4Free_toCliqueFree hk4) hcap'
+
+/-- **36. Universal Weighted All-`q` Caccetta–Häggkvist (`100 q δ ≤ 127 W`, All `q ≥ 2`):**
+for every `q ≥ 2`, every finite `q`-cycle-free digraph `D`, and every nonnegative vertex weight
+`w : V → ℝ` with positive total weight `W = ∑ v, w v > 0` and weighted out-degree `≥ δ` on the
+support of `w`, `100 * q * δ ≤ 127 * ∑ v, w v`. -/
+theorem ch_universal_weighted_allQ_127_100
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V) {q : ℕ}
+    (hq : 2 ≤ q) (hQ : D.IsQFree q) {w : V → ℝ}
+    (hw : ∀ v : V, 0 ≤ w v) (hW : 0 < ∑ v : V, w v) {δ : ℝ}
+    (hdeg : ∀ v : V, 0 < w v → δ ≤ D.wOutDeg w v) :
+    100 * (q : ℝ) * δ ≤ 127 * ∑ v : V, w v :=
+  (DATG.Targets.CH.IrregularFibersAndRecurrence.ch_universal_weighted_127_100 hq (toCov D)
+    (qFree_toCov hQ) hw hW).1 δ fun v hv => by
+      rw [wOutDeg_toCov]
+      exact hdeg v hv
+
 end Challenge
 
 namespace DATG.ChallengeSolutions
 
-/-- Confirmation sentinel witnessing that all twenty-eight flagship `Challenge` theorems are kernel-verified. -/
+/-- Confirmation sentinel witnessing that all thirty-six flagship `Challenge` theorems are kernel-verified. -/
 theorem challenge_solutions_loaded : True := trivial
 
 end DATG.ChallengeSolutions

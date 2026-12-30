@@ -47,12 +47,19 @@ import DATG.Core.MapContraction
 import DATG.Core.LinearTripleNibble
 import DATG.Core.HypergraphNeighborhoodPacking
 import DATG.Core.Discharging
+import DATG.Core.FeedbackArcDeficit
+import DATG.Core.AcyclicPlanarColoring
+import DATG.Core.ListColoring
+import DATG.Core.LovaszTheta
+import DATG.Core.SPaths
+import DATG.Core.StationaryReset
+import DATG.Core.VariablePriceBalls
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (48 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (55 Purified Engines + Bridges)
 
-Unified root aggregator importing all forty-eight maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all fifty-five maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic` and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
 `[propext, Classical.choice, Quot.sound]`).
@@ -414,7 +421,61 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     (`IsHomHereditary`, `revMap`, `simplify_planar_map`, `planar_vacatedDisk_quotient`,
     `triangulation_ring_step`, & `simple_dicycle_dual_dicut_separation`) built on `PlanarDuality`
     and `MapContraction`.
-49. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
+49. `DATG.Core.FeedbackArcDeficit`: Feedback arc sets, topological orderings, non-edge deficits,
+    weighted & unweighted triangle-free feedback-arc bounds (`qFree3_vertexWeighted_fas_le_nonEdgeWeight`,
+    `qFree3_vertexWeighted_fas_lt_nonEdgeWeight`, `qFree3_fas_lt_nonEdgeCount`, asymmetric bilinear
+    `qFree3_asymmetricWeighted_fas_le_orderedNonEdge`), sharp bipartite and complete-multipartite
+    half-bounds (`2 * β_w ≤ γ_w`), exact `C_4` and `C_4[T_k]` blow-up sharpness, and bridges to
+    `StationaryQuadratic` and `CyclePacking` (`tauFasStar_eq_nuArcCycStar`,
+    `qFree3_minOutDeg_le_fasNum_le_nonEdgeCount`).
+50. `DATG.Core.AcyclicPlanarColoring`: Undirected acyclic colorings (`IsAcyclicColoring`,
+    `HasAcyclicColoring`), bichromatic-cycle equivalence, clique-separator gluing, two-vertex
+    identification, universal orientation bridges (`⌈k/2⌉`-dicoloring, random DAG marginal `2/k`,
+    fractional acyclic cover `k/2`), forests / partial `k`-trees / `K₄`-minor-free / subcubic
+    acyclic `4`-coloring, sparse MAD discharging (`mad_lt_eight_thirds_hasAcyclicThreeColoring`,
+    `mad_lt_three_hasAcyclicFourColoring`), girth-`≥ 8` planar acyclic `3`-coloring & girth-`≥ 6`
+    planar acyclic `4`-coloring, and unconditional planar acyclic `8`-coloring on every finite planar
+    `CombMap` (`planar_combMap_hasAcyclicEightColoring`, `planar_combMap_oriented_hasDirectedAcyclicFourColoring`).
+51. `DATG.Core.ListColoring`: General list coloring, choosability, degeneracy, and directed acyclic
+    list coloring, Galvin's kernel-perfect list-coloring theorem (`hasListColoring_of_kernelPerfect_outDeg_lt`),
+    Gale–Shapley stable matching (`exists_stable_matching`), König bipartite edge coloring, Galvin's
+    Theorem (`bipartite_lineGraph_hasListColoring`, `χ'_ℓ = Δ`) and Dinitz's Conjecture
+    (`dinitz_latin_square_list_coloring`), barycentric triangulation and cycle-cut submap surgery,
+    Thomassen's near-triangulation theorem (`planar_nearTriangulation_listColorable`), unconditional
+    Planar `5`-Choosability on every finite planar `CombMap` (`planar_combMap_five_choosable`), and
+    planar girth-`5` `4`-choosability / girth-`6` & bipartite `3`-choosability.
+52. `DATG.Core.LovaszTheta`: Real PSD Gram factorization, orthonormal representations and handle
+    functional `lovaszTheta`, self-contained Strong SDP Duality (`lovaszTheta_strong_duality`:
+    `ϑ_primal = ϑ = ϑ_dual`), complete Lovász Sandwich Theorem (`lovasz_sandwich`:
+    `α(G) ≤ ϑ(G) ≤ χ̄_f(G) ≤ χ̄(G)`), hypergraph conflict-graph bridge
+    (`hypergraph_nu_le_lovaszTheta_le_nuStar`), strong-product multiplicativity
+    (`lovaszTheta_strongProd`), Shannon capacity upper bound (`shannonCapacity_le_lovaszTheta`),
+    exact 3D algebraic Lovász umbrella pentagon theorem (`lovaszTheta_C5_eq_sqrt_five`,
+    `shannonCapacity_C5_eq_sqrt_five`, `C5_strict_sandwich`: `2 < √5 < 5/2`), Hoffman spectral bound
+    (`lovaszTheta_le_hoffman_of_regular`), and Schrijver's `ϑ'(G)` (`schrijverTheta_strong_duality`,
+    `schrijverTheta_C5_eq_sqrt_five`).
+53. `DATG.Core.SPaths`: Simple `A`-paths and deterministic partial-involution orbits, Gallai's
+    `A`-Paths Min-Max Theorem (1961) via Tutte–Berge (`gallai_aPaths_weak`, `gallai_aPaths_minMax`),
+    Mader's `S`-Paths Min-Max Theorem (1978) via Schrijver's potential induction (`mader_sPaths_weak`,
+    `mader_sPaths_minMax`, `mader_singleton_gallai_collapse`, `mader_r2_menger_collapse`), and
+    directed vertex-disjoint cycle-packing primitives (`dirCyclePackNum_eq_sum_sccs`, out-pruned
+    arc contraction, digon matching bounds, induced cycle extraction, and arc-dominated cycle
+    theorems `arcDominated_three_disjoint_of_no_arc_to_induced`).
+54. `DATG.Core.StationaryReset`: Exact `U_1, U_2` sign-to-load-floor identities
+    (`u1_nonneg_implies_sigma_ge_one`, `u2_nonneg_implies_sigma_ge_one`), arbitrary-cut entrance
+    covariance and Kac–Poisson `1 - C` reward leveling, geometric-reset Markov chains
+    (`existsUnique_geometric_reset_law`, `geometric_reset_variance_identity`,
+    `geometric_reset_variance_damping_bound`), explicit 8-vertex refutation of squared reset damping
+    (`squared_reset_damping_refuted_eight`), and all-`q ≥ 3` irregular-fiber lexicographic
+    substitution stationary concentration (`irregular_fiber_stationary_concentration`).
+55. `DATG.Core.VariablePriceBalls`: Variable-toll shortest internal paths (`HasCycleTollGe`,
+    `minInternalToll_opposite_ge`), finite breakpoint exponential residence-time integration
+    (`variable_residence_integral_bound`), `20×` sharpened weighted `1/5` price-variance inequality
+    with diagonal correction (`variable_price_variance_one_fifth`), independent vertex-toll
+    contraction (`independent_vertex_toll_contraction`: `(g - 4√g) δ ≤ ∑ w_i λ_i`), and small-price
+    toll bound with exact leading-constant sharpness (`small_price_toll_bound`,
+    `small_price_leading_constant_sharp`).
+56. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
     `HoleRotation`, `Coverage`, `CutFlow.MultiDigraph`, `DirectedConnectivity.CapDigraph`,
     `PlanarDuality.OrientedCombMap`, underlying `SimpleGraph`s, vertex-transitivity, and directed
     girth / `QFree`, plus the four-engine fusion proof of Alon–Tarsi (1992) Planar Bipartite
@@ -423,7 +484,7 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all forty-eight purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all fifty-five purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

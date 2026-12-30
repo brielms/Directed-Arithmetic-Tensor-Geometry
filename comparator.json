@@ -29,6 +29,14 @@
     "Challenge.snc_eulerian_sullivan_all_deg",
     "Challenge.es_qk_indegree_le_six_926_1785",
     "Challenge.es_qk_indegree_le_seven_5040_9071",
-    "Challenge.nl_nonplanar_maxDeg_le_five_weighted_dag"
+    "Challenge.nl_nonplanar_maxDeg_le_five_weighted_dag",
+    "Challenge.css_triangle_free_fas_lt_nonEdge",
+    "Challenge.lovasz_sandwich_and_c5_theta",
+    "Challenge.planar_five_choosable_and_galvin_dinitz",
+    "Challenge.gallai_aPaths_and_mader_sPaths_minMax",
+    "Challenge.bt_bermond_thomassen_k3",
+    "Challenge.tuza_undirected_k4_free_global_153_59",
+    "Challenge.tuza_undirected_k4_free_cap3_41_19",
+    "Challenge.ch_universal_weighted_allQ_127_100"
   ]
 }
