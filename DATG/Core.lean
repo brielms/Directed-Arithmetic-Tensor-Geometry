@@ -54,12 +54,15 @@ import DATG.Core.LovaszTheta
 import DATG.Core.SPaths
 import DATG.Core.StationaryReset
 import DATG.Core.VariablePriceBalls
+import DATG.Core.AcyclicExchange
+import DATG.Core.IncidenceMoments
+import DATG.Core.WeightedRectangles
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (55 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (58 Purified Engines + Bridges)
 
-Unified root aggregator importing all fifty-five maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all fifty-eight maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic` and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
 `[propext, Classical.choice, Quot.sound]`).
@@ -475,7 +478,22 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     contraction (`independent_vertex_toll_contraction`: `(g - 4√g) δ ≤ ∑ w_i λ_i`), and small-price
     toll bound with exact leading-constant sharpness (`small_price_toll_bound`,
     `small_price_leading_constant_sharp`).
-56. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
+56. `DATG.Core.AcyclicExchange`: Asymmetric subrelations and induced acyclicity partitions,
+    parent deletion, unique-parent injectivity, prioritized tie-break preservation, path
+    compression with exceptional roots (`(4/9, 1/9)` and `1/4` lifts), indegree-`≤ 1` cycle
+    decomposition, and pointwise two-count second-hit bonuses.
+57. `DATG.Core.IncidenceMoments`: Common-index second factorial moments, shortcut-surplus
+    identity, parallel-nonadjacent `3 δ⁺ + 1 ≤ |V|`, opposite-diagonal harmonic incidence bounds,
+    global unconditional weighted feedback-arc bound `15 β_w ≤ 11 γ_w`, `QFree(4)`
+    `2 β_w ≤ (3 - √5) γ_w`, correlated fair-sign pivot `2 β_w ≤ γ_w` + order-`15` strict
+    separation, unique-square exact load floor and rigidity, and non-edge `LovaszTheta` bounds.
+58. `DATG.Core.WeightedRectangles`: Tournament weighted-rectangle and boundary duality
+    (`RespectsCuts ↔ RespectsBoundary`), king-support forcing, minimax extraction from
+    `TwoRelationIneq`, exact substitution product law and unbounded `3^k` minimum-support
+    constructions (orders `6^k` and unit-weight `45^k`), unconditional equilibrium duality,
+    top-SCC reduction, regular-top-SCC and `|S₁| ≤ 5` split dominance, certified obstructions,
+    and tight-vertex second-witness perturbation.
+59. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
     `HoleRotation`, `Coverage`, `CutFlow.MultiDigraph`, `DirectedConnectivity.CapDigraph`,
     `PlanarDuality.OrientedCombMap`, underlying `SimpleGraph`s, vertex-transitivity, and directed
     girth / `QFree`, plus the four-engine fusion proof of Alon–Tarsi (1992) Planar Bipartite
@@ -484,7 +502,7 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all fifty-five purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all fifty-eight purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

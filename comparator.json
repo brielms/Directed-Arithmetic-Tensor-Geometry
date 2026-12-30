@@ -37,6 +37,14 @@
     "Challenge.bt_bermond_thomassen_k3",
     "Challenge.tuza_undirected_k4_free_global_153_59",
     "Challenge.tuza_undirected_k4_free_cap3_41_19",
-    "Challenge.ch_universal_weighted_allQ_127_100"
+    "Challenge.ch_universal_weighted_allQ_127_100",
+    "Challenge.es_qk_delta_le_six_exact_half",
+    "Challenge.planar_zero4CT_bipartite_three_sevenths_and_qk_four_sevenths",
+    "Challenge.css_global_weighted_eleven_fifteenths_and_qfree4",
+    "Challenge.ch3_parallel_nonadj_three_outdeg_le",
+    "Challenge.tuza_fractional_eight_fifths_k4free_and_oriented",
+    "Challenge.bt_allK_mad_lt_fourteen_and_k4_digon",
+    "Challenge.bt_fractional_gap_exact_integral_rounding",
+    "Challenge.nl_delta_le_six_below_five_halves_and_delta_four_two_dichoosable"
   ]
 }

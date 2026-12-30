@@ -27,6 +27,8 @@ import DATG.Targets.ES.LocalPaletteAndTwoFoldPlanar
 import DATG.Targets.ES.UnconditionalSixReselection
 import DATG.Targets.ES.TwoFoldThresholdPlanar
 import DATG.Targets.ES.RescuedSixColorAndGlobalSix
+import DATG.Targets.ES.DeltaSixExactHalf
+import DATG.Targets.ES.ZeroFourCTPlanarThreeSevenths
 import DATG.Targets.Woodall
 import DATG.Targets.Woodall.ExactK3
 import DATG.Targets.Woodall.Rank4And5
@@ -40,6 +42,7 @@ import DATG.Targets.NL.MarkedFaces
 import DATG.Targets.NL.MarkedRegions
 import DATG.Targets.NL.HereditaryAndC4Free
 import DATG.Targets.NL.TightCoreAndOrderBounds
+import DATG.Targets.NL.DeltaSixBelowFiveHalvesAndAcyclicSeven
 import DATG.Targets.Tuza
 import DATG.Targets.Tuza.OrientedTuzaThreeHalves
 import DATG.Targets.Tuza.DirectedBooks
@@ -57,10 +60,13 @@ import DATG.Targets.Tuza.PotentialRoundingFortyTwo
 import DATG.Targets.Tuza.InterfaceCoupledNibble
 import DATG.Targets.Tuza.UndirectedCapThreeAndRounding
 import DATG.Targets.Tuza.K4FreeGlobalFiftyNine
+import DATG.Targets.Tuza.FractionalEightFifths
 import DATG.Targets.SNC
 import DATG.Targets.SNC.TwoSeymourAndSullivan
 import DATG.Targets.BT
 import DATG.Targets.BT.ExactK3
+import DATG.Targets.BT.AllKSevenAndHighGirth
+import DATG.Targets.BT.FractionalGapRigidity
 
 /-!
 # DATG.Targets — Extensible Registry of Target Problems & Domains

@@ -18,7 +18,7 @@ import Mathlib.Order.Lattice.Nat
 /-!
 # DATG Flagship Challenge Specification (Pure Mathlib Statements Only)
 
-Standalone, statement-only specification of **36 flagship theorems** verified by the `DATG` library,
+Standalone, statement-only specification of **44 flagship theorems** verified by the `DATG` library,
 expressed exclusively in minimal, textbook pure-Mathlib primitives with **zero `DATG` imports**.
 
 An independent Lean 4.35 kernel comparator (`tools/verify_comparator.lean` + `comparator.json`)
@@ -367,7 +367,117 @@ noncomputable def MaderPartition.val {V : Type u} [Fintype V] {G : SimpleGraph V
     {S : Fin r → Finset V} (P : MaderPartition G S) : ℕ :=
   P.U₀.card + ∑ U ∈ P.parts, (maderBoundary G S P.U₀ U).card / 2
 
-/-! ## Flagship Challenge Theorems (36) -/
+/-- Induced bipartite vertex subset of a simple graph `G`. -/
+def IsBipartiteSubset {V : Type u} (G : SimpleGraph V) (S : Finset V) : Prop :=
+  ∃ col : V → Bool, ∀ u ∈ S, ∀ v ∈ S, G.Adj u v → col u ≠ col v
+
+/-- Maximum cardinality `α_bip(G)` of an induced bipartite subgraph of a finite simple graph `G`. -/
+noncomputable def maxBipartiteInduced {V : Type u} [Fintype V] (G : SimpleGraph V) : ℕ :=
+  ((Finset.univ : Finset V).powerset.filter (IsBipartiteSubset G)).sup Finset.card
+
+/-- Vertex-product-weighted feedback arc set number `β_w(D)`. -/
+noncomputable def Digraph.weightedFAS {V : Type u} (D : Digraph V) (w : V → ℝ) : ℝ :=
+  sInf {r : ℝ | ∃ F : Finset (V × V), D.IsFeedbackArcSet F ∧ r = ∑ e ∈ F, w e.1 * w e.2}
+
+/-- Vertex-product-weighted unordered non-edge deficit `γ_w(D)`. -/
+noncomputable def Digraph.nonEdgeWeight {V : Type u} [Fintype V] (D : Digraph V) (w : V → ℝ) : ℝ :=
+  (1 / 2 : ℝ) * ∑ u : V, ∑ v : V,
+    if u ≠ v ∧ ¬ D.adj u v ∧ ¬ D.adj v u then w u * w v else 0
+
+/-- Every parallel pair of square-middles `(u, v)` sharing a directed-square diagonal `(i, j)`
+is non-adjacent in `D`. -/
+def Digraph.ParallelNonadj {V : Type u} (D : Digraph V) : Prop :=
+  ∀ u v : V, u ≠ v →
+    (∃ i j : V,
+      (∃ a : V, D.adj i a ∧ D.adj a j) ∧
+      (∃ b : V, D.adj j b ∧ D.adj b i) ∧
+      D.adj i u ∧ D.adj u j ∧ D.adj i v ∧ D.adj v j) →
+    ¬ D.adj u v ∧ ¬ D.adj v u
+
+/-- Every parallel pair of square-middles has no directed path of length `1` or `2` in either direction. -/
+def Digraph.ParallelNoShortPath {V : Type u} (D : Digraph V) : Prop :=
+  ∀ u v : V, u ≠ v →
+    (∃ i j : V,
+      (∃ a : V, D.adj i a ∧ D.adj a j) ∧
+      (∃ b : V, D.adj j b ∧ D.adj b i) ∧
+      D.adj i u ∧ D.adj u j ∧ D.adj i v ∧ D.adj v j) →
+    ¬ D.adj u v ∧ ¬ D.adj v u ∧
+      (∀ w : V, ¬ (D.adj u w ∧ D.adj w v)) ∧
+      (∀ w : V, ¬ (D.adj v w ∧ D.adj w u))
+
+/-- Fractional undirected triangle transversal number `τ*(G, H)` restricted to `H`. -/
+noncomputable def tauStarUndirOn {V : Type u} [Fintype V] (G : SimpleGraph V)
+    (H : Finset (UndirTri G)) : ℝ :=
+  sInf {s : ℝ | ∃ x : UndirEdge G → ℝ,
+    (∀ e : UndirEdge G, 0 ≤ x e) ∧
+    (∀ t ∈ H, 1 ≤ ∑ e : UndirEdge G, if undirTriHasEdge G t e then x e else 0) ∧
+    s = ∑ e : UndirEdge G, x e}
+
+/-- Fractional undirected triangle packing number `ν*(G, H)` restricted to `H`. -/
+noncomputable def nuStarUndirOn {V : Type u} [Fintype V] (G : SimpleGraph V)
+    (H : Finset (UndirTri G)) : ℝ :=
+  sSup {s : ℝ | ∃ y : UndirTri G → ℝ,
+    (∀ t : UndirTri G, 0 ≤ y t) ∧
+    (∀ t : UndirTri G, t ∉ H → y t = 0) ∧
+    (∀ e : UndirEdge G, ∑ t ∈ H, (if undirTriHasEdge G t e then y t else 0) ≤ 1) ∧
+    s = ∑ t ∈ H, y t}
+
+/-- Directed-triangle packing number `ν_{C₃}(D, F)` restricted to a subfamily `F`. -/
+noncomputable def nuC3On {V : Type u} [Fintype V] (D : Digraph V) (F : Finset (DirTri D)) : ℕ :=
+  sSup {k : ℕ | ∃ P : Finset (DirTri D), P ⊆ F ∧
+    (∀ t₁ ∈ P, ∀ t₂ ∈ P, t₁ ≠ t₂ → ∀ e : Arc D, ¬ (triHasArc D t₁ e ∧ triHasArc D t₂ e)) ∧
+    P.card = k}
+
+/-- Fractional directed-triangle packing number `ν*_{C₃}(D, F)` restricted to `F`. -/
+noncomputable def nuStarC3On {V : Type u} [Fintype V] (D : Digraph V)
+    (F : Finset (DirTri D)) : ℝ :=
+  sSup {s : ℝ | ∃ y : DirTri D → ℝ,
+    (∀ t : DirTri D, 0 ≤ y t) ∧
+    (∀ t : DirTri D, t ∉ F → y t = 0) ∧
+    (∀ e : Arc D, ∑ t ∈ F, (if triHasArc D t e then y t else 0) ≤ 1) ∧
+    s = ∑ t ∈ F, y t}
+
+/-- Vertex-disjoint directed-cycle packing number `ν_cyc(D)`. -/
+noncomputable def Digraph.vcycNum {V : Type u} (D : Digraph V) : ℕ :=
+  sSup {k : ℕ | D.HasKDisjointDirCycles k}
+
+/-- A feedback vertex set of `D` hitting every simple directed cycle. -/
+def Digraph.IsFVS {V : Type u} (D : Digraph V) (S : Finset V) : Prop :=
+  ∀ c : List V, D.IsDirCycle c → ∃ v ∈ c, v ∈ S
+
+/-- Minimum cardinality `τ_fvs(D)` of a feedback vertex set of `D`. -/
+noncomputable def Digraph.fvsNum {V : Type u} (D : Digraph V) : ℕ :=
+  sInf {k : ℕ | ∃ S : Finset V, D.IsFVS S ∧ S.card = k}
+
+/-- Fractional feedback vertex set / fractional directed-cycle packing value `p*(D) = ν_cyc*(D)`. -/
+noncomputable def Digraph.nuCycStar {V : Type u} [Fintype V] (D : Digraph V) : ℝ :=
+  sInf {s : ℝ | ∃ x : V → ℝ,
+    (∀ v : V, 0 ≤ x v) ∧
+    (∀ c : List V, D.IsDirCycle c → (1 : ℝ) ≤ ∑ v ∈ c.toFinset, x v) ∧
+    s = ∑ v : V, x v}
+
+/-- Explicit degree-only fractional gap threshold `η_d = 1 / (10 d² (1 + 18 d)^{⌊(d+1)/2⌋})`. -/
+noncomputable def btGapEta (d : ℕ) : ℝ :=
+  1 / (10 * (d : ℝ) ^ 2 * (1 + 18 * (d : ℝ)) ^ ((d + 1) / 2))
+
+/-- Fractional acyclic cover of weight at most `θ` (`vecChiF(D) ≤ θ`). -/
+def Digraph.HasFracAcyclicCover {V : Type u} [Fintype V] (D : Digraph V) (θ : ℝ) : Prop :=
+  0 < θ ∧ ∃ x : Finset V → ℝ,
+    (∀ U : Finset V, 0 ≤ x U) ∧
+    (∀ U : Finset V, 0 < x U → D.IsAcyclic U) ∧
+    (∑ U : Finset V, x U ≤ θ) ∧
+    (∀ v : V, 1 ≤ ∑ U ∈ Finset.univ.filter (fun U : Finset V => v ∈ U), x U)
+
+/-- `D` is `k`-dichoosable if every list assignment with `|L v| ≥ k` admits a coloring in which
+every color class induces an acyclic subdigraph of `D`. -/
+def Digraph.IsKDichoosable {V : Type u} (D : Digraph V) (k : ℕ) : Prop :=
+  ∀ (C : Type u) (L : V → Finset C),
+    (∀ v : V, k ≤ (L v).card) →
+    ∃ c : V → C, (∀ v : V, c v ∈ L v) ∧
+      ∀ a : C, ∀ v : V,
+        ¬ Relation.TransGen (fun x y => c x = a ∧ c y = a ∧ D.adj x y) v v
+
+/-! ## Flagship Challenge Theorems (44) -/
 
 /-- **1. Caccetta–Häggkvist Upper Half-Plane & First Subdiagonal (All `q ≥ 1`, `1 ≤ d ≤ q + 1`):**
 every finite nonempty `q`-cycle-free digraph with minimum out-degree `≥ d` satisfies
@@ -703,5 +813,110 @@ theorem ch_universal_weighted_allQ_127_100
     (hw : ∀ v : V, 0 ≤ w v) (hW : 0 < ∑ v : V, w v) {δ : ℝ}
     (hdeg : ∀ v : V, 0 < w v → δ ≤ D.wOutDeg w v) :
     100 * (q : ℝ) * δ ≤ 127 * ∑ v : V, w v := sorry
+
+/-- **37. Full Closure Erdős–Székely `Δ⁻ ≤ 6` (Digons Allowed, Zero `pOrd`):**
+every finite sink-free digraph with `inDeg v ≤ 6` for all `v` (arbitrary digons, unbounded out-degree)
+has a `2`-quasi-kernel `K` with `2 * K.card ≤ Fintype.card V`. -/
+theorem es_qk_delta_le_six_exact_half
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (hsf : D.IsSinkFree) (hΔ : ∀ v : V, D.inDeg v ≤ 6) :
+    ∃ K : Finset V, D.IsQuasiKernel K ∧ 2 * K.card ≤ Fintype.card V := sorry
+
+/-- **38. Global Zero-4CT Planar `H_{7,3}` Bipartite `3/7` & Unconditional `ES-QK` `4/7`:**
+every finite planar combinatorial map has an induced bipartite subgraph covering at least `3/7` of
+its vertices, and every sink-free digraph on it (arbitrary digons, unbounded `Δ⁻`) has a
+`2`-quasi-kernel of size at most `4/7` of its vertices. -/
+theorem planar_zero4CT_bipartite_three_sevenths_and_qk_four_sevenths
+    {Dart : Type u} [Fintype Dart] [DecidableEq Dart] (M : CombMap Dart) (hP : M.IsPlanar) :
+    3 * Fintype.card M.Vertex ≤ 7 * maxBipartiteInduced M.toSimpleGraph ∧
+    ∀ (D : Digraph M.Vertex),
+      (∀ u v : M.Vertex, D.adj u v → M.toSimpleGraph.Adj u v) →
+      D.IsSinkFree →
+      ∃ K : Finset M.Vertex, D.IsQuasiKernel K ∧ 7 * K.card ≤ 4 * Fintype.card M.Vertex := sorry
+
+/-- **39. Global Unconditional Weighted CSS `15 β_w ≤ 11 γ_w`, `QFree(4)` `(3 - √5)/2`, & Correlated `2 β_w ≤ γ_w`:**
+for every finite digraph and every nonnegative vertex weight `w ≥ 0`, `IsQFree 3` implies
+`15 * weightedFAS ≤ 11 * nonEdgeWeight`, `IsQFree 4` implies
+`2 * weightedFAS ≤ (3 - √5) * nonEdgeWeight`, and `IsQFree 3 ∧ ParallelNoShortPath` implies
+`2 * weightedFAS ≤ nonEdgeWeight`. -/
+theorem css_global_weighted_eleven_fifteenths_and_qfree4
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (w : V → ℝ) (hw : ∀ v : V, 0 ≤ w v) :
+    (D.IsQFree 3 → 15 * D.weightedFAS w ≤ 11 * D.nonEdgeWeight w) ∧
+    (D.IsQFree 4 → 2 * D.weightedFAS w ≤ (3 - Real.sqrt 5) * D.nonEdgeWeight w) ∧
+    (D.IsQFree 3 → D.ParallelNoShortPath → 2 * D.weightedFAS w ≤ D.nonEdgeWeight w) := sorry
+
+/-- **40. Parallel-Nonadjacent `CH(3)` (`3 δ⁺ + 1 ≤ |V|`):**
+every finite nonempty triangle-free oriented digraph whose parallel square-middles are nonadjacent
+satisfies `3 * r + 1 ≤ |V|` whenever every vertex has out-degree at least `r`. -/
+theorem ch3_parallel_nonadj_three_outdeg_le
+    {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] (D : Digraph V)
+    (hQ : D.IsQFree 3) (hPN : D.ParallelNonadj) {r : ℕ}
+    (hdeg : ∀ v : V, r ≤ D.outDeg v) :
+    3 * r + 1 ≤ Fintype.card V := sorry
+
+/-- **41. Global Fractional Tuza `5 ν* ≤ 8 ν` (`K₄`-Free & Oriented) and Positive-Support `5 τ ≤ 12 ν`:**
+every selected triangle family in a finite `K₄`-free simple graph and every selected directed-triangle
+family in a finite oriented graph satisfies `5 * ν* ≤ 8 * ν`, and positive-support optimal covers
+in `K₄`-free simple graphs satisfy `5 * τ ≤ 12 * ν`. -/
+theorem tuza_fractional_eight_fifths_k4free_and_oriented :
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] (G : SimpleGraph V),
+      IsK4Free G → ∀ (H : Finset (UndirTri G)),
+      5 * nuStarUndirOn G H ≤ 8 * (nuUndirOn G H : ℝ)) ∧
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V),
+      D.IsOriented → ∀ (F : Finset (DirTri D)),
+      5 * nuStarC3On D F ≤ 8 * (nuC3On D F : ℝ)) ∧
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] (G : SimpleGraph V),
+      IsK4Free G → ∀ (H : Finset (UndirTri G)) (x : UndirEdge G → ℝ),
+      (∀ e : UndirEdge G, 0 ≤ x e) →
+      (∀ t ∈ H, 1 ≤ ∑ e : UndirEdge G, if undirTriHasEdge G t e then x e else 0) →
+      ∑ e : UndirEdge G, x e = tauStarUndirOn G H →
+      (∀ t ∈ H, ∀ e : UndirEdge G, undirTriHasEdge G t e → 0 < x e) →
+      5 * tauUndirOn G H ≤ 12 * nuUndirOn G H) := sorry
+
+/-- **42. All-`k` Bermond–Thomassen (`MAD < 14`) & `k = 4` Digon Closure (Digons Allowed):**
+unconditional all-`k` Bermond–Thomassen whenever every nonempty induced shadow has `< 7 |W|` edges,
+plus `k = 4` Bermond–Thomassen whenever `δ⁺ ≥ 7` and `D` contains at least one digon. -/
+theorem bt_allK_mad_lt_fourteen_and_k4_digon :
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] (D : Digraph V),
+      (∀ W : Finset V, W.Nonempty →
+        ((Finset.univ.powersetCard 2).filter fun e =>
+          e ⊆ W ∧ ∃ u ∈ e, ∃ v ∈ e, u ≠ v ∧ D.adj u v).card < 7 * W.card) →
+      ∀ {k : ℕ}, 1 ≤ k → (∀ v : V, 2 * k - 1 ≤ D.outDeg v) →
+      D.HasKDisjointDirCycles k) ∧
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] (D : Digraph V),
+      (∀ v : V, 7 ≤ D.outDeg v) →
+      (∃ x y : V, D.adj x y ∧ D.adj y x) →
+      D.HasKDisjointDirCycles 4) := sorry
+
+/-- **43. Bermond–Thomassen Fractional Gap Rigidity & Exact Integral Rounding:**
+for every `d ≥ 2`, every finite nonempty digraph with `δ⁺(D) ≥ d` and
+`2 * nuCycStar D ≤ d + 1 + btGapEta d` satisfies `2 * nuCycStar D = d + 1`,
+`vcycNum D = (d + 1) / 2`, and `fvsNum D = d`. -/
+theorem bt_fractional_gap_exact_integral_rounding
+    {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] (D : Digraph V)
+    {d : ℕ} (hd : 2 ≤ d) (hdeg : ∀ v : V, d ≤ D.outDeg v)
+    (hgap : 2 * D.nuCycStar ≤ (d : ℝ) + 1 + btGapEta d) :
+    2 * D.nuCycStar = (d : ℝ) + 1 ∧
+    D.vcycNum = (d + 1) / 2 ∧
+    D.fvsNum = d := sorry
+
+/-- **44. Neumann–Lara `Δ(D) ≤ 6` Below `5/2` (`13545/5419`, Given Proper Dir-Acyclic `5`-Coloring & `4/9` Core) and Unconditional Harutyunyan–Mohar `Δ(D) ≤ 4` `2`-Dichoosability:** -/
+theorem nl_delta_le_six_below_five_halves_and_delta_four_two_dichoosable :
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] (D : Digraph V),
+      D.IsOriented → ∀ (c : V → Fin 5),
+      (∀ u v : V, D.adj u v → c u ≠ c v) →
+      (∀ i j : Fin 5, D.IsAcyclic (Finset.univ.filter fun v : V => c v = i ∨ c v = j)) →
+      (∀ v : V, D.inDeg v + D.outDeg v ≤ 6) →
+      (∀ S : Finset V,
+        S ⊆ Finset.univ.filter (fun v : V =>
+          D.inDeg v + D.outDeg v = 6 ∧
+          3 ≤ ((Finset.univ.filter fun u => D.adj v u).image c).card ∧
+          3 ≤ ((Finset.univ.filter fun u => D.adj u v).image c).card) →
+        ∃ A : Finset V, A ⊆ S ∧ D.IsAcyclic A ∧ (4 / 9 : ℝ) * (S.card : ℝ) ≤ (A.card : ℝ)) →
+      D.HasFracAcyclicCover (13545 / 5419) ∧ (13545 / 5419 : ℝ) < 5 / 2) ∧
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V),
+      D.IsOriented → (∀ v : V, D.inDeg v + D.outDeg v ≤ 4) →
+      D.IsKDichoosable 2) := sorry
 
 end Challenge
