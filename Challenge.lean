@@ -18,11 +18,12 @@ import Mathlib.Analysis.Real.Sqrt
 import Mathlib.GroupTheory.Perm.Cycle.Basic
 import Mathlib.Logic.Relation
 import Mathlib.Order.Lattice.Nat
+import Mathlib.Data.ZMod.Basic
 
 /-!
 # DATG Flagship Challenge Specification (Pure Mathlib Statements Only)
 
-Standalone, statement-only specification of **66 flagship theorems** verified by the `DATG` library,
+Standalone, statement-only specification of **68 flagship theorems** verified by the `DATG` library,
 expressed exclusively in minimal, textbook pure-Mathlib primitives with **zero `DATG` imports**.
 
 An independent Lean 4.35 kernel comparator (`tools/verify_comparator.lean` + `comparator.json`)
@@ -1508,5 +1509,58 @@ theorem oriented_subpacking_twelve_fifths_cover
       (∀ e ∈ C, ∃ t ∈ M, triHasArc D t e) ∧
       (∀ t : DirTri D, ∃ e ∈ C, triHasArc D t e) ∧
       5 * C.card ≤ 12 * M.card := sorry
+
+/-- **67. Universal Intersecting-Triangles Transversal Bound (`ν_Δ ≤ 1 ⇒ τ_Δ ≤ 2`, All `N`):**
+in every finite oriented graph `D` whose directed triangles pairwise share at least one vertex,
+there exists a vertex transversal `S` of size at most `2` hitting every directed triangle of `D`. -/
+theorem intersecting_orientations_triangle_transversal_le_two
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (hOr : D.IsOriented)
+    (hint : ∀ a₁ b₁ c₁ a₂ b₂ c₂ : V,
+      D.adj a₁ b₁ → D.adj b₁ c₁ → D.adj c₁ a₁ →
+      D.adj a₂ b₂ → D.adj b₂ c₂ → D.adj c₂ a₂ →
+      ¬ Disjoint ({a₁, b₁, c₁} : Finset V) {a₂, b₂, c₂}) :
+    ∃ S : Finset V, S.card ≤ 2 ∧
+      ∀ a b c : V, D.adj a b → D.adj b c → D.adj c a → a ∈ S ∨ b ∈ S ∨ c ∈ S := sorry
+
+/-- **68. Universal All-`N` Collapse of `C₁₁(1, 2)` at Girth `≥ 6` (`d⁺(p*) ≥ 11`) & `56`-Vertex
+Sharpness:**
+(i) in every finite digraph `D` of directed girth at least `6` (`IsQFree 5`), any `11`-ring
+`w : ZMod 11 → V` (`w i → w (i+1), w (i+2)`) with `6`-cycles `(w (i-2), s i 0, ..., s i 4)` in
+`I(w i)` whose non-consecutive external `5`-sets pairwise intersect collapses onto a single common
+vertex `p*` dominating all `11` ring vertices (`11 ≤ D.outDeg p*`);
+(ii) there exists an explicit `56`-vertex girth-`6` oriented graph attaining `D.outDeg p* = 11`. -/
+theorem c11_one_two_girth6_universal_collapse :
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V),
+      D.IsQFree 5 →
+      ∀ (w : ZMod 11 → V) (s : ZMod 11 → Fin 5 → V),
+      (∀ i : ZMod 11, D.adj (w i) (w (i + 1)) ∧ D.adj (w i) (w (i + 2))) →
+      (∀ i : ZMod 11, D.adj (w (i - 2)) (s i 0)) →
+      (∀ i : ZMod 11,
+        D.adj (s i 0) (s i 1) ∧ D.adj (s i 1) (s i 2) ∧
+        D.adj (s i 2) (s i 3) ∧ D.adj (s i 3) (s i 4)) →
+      (∀ i : ZMod 11, D.adj (s i 4) (w (i - 2))) →
+      (∀ i : ZMod 11, ∀ k : Fin 5, D.adj (s i k) (w i)) →
+      (∀ i j : ZMod 11, j ≠ i → j ≠ i + 1 → j ≠ i - 1 →
+        ∃ k₁ k₂ : Fin 5, s i k₁ = s j k₂) →
+      Function.Injective w ∧
+      (∀ i : ZMod 11, s i 4 = s (i - 2) 4) ∧
+      ∃ pStar : V, (∀ i : ZMod 11, s i 4 = pStar) ∧
+        (∀ i : ZMod 11, D.adj pStar (w i)) ∧
+        11 ≤ D.outDeg pStar) ∧
+    (∃ (D : Digraph (Fin 56)) (w : ZMod 11 → Fin 56)
+       (s : ZMod 11 → Fin 5 → Fin 56) (pStar : Fin 56),
+      D.IsOriented ∧ D.IsQFree 5 ∧
+      (∀ i : ZMod 11, D.adj (w i) (w (i + 1)) ∧ D.adj (w i) (w (i + 2))) ∧
+      (∀ i : ZMod 11, D.adj (w (i - 2)) (s i 0)) ∧
+      (∀ i : ZMod 11,
+        D.adj (s i 0) (s i 1) ∧ D.adj (s i 1) (s i 2) ∧
+        D.adj (s i 2) (s i 3) ∧ D.adj (s i 3) (s i 4)) ∧
+      (∀ i : ZMod 11, D.adj (s i 4) (w (i - 2))) ∧
+      (∀ i : ZMod 11, ∀ k : Fin 5, D.adj (s i k) (w i)) ∧
+      (∀ i j : ZMod 11, j ≠ i → j ≠ i + 1 → j ≠ i - 1 →
+        ∃ k₁ k₂ : Fin 5, s i k₁ = s j k₂) ∧
+      (∀ i : ZMod 11, s i 4 = pStar) ∧
+      D.outDeg pStar = 11) := sorry
 
 end Challenge

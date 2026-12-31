@@ -4,7 +4,7 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all eighty-two purified
+Re-exports and witnesses headline kernel-verified theorems across all eighty-three purified
 `DATG.Core` engines and all seven populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
 `NL`, `Tuza`, `SNC`, `BT`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
@@ -11738,6 +11738,710 @@ theorem datg_v62_modular_showcase :
    datg_bundle_v61_pure_analytic_bt_and_four_reg,
    datg_bundle_v62_core_stew_engines_and_closures⟩
 
+/-- **Bundle 23 Spec (`V63IntersectingTrianglesAndGirthSixCollapseSpec`)**: DATG v6.3 Sovereign
+Core Engine `#83` (`IntersectingTriangles`: universal all-`N` `ν_Δ ≤ 1 ⇒ τ_Δ ≤ 2` + exact 4-way
+classification + Paley-7 control) and BT `k = 4` Wall-1 & Wall-2 all-`N` breakthroughs
+(`K4GirthSixCollapse` universal `C₁₁(1, 2)` collapse + rotation dichotomy + girths 4–6;
+`K4BoundedDamage` bounded-damage master suite + budgeted Hall + `H_30` + `ν_Δ = 2, 3` exchange
+and `(3, 3, 1)` gate collapse) (`14` flagship theorems). -/
+abbrev V63IntersectingTrianglesAndGirthSixCollapseSpec : Prop :=
+  -- (1) Engine #83 IntersectingTriangles: 7-vertex hypergraph kernel & Fin 7 refutation cert
+  ((∀ {V : Type u} [DecidableEq V] {H : Finset (Finset V)},
+      DATG.Core.IntersectingTriangles.IsThreeUniform H →
+      DATG.Core.IntersectingTriangles.IsIntersecting H →
+      DATG.Core.IntersectingTriangles.HasNoTwoTransversal H →
+      ∃ H₀ : Finset (Finset V),
+        H₀ ⊆ H ∧ DATG.Core.IntersectingTriangles.IsIntersecting H₀ ∧
+        DATG.Core.IntersectingTriangles.HasNoTwoTransversal H₀ ∧
+        (H₀.biUnion id).card ≤ 7) ∧
+    (∀ (D : DATG.Core.Coverage.Digraph (Fin 7)),
+      D.IsOriented →
+      (∀ a₁ b₁ c₁ a₂ b₂ c₂ : Fin 7,
+        DATG.Core.InCyclePacking.IsDirTriangle D a₁ b₁ c₁ →
+        DATG.Core.InCyclePacking.IsDirTriangle D a₂ b₂ c₂ →
+        ¬ Disjoint ({a₁, b₁, c₁} : Finset (Fin 7)) {a₂, b₂, c₂}) →
+      (∀ x y : Fin 7, ∃ a b c : Fin 7,
+        DATG.Core.InCyclePacking.IsDirTriangle D a b c ∧
+        a ∉ ({x, y} : Finset (Fin 7)) ∧ b ∉ ({x, y} : Finset (Fin 7)) ∧
+        c ∉ ({x, y} : Finset (Fin 7))) →
+      False)) ∧
+  -- (2) Engine #83 IntersectingTriangles: universal all-N ν_Δ ≤ 1 ⇒ τ_Δ ≤ 2
+  ((∀ {V : Type u} [Fintype V] [DecidableEq V] (D : DATG.Core.Coverage.Digraph V),
+      D.IsOriented →
+      (∀ a₁ b₁ c₁ a₂ b₂ c₂ : V,
+        DATG.Core.InCyclePacking.IsDirTriangle D a₁ b₁ c₁ →
+        DATG.Core.InCyclePacking.IsDirTriangle D a₂ b₂ c₂ →
+        ¬ Disjoint ({a₁, b₁, c₁} : Finset V) {a₂, b₂, c₂}) →
+      ∃ S : Finset V, S.card ≤ 2 ∧
+        ∀ a b c : V, DATG.Core.InCyclePacking.IsDirTriangle D a b c →
+          a ∈ S ∨ b ∈ S ∨ c ∈ S) ∧
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] (D : DATG.Core.Coverage.Digraph V),
+      D.IsOriented →
+      (∀ a₁ b₁ c₁ a₂ b₂ c₂ : V,
+        DATG.Core.InCyclePacking.IsDirTriangle D a₁ b₁ c₁ →
+        DATG.Core.InCyclePacking.IsDirTriangle D a₂ b₂ c₂ →
+        ¬ Disjoint ({a₁, b₁, c₁} : Finset V) {a₂, b₂, c₂}) →
+      ∃ x y : V,
+        ∀ a b c : V, DATG.Core.InCyclePacking.IsDirTriangle D a b c →
+          a ∈ ({x, y} : Finset V) ∨ b ∈ ({x, y} : Finset V) ∨ c ∈ ({x, y} : Finset V))) ∧
+  -- (3) Engine #83 IntersectingTriangles: 4-way τ_Δ = 2 classification & Paley-7 Fano control
+  ((∀ {V : Type u} [Fintype V] [DecidableEq V] (D : DATG.Core.Coverage.Digraph V),
+      (∀ a₁ b₁ c₁ a₂ b₂ c₂ : V,
+        DATG.Core.InCyclePacking.IsDirTriangle D a₁ b₁ c₁ →
+        DATG.Core.InCyclePacking.IsDirTriangle D a₂ b₂ c₂ →
+        ¬ Disjoint ({a₁, b₁, c₁} : Finset V) {a₂, b₂, c₂}) →
+      ∀ {x y : V},
+      (∀ a b c : V, DATG.Core.InCyclePacking.IsDirTriangle D a b c →
+        a ∈ ({x, y} : Finset V) ∨ b ∈ ({x, y} : Finset V) ∨ c ∈ ({x, y} : Finset V)) →
+      (DATG.Core.IntersectingTriangles.avoidingTriangleSets D y).Nonempty →
+      (DATG.Core.IntersectingTriangles.avoidingTriangleSets D x).Nonempty →
+      (∃ z : V, z ∉ ({x, y} : Finset V) ∧
+        ∀ a b c : V, DATG.Core.InCyclePacking.IsDirTriangle D a b c →
+          2 ≤ (({a, b, c} : Finset V) ∩ {x, y, z}).card) ∨
+      ((DATG.Core.IntersectingTriangles.avoidingTriangleSets D y).card = 1 ∨
+       (DATG.Core.IntersectingTriangles.avoidingTriangleSets D x).card = 1) ∨
+      ((∃ a b c : V, a ≠ b ∧ b ≠ c ∧ c ≠ a ∧
+          DATG.Core.IntersectingTriangles.linkGraph D x y = {{a, b}, {a, c}} ∧
+          ∀ e ∈ DATG.Core.IntersectingTriangles.linkGraph D y x, a ∈ e ∨ e = {b, c}) ∨
+       (∃ a b c : V, a ≠ b ∧ b ≠ c ∧ c ≠ a ∧
+          DATG.Core.IntersectingTriangles.linkGraph D y x = {{a, b}, {a, c}} ∧
+          ∀ e ∈ DATG.Core.IntersectingTriangles.linkGraph D x y, a ∈ e ∨ e = {b, c})) ∨
+      (((DATG.Core.IntersectingTriangles.linkGraph D x y).biUnion id ∪
+        (DATG.Core.IntersectingTriangles.linkGraph D y x).biUnion id).card ≤ 4 ∧
+        ∀ T ∈ DATG.Core.IntersectingTriangles.avoidingTriangleSets D y ∪
+              DATG.Core.IntersectingTriangles.avoidingTriangleSets D x,
+          T ⊆ ({x, y} : Finset V) ∪
+            ((DATG.Core.IntersectingTriangles.linkGraph D x y).biUnion id ∪
+             (DATG.Core.IntersectingTriangles.linkGraph D y x).biUnion id))) ∧
+    (DATG.Core.IntersectingTriangles.paley7.IsOriented ∧
+      DATG.Core.IntersectingTriangles.fanoSubfamily ⊆
+        DATG.Core.IntersectingTriangles.triangleHypergraph DATG.Core.IntersectingTriangles.paley7 ∧
+      DATG.Core.IntersectingTriangles.fanoSubfamily.card = 7 ∧
+      DATG.Core.IntersectingTriangles.IsThreeUniform DATG.Core.IntersectingTriangles.fanoSubfamily ∧
+      DATG.Core.IntersectingTriangles.IsIntersecting DATG.Core.IntersectingTriangles.fanoSubfamily ∧
+      DATG.Core.IntersectingTriangles.HasNoTwoTransversal
+        DATG.Core.IntersectingTriangles.fanoSubfamily ∧
+      DATG.Core.InCyclePacking.IsDirTriangle DATG.Core.IntersectingTriangles.paley7 0 1 3 ∧
+      DATG.Core.InCyclePacking.IsDirTriangle DATG.Core.IntersectingTriangles.paley7 2 4 5 ∧
+      Disjoint ({0, 1, 3} : Finset (Fin 7)) {2, 4, 5})) ∧
+  -- (4) Target BT/K4GirthSixCollapse: universal C₁₁(1, 2) collapse at girth ≥ 6 & 56-vtx sharpness
+  ((∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.Coverage.Digraph V},
+      DATG.Targets.BT.K4TriangleFreeMiracle.MinCycleLenGe D 6 →
+      ∀ (w : ZMod 11 → V) (s : ZMod 11 → Fin 5 → V),
+      (∀ i : ZMod 11, D.adj (w i) (w (i + 1)) ∧ D.adj (w i) (w (i + 2))) →
+      (∀ i : ZMod 11, D.adj (w (i - 2)) (s i 0)) →
+      (∀ i : ZMod 11,
+        D.adj (s i 0) (s i 1) ∧ D.adj (s i 1) (s i 2) ∧
+        D.adj (s i 2) (s i 3) ∧ D.adj (s i 3) (s i 4)) →
+      (∀ i : ZMod 11, D.adj (s i 4) (w (i - 2))) →
+      (∀ i : ZMod 11, ∀ k : Fin 5, D.adj (s i k) (w i)) →
+      (∀ i j : ZMod 11, j ≠ i → j ≠ i + 1 → j ≠ i - 1 →
+        ∃ k₁ k₂ : Fin 5, s i k₁ = s j k₂) →
+      Function.Injective w ∧
+      (∀ i : ZMod 11, s i 4 = s (i - 2) 4) ∧
+      ∃ pStar : V, (∀ i : ZMod 11, s i 4 = pStar) ∧
+        (∀ i : ZMod 11, D.adj pStar (w i)) ∧
+        11 ≤ DATG.Core.DirectedConnectivity.outDeg D pStar) ∧
+    (∃ (D : DATG.Core.Coverage.Digraph (Fin 56)) (w : ZMod 11 → Fin 56)
+        (s : ZMod 11 → Fin 5 → Fin 56) (pStar : Fin 56),
+      DATG.Core.SPaths.IsOriented D ∧
+      DATG.Targets.BT.K4TriangleFreeMiracle.HasDirectedGirth D 6 ∧
+      (∀ i : ZMod 11, D.adj (w i) (w (i + 1)) ∧ D.adj (w i) (w (i + 2))) ∧
+      (∀ i : ZMod 11, D.adj (w (i - 2)) (s i 0)) ∧
+      (∀ i : ZMod 11,
+        D.adj (s i 0) (s i 1) ∧ D.adj (s i 1) (s i 2) ∧
+        D.adj (s i 2) (s i 3) ∧ D.adj (s i 3) (s i 4)) ∧
+      (∀ i : ZMod 11, D.adj (s i 4) (w (i - 2))) ∧
+      (∀ i : ZMod 11, ∀ k : Fin 5, D.adj (s i k) (w i)) ∧
+      (∀ i j : ZMod 11, j ≠ i → j ≠ i + 1 → j ≠ i - 1 →
+        ∃ k₁ k₂ : Fin 5, s i k₁ = s j k₂) ∧
+      (∀ i : ZMod 11, s i 4 = pStar) ∧
+      DATG.Core.DirectedConnectivity.outDeg D pStar = 11)) ∧
+  -- (5) Target BT/K4GirthSixCollapse: all-N elimination of K4Rotation Alternative 3 (dichotomy)
+  (∀ {N : ℕ} {H : DATG.Core.Coverage.Digraph (Fin N)},
+      DATG.Targets.BT.AllKSevenAndHighGirth.MinCEK4 N H →
+      DATG.Targets.BT.K4TriangleFreeMiracle.MinCycleLenGe H 6 →
+      (∀ x : Fin N, DATG.Core.InCyclePacking.AcyclicOn H (DATG.Core.SPaths.outNeighbors H x)) →
+      ∀ {A : List (Fin N)}, DATG.Core.DirectedConnectivity.IsDirCycle H A →
+      (∃ B : List (Fin N), DATG.Core.SelectedCycleRotation.IsAdmissibleCycle H 6 A B) →
+      ∃ (f : Fin N → Fin N) (C : Fin N → List (Fin N)),
+        (∀ y : Fin N, DATG.Core.SPaths.IsInducedDirCycle H (C y) ∧ (C y).length = 6 ∧
+          ∀ u ∈ C y, H.adj u y) ∧
+        (∀ x : Fin N, f x ∈ DATG.Core.SPaths.outNeighbors H x ∧
+          (∀ w ∈ DATG.Core.SPaths.outNeighbors H x, ¬ H.adj w (f x)) ∧
+          ∀ y ∈ DATG.Core.SPaths.outNeighbors H x, x ∈ C y ↔ y ≠ f x) ∧
+        ((∃ B : List (Fin N), DATG.Core.SelectedCycleRotation.IsAdmissibleCycle H 6 A B ∧
+            DATG.Core.SelectedCycleRotation.unselectedCount f B = 0) ∨
+         (∃ B : List (Fin N), DATG.Core.SelectedCycleRotation.IsAdmissibleCycle H 6 A B ∧
+           (∀ B', DATG.Core.SelectedCycleRotation.IsAdmissibleCycle H 6 A B' →
+             DATG.Core.SelectedCycleRotation.unselectedCount f B ≤
+               DATG.Core.SelectedCycleRotation.unselectedCount f B') ∧
+           ∃ x w : Fin N, (x, w) ∈ DATG.Core.SelectedCycleRotation.cycleSteps B ∧
+             w = f x ∧ ∃ a ∈ A, ∃ q ∈ C w, H.adj a q))) ∧
+  -- (6) Target BT/K4GirthSixCollapse: girth-6 high-hitter budgets (m = 0, 1) & girth-drop law
+  ((∀ {N : ℕ} {H : DATG.Core.Coverage.Digraph (Fin N)},
+      DATG.Targets.BT.AllKSevenAndHighGirth.MinCEK4 N H →
+      DATG.Targets.BT.K4TriangleFreeMiracle.MinCycleLenGe H 6 →
+      (∀ x : Fin N, DATG.Core.InCyclePacking.AcyclicOn H (DATG.Core.SPaths.outNeighbors H x)) →
+      ∀ (f : Fin N → Fin N),
+      (∀ x : Fin N, f x ∈ DATG.Core.SPaths.outNeighbors H x ∧
+        ∀ w ∈ DATG.Core.SPaths.outNeighbors H x, ¬ H.adj w (f x)) →
+      ∀ {B : List (Fin N)}, DATG.Core.DirectedConnectivity.IsDirCycle H B → B.length = 6 →
+      DATG.Core.SelectedCycleRotation.unselectedCount f B = 0 →
+      let S5 : Finset (Fin N) := (Finset.univ \ B.toFinset).filter fun z =>
+        (DATG.Core.SPaths.outNeighbors H z ∩ B.toFinset).card = 5
+      let S4 : Finset (Fin N) := (Finset.univ \ B.toFinset).filter fun z =>
+        (DATG.Core.SPaths.outNeighbors H z ∩ B.toFinset).card = 4
+      (∀ z : Fin N, (DATG.Core.SPaths.outNeighbors H z ∩ B.toFinset).card ≤ 5) ∧
+      4 * S5.card + 2 * S4.card ≤ 6) ∧
+    (∀ {N : ℕ} {H : DATG.Core.Coverage.Digraph (Fin N)},
+      DATG.Targets.BT.AllKSevenAndHighGirth.MinCEK4 N H →
+      DATG.Targets.BT.K4TriangleFreeMiracle.MinCycleLenGe H 6 →
+      (∀ x : Fin N, DATG.Core.InCyclePacking.AcyclicOn H (DATG.Core.SPaths.outNeighbors H x)) →
+      ∀ (f : Fin N → Fin N),
+      (∀ x : Fin N, f x ∈ DATG.Core.SPaths.outNeighbors H x ∧
+        ∀ w ∈ DATG.Core.SPaths.outNeighbors H x, ¬ H.adj w (f x)) →
+      ∀ {B : List (Fin N)}, DATG.Core.DirectedConnectivity.IsDirCycle H B → B.length = 6 →
+      DATG.Core.SelectedCycleRotation.unselectedCount f B = 1 →
+      let S5 : Finset (Fin N) := (Finset.univ \ B.toFinset).filter fun z =>
+        (DATG.Core.SPaths.outNeighbors H z ∩ B.toFinset).card = 5
+      let S4 : Finset (Fin N) := (Finset.univ \ B.toFinset).filter fun z =>
+        (DATG.Core.SPaths.outNeighbors H z ∩ B.toFinset).card = 4
+      3 * S5.card + S4.card ≤ 5) ∧
+    (∀ {V : Type u} {H : DATG.Core.Coverage.Digraph V} {g : ℕ},
+      DATG.Targets.BT.K4TriangleFreeMiracle.MinCycleLenGe H g →
+      ∀ {z v : V}, H.adj z v →
+      DATG.Targets.BT.K4TriangleFreeMiracle.MinCycleLenGe
+        (DATG.Core.SPaths.contractArcOutPruned H z v) (g - 1))) ∧
+  -- (7) Target BT/K4GirthSixCollapse: girth-5 zero-entrance-to-I_D(z) miracle & 2-step contraction
+  ((∀ {N : ℕ} {H : DATG.Core.Coverage.Digraph (Fin N)},
+      DATG.Targets.BT.AllKSevenAndHighGirth.MinCEK4 N H →
+      DATG.Targets.BT.K4TriangleFreeMiracle.MinCycleLenGe H 5 →
+      ∀ {C : List (Fin N)}, DATG.Core.DirectedConnectivity.IsDirCycle H C → C.length = 5 →
+      let S : Finset (Fin N) := C.toFinset
+      let R : Finset (Fin N) := Finset.univ \ S
+      let U5 : Finset (Fin N) := R.filter fun z =>
+        (DATG.Core.SPaths.outNeighbors H z ∩ S).card = 5
+      let U4 : Finset (Fin N) := R.filter fun z =>
+        (DATG.Core.SPaths.outNeighbors H z ∩ S).card = 4
+      U5.card ≤ 3 ∧
+      DATG.Core.InCyclePacking.AcyclicOn H U5 ∧
+      5 * U5.card + U4.card ≤ 15 ∧
+      U4.card ≤ 15 - 5 * U5.card ∧
+      (∀ z ∈ U4 ∪ U5, ∀ a ∈ C, ∀ p ∈ DATG.Core.SPaths.inNeighbors H z, ¬ H.adj a p) ∧
+      (∀ z ∈ U5, ∀ x : Fin N, (x ∈ C ∨ x ∈ DATG.Core.SPaths.outNeighbors H z \ S) →
+        (∀ p ∈ DATG.Core.SPaths.inNeighbors H z, ¬ H.adj x p) ∧
+        (∀ Cz : List (Fin N), (∀ p ∈ Cz, H.adj p z) →
+          ∀ w : Fin N, (∃ p ∈ Cz, H.adj w p) → ¬ H.adj x w)) ∧
+      (∀ z ∈ U4 ∪ U5, ∀ v ∈ DATG.Core.SPaths.outNeighbors H z \ S,
+        ((DATG.Core.SPaths.inNeighbors H z ∩ DATG.Core.SPaths.inNeighbors H v ∩ R).filter
+          fun p => (DATG.Core.SPaths.outNeighbors H p ∩ S).card = 4).card ≤ 5 ∧
+        ((DATG.Core.SPaths.inNeighbors H z ∩ DATG.Core.SPaths.inNeighbors H v ∩ R).filter
+          fun p => (DATG.Core.SPaths.outNeighbors H p ∩ S).card = 3).card ≤ 10)) ∧
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] {H : DATG.Core.Coverage.Digraph V},
+      DATG.Core.SPaths.IsOriented H →
+      DATG.Targets.BT.K4TriangleFreeMiracle.MinCycleLenGe H 5 →
+      ∀ {z₁ z₂ : V} (hne12 : z₁ ≠ z₂),
+      (DATG.Core.DirectedConnectivity.outDeg H z₁ = 2 ∨
+        DATG.Core.DirectedConnectivity.outDeg H z₁ = 3) →
+      (DATG.Core.DirectedConnectivity.outDeg H z₂ = 2 ∨
+        DATG.Core.DirectedConnectivity.outDeg H z₂ = 3) →
+      DATG.Core.InCyclePacking.HasInCycle H z₁ → DATG.Core.InCyclePacking.HasInCycle H z₂ →
+      ¬ H.adj z₂ z₁ →
+      ∃ v₁ : V, H.adj z₁ v₁ ∧
+        let H₁ := DATG.Core.SPaths.contractArcOutPruned H z₁ v₁
+        DATG.Core.SPaths.IsOriented H₁ ∧
+        DATG.Targets.BT.K4TriangleFreeMiracle.MinCycleLenGe H₁ 4 ∧
+        (∀ k : ℕ, DATG.Core.SPaths.HasDisjointDirCycles H₁ k →
+          DATG.Core.SPaths.HasDisjointDirCycles H k) ∧
+        (∀ q : {w : V // w ≠ z₁}, DATG.Core.InCyclePacking.HasInCycle H q.1 →
+          DATG.Core.InCyclePacking.HasInCycle H₁ q) ∧
+        (v₁ ≠ z₂ →
+          let z₂' : {w : V // w ≠ z₁} := ⟨z₂, hne12.symm⟩
+          ∃ v₂ : {w : V // w ≠ z₁}, H₁.adj z₂' v₂ ∧
+            let H₂ := DATG.Core.SPaths.contractArcOutPruned H₁ z₂' v₂
+            DATG.Core.SPaths.IsOriented H₂ ∧
+            (∀ k : ℕ, DATG.Core.SPaths.HasDisjointDirCycles H₂ k →
+              DATG.Core.SPaths.HasDisjointDirCycles H k) ∧
+            (∀ q : {w : {x : V // x ≠ z₁} // w ≠ z₂'},
+              DATG.Core.InCyclePacking.HasInCycle H q.1.1 →
+              DATG.Core.InCyclePacking.HasInCycle H₂ q)))) ∧
+  -- (8) Target BT/K4GirthSixCollapse: girth-4 exact 2-step magic contraction & triangle-rescue
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {H : DATG.Core.Coverage.Digraph V},
+      DATG.Core.SPaths.IsOriented H → DATG.Core.InCyclePacking.IsTriangleFree H →
+      ∀ {z₁ z₂ : V} (hne12 : z₁ ≠ z₂),
+      DATG.Core.DirectedConnectivity.outDeg H z₂ = 3 →
+      DATG.Core.InCyclePacking.HasInCycle H z₁ → DATG.Core.InCyclePacking.HasInCycle H z₂ →
+      ¬ H.adj z₂ z₁ →
+      ∀ {v₁ : V}, H.adj z₁ v₁ →
+      (∀ q : {w : V // w ≠ z₁}, DATG.Core.InCyclePacking.HasInCycle H q.1 →
+        DATG.Core.InCyclePacking.HasInCycle (DATG.Core.SPaths.contractArcOutPruned H z₁ v₁) q) →
+      let H₁ := DATG.Core.SPaths.contractArcOutPruned H z₁ v₁
+      let z₂' : {w : V // w ≠ z₁} := ⟨z₂, hne12.symm⟩
+      (v₁ = z₂ →
+        DATG.Core.DirectedConnectivity.outDeg H₁ z₂' = 3 ∧
+        DATG.Core.InCyclePacking.AcyclicOn H₁ (DATG.Core.SPaths.outNeighbors H₁ z₂') ∧
+        ∀ v₂ : {w : V // w ≠ z₁}, H₁.adj z₂' v₂ →
+          (DATG.Core.SPaths.IsOriented (DATG.Core.SPaths.contractArcOutPruned H₁ z₂' v₂) ↔
+            ¬ ∃ q : V, H.adj z₂ v₂.1 ∧ H.adj v₂.1 q ∧ H.adj q z₁ ∧ H.adj z₁ z₂)) ∧
+      (H.adj z₂ v₁ →
+        (∀ u : {w : V // w ≠ z₁}, H₁.adj z₂' u →
+          DATG.Core.SPaths.IsOriented (DATG.Core.SPaths.contractArcOutPruned H₁ z₂' u)) ∧
+        ∃ v₂ : {w : V // w ≠ z₁}, H₁.adj z₂' v₂ ∧
+          let H₂ := DATG.Core.SPaths.contractArcOutPruned H₁ z₂' v₂
+          DATG.Core.SPaths.IsOriented H₂ ∧
+          (∀ k : ℕ, DATG.Core.SPaths.HasDisjointDirCycles H₂ k →
+            DATG.Core.SPaths.HasDisjointDirCycles H k) ∧
+          (∀ q : {w : {x : V // x ≠ z₁} // w ≠ z₂'},
+            DATG.Core.InCyclePacking.HasInCycle H q.1.1 →
+            DATG.Core.InCyclePacking.HasInCycle H₂ q)) ∧
+      (v₁ ≠ z₂ → ¬ H.adj z₂ v₁ →
+        DATG.Core.DirectedConnectivity.outDeg H₁ z₂' = 3 ∧
+        DATG.Core.InCyclePacking.AcyclicOn H₁ (DATG.Core.SPaths.outNeighbors H₁ z₂') ∧
+        ∃ v₂ : {w : V // w ≠ z₁}, H₁.adj z₂' v₂ ∧
+          let H₂ := DATG.Core.SPaths.contractArcOutPruned H₁ z₂' v₂
+          (DATG.Core.SPaths.IsOriented H₂ ↔
+            ¬ (H.adj z₂ v₂.1 ∧ H.adj v₂.1 z₁ ∧ H.adj z₁ v₁ ∧ H.adj v₁ z₂)) ∧
+          (¬ (H.adj z₂ v₂.1 ∧ H.adj v₂.1 z₁ ∧ H.adj z₁ v₁ ∧ H.adj v₁ z₂) →
+            DATG.Core.SPaths.IsOriented H₂ ∧
+            (∀ k : ℕ, DATG.Core.SPaths.HasDisjointDirCycles H₂ k →
+              DATG.Core.SPaths.HasDisjointDirCycles H k) ∧
+            (∀ q : {w : {x : V // x ≠ z₁} // w ≠ z₂'},
+              DATG.Core.InCyclePacking.HasInCycle H q.1.1 →
+              DATG.Core.InCyclePacking.HasInCycle H₂ q)))) ∧
+  -- (9) Target BT/K4BoundedDamage: bounded-damage triangle deletion & triangle-free double-count
+  ((∀ {N : ℕ} {D : DATG.Core.Coverage.Digraph (Fin N)},
+      DATG.Targets.BT.AllKSevenAndHighGirth.MinCEK4 N D →
+      ∀ {t₀ t₁ t₂ : Fin N}, DATG.Core.InCyclePacking.IsDirTriangle D t₀ t₁ t₂ →
+      let T : Finset (Fin N) := {t₀, t₁, t₂}
+      let R : Finset (Fin N) := Finset.univ \ T
+      let H : DATG.Core.Coverage.Digraph {v : Fin N // v ∈ R} := D.induce R
+      let B : Finset {v : Fin N // v ∈ R} := Finset.univ.filter fun v => ∃ t ∈ T, D.adj t v.1
+      let r : {v : Fin N // v ∈ R} → ℕ := fun v => (T.filter fun t => D.adj t v.1).card
+      Nonempty {v : Fin N // v ∈ R} ∧
+      DATG.Targets.BT.K4BoundedDamage.IsBoundedDamage H B r ∧
+      ¬ DATG.Core.SPaths.HasDisjointDirCycles H 3 ∧
+      ∑ v ∈ B, r v = 18 ∧
+      B.card ≤ 18) ∧
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] {H : DATG.Core.Coverage.Digraph V},
+      DATG.Core.SPaths.IsOriented H → DATG.Core.InCyclePacking.IsTriangleFree H →
+      ¬ DATG.Core.SPaths.HasDisjointDirCycles H 3 →
+      ∀ {B : Finset V},
+      (∀ v : V, v ∉ B → 1 ≤ DATG.Core.DirectedConnectivity.outDeg H v) →
+      (∀ u v : V, H.adj u v → (u ∉ B ∨ v ∉ B) → ∃ p : V, H.adj p u ∧ H.adj p v) →
+      ∀ (C : V → List V),
+      (∀ y : V, y ∉ B → DATG.Core.SPaths.IsInducedDirCycle H (C y) ∧ ∀ x ∈ C y, H.adj x y) →
+      let U : Finset V := Finset.univ \ B
+      let U₀ : Finset V := U.filter fun v => ∀ x ∈ C v, x ∉ B
+      let U₁ : Finset V := U \ U₀
+      let eU₁B : ℕ := ∑ z ∈ U₁, (B.filter fun w => H.adj z w).card
+      let S : ℕ := ∑ y ∈ U₁, ((C y).toFinset ∩ B).card
+      5 * U.card + eU₁B ≤ (∑ z ∈ U, DATG.Core.DirectedConnectivity.outDeg H z) + U₁.card + S ∧
+      U₁.card + S ≤ 2 * S ∧
+      2 * S ≤ 2 * ∑ w ∈ B, (U.filter fun u => H.adj w u).card ∧
+      (∑ z ∈ U, ((5 : ℤ) - (DATG.Core.DirectedConnectivity.outDeg H z : ℤ))) + (eU₁B : ℤ) ≤
+        (U₁.card : ℤ) + (S : ℤ))) ∧
+  -- (10) Target BT/K4BoundedDamage: zero-exception ≤7-to-5, budgeted Hall 2Δ ≤ |L|, & H_30 witness
+  ((∀ {S : Type u} {P : Type v} [Fintype S] [DecidableEq S] [DecidableEq P],
+      2 ≤ Fintype.card S →
+      ∀ (tgt : S → Finset P) (x₀ : S), (tgt x₀).card ≤ 7 →
+      ∀ (Req : Finset (Finset P)), (∀ r ∈ Req, r.card = 2) →
+      ∀ (elig : Finset P → Finset S),
+      (∀ r ∈ Req, (elig r).Nonempty) →
+      (∀ r ∈ Req, ∀ x ∈ elig r, r ⊆ tgt x) →
+      Req.card = 2 * Fintype.card S + 1 →
+      (∀ Y : Finset S, Y.Nonempty → Y ≠ Finset.univ →
+        (Req.filter fun r => elig r ⊆ Y).card ≤ 2 * Y.card - 1) →
+      ∃ assign : {r : Finset P // r ∈ Req} → S,
+        (∀ r, assign r ∈ elig r.1) ∧
+        ∀ x : S, ((Finset.univ.filter fun r => assign r = x).biUnion fun r => r.1).card ≤ 5) ∧
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] {H : DATG.Core.Coverage.Digraph V},
+      DATG.Core.SPaths.IsOriented H → DATG.Core.SPaths.IsArcDominated H →
+      DATG.Core.InCyclePacking.IsTriangleFree H →
+      (∀ v : V, 4 ≤ DATG.Core.DirectedConnectivity.outDeg H v) →
+      ∀ {Δ : ℕ},
+      (∀ S : Finset V, S ⊆ (Finset.univ.filter fun v : V =>
+          6 ≤ DATG.Core.DirectedConnectivity.outDeg H v) →
+        ((DATG.Core.DirectedConnectivity.arcFinset H).filter fun e =>
+          DATG.Core.SPaths.inNeighbors H e.1 ∩ DATG.Core.SPaths.inNeighbors H e.2 ⊆ S).card ≤
+          2 * S.card + Δ) →
+      1 ≤ (Finset.univ.filter fun v : V => DATG.Core.DirectedConnectivity.outDeg H v = 4).card →
+      2 * Δ ≤ (Finset.univ.filter fun v : V => DATG.Core.DirectedConnectivity.outDeg H v = 4).card →
+      DATG.Core.SPaths.HasDisjointDirCycles H 3) ∧
+    (DATG.Core.SPaths.IsOriented DATG.Targets.BT.K4BoundedDamage.h30Digraph ∧
+      DATG.Core.InCyclePacking.IsTriangleFree DATG.Targets.BT.K4BoundedDamage.h30Digraph ∧
+      DATG.Core.SPaths.IsArcDominated DATG.Targets.BT.K4BoundedDamage.h30Digraph ∧
+      DATG.Core.InCyclePacking.IsKStrong DATG.Targets.BT.K4BoundedDamage.h30Digraph 3 ∧
+      ¬ DATG.Core.InCyclePacking.HasDirBiclique DATG.Targets.BT.K4BoundedDamage.h30Digraph 3 3 ∧
+      (∀ v : Fin 30, 4 ≤ DATG.Core.DirectedConnectivity.outDeg
+        DATG.Targets.BT.K4BoundedDamage.h30Digraph v) ∧
+      (Finset.univ.filter fun v : Fin 30 =>
+        DATG.Core.DirectedConnectivity.outDeg
+          DATG.Targets.BT.K4BoundedDamage.h30Digraph v = 4).card = 5 ∧
+      ∑ v : Fin 30, DATG.Core.DirectedConnectivity.outDeg
+        DATG.Targets.BT.K4BoundedDamage.h30Digraph v = 190 ∧
+      (∀ u v : Fin 30, DATG.Targets.BT.K4BoundedDamage.h30Digraph.adj u v →
+        ∃ z : Fin 30,
+          DATG.Core.DirectedConnectivity.outDeg
+            (DATG.Core.EndpointAssignment.prunedDigraph
+              DATG.Targets.BT.K4BoundedDamage.h30Digraph
+              (DATG.Core.EndpointAssignment.least_closed_deletions
+                DATG.Targets.BT.K4BoundedDamage.h30Digraph {(u, v)})) z < 4) ∧
+      (¬ ∃ D' : DATG.Core.Coverage.Digraph (Fin 30),
+        (∀ u v : Fin 30, D'.adj u v → DATG.Targets.BT.K4BoundedDamage.h30Digraph.adj u v) ∧
+        DATG.Core.SPaths.IsArcDominated D' ∧
+        (∀ v : Fin 30, 4 ≤ DATG.Core.DirectedConnectivity.outDeg D' v) ∧
+        ∑ v : Fin 30, DATG.Core.DirectedConnectivity.outDeg D' v < 5 * 30) ∧
+      DATG.Core.SPaths.HasDisjointDirCycles DATG.Targets.BT.K4BoundedDamage.h30Digraph 3)) ∧
+  -- (11) Target BT/K4BoundedDamage: ν_Δ = 2 bad-row cap & (3, 2) exchange dichotomy
+  ((∀ {N : ℕ} {D : DATG.Core.Coverage.Digraph (Fin N)},
+      DATG.Targets.BT.AllKSevenAndHighGirth.MinCEK4 N D →
+      ∀ {a₁ a₂ a₃ b₁ b₂ b₃ : Fin N},
+      DATG.Core.InCyclePacking.IsDirTriangle D a₁ a₂ a₃ →
+      DATG.Core.InCyclePacking.IsDirTriangle D b₁ b₂ b₃ →
+      Disjoint ({a₁, a₂, a₃} : Finset (Fin N)) {b₁, b₂, b₃} →
+      let A : Finset (Fin N) := {a₁, a₂, a₃}
+      let B : Finset (Fin N) := {b₁, b₂, b₃}
+      let P : Finset (Fin N) := A ∪ B
+      let R : Finset (Fin N) := Finset.univ \ P
+      let K : DATG.Core.Coverage.Digraph {v : Fin N // v ∈ R} := D.induce R
+      let W : Finset (Fin N) :=
+        DATG.Core.InCyclePacking.univPreds D A ∩ DATG.Core.InCyclePacking.univPreds D B
+      let S_of : Fin N → Finset (Fin N) := fun p =>
+        R.filter fun v => (P.filter fun x => D.adj v x) = P.erase p ∧ D.adj p v
+      let S_A : Finset (Fin N) := A.biUnion S_of
+      let S_B : Finset (Fin N) := B.biUnion S_of
+      let S_bad : Finset (Fin N) := S_A ∪ S_B
+      (∀ v : {x : Fin N // x ∈ R},
+        1 ≤ DATG.Core.DirectedConnectivity.outDeg K v ∧
+        (DATG.Core.DirectedConnectivity.outDeg K v = 1 ↔ v.1 ∈ W)) ∧
+      (∀ v ∈ W ∪ S_bad, DATG.Targets.BT.K4InCycleStructure.OnTriangle D v) ∧
+      (∀ v : {x : Fin N // x ∈ R}, v.1 ∉ W ∪ S_bad →
+        3 ≤ DATG.Core.DirectedConnectivity.outDeg K v ∨
+        (DATG.Core.DirectedConnectivity.outDeg K v = 2 ∧
+          DATG.Core.InCyclePacking.HasInCycle K v)) ∧
+      (∀ p ∈ A, ∀ q ∈ A, p ≠ q → W.card + (S_of p).card + (S_of q).card ≤ 3) ∧
+      (∀ p ∈ B, ∀ q ∈ B, p ≠ q → W.card + (S_of p).card + (S_of q).card ≤ 3) ∧
+      2 * S_A.card + 3 * W.card ≤ 9 ∧
+      2 * S_B.card + 3 * W.card ≤ 9 ∧
+      (W.card = 3 → S_bad = ∅)) ∧
+    (∀ {N : ℕ} {H : DATG.Core.Coverage.Digraph (Fin N)},
+      DATG.Targets.BT.AllKSevenAndHighGirth.MinCEK4 N H →
+      ∀ {s₀ : DATG.Targets.BT.K4BoundedDamage.LabTriPair N},
+      DATG.Targets.BT.K4BoundedDamage.IsLabDisjPair H s₀ →
+      (∃ s : DATG.Targets.BT.K4BoundedDamage.LabTriPair N,
+        Relation.ReflTransGen (DATG.Targets.BT.K4BoundedDamage.SwapPair32 H) s₀ s ∧
+        DATG.Targets.BT.K4BoundedDamage.IsLabDisjPair H s ∧
+        (∀ (i : Fin 2) (j : Fin 3) (v : Fin N),
+          ¬ DATG.Targets.BT.K4BoundedDamage.IsBadRow2 H s i j v) ∧
+        1 ≤ (DATG.Core.InCyclePacking.univPreds H (DATG.Targets.BT.K4BoundedDamage.pairTriVerts s 0) ∩
+             DATG.Core.InCyclePacking.univPreds H
+               (DATG.Targets.BT.K4BoundedDamage.pairTriVerts s 1)).card ∧
+        (DATG.Core.InCyclePacking.univPreds H (DATG.Targets.BT.K4BoundedDamage.pairTriVerts s 0) ∩
+         DATG.Core.InCyclePacking.univPreds H
+           (DATG.Targets.BT.K4BoundedDamage.pairTriVerts s 1)).card ≤ 3) ∨
+      (∃ C : Finset (DATG.Targets.BT.K4BoundedDamage.LabTriPair N),
+        DATG.Targets.BT.K4BoundedDamage.IsTerminalPairExchangeSCC H C ∧
+        (∃ s ∈ C, Relation.ReflTransGen (DATG.Targets.BT.K4BoundedDamage.SwapPair32 H) s₀ s) ∧
+        (∀ p ∈ DATG.Targets.BT.K4BoundedDamage.pairChangePos C,
+          ∃ c : List (Fin N), DATG.Core.DirectedConnectivity.IsDirCycle H c ∧
+            ∀ v ∈ c, v ∈ DATG.Targets.BT.K4BoundedDamage.pairOccSet C p) ∧
+        (∀ w ∈ DATG.Targets.BT.K4BoundedDamage.pairChangeVerts C,
+          (DATG.Core.SPaths.inNeighbors H w ∩
+            DATG.Targets.BT.K4BoundedDamage.pairFixedVerts C).card ≤ 1) ∧
+        (∀ (i : Fin 2) (j : Fin 3) (f : Fin N), (∀ s ∈ C, s i j = f) →
+          ((i, j + 1) ∈ DATG.Targets.BT.K4BoundedDamage.pairFixedPos C →
+            DATG.Core.SPaths.outNeighbors H f ∩
+              DATG.Targets.BT.K4BoundedDamage.pairChangeVerts C = ∅) ∧
+          ((i, j + 1) ∈ DATG.Targets.BT.K4BoundedDamage.pairChangePos C →
+            DATG.Core.SPaths.outNeighbors H f ∩
+              DATG.Targets.BT.K4BoundedDamage.pairChangeVerts C =
+              DATG.Targets.BT.K4BoundedDamage.pairOccSet C (i, j + 1)))))) ∧
+  -- (12) Target BT/K4BoundedDamage: ν_Δ = 3 extended Move-1+2 profile massacre & max-1 no-R-exit
+  ((∀ {N : ℕ} {H : DATG.Core.Coverage.Digraph (Fin N)},
+      DATG.Targets.BT.AllKSevenAndHighGirth.MinCEK4 N H →
+      ∀ {C : Finset (DATG.Targets.BT.K4TriangleExchange.LabTriTriple N)},
+      DATG.Targets.BT.K4BoundedDamage.IsTerminalExtExchangeSCC H C →
+      ((DATG.Targets.BT.K4TriangleExchange.fixedVerts C).card ≤ 4 →
+        ∀ i : Fin 3, (Finset.univ.filter fun j : Fin 3 =>
+          (i, j) ∈ DATG.Targets.BT.K4TriangleExchange.fixedPos C).card ≤ 1) ∧
+      (∀ i₀ i₁ i₂ : Fin 3, i₀ ≠ i₁ → i₀ ≠ i₂ → i₁ ≠ i₂ →
+        (∀ j : Fin 3, (i₁, j) ∈ DATG.Targets.BT.K4TriangleExchange.fixedPos C) →
+        (∀ j : Fin 3, (i₂, j) ∈ DATG.Targets.BT.K4TriangleExchange.fixedPos C) →
+        (∀ j : Fin 3, (i₀, j) ∈ DATG.Targets.BT.K4TriangleExchange.changePos C) → False) ∧
+      (∀ i₀ i₁ i₂ j₀ : Fin 3, i₀ ≠ i₁ → i₀ ≠ i₂ → i₁ ≠ i₂ →
+        (∀ j : Fin 3, (i₁, j) ∈ DATG.Targets.BT.K4TriangleExchange.fixedPos C) →
+        (∀ j : Fin 3, (i₂, j) ∈ DATG.Targets.BT.K4TriangleExchange.fixedPos C) →
+        (i₀, j₀) ∈ DATG.Targets.BT.K4TriangleExchange.fixedPos C →
+        (i₀, j₀ + 1) ∈ DATG.Targets.BT.K4TriangleExchange.changePos C →
+        (i₀, j₀ + 2) ∈ DATG.Targets.BT.K4TriangleExchange.changePos C → False) ∧
+      (∀ i₀ i₁ i₂ j₁ : Fin 3, i₀ ≠ i₁ → i₀ ≠ i₂ → i₁ ≠ i₂ →
+        (∀ j : Fin 3, (i₀, j) ∈ DATG.Targets.BT.K4TriangleExchange.fixedPos C) →
+        (i₁, j₁) ∈ DATG.Targets.BT.K4TriangleExchange.fixedPos C →
+        (i₁, j₁ + 1) ∈ DATG.Targets.BT.K4TriangleExchange.fixedPos C →
+        (i₁, j₁ + 2) ∈ DATG.Targets.BT.K4TriangleExchange.changePos C →
+        (∀ j : Fin 3, (i₂, j) ∈ DATG.Targets.BT.K4TriangleExchange.changePos C) → False) ∧
+      (∀ i₀ i₁ i₂ j₀ : Fin 3, i₀ ≠ i₁ → i₀ ≠ i₂ → i₁ ≠ i₂ →
+        (∀ j : Fin 3, (i₁, j) ∈ DATG.Targets.BT.K4TriangleExchange.fixedPos C) →
+        (∀ j : Fin 3, (i₂, j) ∈ DATG.Targets.BT.K4TriangleExchange.fixedPos C) →
+        (i₀, j₀) ∈ DATG.Targets.BT.K4TriangleExchange.fixedPos C →
+        (i₀, j₀ + 1) ∈ DATG.Targets.BT.K4TriangleExchange.fixedPos C →
+        (i₀, j₀ + 2) ∈ DATG.Targets.BT.K4TriangleExchange.changePos C →
+        DATG.Core.InCyclePacking.AcyclicOn H (DATG.Targets.BT.K4TriangleExchange.changeVerts C) ∧
+        (∃ wstar ∈ DATG.Targets.BT.K4TriangleExchange.changeVerts C,
+          ∃ s ∈ C, DATG.Targets.BT.K4BoundedDamage.IsMove2Sink H s i₀ (j₀ + 1) wstar) ∧
+        (DATG.Targets.BT.K4TriangleExchange.changeVerts C).card ≤ 5 ∧
+        ((∀ w ∈ DATG.Targets.BT.K4TriangleExchange.changeVerts C,
+            ∃ s ∈ C, DATG.Targets.BT.K4BoundedDamage.IsMove2Sink H s i₀ (j₀ + 1) w) →
+          (DATG.Targets.BT.K4TriangleExchange.changeVerts C).card ≤ 3))) ∧
+    (∀ {N : ℕ} {H : DATG.Core.Coverage.Digraph (Fin N)},
+      DATG.Targets.BT.AllKSevenAndHighGirth.MinCEK4 N H →
+      ∀ {s : DATG.Targets.BT.K4TriangleExchange.LabTriTriple N},
+      DATG.Targets.BT.K4TriangleExchange.IsLabDisjTriple H s →
+      ∀ i : Fin 3,
+      ((DATG.Targets.BT.K4TriangleExchange.triVerts s i).filter fun x =>
+        ∀ v : Fin N, v ∉ DATG.Targets.BT.K4TriangleExchange.tripleVerts s → ¬ H.adj x v).card ≤ 1)) ∧
+  -- (13) Target BT/K4BoundedDamage: ν_Δ = 3 (3, 3, 1) surviving-basin gate collapse
+  (∀ {N : ℕ} {H : DATG.Core.Coverage.Digraph (Fin N)},
+      DATG.Targets.BT.AllKSevenAndHighGirth.MinCEK4 N H →
+      ∀ {s : DATG.Targets.BT.K4TriangleExchange.LabTriTriple N},
+      DATG.Targets.BT.K4TriangleExchange.IsLabDisjTriple H s →
+      (∀ v : Fin N, v ∉ DATG.Targets.BT.K4TriangleExchange.tripleVerts s →
+        (∀ u : Fin N, u ∉ DATG.Targets.BT.K4TriangleExchange.tripleVerts s → ¬ H.adj v u) →
+        DATG.Targets.BT.K4TriangleExchange.IsSink331 H s v) →
+      let R : Finset (Fin N) := Finset.univ \ DATG.Targets.BT.K4TriangleExchange.tripleVerts s
+      let K₀ : Finset (Fin N) := R.filter fun v => ∀ u ∈ R, ¬ H.adj v u
+      ∃ Z : Fin 3 → Finset (Fin N),
+        (∀ i : Fin 3, Z i ⊆ DATG.Targets.BT.K4TriangleExchange.triVerts s i ∪ R ∧
+          (Z i).card ≤ 1 ∧
+          ∀ p : List (Fin N), ∀ hne : p ≠ [],
+            p.Nodup → DATG.Core.DirectedConnectivity.IsDirWalk H p →
+            p.head hne ∈ DATG.Targets.BT.K4TriangleExchange.triVerts s i →
+            (∀ u ∈ p.tail, u ∈ R) →
+            p.getLast hne ∈ R ∩ DATG.Core.InCyclePacking.univPreds H
+              (DATG.Targets.BT.K4TriangleExchange.triVerts s i) →
+            ∃ z ∈ p, z ∈ Z i) ∧
+        let Q : Finset (Fin N) := Z 0 ∪ Z 1 ∪ Z 2
+        let M : Finset (Fin N) := (R \ Q).filter fun v =>
+          ∃ i₁ i₂ : Fin 3, i₁ ≠ i₂ ∧
+            (∃ t₁ : Fin N,
+              DATG.Targets.BT.K4Rotation.IsSurvivingSinkType H s Q i₁ t₁ ∧
+              DATG.Targets.BT.K4Rotation.ReachesInSet H (R \ Q) v t₁) ∧
+            (∃ t₂ : Fin N,
+              DATG.Targets.BT.K4Rotation.IsSurvivingSinkType H s Q i₂ t₂ ∧
+              DATG.Targets.BT.K4Rotation.ReachesInSet H (R \ Q) v t₂)
+        let B : Finset (Fin N) := Finset.univ \ (M ∪ Q)
+        (M.Nonempty →
+          Disjoint M K₀ ∧
+          (∀ mstar ∈ M, (∀ m ∈ M, ¬ H.adj mstar m) →
+            (∃ b₁ ∈ B ∩ R, ∃ b₂ ∈ B ∩ R, b₁ ≠ b₂ ∧ H.adj mstar b₁ ∧ H.adj mstar b₂ ∧
+              ∃ i₁ i₂ : Fin 3, i₁ ≠ i₂ ∧
+                (∃ t₁ : Fin N,
+                  DATG.Targets.BT.K4Rotation.IsSurvivingSinkType H s Q i₁ t₁ ∧
+                  DATG.Targets.BT.K4Rotation.ReachesInSet H (R \ Q) b₁ t₁) ∧
+                (∃ t₂ : Fin N,
+                  DATG.Targets.BT.K4Rotation.IsSurvivingSinkType H s Q i₂ t₂ ∧
+                  DATG.Targets.BT.K4Rotation.ReachesInSet H (R \ Q) b₂ t₂)) ∧
+            (Q ⊆ DATG.Targets.BT.K4TriangleExchange.tripleVerts s →
+              (∀ v ∈ K₀, ¬ H.adj mstar v) ∧
+              4 ≤ ((B ∩ R).filter fun b => H.adj mstar b).card)) ∧
+          let Bdmg : Finset {v : Fin N // v ∈ B} :=
+            Finset.univ.filter fun b => ∃ x ∈ Q ∪ M, H.adj x b.1
+          let rB : {v : Fin N // v ∈ B} → ℕ := fun b =>
+            if ∃ m ∈ M, H.adj m b.1 then 3 else (Q.filter fun q => H.adj q b.1).card
+          DATG.Targets.BT.K4BoundedDamage.IsBoundedDamage (H.induce B) Bdmg rB ∧
+          (∀ b : {v : Fin N // v ∈ B}, (∃ m ∈ M, H.adj m b.1) →
+            DATG.Core.DirectedConnectivity.outDeg (H.induce B) b = 7)) ∧
+        (∀ i₀ : Fin 3,
+          (∀ v ∈ K₀, DATG.Targets.BT.K4TriangleExchange.triHitCount H s v i₀ = 1 ∧
+            ∀ j : Fin 3, j ≠ i₀ → DATG.Targets.BT.K4TriangleExchange.triHitCount H s v j = 3) →
+          ∀ j : Fin 3, j ≠ i₀ → (Z j).card = 1 ∧ Z j ⊆ R) ∧
+        (∀ i₀ j₁ j₂ : Fin 3, i₀ ≠ j₁ → i₀ ≠ j₂ → j₁ ≠ j₂ →
+          M = ∅ →
+          Disjoint Q (DATG.Targets.BT.K4TriangleExchange.triVerts s j₁ ∪
+            DATG.Targets.BT.K4TriangleExchange.triVerts s j₂) →
+          let Asurv : Finset (Fin N) := (R \ Q).filter fun v =>
+            ∃ t : Fin N, DATG.Targets.BT.K4Rotation.IsSurvivingSinkType H s Q i₀ t ∧
+              DATG.Targets.BT.K4Rotation.ReachesInSet H (R \ Q) v t
+          (∀ v ∈ Asurv, ∃ t ∈ DATG.Targets.BT.K4TriangleExchange.triVerts s i₀, H.adj t v) ∧
+          Asurv.card ≤ 18 ∧
+          (∀ (j : Fin 3) (sv : Fin N), sv ∈ R \ Q →
+            DATG.Targets.BT.K4BoundedDamage.IsMove2Sink H s i₀ j sv →
+            ∀ u ∈ DATG.Core.InCyclePacking.univPreds H {s i₀ (j + 2), s i₀ j, sv} \ Q,
+              u ∈ Asurv ∧ H.adj (s i₀ (j + 1)) u ∧
+              DATG.Core.InCyclePacking.IsDirTriangle H (s i₀ j) (s i₀ (j + 1)) u) ∧
+          (∀ (j₀ : Fin 3) (v : Fin N),
+            DATG.Targets.BT.K4Rotation.IsSurvivingSinkType H s Q i₀ v →
+            H.adj v (s i₀ j₀) → ¬ H.adj (s i₀ (j₀ + 1)) v →
+            ∃ Cv : List (Fin N), DATG.Core.SPaths.IsInducedDirCycle H Cv ∧
+              (∀ x ∈ Cv, H.adj x v) ∧
+              Cv.toFinset ∩ DATG.Targets.BT.K4TriangleExchange.tripleVerts s = {s i₀ (j₀ + 2)} ∧
+              ((∃ t ∈ DATG.Targets.BT.K4TriangleExchange.triVerts s j₁ ∪
+                    DATG.Targets.BT.K4TriangleExchange.triVerts s j₂, H.adj t (s i₀ (j₀ + 2))) ∨
+               (∃ z ∈ Z j₁ ∪ Z j₂, z ∈ Cv ∧ H.adj z v)))) ∧
+        ((∀ (i : Fin 3) (b : Fin N), b ∈ Z i → b ∈ K₀ →
+          ∀ p : List (Fin N), ∀ hne : p ≠ [],
+            p.Nodup → DATG.Core.DirectedConnectivity.IsDirWalk H p →
+            p.head hne ∈ DATG.Targets.BT.K4TriangleExchange.triVerts s i →
+            (∀ u ∈ p.tail, u ∈ R) →
+            p.getLast hne ∈
+              (R ∩ DATG.Core.InCyclePacking.univPreds H
+                (DATG.Targets.BT.K4TriangleExchange.triVerts s i)).erase b → False) ∧
+         (∀ j₁ j₂ : Fin 3, j₁ ≠ j₂ →
+          2 ≤ max (R ∩ DATG.Core.InCyclePacking.univPreds H
+              (DATG.Targets.BT.K4TriangleExchange.triVerts s j₁)).card
+            (R ∩ DATG.Core.InCyclePacking.univPreds H
+              (DATG.Targets.BT.K4TriangleExchange.triVerts s j₂)).card))) ∧
+  -- (14) Target BT/K4BoundedDamage: bounded-damage inclusion in k = 3 In-Cycle & cut classification
+  ((∀ {V : Type u} [Fintype V] [DecidableEq V] {H : DATG.Core.Coverage.Digraph V}
+      {B : Finset V} {r : V → ℕ},
+      DATG.Targets.BT.K4BoundedDamage.IsBoundedDamage H B r →
+      ¬ DATG.Core.SPaths.HasDisjointDirCycles H 3 →
+      DATG.Core.SPaths.IsOriented H ∧
+      (∀ v : V, 4 ≤ DATG.Core.DirectedConnectivity.outDeg H v) ∧
+      DATG.Core.InCyclePacking.InCycleAtDeg H 4 ∧
+      ¬ DATG.Core.SPaths.HasDisjointDirCycles H 3 ∧
+      (∀ v ∈ B, 5 ≤ DATG.Core.DirectedConnectivity.outDeg H v) ∧
+      (Finset.univ.filter fun w : V => DATG.Core.DirectedConnectivity.outDeg H w = 4) ⊆
+        Finset.univ \ B) ∧
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] {H : DATG.Core.Coverage.Digraph V}
+      {B : Finset V} {r : V → ℕ},
+      DATG.Targets.BT.K4BoundedDamage.IsBoundedDamage H B r →
+      ¬ DATG.Core.SPaths.HasDisjointDirCycles H 3 →
+      (∀ u₀ : V, H.IsOutClosed (DATG.Core.DirectedConnectivity.scc H u₀) →
+        DATG.Core.InCyclePacking.AcyclicOn H (Finset.univ \ DATG.Core.DirectedConnectivity.scc H u₀) ∧
+        ∀ a ∈ Finset.univ \ DATG.Core.DirectedConnectivity.scc H u₀,
+          (∀ u ∈ Finset.univ \ DATG.Core.DirectedConnectivity.scc H u₀, ¬ H.adj u a) → a ∈ B) ∧
+      (∀ (q : V) (X Y : Finset V), X.Nonempty → Y.Nonempty →
+        Disjoint X Y → q ∉ X → q ∉ Y → insert q (X ∪ Y) = Finset.univ →
+        (∀ y ∈ Y, ∀ x ∈ X, ¬ H.adj y x) →
+        DATG.Core.InCyclePacking.AcyclicOn H X ∧
+        ∀ a ∈ X, (∀ u ∈ X, ¬ H.adj u a) → a ∈ B) ∧
+      (∀ (Q X Y : Finset V), Q.card = 2 → X.Nonempty → Y.Nonempty →
+        Disjoint X Y → Disjoint Q X → Disjoint Q Y → Q ∪ X ∪ Y = Finset.univ →
+        (∀ y ∈ Y, ∀ x ∈ X, ¬ H.adj y x) →
+        (DATG.Core.InCyclePacking.AcyclicOn H X ∧
+          ∀ a ∈ X, (∀ u ∈ X, ¬ H.adj u a) → a ∈ B) ∨
+        ((∀ K : List V, DATG.Core.SPaths.IsInducedDirCycle H K →
+            (∀ v ∈ K, v ∈ X) → ∃ v ∈ K, v ∈ B) ∧
+         3 ≤ (Y.filter fun w => DATG.Core.DirectedConnectivity.outDeg H w = 4 ∧ w ∉ B ∧
+            Q ⊆ DATG.Core.SPaths.outNeighbors H w).card ∧
+         ∃ w ∈ Y, DATG.Core.DirectedConnectivity.outDeg H w = 4 ∧ w ∉ B ∧
+           Q ⊆ DATG.Core.SPaths.outNeighbors H w ∧
+           ∃ cw : List V, DATG.Core.DirectedConnectivity.IsDirCycle H cw ∧
+             (∀ v ∈ cw, H.adj v w) ∧ (∀ v ∈ cw, v ∈ X)))))
+
+/-- Proof of **Bundle 23 (`DATG` v6.3 Intersecting Triangles Engine `#83` & Wall-1/Wall-2 All-`N`
+BT Closures)**. -/
+theorem datg_bundle_v63_intersecting_triangles_and_girth6_collapse :
+    V63IntersectingTrianglesAndGirthSixCollapseSpec.{u, v} := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact ⟨fun hunif hint hno2 =>
+        DATG.Core.IntersectingTriangles.intersecting_threeUniform_tau_three_kernel_le_seven
+          hunif hint hno2,
+      fun D hori hint hno2 =>
+        DATG.Core.IntersectingTriangles.no_fin7_intersecting_orientation_tau_ge_three
+          D hori hint hno2⟩
+  · exact ⟨fun D hori hint =>
+        DATG.Core.IntersectingTriangles.exists_finset_card_le_two_triangle_transversal_of_intersecting
+          D hori hint,
+      fun D hori hint =>
+        DATG.Core.IntersectingTriangles.exists_two_vertex_triangle_transversal_of_intersecting
+          D hori hint⟩
+  · exact ⟨fun D hint _ _ hhit hTx hTy =>
+        DATG.Core.IntersectingTriangles.intersecting_tau_two_four_way_classification
+          D hint hhit hTx hTy,
+      DATG.Core.IntersectingTriangles.paley7_fano_subfamily_control⟩
+  · exact ⟨fun hg6 w s hring henter hstep hexit hin hinter =>
+        DATG.Targets.BT.K4GirthSixCollapse.c11_one_two_universal_collapse_girth6
+          hg6 w s hring henter hstep hexit hin hinter,
+      DATG.Targets.BT.K4GirthSixCollapse.sharp_56_vertex_c11_girth6_witness⟩
+  · intro N H hCE hg6 hacyc A hA hex
+    exact DATG.Targets.BT.K4GirthSixCollapse.minCEK4_girth6_rotation_dichotomy
+      hCE hg6 hacyc hA hex
+  · exact ⟨fun hCE hg6 hacyc f hf _ hB hB6 hm0 =>
+        DATG.Targets.BT.K4GirthSixCollapse.minCEK4_girth6_high_hitter_budget_m0
+          hCE hg6 hacyc f hf hB hB6 hm0,
+      fun hCE hg6 hacyc f hf _ hB hB6 hm1 =>
+        DATG.Targets.BT.K4GirthSixCollapse.minCEK4_girth6_high_hitter_budget_m1
+          hCE hg6 hacyc f hf hB hB6 hm1,
+      fun hg _ _ hzv =>
+        DATG.Targets.BT.K4GirthSixCollapse.contractArcOutPruned_girth_ge_sub_one hg hzv⟩
+  · exact ⟨fun hCE hg5 _ hC hC5 =>
+        DATG.Targets.BT.K4GirthSixCollapse.minCEK4_girth5_zero_entrance_to_inNeighbors
+          hCE hg5 hC hC5,
+      fun hori hg5 _ _ hne12 hd1 hd2 hinc1 hinc2 hno21 =>
+        DATG.Targets.BT.K4GirthSixCollapse.minCEK4_girth5_two_step_magic_contraction
+          hori hg5 hne12 hd1 hd2 hinc1 hinc2 hno21⟩
+  · intro V _ _ H hori htf z₁ z₂ hne12 hd2 hinc1 hinc2 hno21 v₁ hz1v1 hinc_step1
+    exact DATG.Targets.BT.K4GirthSixCollapse.two_step_magic_contraction_dichotomy_and_rescue
+      hori htf hne12 hd2 hinc1 hinc2 hno21 hz1v1 hinc_step1
+  · exact ⟨fun hCE _ _ _ htri =>
+        DATG.Targets.BT.K4BoundedDamage.minCEK4_delete_triangle_isBoundedDamage hCE htri,
+      fun hori htf hnu _ hdegU hdom_offB C hC_ind =>
+        DATG.Targets.BT.K4BoundedDamage.bounded_damage_triangleFree_master_double_count
+          hori htf hnu hdegU hdom_offB C hC_ind⟩
+  · exact ⟨fun hm tgt x₀ hx₀ Req hreq2 elig helig_ne helig_sub hcard hslack =>
+        DATG.Targets.BT.K4BoundedDamage.zero_exception_le7_to_5_assignment
+          hm tgt x₀ hx₀ Req hreq2 elig helig_ne helig_sub hcard hslack,
+      fun hori hdom htf hdeg _ hdefect hLpos hbudget =>
+        DATG.Targets.BT.K4BoundedDamage.triangleFree_arcDominated_budgeted_hall_three_cycles
+          hori hdom htf hdeg hdefect hLpos hbudget,
+      DATG.Targets.BT.K4BoundedDamage.sharp_triangleFree_30_no_pruning⟩
+  · exact ⟨fun hCE _ _ _ _ _ _ htA htB hdisj =>
+        DATG.Targets.BT.K4BoundedDamage.minCEK4_nuTriTwo_bad_row_cap hCE htA htB hdisj,
+      fun hCE _ hs₀ =>
+        DATG.Targets.BT.K4BoundedDamage.minCEK4_nuTriTwo_exchange_dichotomy hCE hs₀⟩
+  · exact ⟨fun hCE _ hC =>
+        DATG.Targets.BT.K4BoundedDamage.minCEK4_nuTriThree_extended_profile_massacre hCE hC,
+      fun hCE _ hs i =>
+        DATG.Targets.BT.K4BoundedDamage.minCEK4_at_most_one_no_R_exit_in_triangle hCE hs i⟩
+  · intro N H hCE s hs h331
+    exact DATG.Targets.BT.K4BoundedDamage.minCEK4_sink331_gate_collapse hCE hs h331
+  · exact ⟨fun hBD hnu =>
+        DATG.Targets.BT.K4BoundedDamage.bounded_damage_nu_le_two_is_k3_incycle_ce hBD hnu,
+      fun hBD hnu =>
+        DATG.Targets.BT.K4BoundedDamage.bounded_damage_cut_classification hBD hnu⟩
+
+/-- **DATG v6.3 Modular Master Showcase**: unified conjunction of `datg_v62_modular_showcase`
+with Bundle 23 (`643` flagship theorems across `23` named domain bundles, all `83` Sovereign Core
+engines, and all `7` Target pillars). -/
+theorem datg_v63_modular_showcase :
+    MinimaxCoverageSpec.{u, v, w} ∧ TUCutFlowMatroidsSpec.{u, v} ∧
+    PlanarMatchingTreewidthSpec.{u, v} ∧ SpectralTracialRegularitySpec.{u, v} ∧
+    TargetTuzaNLSpec.{u} ∧ TargetESQKSpec.{u, v} ∧ TargetSNCSpec.{u} ∧
+    TargetWoodallSpec.{u, v} ∧ TargetCHSpec.{u, v} ∧ UpperHalfPlaneSpec.{u} ∧
+    SignedTraversalMarkedMapsSpec.{u, v, w} ∧
+    MultiGroupTransshipmentRootedSpec.{u, v, w} ∧
+    ProfileSchurTuzaFrontierSpec.{u, v, w} ∧
+    CoupledPivotInactiveTuzaSpec.{u, v, w} ∧
+    TensorTypesContractionSpec.{u, v, w} ∧
+    NibbleTournamentAsymFivePlanarSpec.{u, v} ∧
+    DischargingFrontierBTAndRoundingSpec.{u, v} ∧
+    V41ModularEnginesAndFrontierSpec.{u, v} ∧
+    V50ClosingEnginesAndFrontierSpec.{u, v} ∧
+    V60ModularEnginesAndFrontierSpec.{u} ∧
+    V61PureAnalyticBTAndFourRegSpec.{u} ∧
+    V62CoreStewEnginesAndClosuresSpec.{u, v} ∧
+    V63IntersectingTrianglesAndGirthSixCollapseSpec.{u, v} :=
+  ⟨datg_bundle_minimax_coverage, datg_bundle_tu_cutflow_matroids,
+   datg_bundle_planar_matching_treewidth, datg_bundle_spectral_tracial_regularity,
+   datg_bundle_target_tuza_nl, datg_bundle_target_es_qk, datg_bundle_target_snc,
+   datg_bundle_target_woodall, datg_bundle_target_ch, datg_bundle_upper_half_plane,
+   datg_bundle_signed_traversal_marked_maps,
+   datg_bundle_multi_group_transshipment_rooted,
+   datg_bundle_profile_schur_tuza_frontier,
+   datg_bundle_coupled_pivot_inactive_tuza,
+   datg_bundle_tensor_types_contraction,
+   datg_bundle_nibble_tournament_asymfive_planar,
+   datg_bundle_discharging_frontier_bt_and_rounding,
+   datg_bundle_v41_modular_engines_and_frontier,
+   datg_bundle_v50_closing_engines_and_frontier,
+   datg_bundle_v60_modular_engines_and_frontier,
+   datg_bundle_v61_pure_analytic_bt_and_four_reg,
+   datg_bundle_v62_core_stew_engines_and_closures,
+   datg_bundle_v63_intersecting_triangles_and_girth6_collapse⟩
+
 end ModularV35Bundles
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
@@ -11828,5 +12532,18 @@ theorem datg_v62_seven_pillars_loaded :
    DATG.Targets.Tuza.tuza_skeleton_ready,
    DATG.Targets.SNC.snc_pillar_ready,
    (fun _ => trivial) (@DATG.Core.RelationTransversals.exists_joint_hall_row.{0})⟩
+
+/-- Verification sentinel confirming `DATG.Core` (83 engines) and all seven populated `DATG.Targets`
+pillars (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `SNC`, `BT`) load in `DATG` v6.3. -/
+theorem datg_v63_seven_pillars_loaded :
+    True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True :=
+  ⟨DATG.Core.core_engines_loaded,
+   DATG.Targets.CH.ch_skeleton_ready,
+   DATG.Targets.ES.es_skeleton_ready,
+   DATG.Targets.Woodall.woodall_skeleton_ready,
+   DATG.Targets.NL.nl_skeleton_ready,
+   DATG.Targets.Tuza.tuza_skeleton_ready,
+   DATG.Targets.SNC.snc_pillar_ready,
+   (fun _ => trivial) (@DATG.Core.IntersectingTriangles.exists_two_vertex_triangle_transversal_of_intersecting.{0})⟩
 
 end DATG.Capstone

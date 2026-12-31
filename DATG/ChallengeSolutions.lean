@@ -54,6 +54,8 @@ import DATG.Core.LasserreConditioning
 import DATG.Targets.Tuza.ConeALevelTwoSeparation
 import DATG.Core.RelationTransversals
 import DATG.Core.OrientedPackingDrops
+import DATG.Core.IntersectingTriangles
+import DATG.Targets.BT.K4GirthSixCollapse
 
 /-!
 # DATG.ChallengeSolutions — Kernel-Verified Proofs of All Flagship Challenge Theorems
@@ -3825,11 +3827,229 @@ theorem oriented_subpacking_twelve_fifths_cover
     rcases hnd with ⟨e, het, heC⟩
     exact ⟨e, heC, DATG.Core.OrientedPackingDrops.mem_triArcs.mp het⟩
 
+private lemma hasWalk_step_right {V : Type u} {D : Digraph V} :
+    ∀ {k : ℕ} {u v w : V}, D.HasWalk k u v → D.adj v w → D.HasWalk (k + 1) u w
+  | 0, _, _, _, rfl, hvw => ⟨_, hvw, rfl⟩
+  | _ + 1, _, _, _, ⟨x, hux, hxv⟩, hvw => ⟨x, hux, hasWalk_step_right hxv hvw⟩
+
+private lemma hasWalk_of_isDirWalk {V : Type u} {D : Digraph V} :
+    ∀ {l : List V} (hne : l ≠ []),
+      DATG.Core.DirectedConnectivity.IsDirWalk (toCov D) l →
+      D.HasWalk (l.length - 1) (l.head hne) (l.getLast hne)
+  | [], hne, _ => (hne rfl).elim
+  | [_], _, _ => rfl
+  | a :: b :: r, _, ⟨hab, hrest⟩ => by
+      have hne' : b :: r ≠ [] := List.cons_ne_nil b r
+      have ih := hasWalk_of_isDirWalk hne' hrest
+      have hlast : (a :: b :: r).getLast (List.cons_ne_nil a (b :: r)) = (b :: r).getLast hne' := rfl
+      have hlen : (a :: b :: r).length - 1 = ((b :: r).length - 1) + 1 := by simp
+      rw [hlast, hlen]
+      exact ⟨b, hab, ih⟩
+
+private lemma minCycleLenGe_six_of_isQFree_five {V : Type u} {D : Digraph V}
+    (hQ : D.IsQFree 5) :
+    DATG.Targets.BT.K4TriangleFreeMiracle.MinCycleLenGe (toCov D) 6 := by
+  intro c ⟨hne, _, hw, hcl⟩
+  by_contra hlt
+  push Not at hlt
+  have hlen_pos : 1 ≤ c.length := by
+    cases c with
+    | nil => exact (hne rfl).elim
+    | cons _ _ => simp
+  have hwalk0 := hasWalk_of_isDirWalk hne hw
+  have hwalk1 := hasWalk_step_right hwalk0 hcl
+  have heq : c.length - 1 + 1 = c.length := by omega
+  rw [heq] at hwalk1
+  exact hQ c.length hlen_pos (by omega) (c.head hne) hwalk1
+
+private lemma list_of_hasWalk_succ {V : Type u} {D : Digraph V} :
+    ∀ {k : ℕ} {u v : V}, D.HasWalk (k + 1) u v →
+      ∃ l : List V, ∃ hne : l ≠ [],
+        l.length = k + 1 ∧ l.head hne = u ∧
+        DATG.Core.DirectedConnectivity.IsDirWalk (toCov D) l ∧
+        D.adj (l.getLast hne) v
+  | 0, u, v, ⟨w, huw, hwv⟩ => by
+      subst hwv
+      exact ⟨[u], List.cons_ne_nil u [], rfl, rfl, trivial, huw⟩
+  | k + 1, u, v, ⟨w, huw, hrest⟩ => by
+      obtain ⟨l', hne', hlen', hhead', hw', hlast'⟩ := list_of_hasWalk_succ hrest
+      refine ⟨u :: l', List.cons_ne_nil u l', by simp [hlen'], rfl, ?_, ?_⟩
+      · cases l' with
+        | nil => exact (hne' rfl).elim
+        | cons b r =>
+            have hb : b = w := hhead'
+            subst hb
+            exact ⟨huw, hw'⟩
+      · cases l' with
+        | nil => exact (hne' rfl).elim
+        | cons b r => exact hlast'
+
+private lemma not_nodup_split {α : Type*} :
+    ∀ {l : List α}, ¬ l.Nodup → ∃ l₁ : List α, ∃ a : α, ∃ l₂ l₃ : List α,
+      l = l₁ ++ a :: l₂ ++ a :: l₃
+  | [], h => (h List.nodup_nil).elim
+  | a :: t, h => by
+      rw [List.nodup_cons] at h
+      push Not at h
+      by_cases ha : a ∈ t
+      · obtain ⟨l₂, l₃, rfl⟩ := List.append_of_mem ha
+        exact ⟨[], a, l₂, l₃, by simp⟩
+      · obtain ⟨l₁, b, l₂, l₃, rfl⟩ := not_nodup_split (h ha)
+        exact ⟨a :: l₁, b, l₂, l₃, by simp [List.cons_append]⟩
+
+private lemma isDirWalk_append_left {V : Type u} {D : Digraph V} :
+    ∀ {l₁ l₂ : List V},
+      DATG.Core.DirectedConnectivity.IsDirWalk (toCov D) (l₁ ++ l₂) →
+      DATG.Core.DirectedConnectivity.IsDirWalk (toCov D) l₁
+  | [], _, _ => trivial
+  | [_], _, _ => trivial
+  | _ :: _ :: _, _, ⟨h1, h2⟩ => ⟨h1, isDirWalk_append_left h2⟩
+
+private lemma isDirWalk_append_right {V : Type u} {D : Digraph V} :
+    ∀ {l₁ l₂ : List V},
+      DATG.Core.DirectedConnectivity.IsDirWalk (toCov D) (l₁ ++ l₂) →
+      DATG.Core.DirectedConnectivity.IsDirWalk (toCov D) l₂
+  | [], _, hw => hw
+  | [_], [], _ => trivial
+  | [_], _ :: _, ⟨_, h2⟩ => h2
+  | _ :: b :: r, l₂, ⟨_, h2⟩ => isDirWalk_append_right (l₁ := b :: r) (l₂ := l₂) h2
+
+private lemma isDirWalk_last_adj {V : Type u} {D : Digraph V} :
+    ∀ {l : List V} (hne : l ≠ []) {a : V},
+      DATG.Core.DirectedConnectivity.IsDirWalk (toCov D) (l ++ [a]) →
+      D.adj (l.getLast hne) a
+  | [], hne, _, _ => (hne rfl).elim
+  | [_], _, _, ⟨h, _⟩ => h
+  | _ :: b :: r, _, _, ⟨_, h2⟩ => isDirWalk_last_adj (List.cons_ne_nil b r) h2
+
+private lemma exists_dirCycle_of_closed_walk {V : Type u} {D : Digraph V} :
+    ∀ {n : ℕ} {l : List V} (hne : l ≠ []),
+      l.length ≤ n →
+      DATG.Core.DirectedConnectivity.IsDirWalk (toCov D) l →
+      D.adj (l.getLast hne) (l.head hne) →
+      ∃ c : List V, DATG.Core.DirectedConnectivity.IsDirCycle (toCov D) c ∧ c.length ≤ l.length
+  | 0, [], hne, _, _, _ => (hne rfl).elim
+  | 0, _ :: _, _, hle, _, _ => by simp at hle
+  | n + 1, l, hne, hle, hw, hcl => by
+      by_cases hnd : l.Nodup
+      · exact ⟨l, ⟨hne, hnd, hw, hcl⟩, le_rfl⟩
+      · obtain ⟨l₁, a, l₂, l₃, rfl⟩ := not_nodup_split hnd
+        let sub : List V := a :: l₂
+        have hsub_ne : sub ≠ [] := List.cons_ne_nil a l₂
+        have hsub_lt : sub.length < (l₁ ++ a :: l₂ ++ a :: l₃).length := by
+          simp [sub]; omega
+        have hsplit : l₁ ++ a :: l₂ ++ a :: l₃ = l₁ ++ ((sub ++ [a]) ++ l₃) := by
+          simp [sub, List.append_assoc]
+        have hw_sa : DATG.Core.DirectedConnectivity.IsDirWalk (toCov D) (sub ++ [a]) := by
+          rw [hsplit] at hw
+          exact isDirWalk_append_left (isDirWalk_append_right hw)
+        have hsub_w := isDirWalk_append_left hw_sa
+        have hsub_cl : D.adj (sub.getLast hsub_ne) (sub.head hsub_ne) :=
+          isDirWalk_last_adj hsub_ne hw_sa
+        obtain ⟨c, hc, hcle⟩ :=
+          exists_dirCycle_of_closed_walk (n := n) hsub_ne (by omega) hsub_w hsub_cl
+        exact ⟨c, hc, hcle.trans (le_of_lt hsub_lt)⟩
+
+private lemma isQFree_five_of_minCycleLenGe_six {V : Type u} {D : Digraph V}
+    (hg6 : DATG.Targets.BT.K4TriangleFreeMiracle.MinCycleLenGe (toCov D) 6) :
+    D.IsQFree 5 := by
+  intro m hm1 hm5 v hw
+  cases m with
+  | zero => omega
+  | succ k =>
+      obtain ⟨l, hne, hlen, hhead, hwl, hlast⟩ := list_of_hasWalk_succ hw
+      rw [← hhead] at hlast
+      obtain ⟨c, hc, hcle⟩ := exists_dirCycle_of_closed_walk hne le_rfl hwl hlast
+      have h6 := hg6 c hc
+      omega
+
+/-- **67. Universal Intersecting-Triangles Transversal Bound (`ν_Δ ≤ 1 ⇒ τ_Δ ≤ 2`, All `N`):**
+in every finite oriented graph `D` whose directed triangles pairwise share at least one vertex,
+there exists a vertex transversal `S` of size at most `2` hitting every directed triangle of `D`. -/
+theorem intersecting_orientations_triangle_transversal_le_two
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (hOr : D.IsOriented)
+    (hint : ∀ a₁ b₁ c₁ a₂ b₂ c₂ : V,
+      D.adj a₁ b₁ → D.adj b₁ c₁ → D.adj c₁ a₁ →
+      D.adj a₂ b₂ → D.adj b₂ c₂ → D.adj c₂ a₂ →
+      ¬ Disjoint ({a₁, b₁, c₁} : Finset V) {a₂, b₂, c₂}) :
+    ∃ S : Finset V, S.card ≤ 2 ∧
+      ∀ a b c : V, D.adj a b → D.adj b c → D.adj c a → a ∈ S ∨ b ∈ S ∨ c ∈ S := by
+  have htri : ∀ a b c : V, D.adj a b → D.adj b c → D.adj c a →
+      DATG.Core.InCyclePacking.IsDirTriangle (toCov D) a b c := by
+    intro a b c hab hbc hca
+    refine ⟨?_, ?_, ?_, hab, hbc, hca⟩
+    · intro h; subst h; exact D.loopless a hab
+    · intro h; subst h; exact D.loopless b hbc
+    · intro h; subst h; exact D.loopless c hca
+  obtain ⟨S, hScard, hShit⟩ :=
+    DATG.Core.IntersectingTriangles.exists_finset_card_le_two_triangle_transversal_of_intersecting
+      (toCov D) hOr (fun a₁ b₁ c₁ a₂ b₂ c₂ h1 h2 => hint a₁ b₁ c₁ a₂ b₂ c₂ h1.2.2.2.1 h1.2.2.2.2.1
+        h1.2.2.2.2.2 h2.2.2.2.1 h2.2.2.2.2.1 h2.2.2.2.2.2)
+  exact ⟨S, hScard, fun a b c hab hbc hca => hShit a b c (htri a b c hab hbc hca)⟩
+
+/-- **68. Universal All-`N` Collapse of `C₁₁(1, 2)` at Girth `≥ 6` (`d⁺(p*) ≥ 11`) & `56`-Vertex
+Sharpness:**
+(i) in every finite digraph `D` of directed girth at least `6` (`IsQFree 5`), any `11`-ring
+`w : ZMod 11 → V` (`w i → w (i+1), w (i+2)`) with `6`-cycles `(w (i-2), s i 0, ..., s i 4)` in
+`I(w i)` whose non-consecutive external `5`-sets pairwise intersect collapses onto a single common
+vertex `p*` dominating all `11` ring vertices (`11 ≤ D.outDeg p*`);
+(ii) there exists an explicit `56`-vertex girth-`6` oriented graph attaining `D.outDeg p* = 11`. -/
+theorem c11_one_two_girth6_universal_collapse :
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V),
+      D.IsQFree 5 →
+      ∀ (w : ZMod 11 → V) (s : ZMod 11 → Fin 5 → V),
+      (∀ i : ZMod 11, D.adj (w i) (w (i + 1)) ∧ D.adj (w i) (w (i + 2))) →
+      (∀ i : ZMod 11, D.adj (w (i - 2)) (s i 0)) →
+      (∀ i : ZMod 11,
+        D.adj (s i 0) (s i 1) ∧ D.adj (s i 1) (s i 2) ∧
+        D.adj (s i 2) (s i 3) ∧ D.adj (s i 3) (s i 4)) →
+      (∀ i : ZMod 11, D.adj (s i 4) (w (i - 2))) →
+      (∀ i : ZMod 11, ∀ k : Fin 5, D.adj (s i k) (w i)) →
+      (∀ i j : ZMod 11, j ≠ i → j ≠ i + 1 → j ≠ i - 1 →
+        ∃ k₁ k₂ : Fin 5, s i k₁ = s j k₂) →
+      Function.Injective w ∧
+      (∀ i : ZMod 11, s i 4 = s (i - 2) 4) ∧
+      ∃ pStar : V, (∀ i : ZMod 11, s i 4 = pStar) ∧
+        (∀ i : ZMod 11, D.adj pStar (w i)) ∧
+        11 ≤ D.outDeg pStar) ∧
+    (∃ (D : Digraph (Fin 56)) (w : ZMod 11 → Fin 56)
+       (s : ZMod 11 → Fin 5 → Fin 56) (pStar : Fin 56),
+      D.IsOriented ∧ D.IsQFree 5 ∧
+      (∀ i : ZMod 11, D.adj (w i) (w (i + 1)) ∧ D.adj (w i) (w (i + 2))) ∧
+      (∀ i : ZMod 11, D.adj (w (i - 2)) (s i 0)) ∧
+      (∀ i : ZMod 11,
+        D.adj (s i 0) (s i 1) ∧ D.adj (s i 1) (s i 2) ∧
+        D.adj (s i 2) (s i 3) ∧ D.adj (s i 3) (s i 4)) ∧
+      (∀ i : ZMod 11, D.adj (s i 4) (w (i - 2))) ∧
+      (∀ i : ZMod 11, ∀ k : Fin 5, D.adj (s i k) (w i)) ∧
+      (∀ i j : ZMod 11, j ≠ i → j ≠ i + 1 → j ≠ i - 1 →
+        ∃ k₁ k₂ : Fin 5, s i k₁ = s j k₂) ∧
+      (∀ i : ZMod 11, s i 4 = pStar) ∧
+      D.outDeg pStar = 11) := by
+  constructor
+  · intro V _ _ D hQ5 w s hring henter hstep hexit hin hinter
+    obtain ⟨hinj, hstep2, pStar, hp4, hpadj, hpdeg⟩ :=
+      DATG.Targets.BT.K4GirthSixCollapse.c11_one_two_universal_collapse_girth6
+        (minCycleLenGe_six_of_isQFree_five hQ5) w s hring henter hstep hexit hin hinter
+    have hout : DATG.Core.DirectedConnectivity.outDeg (toCov D) pStar = D.outDeg pStar := by
+      unfold DATG.Core.DirectedConnectivity.outDeg Digraph.outDeg
+      exact congrArg Finset.card (Finset.filter_congr fun _ _ => Iff.rfl)
+    exact ⟨hinj, hstep2, pStar, hp4, hpadj, hout ▸ hpdeg⟩
+  · obtain ⟨D56, w, s, pStar, hOr, hg6, hring, henter, hstep, hexit, hin, hinter, hp4, hpdeg⟩ :=
+      DATG.Targets.BT.K4GirthSixCollapse.sharp_56_vertex_c11_girth6_witness
+    let D' : Digraph (Fin 56) := ⟨D56.adj, D56.loopless⟩
+    have hout : DATG.Core.DirectedConnectivity.outDeg (toCov D') pStar = D'.outDeg pStar := by
+      unfold DATG.Core.DirectedConnectivity.outDeg Digraph.outDeg
+      exact congrArg Finset.card (Finset.filter_congr fun _ _ => Iff.rfl)
+    exact ⟨D', w, s, pStar, hOr, isQFree_five_of_minCycleLenGe_six hg6.1,
+      hring, henter, hstep, hexit, hin, hinter, hp4, hout ▸ hpdeg⟩
+
 end Challenge
 
 namespace DATG.ChallengeSolutions
 
-/-- Confirmation sentinel witnessing that all sixty-six flagship `Challenge` theorems are kernel-verified. -/
+/-- Confirmation sentinel witnessing that all sixty-eight flagship `Challenge` theorems are kernel-verified. -/
 theorem challenge_solutions_loaded : True := trivial
 
 end DATG.ChallengeSolutions

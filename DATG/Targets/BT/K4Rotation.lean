@@ -4112,7 +4112,9 @@ private theorem one_orbit_classify {N : ℕ} {H : Digraph (Fin N)} (hCE : MinCEK
     (hfe : ∀ i : ZMod n, f (e i).1 = (e (i + 1)).1) :
     ∃ u : ZMod 11 ↪ Fin N,
       (∀ i : ZMod 11, f (u i) = u (i + 1)) ∧
-      (∀ i j : ZMod 11, H.adj (u i) (u j) ↔ j = i + 1 ∨ j = i + 2) := by
+      (∀ i j : ZMod 11, H.adj (u i) (u j) ↔ j = i + 1 ∨ j = i + 2) ∧
+      (∀ a ∈ A, ∀ i : ZMod 11, ¬ H.adj a (u i)) ∧
+      (∀ i : ZMod 11, u i ∉ A) := by
   have : NeZero n := ⟨by omega⟩
   let W : Finset (Fin N) := Finset.univ.image b
   let eV : ZMod n ↪ Fin N := ⟨fun i => (e i).1, fun a b h => e.injective (Subtype.ext h)⟩
@@ -4584,11 +4586,17 @@ private theorem one_orbit_classify {N : ℕ} {H : Digraph (Fin N)} (hCE : MinCEK
   have hfinish_n11 : n = 11 → (2 : ZMod n) ∈ Ssel →
       ∃ u : ZMod 11 ↪ Fin N,
         (∀ i : ZMod 11, f (u i) = u (i + 1)) ∧
-        (∀ i j : ZMod 11, H.adj (u i) (u j) ↔ j = i + 1 ∨ j = i + 2) := by
+        (∀ i j : ZMod 11, H.adj (u i) (u j) ↔ j = i + 1 ∨ j = i + 2) ∧
+        (∀ a ∈ A, ∀ i : ZMod 11, ¬ H.adj a (u i)) ∧
+        (∀ i : ZMod 11, u i ∉ A) := by
     intro hn11 h2mem
     subst hn11
     have h2 : ∀ i : ZMod 11, H.adj (eV i) (eV (i + 2)) := fun i => (hSsel_sel 2 h2mem i).1
-    refine ⟨eV, fun i => hfeV i, fun i j => ⟨fun hadj => ?_, fun h => by rcases h with rfl | rfl; exact h1 i; exact h2 i⟩⟩
+    refine ⟨eV, fun i => hfeV i, fun i j => ⟨fun hadj => ?_, fun h => by rcases h with rfl | rfl; exact h1 i; exact h2 i⟩,
+      fun a ha i => hnoAW a ha (eV i) (heW i),
+      fun i hiA => by
+        obtain ⟨q, hq, hqi⟩ := dicycle_has_pred hA hiA
+        exact hnoAW q hq (eV i) (heW i) hqi⟩
     by_contra hnot
     push Not at hnot
     have hj_eq : j = i + (j - i) := by ring
@@ -7276,17 +7284,10 @@ private theorem two_orbit_elim {N : ℕ} {H : Digraph (Fin N)} (hCE : MinCEK4 N 
 
 /-! ### 4.4: Headline Theorems (`minCEK4_girth6_rotation_trichotomy` & `minCEK4_girth6_rotation_ring`) -/
 
-/-- **Unconditional Girth-6 Rotation Trichotomy (Exact `C₁₁(1, 2)` Classification):**
-In any `MinCEK4 N H` of directed girth at least `6` with acyclic open out-neighborhoods `O_H(x)`,
-and for any directed cycle `A` having an admissible `6`-cycle `B` receiving zero arcs from `A`,
-there exist unique omitted exits `f : Fin N → Fin N` and induced in-cycles `C : Fin N → List (Fin N)`
-from `selected_tree_of_girth_saturation` such that at least one of the following holds:
-1. Some admissible `6`-cycle `B` uses zero unselected edges (`unselectedCount f B = 0`);
-2. Some minimizing admissible `6`-cycle `B` has an unselected step `x → w = f x` with a length-2
-   path `A → C w → w`;
-3. `H` contains an induced embedding `u : ZMod 11 ↪ Fin N` of `C₁₁(1, 2)` on which `f (u i) = u (i + 1)`
-   and `H.adj (u i) (u j) ↔ j = i + 1 ∨ j = i + 2`. -/
-theorem minCEK4_girth6_rotation_trichotomy {N : ℕ} {H : Digraph (Fin N)}
+/-- **Unconditional Girth-6 Rotation Trichotomy (Exact `A`-Avoiding `C₁₁(1, 2)` Classification):**
+Strengthening of `minCEK4_girth6_rotation_trichotomy` exposing that the induced `C₁₁(1, 2)` ring
+`u : ZMod 11 ↪ Fin N` in Alternative 3 is disjoint from `A` and receives zero arcs from `A`. -/
+theorem minCEK4_girth6_rotation_trichotomy_avoiding {N : ℕ} {H : Digraph (Fin N)}
     (hCE : MinCEK4 N H)
     (hg6 : ∀ c : List (Fin N), IsDirCycle H c → 6 ≤ c.length)
     (hacyc : ∀ x : Fin N, AcyclicOn H (outNeighbors H x))
@@ -7302,7 +7303,9 @@ theorem minCEK4_girth6_rotation_trichotomy {N : ℕ} {H : Digraph (Fin N)}
          ∃ x w : Fin N, (x, w) ∈ cycleSteps B ∧ w = f x ∧ ∃ a ∈ A, ∃ q ∈ C w, H.adj a q) ∨
        (∃ u : ZMod 11 ↪ Fin N,
          (∀ i : ZMod 11, f (u i) = u (i + 1)) ∧
-         (∀ i j : ZMod 11, H.adj (u i) (u j) ↔ j = i + 1 ∨ j = i + 2))) := by
+         (∀ i j : ZMod 11, H.adj (u i) (u j) ↔ j = i + 1 ∨ j = i + 2) ∧
+         (∀ a ∈ A, ∀ i : ZMod 11, ¬ H.adj a (u i)) ∧
+         (∀ i : ZMod 11, u i ∉ A))) := by
   obtain ⟨f, C, hC_all, hf_all, hf_disj, _, hC_uniq, hpred_uniq_set, _⟩ :=
     selected_tree_of_girth_saturation (g := 6) (by omega) hCE.oriented hCE.arc_dominated hg6
       hCE.out_regular_seven hacyc
@@ -7358,6 +7361,40 @@ theorem minCEK4_girth6_rotation_trichotomy {N : ℕ} {H : Digraph (Fin N)}
     · exact False.elim (two_orbit_elim hCE hg6 f C (fun y => (hC_all y).1) (fun y => (hC_all y).2.1)
         hC_uniq hf_adj hf_nobypass hA h1 hp b hb_step (by simpa using hb_f) hnoAW hm₀6 hn₀6
         eX₀ eY₀ heX₀W heY₀W hXY₀_disj hcov₀ hfX₀ hfY₀)
+
+/-- **Unconditional Girth-6 Rotation Trichotomy (Exact `C₁₁(1, 2)` Classification):**
+In any `MinCEK4 N H` of directed girth at least `6` with acyclic open out-neighborhoods `O_H(x)`,
+and for any directed cycle `A` having an admissible `6`-cycle `B` receiving zero arcs from `A`,
+there exist unique omitted exits `f : Fin N → Fin N` and induced in-cycles `C : Fin N → List (Fin N)`
+from `selected_tree_of_girth_saturation` such that at least one of the following holds:
+1. Some admissible `6`-cycle `B` uses zero unselected edges (`unselectedCount f B = 0`);
+2. Some minimizing admissible `6`-cycle `B` has an unselected step `x → w = f x` with a length-2
+   path `A → C w → w`;
+3. `H` contains an induced embedding `u : ZMod 11 ↪ Fin N` of `C₁₁(1, 2)` on which `f (u i) = u (i + 1)`
+   and `H.adj (u i) (u j) ↔ j = i + 1 ∨ j = i + 2`. -/
+theorem minCEK4_girth6_rotation_trichotomy {N : ℕ} {H : Digraph (Fin N)}
+    (hCE : MinCEK4 N H)
+    (hg6 : ∀ c : List (Fin N), IsDirCycle H c → 6 ≤ c.length)
+    (hacyc : ∀ x : Fin N, AcyclicOn H (outNeighbors H x))
+    {A : List (Fin N)} (hA : IsDirCycle H A)
+    (hex : ∃ B : List (Fin N), IsAdmissibleCycle H 6 A B) :
+    ∃ (f : Fin N → Fin N) (C : Fin N → List (Fin N)),
+      (∀ y : Fin N, IsInducedDirCycle H (C y) ∧ (C y).length = 6 ∧ ∀ u ∈ C y, H.adj u y) ∧
+      (∀ x : Fin N, f x ∈ outNeighbors H x ∧ (∀ w ∈ outNeighbors H x, ¬ H.adj w (f x)) ∧
+        ∀ y ∈ outNeighbors H x, x ∈ C y ↔ y ≠ f x) ∧
+      ((∃ B : List (Fin N), IsAdmissibleCycle H 6 A B ∧ unselectedCount f B = 0) ∨
+       (∃ B : List (Fin N), IsAdmissibleCycle H 6 A B ∧
+         (∀ B', IsAdmissibleCycle H 6 A B' → unselectedCount f B ≤ unselectedCount f B') ∧
+         ∃ x w : Fin N, (x, w) ∈ cycleSteps B ∧ w = f x ∧ ∃ a ∈ A, ∃ q ∈ C w, H.adj a q) ∨
+       (∃ u : ZMod 11 ↪ Fin N,
+         (∀ i : ZMod 11, f (u i) = u (i + 1)) ∧
+         (∀ i j : ZMod 11, H.adj (u i) (u j) ↔ j = i + 1 ∨ j = i + 2))) := by
+  obtain ⟨f, C, hC, hf, htri⟩ := minCEK4_girth6_rotation_trichotomy_avoiding hCE hg6 hacyc hA hex
+  refine ⟨f, C, hC, hf, ?_⟩
+  rcases htri with h1 | h2 | ⟨u, hfu, hadj, _, _⟩
+  · exact Or.inl h1
+  · exact Or.inr (Or.inl h2)
+  · exact Or.inr (Or.inr ⟨u, hfu, hadj⟩)
 
 /-- **Exact All-`N` Girth-6 Perpetual Rotation Classification (`C₁₁(1, 2)`):**
 Under `MinCEK4 N H`, directed girth `≥ 6`, and acyclic open out-neighborhoods `O_H(x)`, for the

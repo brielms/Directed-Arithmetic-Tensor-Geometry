@@ -82,12 +82,13 @@ import DATG.Core.FeedbackEntrances
 import DATG.Core.EndpointAssignment
 import DATG.Core.ArcDomRepair
 import DATG.Core.SelectedCycleRotation
+import DATG.Core.IntersectingTriangles
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (82 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (83 Purified Engines + Bridges)
 
-Unified root aggregator importing all eighty-two maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all eighty-three maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic`, `EndpointAssignment` + `ArcDomRepair`, the `FourRegArcDomCert*` pure-GMP
 certificate suite, and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
@@ -650,7 +651,15 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     (`minimum_unselected_rotation`), source-far cycle forcing (`source_far_cycle`), and the
     342-vertex nonabelian Cayley girth-6 local-arborescence model
     (`cayley_342_girth6_local_arborescence_model`).
-83. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
+83. `DATG.Core.IntersectingTriangles`: 3-uniform hypergraph 7-vertex kernel lemma
+    (`intersecting_threeUniform_tau_three_kernel_le_seven`), pure-kernel `Fin 7` refutation
+    certificate (`no_fin7_intersecting_orientation_tau_ge_three`), universal all-`N`
+    intersecting-triangles transversal theorem (`ν_Δ ≤ 1 ⇒ τ_Δ ≤ 2`:
+    `exists_finset_card_le_two_triangle_transversal_of_intersecting`,
+    `exists_two_vertex_triangle_transversal_of_intersecting`), exact 4-way classification at
+    `τ_Δ = 2` (`intersecting_tau_two_four_way_classification`), and Paley-7 Fano-subfamily
+    sharpness control (`paley7_fano_subfamily_control`).
+84. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
     `HoleRotation`, `Coverage`, `CutFlow.MultiDigraph`, `DirectedConnectivity.CapDigraph`,
     `PlanarDuality.OrientedCombMap`, underlying `SimpleGraph`s, vertex-transitivity, and directed
     girth / `QFree`, plus the four-engine fusion proof of Alon–Tarsi (1992) Planar Bipartite
@@ -659,7 +668,7 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all eighty-two purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all eighty-three purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

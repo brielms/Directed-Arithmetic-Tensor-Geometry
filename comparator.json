@@ -67,6 +67,8 @@
     "Challenge.lasserre_conditioning_and_odd_cycles",
     "Challenge.coneA_strict_lasserre_schrijver_lovasz_separation",
     "Challenge.symplectic_simultaneous_weighted_hall",
-    "Challenge.oriented_subpacking_twelve_fifths_cover"
+    "Challenge.oriented_subpacking_twelve_fifths_cover",
+    "Challenge.intersecting_orientations_triangle_transversal_le_two",
+    "Challenge.c11_one_two_girth6_universal_collapse"
   ]
 }

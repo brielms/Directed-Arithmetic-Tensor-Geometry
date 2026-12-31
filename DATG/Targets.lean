@@ -82,6 +82,8 @@ import DATG.Targets.BT.K4FourExceptions
 import DATG.Targets.BT.K4TriangleExchange
 import DATG.Targets.BT.K4TriangleFreeMiracle
 import DATG.Targets.BT.K4Rotation
+import DATG.Targets.BT.K4BoundedDamage
+import DATG.Targets.BT.K4GirthSixCollapse
 
 /-!
 # DATG.Targets — Extensible Registry of Target Problems & Domains
