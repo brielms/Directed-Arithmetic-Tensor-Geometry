@@ -48,6 +48,12 @@ import DATG.Core.FourRegArcDom
 import DATG.Core.IntercyclicClassification
 import DATG.Targets.BT.K3OneException
 import DATG.Targets.BT.K4FourExceptions
+import DATG.Core.DirectedTransversals
+import DATG.Targets.NL.DirectedReedDichoosability
+import DATG.Core.LasserreConditioning
+import DATG.Targets.Tuza.ConeALevelTwoSeparation
+import DATG.Core.RelationTransversals
+import DATG.Core.OrientedPackingDrops
 
 /-!
 # DATG.ChallengeSolutions — Kernel-Verified Proofs of All Flagship Challenge Theorems
@@ -733,6 +739,34 @@ noncomputable def schrijverTheta {V : Type u} [Fintype V] (G : SimpleGraph V) : 
 /-- `D` is strongly connected: every vertex reaches every other vertex by a directed walk. -/
 def Digraph.IsStronglyConnected {V : Type u} (D : Digraph V) : Prop :=
   ∀ u v : V, Relation.ReflTransGen D.adj u v
+
+/-- Non-closed neighborhood `V \ N_G[v]` of a vertex `v` in a simple graph `G`. -/
+def nonClosedNbr {V : Type u} (G : SimpleGraph V) (v : V) : Set V :=
+  {u : V | u ≠ v ∧ ¬ G.Adj v u}
+
+/-- The odd cycle `C_{2k+1}` on `Fin (2 * k + 1)`. -/
+def oddCycleGraph (k : ℕ) : SimpleGraph (Fin (2 * k + 1)) where
+  Adj i j := ((i.1 + 1) % (2 * k + 1) = j.1 ∨ (j.1 + 1) % (2 * k + 1) = i.1) ∧ i ≠ j
+  symm := ⟨fun _ _ ⟨h, hne⟩ => ⟨h.symm, hne.symm⟩⟩
+  loopless := ⟨fun _ ⟨_, hne⟩ => hne rfl⟩
+
+/-- The line graph `L(H)` of a finite simple graph `H`: vertices are edges of `H`, adjacent iff
+distinct and sharing an endpoint. -/
+def lineGraph {V : Type u} [Fintype V] (H : SimpleGraph V) :
+    SimpleGraph {e : Sym2 V // e ∈ H.edgeFinset} where
+  Adj e₁ e₂ := e₁ ≠ e₂ ∧ ∃ v : V, v ∈ e₁.1 ∧ v ∈ e₂.1
+  symm := ⟨fun _ _ ⟨hne, v, h1, h2⟩ => ⟨hne.symm, v, h2, h1⟩⟩
+  loopless := ⟨fun _ ⟨hne, _⟩ => hne rfl⟩
+
+/-- Cumulative out-ball of radius `r` around `v`: vertices reachable from `v` in at most `r` steps. -/
+noncomputable def Digraph.outBall {V : Type u} [Fintype V] (D : Digraph V) (v : V) (r : ℕ) :
+    Finset V :=
+  Finset.univ.filter fun u => ∃ m : ℕ, m ≤ r ∧ D.HasWalk m v u
+
+/-- Cumulative in-ball of radius `r` around `v`: vertices reaching `v` in at most `r` steps. -/
+noncomputable def Digraph.inBall {V : Type u} [Fintype V] (D : Digraph V) (v : V) (r : ℕ) :
+    Finset V :=
+  Finset.univ.filter fun u => ∃ m : ℕ, m ≤ r ∧ D.HasWalk m u v
 
 /-! ## Private Bridge Lemmas into `DATG` -/
 
@@ -3373,11 +3407,429 @@ theorem two_disjoint_cycles_of_oriented_minOutDeg_two_inCycle
     (DATG.Core.IntercyclicClassification.two_disjoint_cycles_of_oriented_minOutDeg_two_inCycle
       (toCov D) hOr hdeg' hinc')
 
+private lemma lasserreIndepOpt_eq_datg_gen {V : Type u} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) (t : ℕ) :
+    lasserreIndepOpt G t = DATG.Core.LasserreHierarchy.lasserreIndepOpt G t := by
+  have hfeas : ∀ y,
+      DATG.Core.LasserreHierarchy.IsLasserreIndepFeasible G t y ↔
+        IsLasserreIndepFeasible G t y := fun y => by
+    unfold DATG.Core.LasserreHierarchy.IsLasserreIndepFeasible IsLasserreIndepFeasible
+    have hm : DATG.Core.LasserreHierarchy.momentMatrix t y = momentMatrix t y := by
+      funext I J
+      unfold DATG.Core.LasserreHierarchy.momentMatrix momentMatrix
+      simp only [Matrix.of_apply]
+      congr 1; ext x; simp
+    rw [hm]
+    constructor <;> rintro ⟨h1, h2, h3⟩
+    · exact ⟨h1, fun u v huv => by convert h2 u v huv, h3⟩
+    · exact ⟨h1, fun u v huv => by convert h2 u v huv, h3⟩
+  unfold lasserreIndepOpt DATG.Core.LasserreHierarchy.lasserreIndepOpt
+  congr 1; ext s; simp only [Set.mem_ofPred_eq, hfeas]
+
+private lemma lasserreNNIndepOpt_eq_datg_gen {V : Type u} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) (t : ℕ) :
+    lasserreNNIndepOpt G t = DATG.Core.LasserreHierarchy.lasserreNNIndepOpt G t := by
+  have hfeas : ∀ y,
+      DATG.Core.LasserreHierarchy.IsLasserreNNIndepFeasible G t y ↔
+        IsLasserreNNIndepFeasible G t y := fun y => by
+    unfold DATG.Core.LasserreHierarchy.IsLasserreNNIndepFeasible IsLasserreNNIndepFeasible
+    unfold DATG.Core.LasserreHierarchy.IsLasserreIndepFeasible IsLasserreIndepFeasible
+    have hm : DATG.Core.LasserreHierarchy.momentMatrix t y = momentMatrix t y := by
+      funext I J
+      unfold DATG.Core.LasserreHierarchy.momentMatrix momentMatrix
+      simp only [Matrix.of_apply]
+      congr 1; ext x; simp
+    rw [hm]
+    constructor <;> rintro ⟨⟨h1, h2, h3⟩, h4⟩
+    · exact ⟨⟨h1, fun u v huv => by convert h2 u v huv, h3⟩, h4⟩
+    · exact ⟨⟨h1, fun u v huv => by convert h2 u v huv, h3⟩, h4⟩
+  unfold lasserreNNIndepOpt DATG.Core.LasserreHierarchy.lasserreNNIndepOpt
+  congr 1; ext s; simp only [Set.mem_ofPred_eq, hfeas]
+
+private lemma schrijverTheta_eq_datg_gen {V : Type u} [Fintype V] (G : SimpleGraph V) :
+    schrijverTheta G = DATG.Core.LovaszTheta.schrijverTheta G := by
+  unfold schrijverTheta DATG.Core.LovaszTheta.schrijverTheta
+    DATG.Core.LovaszTheta.IsSchrijverFeasible DATG.Core.LovaszTheta.IsPrimalFeasible
+  congr 1; ext s; simp only [Set.mem_ofPred_eq, and_assoc]
+
+private lemma lovaszTheta_eq_datg_gen {V : Type u} (G : SimpleGraph V) :
+    lovaszTheta G = DATG.Core.LovaszTheta.lovaszTheta G := rfl
+
+private lemma outBall_toCov {V : Type u} [Fintype V] (D : Digraph V) (v : V) (r : ℕ) :
+    D.outBall v r = DATG.Core.LayeredGirth.outBall (toCov D) v r := by
+  ext u
+  rw [Digraph.outBall, Finset.mem_filter, DATG.Core.LayeredGirth.mem_outBall,
+    DATG.Core.LayeredGirth.dirDist_le_coe_iff]
+  simp only [Finset.mem_univ, true_and]
+  unfold DATG.Core.GaloisResidual.ReachLe
+  exact exists_congr fun m => and_congr Iff.rfl (reachIn_toCov_iff D m v u).symm
+
+private lemma inBall_toCov {V : Type u} [Fintype V] (D : Digraph V) (v : V) (r : ℕ) :
+    D.inBall v r = DATG.Core.LayeredGirth.inBall (toCov D) v r := by
+  ext u
+  rw [Digraph.inBall, Finset.mem_filter, DATG.Core.LayeredGirth.mem_inBall,
+    DATG.Core.LayeredGirth.dirDist_le_coe_iff]
+  simp only [Finset.mem_univ, true_and]
+  unfold DATG.Core.GaloisResidual.ReachLe
+  exact exists_congr fun m => and_congr Iff.rfl (reachIn_toCov_iff D m u v).symm
+
+/-- **62. Directed Half-Haxell Acyclic Transversal Theorem, Directed Reed Local-Color-Degree
+List Dichoosability, & `36`-Vertex Oriented Sharpness:**
+(i) every finite digraph partitioned into blocks of size `≥ max 1 (d⁺ + d⁻)` with one singleton
+block `≥ 1` and `outDeg ≤ d⁺`, `inDeg ≤ d⁻` admits an acyclic transversal;
+(ii) every finite digraph with list sizes `≥ max 1 (d⁺ + d⁻)` (and `≥ 1` at one vertex `v₀`)
+whose local color out-degrees are `≤ d⁺` and in-degrees are `≤ d⁻` admits an acyclic list coloring;
+(iii) there exists a `36`-vertex `3`-regular oriented graph partitioned into `9` blocks of size `4`
+with no acyclic transversal. -/
+theorem directed_haxell_half_singleton_and_reed :
+    (∀ {V I : Type u} [Fintype V] [Fintype I] (D : Digraph V) (part : V → I)
+        (dPlus dMinus : ℕ) (i₀ : I),
+      (∀ v : V, D.outDeg v ≤ dPlus) →
+      (∀ v : V, D.inDeg v ≤ dMinus) →
+      1 ≤ (partBlock part i₀).card →
+      (∀ i : I, i ≠ i₀ → max 1 (dPlus + dMinus) ≤ (partBlock part i).card) →
+      ∃ T : Finset V, D.IsAcyclic T ∧ ∀ i : I, (T.filter fun v => part v = i).card = 1) ∧
+    (∀ {V C : Type u} [Fintype V] (D : Digraph V) (L : V → Finset C)
+        (dPlus dMinus : ℕ) (v₀ : V),
+      1 ≤ (L v₀).card →
+      (∀ v : V, v ≠ v₀ → max 1 (dPlus + dMinus) ≤ (L v).card) →
+      (∀ v : V, ∀ c ∈ L v, (Finset.univ.filter fun w => D.adj v w ∧ c ∈ L w).card ≤ dPlus) →
+      (∀ v : V, ∀ c ∈ L v, (Finset.univ.filter fun u => D.adj u v ∧ c ∈ L u).card ≤ dMinus) →
+      ∃ c : V → C, (∀ v : V, c v ∈ L v) ∧
+        ∀ a : C, ∀ v : V,
+          ¬ Relation.TransGen (fun x y => c x = a ∧ c y = a ∧ D.adj x y) v v) ∧
+    (∃ (D : Digraph (Fin 36)) (part : Fin 36 → Fin 9),
+      D.IsOriented ∧
+      (∀ v : Fin 36, D.outDeg v = 3 ∧ D.inDeg v = 3) ∧
+      (∀ i : Fin 9, (partBlock part i).card = 4) ∧
+      ¬ ∃ T : Finset (Fin 36), D.IsAcyclic T ∧
+          ∀ i : Fin 9, (T.filter fun v => part v = i).card = 1) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro V I _ _ D part dPlus dMinus i₀ hOut hIn hi₀ hblk
+    have hpb : ∀ i : I, DATG.Core.HypergraphTransversals.partBlock part i = partBlock part i :=
+      fun _ => by ext v; simp [DATG.Core.HypergraphTransversals.partBlock, partBlock]
+    have hOut' : ∀ v : V, (toHR D).outDeg v ≤ dPlus := fun v => by
+      have hEq : (toHR D).outDeg v = D.outDeg v := by
+        unfold DATG.Core.HoleRotation.Digraph.outDeg DATG.Core.HoleRotation.Digraph.outDegOn
+          DATG.Core.HoleRotation.Digraph.outNbrsOn Digraph.outDeg
+        exact congrArg Finset.card (Finset.filter_congr fun _ _ => Iff.rfl)
+      rw [hEq]; exact hOut v
+    have hIn' : ∀ v : V, (toHR D).inDeg v ≤ dMinus := fun v => by
+      have hEq : (toHR D).inDeg v = D.inDeg v := by
+        unfold DATG.Core.HoleRotation.Digraph.inDeg DATG.Core.HoleRotation.Digraph.inDegOn
+          DATG.Core.HoleRotation.Digraph.inNbrsOn Digraph.inDeg
+        exact congrArg Finset.card (Finset.filter_congr fun _ _ => Iff.rfl)
+      rw [hEq]; exact hIn v
+    obtain ⟨T, hT_acyc, hT_hit⟩ :=
+      DATG.Core.DirectedTransversals.directed_haxell_half_singleton
+        (toHR D) part dPlus dMinus hOut' hIn' i₀
+        (by rw [hpb]; exact hi₀) (fun i hi => by rw [hpb]; exact hblk i hi)
+    exact ⟨T, isAcyclic_of_hr hT_acyc, fun i => by convert hT_hit i⟩
+  · intro V C _ D L dPlus dMinus v₀ hv₀ hL hOut hIn
+    obtain ⟨c, hc_mem, hc_acyc⟩ :=
+      DATG.Targets.NL.DirectedReedDichoosability.directed_reed_dichoosable_of_local_color_degree
+        (toHR D) L dPlus dMinus v₀ hv₀ hL
+        (fun v c hc => by
+          have hEq : (Finset.univ.filter fun w => (toHR D).adj v w ∧ c ∈ L w).card =
+              (Finset.univ.filter fun w => D.adj v w ∧ c ∈ L w).card :=
+            congrArg Finset.card (Finset.filter_congr fun _ _ => Iff.rfl)
+          rw [hEq]; exact hOut v c hc)
+        (fun v c hc => by
+          have hEq : (Finset.univ.filter fun u => (toHR D).adj u v ∧ c ∈ L u).card =
+              (Finset.univ.filter fun u => D.adj u v ∧ c ∈ L u).card :=
+            congrArg Finset.card (Finset.filter_congr fun _ _ => Iff.rfl)
+          rw [hEq]; exact hIn v c hc)
+    refine ⟨c, hc_mem, fun a v hcyc => ?_⟩
+    have hA : D.IsAcyclic (Finset.univ.filter fun u => c u = a) := isAcyclic_of_hr (hc_acyc a)
+    refine hA v ?_
+    have hlift : ∀ {x y : V},
+        Relation.TransGen (fun p q => c p = a ∧ c q = a ∧ D.adj p q) x y →
+        Relation.TransGen
+          (fun p q => p ∈ Finset.univ.filter (fun u => c u = a) ∧
+            q ∈ Finset.univ.filter (fun u => c u = a) ∧ D.adj p q) x y := by
+      intro x y h
+      induction h with
+      | single hpq =>
+          exact Relation.TransGen.single
+            ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hpq.1⟩,
+             Finset.mem_filter.mpr ⟨Finset.mem_univ _, hpq.2.1⟩, hpq.2.2⟩
+      | tail _ hqr ih =>
+          exact Relation.TransGen.tail ih
+            ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hqr.1⟩,
+             Finset.mem_filter.mpr ⟨Finset.mem_univ _, hqr.2.1⟩, hqr.2.2⟩
+    exact hlift hcyc
+  · obtain ⟨hcardV, hcardI, hOr, hdeg, hblk, hno⟩ :=
+      DATG.Targets.NL.DirectedReedDichoosability.oriented_d3_b4_thirtySix_vertex_sharpness
+    let eV : DATG.Core.DirectedTransversals.TowerVertex 1 ≃ Fin 36 :=
+      Fintype.equivOfCardEq (by simp [hcardV])
+    let eI : DATG.Core.DirectedTransversals.TowerBlock 1 ≃ Fin 9 :=
+      Fintype.equivOfCardEq (by simp [hcardI])
+    let D36 : Digraph (Fin 36) :=
+      { adj := fun x y => (DATG.Core.DirectedTransversals.towerDigraph 1).adj (eV.symm x) (eV.symm y)
+        loopless := fun x h => (DATG.Core.DirectedTransversals.towerDigraph 1).loopless (eV.symm x) h }
+    let part36 : Fin 36 → Fin 9 := fun x => eI (eV.symm x).1
+    refine ⟨D36, part36, ?_, ?_, ?_, ?_⟩
+    · intro x y hxy hyx
+      exact hOr (eV.symm x) (eV.symm y) hxy hyx
+    · intro x
+      have hout : D36.outDeg x = (DATG.Core.DirectedTransversals.towerDigraph 1).outDeg (eV.symm x) := by
+        unfold Digraph.outDeg DATG.Core.HoleRotation.Digraph.outDeg
+          DATG.Core.HoleRotation.Digraph.outDegOn DATG.Core.HoleRotation.Digraph.outNbrsOn
+        refine Finset.card_bij (fun y _ => eV.symm y) ?_ ?_ ?_
+        · intro y hy; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy ⊢; exact hy
+        · intro y₁ _ y₂ _ h; exact eV.symm.injective h
+        · intro u hu
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu
+          refine ⟨eV u, ?_, eV.symm_apply_apply u⟩
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and, D36, eV.symm_apply_apply]
+          exact hu
+      have hin : D36.inDeg x = (DATG.Core.DirectedTransversals.towerDigraph 1).inDeg (eV.symm x) := by
+        unfold Digraph.inDeg DATG.Core.HoleRotation.Digraph.inDeg
+          DATG.Core.HoleRotation.Digraph.inDegOn DATG.Core.HoleRotation.Digraph.inNbrsOn
+        refine Finset.card_bij (fun y _ => eV.symm y) ?_ ?_ ?_
+        · intro y hy; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy ⊢; exact hy
+        · intro y₁ _ y₂ _ h; exact eV.symm.injective h
+        · intro u hu
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu
+          refine ⟨eV u, ?_, eV.symm_apply_apply u⟩
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and, D36, eV.symm_apply_apply]
+          exact hu
+      rw [hout, hin]; exact hdeg (eV.symm x)
+    · intro i
+      have hcard : (partBlock part36 i).card =
+          (DATG.Core.HypergraphTransversals.partBlock
+            (Prod.fst : DATG.Core.DirectedTransversals.TowerVertex 1 →
+              DATG.Core.DirectedTransversals.TowerBlock 1) (eI.symm i)).card := by
+        unfold partBlock DATG.Core.HypergraphTransversals.partBlock
+        refine Finset.card_bij (fun x _ => eV.symm x) ?_ ?_ ?_
+        · intro x hx
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and, part36] at hx ⊢
+          exact eI.injective (by simpa using hx)
+        · intro x₁ _ x₂ _ h; exact eV.symm.injective h
+        · intro u hu
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu
+          refine ⟨eV u, ?_, eV.symm_apply_apply u⟩
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and, part36, eV.symm_apply_apply, hu,
+            eI.apply_symm_apply]
+      rw [hcard]; exact hblk (eI.symm i)
+    · rintro ⟨T, hT_acyc, hT_hit⟩
+      let T' : Finset (DATG.Core.DirectedTransversals.TowerVertex 1) := T.image eV.symm
+      refine hno ⟨T', ?_, ?_⟩
+      · intro u hcyc
+        have hmem : ∀ w ∈ T', eV w ∈ T := fun w hw => by
+          rcases Finset.mem_image.mp hw with ⟨x, hx, rfl⟩
+          rwa [eV.apply_symm_apply]
+        have hlift : ∀ {a b : DATG.Core.DirectedTransversals.TowerVertex 1},
+            Relation.TransGen
+              ((DATG.Core.DirectedTransversals.towerDigraph 1).stepIn T') a b →
+            Relation.TransGen (fun x y => x ∈ T ∧ y ∈ T ∧ D36.adj x y) (eV a) (eV b) := by
+          intro a b h
+          induction h with
+          | single hab =>
+              exact Relation.TransGen.single
+                ⟨hmem _ hab.1, hmem _ hab.2.1, by simpa only [D36, eV.symm_apply_apply] using hab.2.2⟩
+          | tail _ hbc ih =>
+              exact Relation.TransGen.tail ih
+                ⟨hmem _ hbc.1, hmem _ hbc.2.1, by simpa only [D36, eV.symm_apply_apply] using hbc.2.2⟩
+        exact hT_acyc (eV u) (hlift hcyc)
+      · intro j
+        have hEq : (T'.filter fun v => v.1 = j).card =
+            (T.filter fun x => part36 x = eI j).card := by
+          refine Finset.card_bij (fun v _ => eV v) ?_ ?_ ?_
+          · intro v hv
+            rw [Finset.mem_filter] at hv ⊢
+            rcases Finset.mem_image.mp hv.1 with ⟨x, hx, hxv⟩
+            refine ⟨by rwa [← hxv, eV.apply_symm_apply], ?_⟩
+            simp only [part36, eV.symm_apply_apply, hv.2]
+          · intro v₁ _ v₂ _ h; exact eV.injective h
+          · intro x hx
+            rw [Finset.mem_filter] at hx
+            refine ⟨eV.symm x, ?_, eV.apply_symm_apply x⟩
+            rw [Finset.mem_filter]
+            exact ⟨Finset.mem_image_of_mem _ hx.1, eI.injective hx.2⟩
+        rw [hEq]; exact hT_hit (eI j)
+
+/-- **63. Universal Lasserre Neighborhood Conditioning & All-Odd-Cycle Level-2 Collapse:**
+(i) for every finite nonempty simple graph `G` and every level `t ≥ 2`, both `las_t(G)` and
+`las_t⁺(G)` are bounded above by `1 + max_v las_{t-1}(G \ N[v])` (respectively `las_{t-1}⁺`);
+(ii) for every odd cycle `C_{2k+1}` (`k ≥ 2`), level `2` collapses strictly to the independence
+number `α(C_{2k+1}) = las_2⁺(C_{2k+1}) = las_2(C_{2k+1}) = k < ϑ(C_{2k+1}) = las_1(C_{2k+1})`. -/
+theorem lasserre_conditioning_and_odd_cycles :
+    (∀ {V : Type u} [Fintype V] [Nonempty V] (G : SimpleGraph V) {t : ℕ}, 2 ≤ t →
+      lasserreIndepOpt G t ≤
+        1 + Finset.univ.sup' Finset.univ_nonempty
+          (fun v : V => lasserreIndepOpt (G.induce (nonClosedNbr G v)) (t - 1)) ∧
+      lasserreNNIndepOpt G t ≤
+        1 + Finset.univ.sup' Finset.univ_nonempty
+          (fun v : V => lasserreNNIndepOpt (G.induce (nonClosedNbr G v)) (t - 1))) ∧
+    (∀ k : ℕ, 2 ≤ k →
+      (indepNum (oddCycleGraph k) : ℝ) = (k : ℝ) ∧
+      lasserreNNIndepOpt (oddCycleGraph k) 2 = (k : ℝ) ∧
+      lasserreIndepOpt (oddCycleGraph k) 2 = (k : ℝ) ∧
+      lasserreIndepOpt (oddCycleGraph k) 2 < lovaszTheta (oddCycleGraph k) ∧
+      lovaszTheta (oddCycleGraph k) = lasserreIndepOpt (oddCycleGraph k) 1) := by
+  constructor
+  · intro V _ _ G t ht
+    rw [lasserreIndepOpt_eq_datg_gen G t, lasserreNNIndepOpt_eq_datg_gen G t]
+    have h1 : ∀ v : V,
+        lasserreIndepOpt (G.induce (nonClosedNbr G v)) (t - 1) =
+          DATG.Core.LasserreHierarchy.lasserreIndepOpt
+            (G.induce (DATG.Core.LasserreConditioning.nonClosedNbr G v)) (t - 1) := fun v =>
+      lasserreIndepOpt_eq_datg_gen (G.induce (nonClosedNbr G v)) (t - 1)
+    have h2 : ∀ v : V,
+        lasserreNNIndepOpt (G.induce (nonClosedNbr G v)) (t - 1) =
+          DATG.Core.LasserreHierarchy.lasserreNNIndepOpt
+            (G.induce (DATG.Core.LasserreConditioning.nonClosedNbr G v)) (t - 1) := fun v =>
+      lasserreNNIndepOpt_eq_datg_gen (G.induce (nonClosedNbr G v)) (t - 1)
+    simp_rw [h1, h2]
+    exact ⟨DATG.Core.LasserreConditioning.lasserreIndepOpt_le_one_add_max_nonNbr G ht,
+      DATG.Core.LasserreConditioning.lasserreNNIndepOpt_le_one_add_max_nonNbr G ht⟩
+  · intro k hk
+    have hG : oddCycleGraph k = DATG.Core.LasserreConditioning.oddCycleGraph k := by
+      ext i j; rfl
+    have hind : indepNum (oddCycleGraph k) =
+        DATG.Core.IndependentSets.indepNum (DATG.Core.LasserreConditioning.oddCycleGraph k) := by
+      rw [hG]; unfold indepNum DATG.Core.IndependentSets.indepNum; rfl
+    rw [hind, lasserreNNIndepOpt_eq_datg_gen, lasserreIndepOpt_eq_datg_gen,
+      lasserreIndepOpt_eq_datg_gen, lovaszTheta_eq_datg_gen, hG]
+    exact DATG.Core.LasserreConditioning.lasserre_oddCycle_strict_level2_separation k hk
+
+/-- **64. Universal Order-9 Triangle-Free Level-2 Ceiling & Strict 3-Way Lasserre–Schrijver–Lovász
+Separation on `Cone(A)`:**
+(i) every finite `9`-vertex triangle-free simple graph `H` satisfies `las_2(L(H)) ≤ 87/20`;
+(ii) there exists a `9`-vertex triangle-free simple graph `H` on `Fin 9` whose line graph `L(H)`
+strictly separates all three SDP hierarchy levels:
+`4 ≤ las_2⁺(L(H)) ≤ las_2(L(H)) ≤ 87/20 < 83/19 ≤ ϑ'(L(H)) ≤ 559/125 < 9/2 = ϑ(L(H))`. -/
+theorem coneA_strict_lasserre_schrijver_lovasz_separation :
+    (∀ {V : Type u} [Fintype V] (H : SimpleGraph V),
+      Fintype.card V = 9 →
+      (∀ s : Finset V, s.card = 3 → ¬ ∀ u ∈ s, ∀ v ∈ s, u ≠ v → H.Adj u v) →
+      lasserreIndepOpt (lineGraph H) 2 ≤ 87 / 20) ∧
+    (∃ H : SimpleGraph (Fin 9),
+      (∀ s : Finset (Fin 9), s.card = 3 → ¬ ∀ u ∈ s, ∀ v ∈ s, u ≠ v → H.Adj u v) ∧
+      (4 : ℝ) ≤ lasserreNNIndepOpt (lineGraph H) 2 ∧
+      lasserreNNIndepOpt (lineGraph H) 2 ≤ lasserreIndepOpt (lineGraph H) 2 ∧
+      lasserreIndepOpt (lineGraph H) 2 ≤ 87 / 20 ∧
+      (87 / 20 : ℝ) < 83 / 19 ∧
+      (83 / 19 : ℝ) ≤ schrijverTheta (lineGraph H) ∧
+      schrijverTheta (lineGraph H) ≤ 559 / 125 ∧
+      (559 / 125 : ℝ) < 9 / 2 ∧
+      lovaszTheta (lineGraph H) = 9 / 2) := by
+  constructor
+  · intro V _ H hcard htf
+    have htf' : H.CliqueFree 3 := by
+      intro s ⟨hcl, hs⟩
+      exact htf s hs fun u hu v hv huv => hcl hu hv huv
+    rw [lasserreIndepOpt_eq_datg_gen (lineGraph H) 2]
+    exact DATG.Targets.Tuza.ConeALevelTwoSeparation.triangleFree_card9_lasserre_level2_le_87_20
+      hcard htf'
+  · refine ⟨DATG.Targets.Tuza.ConeALevelTwoSeparation.coneAGraph, ?_, ?_⟩
+    · intro s hs hcl
+      exact DATG.Targets.Tuza.FractionalEightFifths.graphA_cliqueFree_three s
+        ⟨fun u hu v hv huv => hcl u hu v hv huv, hs⟩
+    · rw [lasserreNNIndepOpt_eq_datg_gen, lasserreIndepOpt_eq_datg_gen,
+        schrijverTheta_eq_datg_gen, lovaszTheta_eq_datg_gen]
+      exact DATG.Targets.Tuza.ConeALevelTwoSeparation.coneA_strict_three_way_hierarchy_separation
+
+/-- **65. Simultaneous Two-Sided Weighted Hall & General-`q` Weighted Distance-Interval Witnesses:**
+(i) for any finite nonempty `V`, reflexive compatible relations `A, B` (`A u v → B v u → u = v`),
+and nonnegative weights `w ≥ 0`, there exists a single row `i : V` satisfying
+`w(X) + w(Y) ≤ w(B[X] ∪ A[Y])` simultaneously for all `X ⊆ A(i) \ {i}` and `Y ⊆ B(i) \ {i}`;
+(ii) for any `(a + b)`-cycle-free digraph `D` (`a, b ≥ 1`) and `w ≥ 0`, both the forward and
+backward weighted distance-interval witnesses exist. -/
+theorem symplectic_simultaneous_weighted_hall :
+    (∀ {V : Type u} [Fintype V] [Nonempty V] (A B : V → V → Prop) (w : V → ℝ),
+      (∀ v, 0 ≤ w v) →
+      (∀ v, A v v) →
+      (∀ v, B v v) →
+      (∀ u v, A u v → B v u → u = v) →
+      ∃ i : V, ∀ X Y : Finset V,
+        (∀ x ∈ X, x ≠ i ∧ A i x) →
+        (∀ y ∈ Y, y ≠ i ∧ B i y) →
+        (∑ x ∈ X, w x) + (∑ y ∈ Y, w y) ≤
+          ∑ z ∈ Finset.univ.filter (fun z => (∃ x ∈ X, B x z) ∨ (∃ y ∈ Y, A y z)), w z) ∧
+    (∀ {V : Type u} [Fintype V] [Nonempty V] (D : Digraph V) {a b : ℕ},
+      1 ≤ a → 1 ≤ b → D.IsQFree (a + b) → ∀ {w : V → ℝ}, (∀ v, 0 ≤ w v) →
+      (∃ i : V,
+        ∑ u ∈ D.outBall i a \ {i}, w u ≤
+          ∑ u ∈ D.outBall i (a + b) \ D.outBall i b, w u) ∧
+      (∃ j : V,
+        ∑ u ∈ D.inBall j a \ {j}, w u ≤
+          ∑ u ∈ D.outBall j (a + b) \ D.outBall j b, w u)) := by
+  constructor
+  · intro V _ _ A B w hw hA hB hCompat
+    obtain ⟨i, hi⟩ := DATG.Core.RelationTransversals.exists_joint_hall_row A B w hw hA hB hCompat
+    refine ⟨i, fun X Y hX hY => ?_⟩
+    have hXsub : X ⊆ DATG.Core.RelationTransversals.relOffRow A i := fun x hx => by
+      simp only [DATG.Core.RelationTransversals.relOffRow, DATG.Core.RelationTransversals.relRow,
+        Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and]
+      exact ⟨(hX x hx).1, (hX x hx).2⟩
+    have hYsub : Y ⊆ DATG.Core.RelationTransversals.relOffRow B i := fun y hy => by
+      simp only [DATG.Core.RelationTransversals.relOffRow, DATG.Core.RelationTransversals.relRow,
+        Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and]
+      exact ⟨(hY y hy).1, (hY y hy).2⟩
+    have hU : DATG.Core.RelationTransversals.relImg B X ∪
+        DATG.Core.RelationTransversals.relImg A Y =
+        Finset.univ.filter (fun z => (∃ x ∈ X, B x z) ∨ (∃ y ∈ Y, A y z)) := by
+      ext z
+      simp [DATG.Core.RelationTransversals.relImg]
+    rw [← hU]
+    exact hi X Y hXsub hYsub
+  · intro V _ _ D a b ha hb hQ w hw
+    obtain ⟨⟨i, hi⟩, ⟨j, hj⟩⟩ :=
+      DATG.Core.RelationTransversals.distance_interval_witnesses (toCov D) ha hb (qFree_toCov hQ) hw
+    refine ⟨⟨i, ?_⟩, ⟨j, ?_⟩⟩
+    · simpa only [outBall_toCov, DATG.Core.LayeredGirth.wSet] using hi
+    · simpa only [inBall_toCov, outBall_toCov, DATG.Core.LayeredGirth.wSet] using hj
+
+/-- **66. Universal `12/5` Oriented Sub-Packing Directed-Triangle Cover:**
+in every finite oriented graph `D` (arbitrary unbounded arc multiplicity), every maximum
+arc-disjoint directed-triangle packing `M` contains a sub-packing arc cover `C ⊆ A(M)` hitting
+every directed triangle of `D` with `5 * |C| ≤ 12 * |M|`. -/
+theorem oriented_subpacking_twelve_fifths_cover
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (hOr : D.IsOriented) (M : Finset (DirTri D))
+    (hpack : ∀ t₁ ∈ M, ∀ t₂ ∈ M, t₁ ≠ t₂ → ∀ e : Arc D, ¬ (triHasArc D t₁ e ∧ triHasArc D t₂ e))
+    (hmax : ∀ M' : Finset (DirTri D),
+      (∀ t₁ ∈ M', ∀ t₂ ∈ M', t₁ ≠ t₂ → ∀ e : Arc D, ¬ (triHasArc D t₁ e ∧ triHasArc D t₂ e)) →
+      M'.card ≤ M.card) :
+    ∃ C : Finset (Arc D),
+      (∀ e ∈ C, ∃ t ∈ M, triHasArc D t e) ∧
+      (∀ t : DirTri D, ∃ e ∈ C, triHasArc D t e) ∧
+      5 * C.card ≤ 12 * M.card := by
+  have hpack_iff : ∀ P : Finset (DirTri D),
+      DATG.Core.OrientedPackingDrops.IsTriPacking (toCov D) P ↔
+        ∀ t₁ ∈ P, ∀ t₂ ∈ P, t₁ ≠ t₂ → ∀ e : Arc D, ¬ (triHasArc D t₁ e ∧ triHasArc D t₂ e) := by
+    intro P
+    constructor
+    · intro hP t₁ h1 t₂ h2 hne e ⟨he1, he2⟩
+      exact Finset.disjoint_left.mp (hP t₁ h1 t₂ h2 hne)
+        (DATG.Core.OrientedPackingDrops.mem_triArcs.mpr he1)
+        (DATG.Core.OrientedPackingDrops.mem_triArcs.mpr he2)
+    · intro hP t₁ h1 t₂ h2 hne
+      rw [Finset.disjoint_left]
+      intro e he1 he2
+      exact hP t₁ h1 t₂ h2 hne e
+        ⟨DATG.Core.OrientedPackingDrops.mem_triArcs.mp he1,
+         DATG.Core.OrientedPackingDrops.mem_triArcs.mp he2⟩
+  have hM : DATG.Core.OrientedPackingDrops.IsMaxTriPacking (toCov D) M :=
+    ⟨(hpack_iff M).mpr hpack, fun M' hM' => hmax M' ((hpack_iff M').mp hM')⟩
+  obtain ⟨C, hCsub, hCcov, hCcard⟩ :=
+    DATG.Core.OrientedPackingDrops.oriented_subpacking_twelve_fifths_cover (D := toCov D) hOr hM
+  refine ⟨C, fun e he => ?_, fun t => ?_, hCcard⟩
+  · have hm := Finset.mem_biUnion.mp (hCsub he)
+    rcases hm with ⟨t, htM, het⟩
+    exact ⟨t, htM, DATG.Core.OrientedPackingDrops.mem_triArcs.mp het⟩
+  · have hnd := hCcov t (Finset.mem_univ t)
+    rw [Finset.not_disjoint_iff] at hnd
+    rcases hnd with ⟨e, het, heC⟩
+    exact ⟨e, heC, DATG.Core.OrientedPackingDrops.mem_triArcs.mp het⟩
+
 end Challenge
 
 namespace DATG.ChallengeSolutions
 
-/-- Confirmation sentinel witnessing that all sixty-one flagship `Challenge` theorems are kernel-verified. -/
+/-- Confirmation sentinel witnessing that all sixty-six flagship `Challenge` theorems are kernel-verified. -/
 theorem challenge_solutions_loaded : True := trivial
 
 end DATG.ChallengeSolutions

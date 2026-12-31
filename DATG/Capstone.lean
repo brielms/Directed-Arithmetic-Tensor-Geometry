@@ -4,7 +4,7 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all seventy-one purified
+Re-exports and witnesses headline kernel-verified theorems across all eighty-two purified
 `DATG.Core` engines and all seven populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
 `NL`, `Tuza`, `SNC`, `BT`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
@@ -10840,6 +10840,904 @@ theorem datg_v61_modular_showcase :
    datg_bundle_v60_modular_engines_and_frontier,
    datg_bundle_v61_pure_analytic_bt_and_four_reg⟩
 
+/-- **Bundle 22 (`v6.2` Core Stew Engines `#72`–`#82` & Cross-Target Closures):**
+30 headline kernel-verified theorems spanning all 11 new Sovereign Core Engines `#72`–`#82`
+(`DirectedTransversals`, `LasserreConditioning`, `MultidigraphFasd`, `DigonComplementDuality`,
+`OrientedPackingDrops`, `RelationTransversals`, `SymplecticChannels`, `DistanceChannel`,
+`FeedbackEntrances`, `EndpointAssignment` + `ArcDomRepair`, `SelectedCycleRotation`) and all 5 new
+Target modules (`NL/DirectedReedDichoosability`, `Tuza/ConeALevelTwoSeparation`,
+`Woodall/FaceSimpleDegFour`, `CH/DistanceChannelCriterion`, `BT/K4Rotation`). -/
+abbrev V62CoreStewEnginesAndClosuresSpec : Prop :=
+  -- (1) Engine #72 DirectedTransversals: degree-sum directed Haxell theorem
+  (∀ {V : Type u} {I : Type v} [Fintype V] [Fintype I] [DecidableEq V] [DecidableEq I]
+      (D : DATG.Core.HoleRotation.Digraph V) (part : V → I),
+      (∀ (A₀ : Finset I), A₀.Nonempty →
+        ∀ (M X : Finset V), M.card + 1 = A₀.card → X.card + 1 ≤ A₀.card →
+          (∀ x ∈ X, ∃ u ∈ M, D.adj x u) → (∀ u ∈ M, ∃ x ∈ X, D.adj x u) →
+          (∑ u ∈ M, D.inDeg u) + (∑ x ∈ X, D.outDeg x) <
+            ∑ i ∈ A₀, (DATG.Core.HypergraphTransversals.partBlock part i).card) →
+      DATG.Core.DirectedTransversals.HasAcyclicTransversal D part) ∧
+  -- (2) Engine #72 DirectedTransversals: Half-Haxell with 1 singleton block
+  (∀ {V : Type u} {I : Type v} [Fintype V] [Fintype I] [DecidableEq V] [DecidableEq I]
+      (D : DATG.Core.HoleRotation.Digraph V) (part : V → I) (dPlus dMinus : ℕ),
+      (∀ v : V, D.outDeg v ≤ dPlus) → (∀ v : V, D.inDeg v ≤ dMinus) →
+      ∀ (i₀ : I), 1 ≤ (DATG.Core.HypergraphTransversals.partBlock part i₀).card →
+      (∀ i : I, i ≠ i₀ →
+        max 1 (dPlus + dMinus) ≤ (DATG.Core.HypergraphTransversals.partBlock part i).card) →
+      DATG.Core.DirectedTransversals.HasAcyclicTransversal D part) ∧
+  -- (3) Engine #72 DirectedTransversals: t pairwise disjoint acyclic transversals
+  (∀ {V : Type u} {I : Type v} [Fintype V] [Fintype I] [DecidableEq V] [DecidableEq I]
+      (D : DATG.Core.HoleRotation.Digraph V) (part : V → I) (dPlus dMinus t : ℕ),
+      (∀ v : V, D.outDeg v ≤ dPlus) → (∀ v : V, D.inDeg v ≤ dMinus) →
+      ∀ (i₀ : I), t ≤ (DATG.Core.HypergraphTransversals.partBlock part i₀).card →
+      (∀ i : I, i ≠ i₀ →
+        max 1 (dPlus + dMinus) + t - 1 ≤
+          (DATG.Core.HypergraphTransversals.partBlock part i).card) →
+      ∃ Ts : Fin t → Finset V,
+        (∀ k : Fin t, DATG.Core.DirectedTransversals.IsAcyclicTransversal D part (Ts k)) ∧
+        (∀ k₁ k₂ : Fin t, k₁ ≠ k₂ → Disjoint (Ts k₁) (Ts k₂))) ∧
+  -- (4) Target NL/DirectedReedDichoosability: unbounded-Δ local-color-degree list dichoosability
+  (∀ {V : Type u} {C : Type v} [Fintype V] [DecidableEq V] [DecidableEq C]
+      (D : DATG.Core.HoleRotation.Digraph V) (L : V → Finset C) (dPlus dMinus : ℕ) (v₀ : V),
+      1 ≤ (L v₀).card →
+      (∀ v : V, v ≠ v₀ → max 1 (dPlus + dMinus) ≤ (L v).card) →
+      (∀ v : V, ∀ c ∈ L v, (Finset.univ.filter fun w => D.adj v w ∧ c ∈ L w).card ≤ dPlus) →
+      (∀ v : V, ∀ c ∈ L v, (Finset.univ.filter fun u => D.adj u v ∧ c ∈ L u).card ≤ dMinus) →
+      DATG.Core.ListColoring.HasAcyclicListColoring D L) ∧
+  -- (5) Target NL/DirectedReedDichoosability: 36-vertex sharpness & 3^m-regular tower sandwich
+  ((Fintype.card (DATG.Core.DirectedTransversals.TowerVertex 1) = 36 ∧
+    Fintype.card (DATG.Core.DirectedTransversals.TowerBlock 1) = 9 ∧
+    (DATG.Core.DirectedTransversals.towerDigraph 1).IsOriented ∧
+    (∀ v : DATG.Core.DirectedTransversals.TowerVertex 1,
+      (DATG.Core.DirectedTransversals.towerDigraph 1).outDeg v = 3 ∧
+      (DATG.Core.DirectedTransversals.towerDigraph 1).inDeg v = 3) ∧
+    (∀ i : DATG.Core.DirectedTransversals.TowerBlock 1,
+      (DATG.Core.HypergraphTransversals.partBlock
+        (Prod.fst : DATG.Core.DirectedTransversals.TowerVertex 1 →
+          DATG.Core.DirectedTransversals.TowerBlock 1) i).card = 4) ∧
+    ¬ DATG.Core.DirectedTransversals.HasAcyclicTransversal
+        (DATG.Core.DirectedTransversals.towerDigraph 1) Prod.fst) ∧
+    ∀ m : ℕ,
+      (∃ (V I : Type) (_ : Fintype V) (_ : Fintype I) (_ : DecidableEq V) (_ : DecidableEq I)
+        (D : DATG.Core.HoleRotation.Digraph V) (part : V → I),
+        Fintype.card I = 3 ^ (m + 1) ∧
+        D.IsOriented ∧
+        (∀ v : V, D.outDeg v = 3 ^ m ∧ D.inDeg v = 3 ^ m) ∧
+        (∀ i : I, (DATG.Core.HypergraphTransversals.partBlock part i).card =
+          (3 ^ (m + 1) - 1) / 2) ∧
+        ¬ DATG.Core.DirectedTransversals.HasAcyclicTransversal D part) ∧
+      (((3 ^ (m + 1) - 1) / 2 : ℕ) : ℝ) =
+        (3 / 4 : ℝ) * (((3 ^ m + 3 ^ m : ℕ) : ℝ)) - 1 / 2) ∧
+  -- (6) Engine #73 LasserreConditioning: universal neighborhood conditioning (las_t & las_t⁺)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] (G : SimpleGraph V) {t : ℕ}, 2 ≤ t →
+      DATG.Core.LasserreHierarchy.lasserreIndepOpt G t ≤
+        1 + Finset.univ.sup' Finset.univ_nonempty
+          (fun v : V => DATG.Core.LasserreHierarchy.lasserreIndepOpt
+            (G.induce (DATG.Core.LasserreConditioning.nonClosedNbr G v)) (t - 1)) ∧
+      DATG.Core.LasserreHierarchy.lasserreNNIndepOpt G t ≤
+        1 + Finset.univ.sup' Finset.univ_nonempty
+          (fun v : V => DATG.Core.LasserreHierarchy.lasserreNNIndepOpt
+            (G.induce (DATG.Core.LasserreConditioning.nonClosedNbr G v)) (t - 1))) ∧
+  -- (7) Engine #73 LasserreConditioning: exact all-odd-cycle C_{2k+1} level-2 collapse & separation
+  (∀ k : ℕ, 2 ≤ k →
+      (DATG.Core.IndependentSets.indepNum (DATG.Core.LasserreConditioning.oddCycleGraph k) : ℝ) =
+        (k : ℝ) ∧
+      DATG.Core.LasserreHierarchy.lasserreNNIndepOpt
+        (DATG.Core.LasserreConditioning.oddCycleGraph k) 2 = (k : ℝ) ∧
+      DATG.Core.LasserreHierarchy.lasserreIndepOpt
+        (DATG.Core.LasserreConditioning.oddCycleGraph k) 2 = (k : ℝ) ∧
+      DATG.Core.LasserreHierarchy.lasserreIndepOpt
+        (DATG.Core.LasserreConditioning.oddCycleGraph k) 2 <
+        DATG.Core.LovaszTheta.lovaszTheta (DATG.Core.LasserreConditioning.oddCycleGraph k) ∧
+      DATG.Core.LovaszTheta.lovaszTheta (DATG.Core.LasserreConditioning.oddCycleGraph k) =
+        DATG.Core.LasserreHierarchy.lasserreIndepOpt
+          (DATG.Core.LasserreConditioning.oddCycleGraph k) 1) ∧
+  -- (8) Engine #73 LasserreConditioning: almost-bipartite odd line-graph level-t bound & K₅ sharpness
+  ((∀ {t : ℕ} {V : Type u} [Fintype V] [DecidableEq V] (H : SimpleGraph V) {k : ℕ},
+      Fintype.card V = 2 * k + 1 →
+      DATG.Core.LasserreConditioning.IsAlmostBipartite H → 1 ≤ t → t ≤ k →
+      DATG.Core.LasserreHierarchy.lasserreIndepOpt
+        (DATG.Core.LasserreConditioning.lineGraph H) t ≤
+        (k : ℝ) + 1 / 2 - 1 / (2 * ((2 * k + 3 - 2 * t : ℕ) : ℝ))) ∧
+    (DATG.Core.LovaszTheta.schrijverTheta
+        (DATG.Core.LasserreConditioning.lineGraph (⊤ : SimpleGraph (Fin 5))) = 5 / 2 ∧
+      DATG.Core.LovaszTheta.lovaszTheta
+        (DATG.Core.LasserreConditioning.lineGraph (⊤ : SimpleGraph (Fin 5))) = 5 / 2 ∧
+      (2 : ℝ) + 1 / 2 - 1 / (2 * ((2 * 2 + 3 - 2 * 1 : ℕ) : ℝ)) <
+        DATG.Core.LovaszTheta.lovaszTheta
+          (DATG.Core.LasserreConditioning.lineGraph (⊤ : SimpleGraph (Fin 5))))) ∧
+  -- (9) Engine #73 LasserreConditioning: unconditional level-k matching collapse on all odd graphs
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] (H : SimpleGraph V) {k : ℕ},
+      Fintype.card V = 2 * k + 1 → 1 ≤ k →
+      DATG.Core.LasserreHierarchy.lasserreIndepOpt
+        (DATG.Core.LasserreConditioning.lineGraph H) k =
+        (DATG.Core.BlossomMatching.matchingNumber H : ℝ) ∧
+      DATG.Core.LasserreHierarchy.lasserreNNIndepOpt
+        (DATG.Core.LasserreConditioning.lineGraph H) k =
+        (DATG.Core.BlossomMatching.matchingNumber H : ℝ) ∧
+      DATG.Core.LasserreHierarchy.lasserreIndepOpt
+        (DATG.Core.LasserreConditioning.lineGraph H) k ≤ (k : ℝ)) ∧
+  -- (10) Target Tuza/ConeALevelTwoSeparation: order-9 triangle-free cap & strict 3-way Cone(A) separation
+  ((∀ {V : Type u} [Fintype V] [DecidableEq V] {H : SimpleGraph V},
+      Fintype.card V = 9 → H.CliqueFree 3 →
+      DATG.Core.LasserreHierarchy.lasserreIndepOpt
+        (DATG.Core.LasserreConditioning.lineGraph H) 2 ≤ 87 / 20) ∧
+    ((4 : ℝ) ≤ DATG.Core.LasserreHierarchy.lasserreNNIndepOpt
+        (DATG.Core.LasserreConditioning.lineGraph
+          DATG.Targets.Tuza.ConeALevelTwoSeparation.coneAGraph) 2 ∧
+      DATG.Core.LasserreHierarchy.lasserreNNIndepOpt
+        (DATG.Core.LasserreConditioning.lineGraph
+          DATG.Targets.Tuza.ConeALevelTwoSeparation.coneAGraph) 2 ≤
+        DATG.Core.LasserreHierarchy.lasserreIndepOpt
+          (DATG.Core.LasserreConditioning.lineGraph
+            DATG.Targets.Tuza.ConeALevelTwoSeparation.coneAGraph) 2 ∧
+      DATG.Core.LasserreHierarchy.lasserreIndepOpt
+        (DATG.Core.LasserreConditioning.lineGraph
+          DATG.Targets.Tuza.ConeALevelTwoSeparation.coneAGraph) 2 ≤ 87 / 20 ∧
+      (87 / 20 : ℝ) < 83 / 19 ∧
+      (83 / 19 : ℝ) ≤ DATG.Core.LovaszTheta.schrijverTheta
+        (DATG.Core.LasserreConditioning.lineGraph
+          DATG.Targets.Tuza.ConeALevelTwoSeparation.coneAGraph) ∧
+      DATG.Core.LovaszTheta.schrijverTheta
+        (DATG.Core.LasserreConditioning.lineGraph
+          DATG.Targets.Tuza.ConeALevelTwoSeparation.coneAGraph) ≤ 559 / 125 ∧
+      (559 / 125 : ℝ) < 9 / 2 ∧
+      DATG.Core.LovaszTheta.lovaszTheta
+        (DATG.Core.LasserreConditioning.lineGraph
+          DATG.Targets.Tuza.ConeALevelTwoSeparation.coneAGraph) = 9 / 2)) ∧
+  -- (11) Engine #74 MultidigraphFasd: parallel-arc multiplicity lift of degree-4 FASD
+  (∀ {V : Type u} {A : Type v} [Fintype V] [DecidableEq V] [Fintype A] [DecidableEq A]
+      (M : DATG.Core.CutFlow.MultiDigraph V A),
+      DATG.Core.MultidigraphFasd.IsMultiDigonFree M →
+      DATG.Core.BoundedDegreeFasd.maxTotalDegLe
+        (DATG.Core.MultidigraphFasd.underlyingSimpleDigraph M) 4 →
+      (∃ (col : A → Fin 3) (ord : Fin 3 → V ≃ Fin (Fintype.card V)),
+        (∀ (i : Fin 3) (a : A),
+          if col a = i then (ord i (M.tgt a)).1 < (ord i (M.src a)).1
+          else (ord i (M.src a)).1 < (ord i (M.tgt a)).1) ∧
+        (∀ a : A,
+          (Finset.univ.filter fun i : Fin 3 =>
+            (ord i (M.src a)).1 < (ord i (M.tgt a)).1).card = 2)) ∧
+      DATG.Core.MultidigraphFasd.HasMultiFASDecomposition M 3 ∧
+      ∀ w : A → ℕ, ∃ F : Finset A,
+        DATG.Core.MultidigraphFasd.IsMultiFAS M F ∧
+        DATG.Core.MultidigraphFasd.IsMultiAcyclicAfter M F ∧
+        3 * (∑ a ∈ F, w a) ≤ ∑ a : A, w a) ∧
+  -- (12) Target Woodall/FaceSimpleDegFour: unconditional planar Woodall k = 3 for face-simple-deg ≤ 4
+  (∀ {D : Type u} [Fintype D] [DecidableEq D]
+      (G : DATG.Core.PlanarDuality.OrientedCombMap D),
+      G.numComps = 1 → G.IsPlanarMap →
+      ∀ (hG_loop : ∀ e : G.FwdDarts, G.src e ≠ G.tgt e),
+      (∀ U : Finset G.Vertex,
+        DATG.Core.CutFlow.IsDicutShore (DATG.Core.PlanarDuality.OrientedCombMap.orientedToMultiDigraph G hG_loop) U →
+        3 ≤ (DATG.Core.CutFlow.outArcs
+          (DATG.Core.PlanarDuality.OrientedCombMap.orientedToMultiDigraph G hG_loop) U).card) →
+      (∀ f : G.Face, DATG.Targets.Woodall.FaceSimpleDegFour.faceSimpleDeg G.toCombMap f ≤ 4) →
+      DATG.Targets.Woodall.Rank4And5.HasThreeStrongFlips
+        (DATG.Core.PlanarDuality.OrientedCombMap.orientedToMultiDigraph G hG_loop) ∧
+      DATG.Core.CutFlow.HasDijoinPacking
+        (DATG.Core.PlanarDuality.OrientedCombMap.orientedToMultiDigraph G hG_loop) (fun _ => 1) 3 ∧
+      (∃ F : Fin 3 → Finset (DATG.Targets.Woodall.FaceSimpleDegFour.invDualOrientedMap G).FwdDarts,
+        (∀ i, (DATG.Targets.Woodall.FaceSimpleDegFour.invDualOrientedMap G).IsFeedbackArcSet (F i)) ∧
+        (∀ i j, i ≠ j → Disjoint (F i) (F j))) ∧
+      (DATG.Core.CutFlow.HasDicut (DATG.Core.PlanarDuality.OrientedCombMap.orientedToMultiDigraph G hG_loop) →
+        3 ≤ DATG.Core.CutFlow.nuDJ (DATG.Core.PlanarDuality.OrientedCombMap.orientedToMultiDigraph G hG_loop) (fun _ => 1)) ∧
+      (DATG.Core.CutFlow.HasDicut (DATG.Core.PlanarDuality.OrientedCombMap.orientedToMultiDigraph G hG_loop) →
+        DATG.Core.CutFlow.tauDC (DATG.Core.PlanarDuality.OrientedCombMap.orientedToMultiDigraph G hG_loop) (fun _ => 1) = 3 →
+        DATG.Core.CutFlow.nuDJ (DATG.Core.PlanarDuality.OrientedCombMap.orientedToMultiDigraph G hG_loop) (fun _ => 1) = 3)) ∧
+  -- (13) Engine #75 DigonComplementDuality: KP ↔ acyclic duality, reciprocity, Δ⁻_asym ≤ 2 & C₄
+  ((∀ {V : Type u} [DecidableEq V] (H : DATG.Core.HoleRotation.Digraph V),
+      H.IsOriented → ∀ S : Finset V,
+      (DATG.Core.DigonComplementDuality.digonComplement H).IsKernelPerfect S ↔ H.IsAcyclic S) ∧
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      (H : DATG.Core.HoleRotation.Digraph V), H.IsOriented →
+      DATG.Core.DigonComplementDuality.gammaKP
+        (DATG.Core.DigonComplementDuality.digonComplement H) =
+        1 / (DATG.Core.Bridges.hrToCov H).vecChiF) ∧
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      (D : DATG.Core.HoleRotation.Digraph V),
+      (∀ v : V, D.asym.inDeg v ≤ 2) →
+      (1 / 2 : ℝ) ≤ DATG.Core.DigonComplementDuality.gammaKP D) ∧
+    (¬ ∃ K : Finset (Fin 4),
+      (DATG.Core.DigonComplementDuality.digonComplement
+        DATG.Core.DigonComplementDuality.dirC4).IsKernel K)) ∧
+  -- (14) Engine #76 OrientedPackingDrops: 4-case directed pentagon rigidity
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.Coverage.Digraph V},
+      D.IsOriented → ∀ {M : Finset (DATG.Core.OrientedPackingDrops.DirTri D)},
+      DATG.Core.OrientedPackingDrops.IsMaxTriPacking D M →
+      ∀ {I₁ I₂ P₁ P₂ : DATG.Core.OrientedPackingDrops.DirTri D}, I₁ ≠ I₂ →
+      DATG.Core.OrientedPackingDrops.IsPrivateComp D M I₁ P₁ →
+      DATG.Core.OrientedPackingDrops.IsPrivateComp D M I₂ P₂ →
+      ((DATG.Core.OrientedPackingDrops.postPrivArc D M I₁).1.2 =
+          (DATG.Core.OrientedPackingDrops.postPrivArc D M I₂).1.1 →
+        Disjoint (DATG.Core.OrientedPackingDrops.triArcs D P₁)
+          (DATG.Core.OrientedPackingDrops.triArcs D P₂)) ∧
+      ((DATG.Core.OrientedPackingDrops.prePrivArc D M I₁).1.2 =
+          (DATG.Core.OrientedPackingDrops.prePrivArc D M I₂).1.1 →
+        Disjoint (DATG.Core.OrientedPackingDrops.triArcs D P₁)
+          (DATG.Core.OrientedPackingDrops.triArcs D P₂)) ∧
+      ((DATG.Core.OrientedPackingDrops.prePrivArc D M I₁).1.2 =
+          (DATG.Core.OrientedPackingDrops.postPrivArc D M I₂).1.1 →
+        Disjoint (DATG.Core.OrientedPackingDrops.triArcs D P₁)
+          (DATG.Core.OrientedPackingDrops.triArcs D P₂)) ∧
+      (∀ T : DATG.Core.OrientedPackingDrops.DirTri D,
+        DATG.Core.OrientedPackingDrops.postPrivArc D M I₁ ∈
+          DATG.Core.OrientedPackingDrops.triArcs D T →
+        DATG.Core.OrientedPackingDrops.prePrivArc D M I₂ ∈
+          DATG.Core.OrientedPackingDrops.triArcs D T →
+        (DATG.Core.OrientedPackingDrops.postPrivArc D M I₁).1.2 =
+          (DATG.Core.OrientedPackingDrops.prePrivArc D M I₂).1.1 →
+        ¬ Disjoint (DATG.Core.OrientedPackingDrops.triArcs D P₁)
+            (DATG.Core.OrientedPackingDrops.triArcs D P₂) →
+        DATG.Core.OrientedPackingDrops.HasRegFiveTour D)) ∧
+  -- (15) Engine #76 OrientedPackingDrops: monotone drop, bipartite cut drop, 2-colorable & 12/5 cover
+  ((∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.Coverage.Digraph V},
+      D.IsOriented → ∀ {M : Finset (DATG.Core.OrientedPackingDrops.DirTri D)},
+      DATG.Core.OrientedPackingDrops.IsMaxTriPacking D M →
+      (DATG.Core.OrientedPackingDrops.IsTriCover D
+          (DATG.Core.OrientedPackingDrops.allDirTris D)
+          (DATG.Core.OrientedPackingDrops.packArcs D M \
+            DATG.Core.OrientedPackingDrops.postPrivDropSet D M) ∧
+        (DATG.Core.OrientedPackingDrops.packArcs D M \
+          DATG.Core.OrientedPackingDrops.postPrivDropSet D M).card =
+          2 * (DATG.Core.OrientedPackingDrops.privCenters D M).card +
+          3 * (DATG.Core.OrientedPackingDrops.freeCenters D M).card) ∧
+      (∃ C ⊆ DATG.Core.OrientedPackingDrops.packArcs D M,
+        DATG.Core.OrientedPackingDrops.IsTriCover D
+          (DATG.Core.OrientedPackingDrops.allDirTris D) C ∧
+        4 * C.card ≤
+          10 * (DATG.Core.OrientedPackingDrops.privCenters D M).card +
+          9 * (DATG.Core.OrientedPackingDrops.freeCenters D M).card) ∧
+      (∃ C ⊆ DATG.Core.OrientedPackingDrops.packArcs D M,
+        DATG.Core.OrientedPackingDrops.IsTriCover D
+          (DATG.Core.OrientedPackingDrops.allDirTris D) C ∧
+        5 * C.card ≤ 12 * M.card)) ∧
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.Coverage.Digraph V}
+      {M : Finset (DATG.Core.OrientedPackingDrops.DirTri D)},
+      DATG.Core.OrientedPackingDrops.IsMaxTriPacking D M →
+      DATG.Core.OrientedPackingDrops.privCenters D M = ∅ →
+      ∀ b : V → Bool,
+      (∀ I ∈ M, ∃ u ∈ DATG.Core.OrientedPackingDrops.triVerts D I,
+        ∃ v ∈ DATG.Core.OrientedPackingDrops.triVerts D I, b u ≠ b v) →
+      DATG.Core.OrientedPackingDrops.cutDropCover D M b ⊆
+        DATG.Core.OrientedPackingDrops.packArcs D M ∧
+      DATG.Core.OrientedPackingDrops.IsTriCover D
+        (DATG.Core.OrientedPackingDrops.allDirTris D)
+        (DATG.Core.OrientedPackingDrops.cutDropCover D M b) ∧
+      (DATG.Core.OrientedPackingDrops.cutDropCover D M b).card = 2 * M.card)) ∧
+  -- (16) Engine #77 RelationTransversals: simultaneous two-sided weighted Hall theorem
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      (A B : V → V → Prop) (w : V → ℝ),
+      (∀ v, 0 ≤ w v) → (∀ v, A v v) → (∀ v, B v v) →
+      (∀ u v, A u v → B v u → u = v) →
+      ∃ i : V, ∀ (X Y : Finset V),
+        X ⊆ DATG.Core.RelationTransversals.relOffRow A i →
+        Y ⊆ DATG.Core.RelationTransversals.relOffRow B i →
+        (∑ x ∈ X, w x) + (∑ y ∈ Y, w y) ≤
+          ∑ z ∈ DATG.Core.RelationTransversals.relImg B X ∪
+                DATG.Core.RelationTransversals.relImg A Y, w z) ∧
+  -- (17) Engine #77 RelationTransversals: general-radius forward/backward distance-interval witnesses
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      (D : DATG.Core.Coverage.Digraph V) {a b : ℕ}, 1 ≤ a → 1 ≤ b →
+      DATG.Core.GaloisResidual.QFree D (a + b) → ∀ {w : V → ℝ}, (∀ v, 0 ≤ w v) →
+      (∃ i : V,
+        DATG.Core.LayeredGirth.wSet w (DATG.Core.LayeredGirth.outBall D i a \ {i}) ≤
+          DATG.Core.LayeredGirth.wSet w
+            (DATG.Core.LayeredGirth.outBall D i (a + b) \ DATG.Core.LayeredGirth.outBall D i b)) ∧
+      (∃ j : V,
+        DATG.Core.LayeredGirth.wSet w (DATG.Core.LayeredGirth.inBall D j a \ {j}) ≤
+          DATG.Core.LayeredGirth.wSet w
+            (DATG.Core.LayeredGirth.outBall D j (a + b) \ DATG.Core.LayeredGirth.outBall D j b))) ∧
+  -- (18) Engine #77 RelationTransversals: fixed-order product deficit-1 & vanishing common-shell ratio
+  ((∀ {q : ℕ}, 3 ≤ q →
+      DATG.Core.GaloisResidual.QFree (DATG.Core.RelationTransversals.dirCycleDigraph q) q ∧
+      (∀ c : Fin q, ∀ i : Fin (q + 1), DATG.Core.RelationTransversals.fixedOrderRel q c i i) ∧
+      (∀ i : Fin (q + 1), 0 < DATG.Core.RelationTransversals.fixedOrderWeight q i) ∧
+      ∀ i : Fin (q + 1),
+        (∑ j ∈ DATG.Core.RelationTransversals.relOffRow
+          (DATG.Core.RelationTransversals.orderedRelProd
+            (DATG.Core.RelationTransversals.fixedOrderRel q)) i,
+          DATG.Core.RelationTransversals.fixedOrderWeight q j) + 1 =
+          ∑ c : Fin q, ∑ j ∈ DATG.Core.RelationTransversals.relOffRow
+            (DATG.Core.RelationTransversals.fixedOrderRel q c) i,
+            DATG.Core.RelationTransversals.fixedOrderWeight q j) ∧
+    (∀ {q : ℕ}, 3 ≤ q → ∀ {ε : ℝ}, 0 < ε →
+      ∃ (V : Type) (_ : Fintype V) (_ : DecidableEq V) (_ : Nonempty V)
+        (D : DATG.Core.Coverage.Digraph V) (w : V → ℝ),
+        DATG.Core.GaloisResidual.QFree D q ∧ (∀ v, 0 < w v) ∧
+        ∀ v, ∃ j : ℕ, 2 ≤ j ∧ j ≤ q ∧
+          DATG.Core.LayeredGirth.wSet w (DATG.Core.LayeredGirth.outLayer D v j) <
+            ε * DATG.Core.LayeredGirth.wSet w (DATG.Core.LayeredGirth.outLayer D v 1))) ∧
+  -- (19) Engine #78 SymplecticChannels: multichannel trace-symplectic defect identity
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {F : Type v} [Field F] {r s : ℕ}
+      (Z : Fin s → Submodule F (Matrix V V F))
+      (X : Submodule F (DATG.Core.SymplecticChannels.ChanVec V r F))
+      (P E : Fin s → DATG.Core.SymplecticChannels.ChanVec V r F),
+      DATG.Core.SymplecticChannels.IsIsotropic X →
+      (∀ a b : Fin s, DATG.Core.SymplecticChannels.chanBracket (P a) (E b) = 0) →
+      (∀ a : Fin s, ∀ x ∈ X, DATG.Core.SymplecticChannels.chanBracket (P a) x ∈ Z a) →
+      ∀ (hXE : ∀ a : Fin s, ∀ x ∈ X, DATG.Core.SymplecticChannels.chanBracket x (E a) ∈ Z a),
+      let L := DATG.Core.SymplecticChannels.channelL Z P
+      let T := DATG.Core.SymplecticChannels.channelT Z E
+      let Φ := DATG.Core.SymplecticChannels.channelPhi Z X E hXE
+      let K := DATG.Core.SymplecticChannels.channelKer X E
+      let H := X ⊓ LinearMap.range L
+      let W := X ⊔ LinearMap.range L
+      let dimKH := Module.finrank F (K ⧸ H.comap K.subtype)
+      let codimPhi := Module.finrank F ((∀ a : Fin s, Z a) ⧸ LinearMap.range Φ)
+      H ≤ K ∧
+      (2 * dimKH + 2 * s * (Fintype.card V) ^ 2 +
+        DATG.Core.SymplecticChannels.sympRank (DATG.Core.SymplecticChannels.sympOrth W) =
+        2 * r * (Fintype.card V) ^ 2 + 2 * Module.finrank F (LinearMap.ker L) +
+          2 * codimPhi + DATG.Core.SymplecticChannels.sympRank (LinearMap.range L)) ∧
+      ((2 : ℤ) * (dimKH : ℤ) =
+        2 * ((r : ℤ) - (s : ℤ)) * ((Fintype.card V : ℤ) ^ 2) +
+          2 * (Module.finrank F (LinearMap.ker L) : ℤ) +
+          2 * (codimPhi : ℤ) +
+          ((DATG.Core.SymplecticChannels.sympRank (LinearMap.range L) : ℤ) -
+            (DATG.Core.SymplecticChannels.sympRank (DATG.Core.SymplecticChannels.sympOrth W) : ℤ))) ∧
+      (2 * dimKH + 2 * s * (Fintype.card V) ^ 2 +
+        DATG.Core.SymplecticChannels.sympRank (LinearMap.range T) ≤
+        2 * r * (Fintype.card V) ^ 2 + 2 * Module.finrank F (LinearMap.ker L) +
+          2 * codimPhi + DATG.Core.SymplecticChannels.sympRank (LinearMap.range L))) ∧
+  -- (20) Engine #78 SymplecticChannels: cyclic-support bound & (16, 14) trace-rank separation
+  ((∀ {V : Type u} [Fintype V] [DecidableEq V] {r : ℕ} {F : Type v} [Field F] [Infinite F]
+      (Zpat : Fin r → V → V → Prop)
+      (X : Submodule F (DATG.Core.SymplecticChannels.ChanVec V r F))
+      (P₀ E : Fin r → DATG.Core.SymplecticChannels.ChanVec V r F)
+      (J : Finset (Fin r)),
+      DATG.Core.SymplecticChannels.IsIsotropic X →
+      (∀ i : V, ∀ x ∈ X, DATG.Core.SymplecticChannels.rowProjChan i x ∈ X) →
+      (∀ x ∈ X, ∀ h : Fin r, ∀ i : V, (x h).1 i i = 0) →
+      (∀ a b : Fin r, DATG.Core.SymplecticChannels.chanBracket (P₀ a) (E b) = 0) →
+      (∀ a : Fin r, ∀ x ∈ X,
+        DATG.Core.SymplecticChannels.chanBracket (P₀ a) x ∈
+          DATG.Core.SymplecticChannels.coordMatSubspace F (Zpat a)) →
+      ∀ (hXE : ∀ a : Fin r, ∀ x ∈ X,
+        DATG.Core.SymplecticChannels.chanBracket x (E a) ∈
+          DATG.Core.SymplecticChannels.coordMatSubspace F (Zpat a)),
+      (∀ a ∈ J, ∀ k ∈ DATG.Core.SymplecticChannels.channelKer X E, ∀ x ∈ X,
+        DATG.Core.SymplecticChannels.chanBracket k x ∈
+          DATG.Core.SymplecticChannels.coordMatSubspace F (Zpat a)) →
+      (∀ a h : Fin r, ∀ i j : V, i ≠ j → ¬ Zpat a i j → (P₀ a h).1 i j = 0) →
+      (∀ a ∈ J, ∀ k ∈ DATG.Core.SymplecticChannels.channelKer X E, ∀ h : Fin r, ∀ i j : V,
+        i ≠ j → ¬ Zpat a i j → (k h).1 i j = 0) →
+      IsUnit (DATG.Core.SymplecticChannels.oddStack P₀) →
+      (∀ i : V, IsUnit (DATG.Core.SymplecticChannels.diagVertexBlock P₀ i)) →
+      let Z : Fin r → Submodule F (Matrix V V F) :=
+        fun a => DATG.Core.SymplecticChannels.coordMatSubspace F (Zpat a)
+      let K := DATG.Core.SymplecticChannels.channelKer X E
+      let Φ := DATG.Core.SymplecticChannels.channelPhi Z X E hXE
+      let T := DATG.Core.SymplecticChannels.channelT Z E
+      let C := DATG.Core.SymplecticChannels.cyclicVerts
+        (DATG.Core.SymplecticChannels.normSupportAdj P₀ J K)
+      ∃ P : Fin r → DATG.Core.SymplecticChannels.ChanVec V r F,
+        DATG.Core.SymplecticChannels.IsAllowedUpdate P₀ J K P ∧
+        IsUnit (DATG.Core.SymplecticChannels.oddStack P) ∧
+        C.card ≤ Module.finrank F
+          (K ⧸ (X ⊓ LinearMap.range (DATG.Core.SymplecticChannels.channelL Z P)).comap K.subtype) ∧
+        2 * C.card + DATG.Core.SymplecticChannels.sympRank (LinearMap.range T) ≤
+          2 * Module.finrank F ((∀ a : Fin r, Z a) ⧸ LinearMap.range Φ) +
+            DATG.Core.SymplecticChannels.sympRank
+              (LinearMap.range (DATG.Core.SymplecticChannels.channelL Z P))) ∧
+    (∀ (F : Type v) [Field F],
+      let Z := DATG.Core.SymplecticChannels.sepZ F
+      let ZT := DATG.Core.SymplecticChannels.sepZT F
+      let D := DATG.Core.SymplecticChannels.sepWitness F
+      let DT : Fin 2 → DATG.Core.SymplecticChannels.ChanVec (Fin 4) 2 F :=
+        fun h => DATG.Core.SymplecticChannels.transposeChan (D h)
+      DATG.Core.SymplecticChannels.IsSepSupported D ∧
+      DATG.Core.SymplecticChannels.sympRank
+        (LinearMap.range (DATG.Core.SymplecticChannels.channelL Z D)) = 16 ∧
+      DATG.Core.SymplecticChannels.sympRank
+        (LinearMap.range (DATG.Core.SymplecticChannels.channelT Z D)) = 14 ∧
+      DATG.Core.SymplecticChannels.sympRank
+        (LinearMap.range (DATG.Core.SymplecticChannels.channelL ZT DT)) = 14 ∧
+      DATG.Core.SymplecticChannels.sympRank
+        (LinearMap.range (DATG.Core.SymplecticChannels.channelT ZT DT)) = 16 ∧
+      (∀ D' : Fin 2 → DATG.Core.SymplecticChannels.ChanVec (Fin 4) 2 F,
+        DATG.Core.SymplecticChannels.IsSepSupported D' →
+        DATG.Core.SymplecticChannels.sympRank
+          (LinearMap.range (DATG.Core.SymplecticChannels.channelL Z D')) ≤ 16 ∧
+        DATG.Core.SymplecticChannels.sympRank
+          (LinearMap.range (DATG.Core.SymplecticChannels.channelT Z D')) ≤ 14))) ∧
+  -- (21) Engine #79 DistanceChannel: general-q CH distance-channel isotropic excess identity
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.Coverage.Digraph V} {q : ℕ},
+      3 ≤ q → DATG.Core.GaloisResidual.QFree D q → ∀ (F : Type v) [Field F],
+      DATG.Core.SymplecticChannels.IsIsotropic (DATG.Core.DistanceChannel.distChanX D q F) ∧
+      (∀ P : Fin (q - 1) → DATG.Core.SymplecticChannels.ChanVec V (q - 1) F,
+        DATG.Core.DistanceChannel.IsDistChanPESupported D q P →
+        ∀ a : Fin (q - 1), ∀ x ∈ DATG.Core.DistanceChannel.distChanX D q F,
+          DATG.Core.SymplecticChannels.chanBracket (P a) x ∈
+            DATG.Core.DistanceChannel.distChanZ D q F a) ∧
+      (∀ E : Fin (q - 1) → DATG.Core.SymplecticChannels.ChanVec V (q - 1) F,
+        DATG.Core.DistanceChannel.IsDistChanPESupported D q E →
+        ∀ a : Fin (q - 1), ∀ x ∈ DATG.Core.DistanceChannel.distChanX D q F,
+          DATG.Core.SymplecticChannels.chanBracket x (E a) ∈
+            DATG.Core.DistanceChannel.distChanZ D q F a) ∧
+      ∀ i : V,
+        Module.finrank F
+            (DATG.Core.DistanceChannel.rowChanSubspace
+              (DATG.Core.DistanceChannel.distChanX D q F) i) +
+          (DATG.Core.LayeredGirth.outBall D i q \ {i}).card =
+          (∑ a : Fin (q - 1),
+            Module.finrank F
+              (DATG.Core.DistanceChannel.rowMatSubspace
+                (DATG.Core.DistanceChannel.distChanZ D q F a) i)) +
+          q * (D.outN {i}).card) ∧
+  -- (22) Engine #79 DistanceChannel: minimal-shell generic surjectivity & tight-circulant obstruction
+  ((∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.Coverage.Digraph V} {q : ℕ},
+      3 ≤ q → ∀ (hQ : DATG.Core.GaloisResidual.QFree D q),
+      (∀ i : V, (DATG.Core.LayeredGirth.outBall D i q \ {i}).card < q * (D.outN {i}).card) →
+      (∀ D' : DATG.Core.Coverage.Digraph V,
+        DATG.Core.GaloisResidual.Subdigraph D' D → D' ≠ D →
+        ∃ i : V, q * (D'.outN {i}).card ≤ (DATG.Core.LayeredGirth.outBall D' i q \ {i}).card) →
+      ∀ (F : Type v) [Field F] [Infinite F],
+      (∀ i : V, ∀ S : Finset V, S ⊂ D.outN {i} →
+        q * S.card ≤ (S.biUnion fun u => DATG.Core.LayeredGirth.outBall D u (q - 1)).card) ∧
+      (∃ p : MvPolynomial (DATG.Core.DistanceChannel.EFreeIdx D q) F, p ≠ 0 ∧
+        ∀ f : DATG.Core.DistanceChannel.EFreeIdx D q → F, MvPolynomial.eval f p ≠ 0 →
+          Function.Surjective
+            (DATG.Core.SymplecticChannels.channelPhi
+              (DATG.Core.DistanceChannel.distChanZ D q F)
+              (DATG.Core.DistanceChannel.distChanX D q F)
+              (DATG.Core.DistanceChannel.EOfFree D q f)
+              (fun a _ hx => DATG.Core.DistanceChannel.distChan_bracket_X_E hQ
+                (DATG.Core.DistanceChannel.EOfFree_supported D q f) a hx))) ∧
+      (∃ (E : Fin (q - 1) → DATG.Core.SymplecticChannels.ChanVec V (q - 1) F)
+        (hE : DATG.Core.DistanceChannel.IsDistChanPESupported D q E),
+        Function.Surjective
+          (DATG.Core.SymplecticChannels.channelPhi
+            (DATG.Core.DistanceChannel.distChanZ D q F)
+            (DATG.Core.DistanceChannel.distChanX D q F) E
+            (fun a _ hx => DATG.Core.DistanceChannel.distChan_bracket_X_E hQ hE a hx)))) ∧
+    (∀ {q d : ℕ} (hq : 3 ≤ q) (hd : 1 ≤ d) (F : Type v) [Field F],
+      let D := DATG.Core.DistanceChannel.intervalCirculant q d
+      let E := DATG.Core.DistanceChannel.intervalE q d hq F
+      let hQ := DATG.Core.DistanceChannel.intervalCirculant_qFree q d
+      let hE := DATG.Core.DistanceChannel.intervalE_supported hq hd F
+      DATG.Core.GaloisResidual.QFree D q ∧
+      DATG.Core.DistanceChannel.IsDistChanPESupported D q E ∧
+      Function.Bijective
+        (DATG.Core.SymplecticChannels.channelPhi
+          (DATG.Core.DistanceChannel.distChanZ D q F)
+          (DATG.Core.DistanceChannel.distChanX D q F) E
+          (fun a _ hx => DATG.Core.DistanceChannel.distChan_bracket_X_E hQ hE a hx)) ∧
+      ∀ P₁ : DATG.Core.SymplecticChannels.ChanVec (ZMod (q * d + 1)) (q - 1) F,
+        DATG.Core.DistanceChannel.IsDistChanTupleSupported D q ⟨0, by omega⟩ P₁ →
+        (∀ a : Fin (q - 1), DATG.Core.SymplecticChannels.chanBracket P₁ (E a) = 0) →
+        P₁ = 0)) ∧
+  -- (23) Target CH/DistanceChannelCriterion: general-q CH criterion & tight-cycle load positivity
+  ((∀ {V : Type u} {F : Type v} [Fintype V] [DecidableEq V] [Nonempty V] [Field F] [Infinite F]
+      (D : DATG.Core.Coverage.Digraph V) {q : ℕ} (hq : 3 ≤ q)
+      (hQ : DATG.Core.GaloisResidual.QFree D q)
+      (P₀ E : Fin (q - 1) → DATG.Core.SymplecticChannels.ChanVec V (q - 1) F),
+      DATG.Core.DistanceChannel.IsDistChanPESupported D q P₀ →
+      ∀ (hE : DATG.Core.DistanceChannel.IsDistChanPESupported D q E),
+      (∀ a b : Fin (q - 1), DATG.Core.SymplecticChannels.chanBracket (P₀ a) (E b) = 0) →
+      IsUnit (DATG.Core.SymplecticChannels.oddStack P₀) →
+      (∀ i : V, IsUnit (DATG.Core.SymplecticChannels.diagVertexBlock P₀ i)) →
+      Function.Surjective
+        (DATG.Core.SymplecticChannels.channelPhi
+          (DATG.Core.DistanceChannel.distChanZ D q F)
+          (DATG.Core.DistanceChannel.distChanX D q F) E
+          (fun a _ hx => DATG.Core.DistanceChannel.distChan_bracket_X_E hQ hE a hx)) →
+      (∀ P : Fin (q - 1) → DATG.Core.SymplecticChannels.ChanVec V (q - 1) F,
+        DATG.Core.SymplecticChannels.IsAllowedUpdate P₀ {⟨q - 2, by omega⟩}
+          (DATG.Core.SymplecticChannels.channelKer
+            (DATG.Core.DistanceChannel.distChanX D q F) E) P →
+        IsUnit (DATG.Core.SymplecticChannels.oddStack P) →
+        DATG.Core.SymplecticChannels.sympRank
+          (LinearMap.range (DATG.Core.SymplecticChannels.channelL
+            (DATG.Core.DistanceChannel.distChanZ D q F) P)) ≤
+          DATG.Core.SymplecticChannels.sympRank
+            (LinearMap.range (DATG.Core.SymplecticChannels.channelT
+              (DATG.Core.DistanceChannel.distChanZ D q F) E))) →
+      (∀ i : V, ∀ x ∈ DATG.Core.DistanceChannel.rowChanSubspace
+          (DATG.Core.DistanceChannel.distChanX D q F) i,
+        (∀ a : Fin (q - 1), DATG.Core.SymplecticChannels.chanBracket x (E a) = 0) →
+        (∀ j : V, (DATG.Core.SymplecticChannels.oddBlocks x *
+          (DATG.Core.SymplecticChannels.oddStack P₀)⁻¹) i (⟨q - 2, by omega⟩, j) = 0) →
+        x = 0) →
+      ∃ i : V,
+        q * (D.outN {i}).card ≤ (DATG.Core.LayeredGirth.outBall D i q \ {i}).card ∧
+        1 + q * (D.outN {i}).card ≤ Fintype.card V) ∧
+    (∀ {q : ℕ} (hq : 3 ≤ q),
+      let D := DATG.Targets.CH.DistanceChannelCriterion.tightCycle q hq
+      let M : Matrix (ZMod (q + 1)) (ZMod (q + 1)) ℝ :=
+        DATG.Core.StationaryQuadratic.loadMatrix D (q : ℝ) - Matrix.of (fun _ _ => (1 : ℝ))
+      let w : ZMod (q + 1) → ℝ := fun i =>
+        1 + (if i = 0 then (1 : ℝ) else 0) + (if i = 1 then (1 : ℝ) else 0)
+      DATG.Core.GaloisResidual.QFree D q ∧
+      (∀ i, 0 < w i) ∧
+      (∀ i, ∑ j : ZMod (q + 1), M i j = 0) ∧
+      (∀ j, ∑ i : ZMod (q + 1), M i j = 0) ∧
+      dotProduct w (M *ᵥ w) = (q : ℝ) - 2 ∧
+      0 < dotProduct w (M *ᵥ w))) ∧
+  -- (24) Engine #80 FeedbackEntrances: common-feedback first-exit & common-inNbr non-FVS
+  ((∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.Coverage.Digraph V},
+      DATG.Core.SPaths.IsOriented D → ∀ {t d : ℕ}, 1 ≤ t → 1 ≤ d →
+      (∀ v : V, d ≤ DATG.Core.DirectedConnectivity.inDeg D v) →
+      ¬ DATG.Core.InCyclePacking.HasDirBiclique D d (t + 1) →
+      (∀ v : V, 1 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      ∀ {X W : Finset V}, DATG.Core.InCyclePacking.IsFeedbackVertexSet D X →
+      W.card = t → (∀ x ∈ X, ∀ w ∈ W, D.adj x w) →
+      X = DATG.Core.InCyclePacking.univPreds D W ∧
+      (∀ v : V, v ∉ X → (∀ u : V, u ∉ X → ¬ D.adj u v) → v ∈ W) ∧
+      ∃ a : V, a ∉ W ∧ a ∉ X ∧ (∃ w ∈ W, D.adj w a) ∧
+        DATG.Core.SPaths.inNeighbors D a ⊆ X ∪ W ∧
+        1 ≤ (DATG.Core.SPaths.inNeighbors D a ∩ W).card ∧
+        d ≤ DATG.Core.DirectedConnectivity.inDeg D a ∧
+        DATG.Core.DirectedConnectivity.inDeg D a ≤ d - 1 + t ∧
+        ((∀ c : List V, DATG.Core.DirectedConnectivity.IsDirCycle D c → d ≤ c.length) →
+          DATG.Core.InCyclePacking.AcyclicOn D (DATG.Core.SPaths.inNeighbors D a))) ∧
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] {D : DATG.Core.Coverage.Digraph V},
+      DATG.Core.SPaths.IsOriented D → DATG.Core.SPaths.IsArcDominated D →
+      (∀ v : V, 4 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      ¬ DATG.Core.SPaths.HasDisjointDirCycles D 3 →
+      ∀ {u v : V}, u ≠ v →
+      ∃ c : List V, DATG.Core.DirectedConnectivity.IsDirCycle D c ∧
+        ∀ z ∈ c, z ∉ DATG.Core.SPaths.inNeighbors D u ∩ DATG.Core.SPaths.inNeighbors D v)) ∧
+  -- (25) Engine #80 FeedbackEntrances: return-path 1-separator & b-token DAG marked paths
+  ((∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.Coverage.Digraph V} {k : ℕ}
+      {C : Fin k → List V},
+      (∀ i : Fin k, DATG.Core.DirectedConnectivity.IsDirCycle D (C i)) →
+      (∀ i j : Fin k, i ≠ j → ∀ v : V, v ∈ C i → v ∉ C j) →
+      ¬ DATG.Core.SPaths.HasDisjointDirCycles D (k + 1) →
+      ∀ (i₀ : Fin k) {Q : Finset V}, Q ⊆ (C i₀).toFinset →
+      let X : Finset V := Finset.univ.biUnion fun i => (C i).toFinset
+      let R : Finset V := Finset.univ \ X
+      ∃ Z : Finset V, Z ⊆ Q ∪ R ∧ Z.card ≤ 1 ∧
+        ∀ p : List V, ∀ hne : p ≠ [],
+          p.Nodup → DATG.Core.DirectedConnectivity.IsDirWalk D p → p.head hne ∈ Q →
+          (∀ u ∈ p.tail, u ∈ R) → p.getLast hne ∈ R ∩ DATG.Core.InCyclePacking.univPreds D Q →
+          ∃ z ∈ p, z ∈ Z) ∧
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] (D : DATG.Core.Coverage.Digraph V),
+      (∀ c : List V, ¬ DATG.Core.DirectedConnectivity.IsDirCycle D c) →
+      ∀ {b : ℕ} (start : Fin b → V), Function.Injective start →
+      ∀ (M E : Fin b → Finset V), (∀ i : Fin b, start i ∈ M i) →
+      (∀ i : Fin b, ∀ v ∈ M i \ E i, b ≤ ((M i).filter fun u => D.adj v u).card) →
+      ∃ P : Fin b → List V,
+        (∀ i : Fin b, ∃ hne : P i ≠ [],
+          (P i).Nodup ∧ DATG.Core.DirectedConnectivity.IsDirWalk D (P i) ∧
+          (P i).head hne = start i ∧ (P i).getLast hne ∈ E i ∧ ∀ v ∈ P i, v ∈ M i) ∧
+        (∀ i j : Fin b, i ≠ j → ∀ v : V, v ∈ P i → v ∉ P j))) ∧
+  -- (26) Engine #81 EndpointAssignment: strict excess-1 assignment & least deletion-closed pruning iff
+  ((∀ {S : Type u} {P : Type v} [Fintype S] [DecidableEq S] [Fintype P] [DecidableEq P],
+      2 ≤ Fintype.card S →
+      ∀ (tgt : S → Finset P), (∀ x : S, (tgt x).card = 5) →
+      ∀ (Req : Finset (Finset P)), (∀ r ∈ Req, r.card = 2) →
+      ∀ (elig : Finset P → Finset S),
+      (∀ r ∈ Req, (elig r).Nonempty) →
+      (∀ r ∈ Req, ∀ x ∈ elig r, r ⊆ tgt x) →
+      Req.card = 2 * Fintype.card S + 1 →
+      (∀ Y : Finset S, Y.Nonempty → Y ≠ Finset.univ →
+        (Req.filter fun r => elig r ⊆ Y).card ≤ 2 * Y.card - 1) →
+      (∃ assign : {r : Finset P // r ∈ Req} → S,
+        (∀ r, assign r ∈ elig r.1) ∧
+        ∀ x : S, ((Finset.univ.filter fun r => assign r = x).biUnion fun r => r.1).card ≤ 4) ∨
+      (∀ x : S, ∃ T : Finset P, T ⊆ tgt x ∧ T.card = 3 ∧
+        let c := tgt x \ T
+        c ∈ Req ∧ elig c = {x} ∧
+        Req.filter (fun r => x ∈ elig r) = insert c (T.powersetCard 2))) ∧
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.Coverage.Digraph V},
+      (∀ v : V, 4 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      ((∃ D' : DATG.Core.Coverage.Digraph V,
+        (∀ u v : V, D'.adj u v → D.adj u v) ∧
+        DATG.Core.SPaths.IsArcDominated D' ∧
+        ∀ v : V, DATG.Core.DirectedConnectivity.outDeg D' v = 4) ↔
+      (∃ L : Finset (V × V), L ⊆ DATG.Core.DirectedConnectivity.arcFinset D ∧
+        DATG.Core.EndpointAssignment.IsDeletionClosed D L ∧
+        ∀ v : V, (L.filter fun e => e.1 = v).card =
+          DATG.Core.DirectedConnectivity.outDeg D v - 4)))) ∧
+  -- (27) Engine #81 ArcDomRepair: ordered excess-block 3-cycle repair & 10-/12-vertex witnesses
+  ((∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] {D : DATG.Core.Coverage.Digraph V},
+      DATG.Core.SPaths.IsOriented D → DATG.Core.SPaths.IsArcDominated D →
+      (∀ v : V, 4 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      ∀ {k : ℕ} (block : Fin k → Finset V),
+      (∀ i j : Fin k, i ≠ j → Disjoint (block i) (block j)) →
+      Finset.univ.biUnion block = DATG.Core.ArcDomRepair.highVerts D →
+      (∀ i : Fin k, DATG.Core.ArcDomRepair.IsRepairableBlock D block i) →
+      DATG.Core.SPaths.HasDisjointDirCycles D 3) ∧
+    (DATG.Core.SPaths.IsOriented DATG.Core.ArcDomRepair.ten10Digraph ∧
+      DATG.Core.SPaths.IsArcDominated DATG.Core.ArcDomRepair.ten10Digraph ∧
+      DATG.Core.InCyclePacking.IsKStrong DATG.Core.ArcDomRepair.ten10Digraph 3 ∧
+      ¬ DATG.Core.InCyclePacking.HasDirBiclique DATG.Core.ArcDomRepair.ten10Digraph 3 3 ∧
+      (∀ v : Fin 10, 4 ≤ DATG.Core.DirectedConnectivity.outDeg
+        DATG.Core.ArcDomRepair.ten10Digraph v) ∧
+      DATG.Core.ArcDomRepair.highVerts DATG.Core.ArcDomRepair.ten10Digraph = {0} ∧
+      DATG.Core.DirectedConnectivity.outDeg DATG.Core.ArcDomRepair.ten10Digraph 0 = 5 ∧
+      (¬ ∃ D' : DATG.Core.Coverage.Digraph (Fin 10),
+        (∀ u v : Fin 10, D'.adj u v → DATG.Core.ArcDomRepair.ten10Digraph.adj u v) ∧
+        DATG.Core.SPaths.IsArcDominated D' ∧
+        ∀ v : Fin 10, DATG.Core.DirectedConnectivity.outDeg D' v = 4) ∧
+      DATG.Core.SPaths.HasDisjointDirCycles DATG.Core.ArcDomRepair.ten10Digraph 3) ∧
+    (DATG.Core.SPaths.IsOriented DATG.Core.ArcDomRepair.mixed12Digraph ∧
+      DATG.Core.SPaths.IsArcDominated DATG.Core.ArcDomRepair.mixed12Digraph ∧
+      DATG.Core.InCyclePacking.IsKStrong DATG.Core.ArcDomRepair.mixed12Digraph 3 ∧
+      ¬ DATG.Core.InCyclePacking.HasDirBiclique DATG.Core.ArcDomRepair.mixed12Digraph 3 3 ∧
+      (∀ v : Fin 12, 4 ≤ DATG.Core.DirectedConnectivity.outDeg
+        DATG.Core.ArcDomRepair.mixed12Digraph v) ∧
+      (DATG.Core.ArcDomRepair.highVerts DATG.Core.ArcDomRepair.mixed12Digraph).card = 7 ∧
+      (¬ ∃ D' : DATG.Core.Coverage.Digraph (Fin 12),
+        (∀ u v : Fin 12, D'.adj u v → DATG.Core.ArcDomRepair.mixed12Digraph.adj u v) ∧
+        DATG.Core.SPaths.IsArcDominated D' ∧
+        ∀ v : Fin 12, DATG.Core.DirectedConnectivity.outDeg D' v = 4) ∧
+      DATG.Core.SPaths.HasDisjointDirCycles DATG.Core.ArcDomRepair.mixed12Digraph 3)) ∧
+  -- (28) Engine #82 SelectedCycleRotation: girth-saturation tree, rotation, source-far & Cayley-342
+  ((∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.Coverage.Digraph V} {g : ℕ},
+      4 ≤ g → DATG.Core.SPaths.IsOriented D → DATG.Core.SPaths.IsArcDominated D →
+      (∀ c : List V, DATG.Core.DirectedConnectivity.IsDirCycle D c → g ≤ c.length) →
+      ∀ (C : V → List V), (∀ y : V, DATG.Core.SPaths.IsInducedDirCycle D (C y)) →
+      (∀ y : V, ∀ u ∈ C y, D.adj u y) →
+      ∀ (f : V → V), (∀ x : V, D.adj x (f x)) →
+      (∀ x y : V, D.adj x y → (x ∈ C y ↔ y ≠ f x)) →
+      (∀ x w : V, D.adj x w → ¬ D.adj w (f x)) →
+      ¬ DATG.Core.SPaths.HasDisjointDirCycles D 4 →
+      ∀ {A : List V}, DATG.Core.DirectedConnectivity.IsDirCycle D A →
+      (∃ B : List V, DATG.Core.SelectedCycleRotation.IsAdmissibleCycle D g A B) →
+      (∃ B : List V, DATG.Core.SelectedCycleRotation.IsAdmissibleCycle D g A B ∧
+        DATG.Core.SelectedCycleRotation.unselectedCount f B = 0) ∨
+      (∃ B : List V, DATG.Core.SelectedCycleRotation.IsAdmissibleCycle D g A B ∧
+        (∀ B', DATG.Core.SelectedCycleRotation.IsAdmissibleCycle D g A B' →
+          DATG.Core.SelectedCycleRotation.unselectedCount f B ≤
+            DATG.Core.SelectedCycleRotation.unselectedCount f B') ∧
+        ∃ x w : V, (x, w) ∈ DATG.Core.SelectedCycleRotation.cycleSteps B ∧ w = f x ∧
+          ∃ a ∈ A, ∃ q ∈ C w, D.adj a q) ∨
+      ((∀ B', DATG.Core.SelectedCycleRotation.IsAdmissibleCycle D g A B' →
+        1 ≤ DATG.Core.SelectedCycleRotation.unselectedCount f B') ∧
+        ∃ (p : ℕ), 0 < p ∧ ∃ b : ZMod p → V,
+          (∀ i : ZMod p, D.adj (b (i + 1)) (b i) ∧ b i ≠ f (b (i + 1))) ∧
+          (∀ i : ZMod p, f (b i) = b (i + ((g - 1 : ℕ) : ZMod p))) ∧
+          (∀ i : ZMod p,
+            let win : List V := List.ofFn fun t : Fin g =>
+              b (i + ((g - 1 - t.1 : ℕ) : ZMod p))
+            DATG.Core.SelectedCycleRotation.IsAdmissibleCycle D g A win ∧
+            DATG.Core.SelectedCycleRotation.unselectedCount f win = 1) ∧
+          (∀ i : ZMod p, ∀ a ∈ A, ¬ D.adj a (b i) ∧ ∀ q ∈ C (b i), ¬ D.adj a q))) ∧
+    (Fintype.card DATG.Core.SelectedCycleRotation.G342 = 342 ∧
+      DATG.Core.SPaths.IsOriented DATG.Core.SelectedCycleRotation.cayley342Digraph ∧
+      DATG.Core.SPaths.IsArcDominated DATG.Core.SelectedCycleRotation.cayley342Digraph ∧
+      DATG.Core.SelectedCycleRotation.cayley342Digraph.IsStronglyConnected ∧
+      (∀ v : DATG.Core.SelectedCycleRotation.G342,
+        DATG.Core.DirectedConnectivity.outDeg
+          DATG.Core.SelectedCycleRotation.cayley342Digraph v = 7) ∧
+      (∀ x : DATG.Core.SelectedCycleRotation.G342,
+        DATG.Core.InCyclePacking.AcyclicOn DATG.Core.SelectedCycleRotation.cayley342Digraph
+          (DATG.Core.SPaths.outNeighbors DATG.Core.SelectedCycleRotation.cayley342Digraph x)) ∧
+      (∀ c : List DATG.Core.SelectedCycleRotation.G342,
+        DATG.Core.DirectedConnectivity.IsDirCycle
+          DATG.Core.SelectedCycleRotation.cayley342Digraph c → 6 ≤ c.length) ∧
+      (∀ g h : DATG.Core.SelectedCycleRotation.G342, g ≠ h →
+        (DATG.Core.SPaths.outNeighbors DATG.Core.SelectedCycleRotation.cayley342Digraph g ∩
+          DATG.Core.SPaths.outNeighbors
+            DATG.Core.SelectedCycleRotation.cayley342Digraph h).card ≤ 2) ∧
+      DATG.Core.SPaths.HasDisjointDirCycles
+        DATG.Core.SelectedCycleRotation.cayley342Digraph 19 ∧
+      ∃ (f : DATG.Core.SelectedCycleRotation.G342 → DATG.Core.SelectedCycleRotation.G342)
+        (C : DATG.Core.SelectedCycleRotation.G342 → List DATG.Core.SelectedCycleRotation.G342),
+        (∀ y : DATG.Core.SelectedCycleRotation.G342,
+          DATG.Core.SPaths.IsInducedDirCycle
+            DATG.Core.SelectedCycleRotation.cayley342Digraph (C y) ∧
+          (C y).length = 6 ∧
+          ∀ u ∈ C y, DATG.Core.SelectedCycleRotation.cayley342Digraph.adj u y) ∧
+        (∀ z : DATG.Core.SelectedCycleRotation.G342,
+          ∃ hfz : f z ∈ DATG.Core.SPaths.outNeighbors
+            DATG.Core.SelectedCycleRotation.cayley342Digraph z,
+            let Tz := DATG.Core.SelectedCycleRotation.selectedOutSubdigraph
+              DATG.Core.SelectedCycleRotation.cayley342Digraph f z
+            DATG.Core.SelectedCycleRotation.IsRootedArborescence Tz ⟨f z, hfz⟩ ∧
+            (DATG.Core.DirectedConnectivity.arcFinset Tz).card = 6))) ∧
+  -- (29) Target BT/K4Rotation: (3,3,1) sink-type return-gate separation
+  (∀ {N : ℕ} {H : DATG.Core.Coverage.Digraph (Fin N)},
+      DATG.Targets.BT.AllKSevenAndHighGirth.MinCEK4 N H →
+      ∀ {s : DATG.Targets.BT.K4TriangleExchange.LabTriTriple N},
+      DATG.Targets.BT.K4TriangleExchange.IsLabDisjTriple H s →
+      (∀ v : Fin N, v ∉ DATG.Targets.BT.K4TriangleExchange.tripleVerts s →
+        (∀ u : Fin N, u ∉ DATG.Targets.BT.K4TriangleExchange.tripleVerts s → ¬ H.adj v u) →
+        DATG.Targets.BT.K4TriangleExchange.IsSink331 H s v) →
+      let R : Finset (Fin N) := Finset.univ \ DATG.Targets.BT.K4TriangleExchange.tripleVerts s
+      ∃ Z : Fin 3 → Finset (Fin N),
+        (∀ i : Fin 3, Z i ⊆ DATG.Targets.BT.K4TriangleExchange.triVerts s i ∪ R ∧
+          (Z i).card ≤ 1 ∧
+          ∀ p : List (Fin N), ∀ hne : p ≠ [],
+            p.Nodup → DATG.Core.DirectedConnectivity.IsDirWalk H p →
+            p.head hne ∈ DATG.Targets.BT.K4TriangleExchange.triVerts s i →
+            (∀ u ∈ p.tail, u ∈ R) →
+            p.getLast hne ∈ R ∩ DATG.Core.InCyclePacking.univPreds H
+              (DATG.Targets.BT.K4TriangleExchange.triVerts s i) →
+            ∃ z ∈ p, z ∈ Z i) ∧
+        let Q : Finset (Fin N) := Z 0 ∪ Z 1 ∪ Z 2
+        let M : Finset (Fin N) := (R \ Q).filter fun v =>
+          ∃ i₁ i₂ : Fin 3, i₁ ≠ i₂ ∧
+            (∃ t₁ : Fin N,
+              DATG.Targets.BT.K4Rotation.IsSurvivingSinkType H s Q i₁ t₁ ∧
+              DATG.Targets.BT.K4Rotation.ReachesInSet H (R \ Q) v t₁) ∧
+            (∃ t₂ : Fin N,
+              DATG.Targets.BT.K4Rotation.IsSurvivingSinkType H s Q i₂ t₂ ∧
+              DATG.Targets.BT.K4Rotation.ReachesInSet H (R \ Q) v t₂)
+        let B : Finset (Fin N) := Finset.univ \ (M ∪ Q)
+        M = ∅ ∨
+        (Q.card = 3 ∧
+          (∀ i : Fin 3, (Z i).card = 1) ∧
+          (∀ i j : Fin 3, i ≠ j → Disjoint (Z i) (Z j)) ∧
+          (∃ q₁ q₂ q₃ : Fin N, DATG.Core.InCyclePacking.IsDirTriangle H q₁ q₂ q₃ ∧
+            Q = {q₁, q₂, q₃}) ∧
+          M.Nonempty ∧ B.Nonempty ∧
+          DATG.Core.InCyclePacking.AcyclicOn H M ∧
+          (∀ b ∈ B, ∀ m ∈ M, ¬ H.adj b m) ∧
+          (∀ q ∈ Q, ∀ m ∈ M, H.adj q m) ∧
+          (∀ m ∈ M, ¬ DATG.Targets.BT.K4InCycleStructure.OnTriangle H m) ∧
+          (∀ m ∈ M, ∀ b ∈ B, H.adj m b → ∀ q ∈ Q, ¬ H.adj b q) ∧
+          DATG.Core.SPaths.IsOriented (H.induce B) ∧
+          (∀ b : {v : Fin N // v ∈ B}, 4 ≤ DATG.Core.DirectedConnectivity.outDeg (H.induce B) b) ∧
+          DATG.Core.InCyclePacking.InCycleAtDeg (H.induce B) 4 ∧
+          ¬ DATG.Targets.BT.HasKDisjointDirCycles (H.induce B) 3)) ∧
+  -- (30) Target BT/K4Rotation: exact girth-6 rotation trichotomy with C₁₁(1, 2) classification
+  (∀ {N : ℕ} {H : DATG.Core.Coverage.Digraph (Fin N)},
+      DATG.Targets.BT.AllKSevenAndHighGirth.MinCEK4 N H →
+      (∀ c : List (Fin N), DATG.Core.DirectedConnectivity.IsDirCycle H c → 6 ≤ c.length) →
+      (∀ x : Fin N, DATG.Core.InCyclePacking.AcyclicOn H (DATG.Core.SPaths.outNeighbors H x)) →
+      ∀ {A : List (Fin N)}, DATG.Core.DirectedConnectivity.IsDirCycle H A →
+      (∃ B : List (Fin N), DATG.Core.SelectedCycleRotation.IsAdmissibleCycle H 6 A B) →
+      ∃ (f : Fin N → Fin N) (C : Fin N → List (Fin N)),
+        (∀ y : Fin N, DATG.Core.SPaths.IsInducedDirCycle H (C y) ∧ (C y).length = 6 ∧
+          ∀ u ∈ C y, H.adj u y) ∧
+        (∀ x : Fin N, f x ∈ DATG.Core.SPaths.outNeighbors H x ∧
+          (∀ w ∈ DATG.Core.SPaths.outNeighbors H x, ¬ H.adj w (f x)) ∧
+          ∀ y ∈ DATG.Core.SPaths.outNeighbors H x, x ∈ C y ↔ y ≠ f x) ∧
+        ((∃ B : List (Fin N), DATG.Core.SelectedCycleRotation.IsAdmissibleCycle H 6 A B ∧
+            DATG.Core.SelectedCycleRotation.unselectedCount f B = 0) ∨
+         (∃ B : List (Fin N), DATG.Core.SelectedCycleRotation.IsAdmissibleCycle H 6 A B ∧
+           (∀ B', DATG.Core.SelectedCycleRotation.IsAdmissibleCycle H 6 A B' →
+             DATG.Core.SelectedCycleRotation.unselectedCount f B ≤
+               DATG.Core.SelectedCycleRotation.unselectedCount f B') ∧
+           ∃ x w : Fin N, (x, w) ∈ DATG.Core.SelectedCycleRotation.cycleSteps B ∧
+             w = f x ∧ ∃ a ∈ A, ∃ q ∈ C w, H.adj a q) ∨
+         (∃ u : ZMod 11 ↪ Fin N,
+           (∀ i : ZMod 11, f (u i) = u (i + 1)) ∧
+           (∀ i j : ZMod 11, H.adj (u i) (u j) ↔ j = i + 1 ∨ j = i + 2))))
+
+/-- Proof of **Bundle 22 (`DATG` v6.2 Core Stew Engines `#72`–`#82` & Cross-Target Closures)**. -/
+theorem datg_bundle_v62_core_stew_engines_and_closures :
+    V62CoreStewEnginesAndClosuresSpec.{u, v} := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+          ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+          ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro V I _ _ _ _ D part hsum
+    exact DATG.Core.DirectedTransversals.directed_haxell_degree_sum D part hsum
+  · intro V I _ _ _ _ D part dPlus dMinus hOut hIn i₀ hi₀ hblk
+    exact DATG.Core.DirectedTransversals.directed_haxell_half_singleton
+      D part dPlus dMinus hOut hIn i₀ hi₀ hblk
+  · intro V I _ _ _ _ D part dPlus dMinus t hOut hIn i₀ hi₀ hblk
+    exact DATG.Core.DirectedTransversals.directed_haxell_disjoint_transversals
+      D part dPlus dMinus t hOut hIn i₀ hi₀ hblk
+  · intro V C _ _ _ D L dPlus dMinus v₀ hv₀ hL hOut hIn
+    exact DATG.Targets.NL.DirectedReedDichoosability.directed_reed_dichoosable_of_local_color_degree
+      D L dPlus dMinus v₀ hv₀ hL hOut hIn
+  · exact ⟨DATG.Targets.NL.DirectedReedDichoosability.oriented_d3_b4_thirtySix_vertex_sharpness,
+      DATG.Targets.NL.DirectedReedDichoosability.oriented_acyclic_transversal_constant_sandwich⟩
+  · intro V _ _ _ G t ht
+    exact ⟨DATG.Core.LasserreConditioning.lasserreIndepOpt_le_one_add_max_nonNbr G ht,
+      DATG.Core.LasserreConditioning.lasserreNNIndepOpt_le_one_add_max_nonNbr G ht⟩
+  · intro k hk
+    exact DATG.Core.LasserreConditioning.lasserre_oddCycle_strict_level2_separation k hk
+  · exact ⟨fun H _ hcard hab ht1 htk =>
+        DATG.Core.LasserreConditioning.lasserre_oddLineGraph_level_t_bound H hcard hab ht1 htk,
+      DATG.Core.LasserreConditioning.lovaszTheta_lineGraph_K5_eq_five_halves⟩
+  · intro V _ _ H k hcard hk
+    exact DATG.Core.LasserreConditioning.lasserre_oddLineGraph_level_k_eq_matchingNumber H hcard hk
+  · exact ⟨fun hcard htf =>
+        DATG.Targets.Tuza.ConeALevelTwoSeparation.triangleFree_card9_lasserre_level2_le_87_20
+          hcard htf,
+      DATG.Targets.Tuza.ConeALevelTwoSeparation.coneA_strict_three_way_hierarchy_separation⟩
+  · intro V A _ _ _ _ M hnd hΔ
+    exact ⟨DATG.Core.MultidigraphFasd.exists_exact_three_orders_of_simpleMaxDeg_le_four M hnd hΔ,
+      DATG.Core.MultidigraphFasd.exists_three_disjoint_fas_of_simpleMaxDeg_le_four M hnd hΔ,
+      fun w => DATG.Core.MultidigraphFasd.exists_multi_fas_weight_le_third_of_simpleMaxDeg_le_four
+        M hnd hΔ w⟩
+  · intro D _ _ G hconn hP hloop hmin hface
+    exact DATG.Targets.Woodall.FaceSimpleDegFour.planar_woodall_k3_of_faceSimpleDeg_le_four
+      G hconn hP hloop hmin hface
+  · exact ⟨fun H hOr S =>
+        DATG.Core.DigonComplementDuality.isKernelPerfect_digonComplement_iff_isAcyclic H hOr S,
+      fun H hOr => DATG.Core.DigonComplementDuality.gammaKP_digonComplement_eq_inv_vecChiF H hOr,
+      fun D hΔ => DATG.Core.DigonComplementDuality.half_le_gammaKP_of_asymInDeg_le_two D hΔ,
+      DATG.Core.DigonComplementDuality.digonComplement_C4_no_kernel⟩
+  · intro V _ _ D hOr M hM I₁ I₂ P₁ P₂ hne h1 h2
+    exact DATG.Core.OrientedPackingDrops.directed_pentagon_rigidity_four_cases hOr hM hne h1 h2
+  · exact ⟨fun hOr _ hM =>
+        ⟨DATG.Core.OrientedPackingDrops.oriented_monotone_drop_post_cover hOr hM,
+         DATG.Core.OrientedPackingDrops.oriented_bipartite_cut_drop_cover hOr hM,
+         DATG.Core.OrientedPackingDrops.oriented_subpacking_twelve_fifths_cover hOr hM⟩,
+      fun hM hpriv b h2col =>
+        DATG.Core.OrientedPackingDrops.oriented_twoColorable_free_exact_two_cover hM hpriv b h2col⟩
+  · intro V _ _ _ A B w hw hA hB hCompat
+    exact DATG.Core.RelationTransversals.exists_joint_hall_row A B w hw hA hB hCompat
+  · intro V _ _ _ D a b ha hb hQ w hw
+    exact DATG.Core.RelationTransversals.distance_interval_witnesses D ha hb hQ hw
+  · exact ⟨fun hq => DATG.Core.RelationTransversals.fixed_order_product_deficit_one hq,
+      fun hq _ hε => DATG.Core.RelationTransversals.common_shell_ratio_vanishes hq hε⟩
+  · intro V _ _ F _ r s Z X P E hIso hPE hPX hXE
+    exact DATG.Core.SymplecticChannels.channel_defect_identity Z X P E hIso hPE hPX hXE
+  · exact ⟨fun Zpat X P₀ E J hIso hRowX hDiagX hPE hP₀X hXE hKX hP₀_odd hK_odd hB₀ hDiagP₀ =>
+        DATG.Core.SymplecticChannels.cyclic_support_card_le Zpat X P₀ E J
+          hIso hRowX hDiagX hPE hP₀X hXE hKX hP₀_odd hK_odd hB₀ hDiagP₀,
+      fun F => DATG.Core.SymplecticChannels.left_right_trace_rank_separation_16_14 F⟩
+  · intro V _ _ D q hq hQ F _
+    exact DATG.Core.DistanceChannel.distance_channel_excess hq hQ F
+  · exact ⟨fun hq hQ hfail hmin F =>
+        DATG.Core.DistanceChannel.minimal_shell_generic_surjective hq hQ hfail hmin F,
+      fun hq hd F => DATG.Core.DistanceChannel.interval_first_channel_injective hq hd F⟩
+  · exact ⟨fun D q hq hQ P₀ E hP₀ hE hPE hB₀ hDiagP₀ hPhiSurj hRankLe hRowInj =>
+        DATG.Targets.CH.DistanceChannelCriterion.ch_of_distance_channel_certificate
+          D hq hQ P₀ E hP₀ hE hPE hB₀ hDiagP₀ hPhiSurj hRankLe hRowInj,
+      fun hq => DATG.Targets.CH.DistanceChannelCriterion.tight_cycle_quadratic_load_pos hq⟩
+  · exact ⟨fun hori _ _ ht hd hmin_in hnok hmin_out _ _ hX hW hXW =>
+        DATG.Core.FeedbackEntrances.common_feedback_first_exit
+          hori ht hd hmin_in hnok hmin_out hX hW hXW,
+      fun hori hdom hdeg hnu _ _ huv =>
+        DATG.Core.FeedbackEntrances.arcDominated_degFour_delete_common_inNbr_has_cycle
+          hori hdom hdeg hnu huv⟩
+  · exact ⟨fun hC_cyc hC_disj hno i₀ _ hQT =>
+        DATG.Core.FeedbackEntrances.return_paths_separator hC_cyc hC_disj hno i₀ hQT,
+      fun D hacyc _ start hinj M E hstart hstep =>
+        DATG.Core.FeedbackEntrances.dag_marked_paths D hacyc start hinj M E hstart hstep⟩
+  · exact ⟨fun hm tgt htgt Req hreq2 elig helig_ne helig_sub hcard hslack =>
+        DATG.Core.EndpointAssignment.strict_excess_one_assignment
+          hm tgt htgt Req hreq2 elig helig_ne helig_sub hcard hslack,
+      fun hdeg => DATG.Core.EndpointAssignment.exists_four_outRegular_arcDominated_pruning_iff hdeg⟩
+  · exact ⟨fun hori hdom hdeg _ block hdisj hcov hblocks =>
+        DATG.Core.ArcDomRepair.three_cycles_of_ordered_excess_blocks
+          hori hdom hdeg block hdisj hcov hblocks,
+      DATG.Core.ArcDomRepair.sharp_excess_one_ten_vertex_witness,
+      DATG.Core.ArcDomRepair.sharp_mixed_twelve_vertex_no_pruning⟩
+  · exact ⟨fun hg4 hori hdom hgirth C hC_ind hC_in f hf_adj hf_sel hf_nb hnu3 _ hA hex =>
+        DATG.Core.SelectedCycleRotation.minimum_unselected_rotation
+          hg4 hori hdom hgirth C hC_ind hC_in f hf_adj hf_sel hf_nb hnu3 hA hex,
+      DATG.Core.SelectedCycleRotation.cayley_342_girth6_local_arborescence_model⟩
+  · intro N H hCE s hs h331
+    exact DATG.Targets.BT.K4Rotation.minCEK4_sink_gates hCE hs h331
+  · intro N H hCE hg6 hacyc A hA hex
+    exact DATG.Targets.BT.K4Rotation.minCEK4_girth6_rotation_trichotomy hCE hg6 hacyc hA hex
+
+/-- **DATG v6.2 Modular Master Showcase**: unified conjunction of `datg_v61_modular_showcase`
+with Bundle 22 (`629` flagship theorems across `22` named domain bundles, all `82` Sovereign Core
+engines, and all `7` Target pillars). -/
+theorem datg_v62_modular_showcase :
+    MinimaxCoverageSpec.{u, v, w} ∧ TUCutFlowMatroidsSpec.{u, v} ∧
+    PlanarMatchingTreewidthSpec.{u, v} ∧ SpectralTracialRegularitySpec.{u, v} ∧
+    TargetTuzaNLSpec.{u} ∧ TargetESQKSpec.{u, v} ∧ TargetSNCSpec.{u} ∧
+    TargetWoodallSpec.{u, v} ∧ TargetCHSpec.{u, v} ∧ UpperHalfPlaneSpec.{u} ∧
+    SignedTraversalMarkedMapsSpec.{u, v, w} ∧
+    MultiGroupTransshipmentRootedSpec.{u, v, w} ∧
+    ProfileSchurTuzaFrontierSpec.{u, v, w} ∧
+    CoupledPivotInactiveTuzaSpec.{u, v, w} ∧
+    TensorTypesContractionSpec.{u, v, w} ∧
+    NibbleTournamentAsymFivePlanarSpec.{u, v} ∧
+    DischargingFrontierBTAndRoundingSpec.{u, v} ∧
+    V41ModularEnginesAndFrontierSpec.{u, v} ∧
+    V50ClosingEnginesAndFrontierSpec.{u, v} ∧
+    V60ModularEnginesAndFrontierSpec.{u} ∧
+    V61PureAnalyticBTAndFourRegSpec.{u} ∧
+    V62CoreStewEnginesAndClosuresSpec.{u, v} :=
+  ⟨datg_bundle_minimax_coverage, datg_bundle_tu_cutflow_matroids,
+   datg_bundle_planar_matching_treewidth, datg_bundle_spectral_tracial_regularity,
+   datg_bundle_target_tuza_nl, datg_bundle_target_es_qk, datg_bundle_target_snc,
+   datg_bundle_target_woodall, datg_bundle_target_ch, datg_bundle_upper_half_plane,
+   datg_bundle_signed_traversal_marked_maps,
+   datg_bundle_multi_group_transshipment_rooted,
+   datg_bundle_profile_schur_tuza_frontier,
+   datg_bundle_coupled_pivot_inactive_tuza,
+   datg_bundle_tensor_types_contraction,
+   datg_bundle_nibble_tournament_asymfive_planar,
+   datg_bundle_discharging_frontier_bt_and_rounding,
+   datg_bundle_v41_modular_engines_and_frontier,
+   datg_bundle_v50_closing_engines_and_frontier,
+   datg_bundle_v60_modular_engines_and_frontier,
+   datg_bundle_v61_pure_analytic_bt_and_four_reg,
+   datg_bundle_v62_core_stew_engines_and_closures⟩
+
 end ModularV35Bundles
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
@@ -10917,5 +11815,18 @@ theorem datg_v61_seven_pillars_loaded :
    DATG.Targets.Tuza.tuza_skeleton_ready,
    DATG.Targets.SNC.snc_pillar_ready,
    (fun _ => trivial) (@DATG.Core.FourRegArcDom.three_disjoint_cycles_of_four_outRegular_arcDominated.{0})⟩
+
+/-- Verification sentinel confirming `DATG.Core` (82 engines) and all seven populated `DATG.Targets`
+pillars (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `SNC`, `BT`) load in `DATG` v6.2. -/
+theorem datg_v62_seven_pillars_loaded :
+    True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True :=
+  ⟨DATG.Core.core_engines_loaded,
+   DATG.Targets.CH.ch_skeleton_ready,
+   DATG.Targets.ES.es_skeleton_ready,
+   DATG.Targets.Woodall.woodall_skeleton_ready,
+   DATG.Targets.NL.nl_skeleton_ready,
+   DATG.Targets.Tuza.tuza_skeleton_ready,
+   DATG.Targets.SNC.snc_pillar_ready,
+   (fun _ => trivial) (@DATG.Core.RelationTransversals.exists_joint_hall_row.{0})⟩
 
 end DATG.Capstone

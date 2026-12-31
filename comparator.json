@@ -62,6 +62,11 @@
     "Challenge.four_outRegular_arcDominated_exists_triangle_avoiding",
     "Challenge.bt_bermond_thomassen_k3_four_exceptions",
     "Challenge.four_outRegular_arcDominated_three_cycles",
-    "Challenge.two_disjoint_cycles_of_oriented_minOutDeg_two_inCycle"
+    "Challenge.two_disjoint_cycles_of_oriented_minOutDeg_two_inCycle",
+    "Challenge.directed_haxell_half_singleton_and_reed",
+    "Challenge.lasserre_conditioning_and_odd_cycles",
+    "Challenge.coneA_strict_lasserre_schrijver_lovasz_separation",
+    "Challenge.symplectic_simultaneous_weighted_hall",
+    "Challenge.oriented_subpacking_twelve_fifths_cover"
   ]
 }

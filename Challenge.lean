@@ -22,7 +22,7 @@ import Mathlib.Order.Lattice.Nat
 /-!
 # DATG Flagship Challenge Specification (Pure Mathlib Statements Only)
 
-Standalone, statement-only specification of **58 flagship theorems** verified by the `DATG` library,
+Standalone, statement-only specification of **66 flagship theorems** verified by the `DATG` library,
 expressed exclusively in minimal, textbook pure-Mathlib primitives with **zero `DATG` imports**.
 
 An independent Lean 4.35 kernel comparator (`tools/verify_comparator.lean` + `comparator.json`)
@@ -709,7 +709,35 @@ noncomputable def schrijverTheta {V : Type u} [Fintype V] (G : SimpleGraph V) : 
 def Digraph.IsStronglyConnected {V : Type u} (D : Digraph V) : Prop :=
   ∀ u v : V, Relation.ReflTransGen D.adj u v
 
-/-! ## Flagship Challenge Theorems (56) -/
+/-- Non-closed neighborhood `V \ N_G[v]` of a vertex `v` in a simple graph `G`. -/
+def nonClosedNbr {V : Type u} (G : SimpleGraph V) (v : V) : Set V :=
+  {u : V | u ≠ v ∧ ¬ G.Adj v u}
+
+/-- The odd cycle `C_{2k+1}` on `Fin (2 * k + 1)`. -/
+def oddCycleGraph (k : ℕ) : SimpleGraph (Fin (2 * k + 1)) where
+  Adj i j := ((i.1 + 1) % (2 * k + 1) = j.1 ∨ (j.1 + 1) % (2 * k + 1) = i.1) ∧ i ≠ j
+  symm := ⟨fun _ _ ⟨h, hne⟩ => ⟨h.symm, hne.symm⟩⟩
+  loopless := ⟨fun _ ⟨_, hne⟩ => hne rfl⟩
+
+/-- The line graph `L(H)` of a finite simple graph `H`: vertices are edges of `H`, adjacent iff
+distinct and sharing an endpoint. -/
+def lineGraph {V : Type u} [Fintype V] (H : SimpleGraph V) :
+    SimpleGraph {e : Sym2 V // e ∈ H.edgeFinset} where
+  Adj e₁ e₂ := e₁ ≠ e₂ ∧ ∃ v : V, v ∈ e₁.1 ∧ v ∈ e₂.1
+  symm := ⟨fun _ _ ⟨hne, v, h1, h2⟩ => ⟨hne.symm, v, h2, h1⟩⟩
+  loopless := ⟨fun _ ⟨hne, _⟩ => hne rfl⟩
+
+/-- Cumulative out-ball of radius `r` around `v`: vertices reachable from `v` in at most `r` steps. -/
+noncomputable def Digraph.outBall {V : Type u} [Fintype V] (D : Digraph V) (v : V) (r : ℕ) :
+    Finset V :=
+  Finset.univ.filter fun u => ∃ m : ℕ, m ≤ r ∧ D.HasWalk m v u
+
+/-- Cumulative in-ball of radius `r` around `v`: vertices reaching `v` in at most `r` steps. -/
+noncomputable def Digraph.inBall {V : Type u} [Fintype V] (D : Digraph V) (v : V) (r : ℕ) :
+    Finset V :=
+  Finset.univ.filter fun u => ∃ m : ℕ, m ≤ r ∧ D.HasWalk m u v
+
+/-! ## Flagship Challenge Theorems (66) -/
 
 /-- **1. Caccetta–Häggkvist Upper Half-Plane & First Subdiagonal (All `q ≥ 1`, `1 ≤ d ≤ q + 1`):**
 every finite nonempty `q`-cycle-free digraph with minimum out-degree `≥ d` satisfies
@@ -1364,5 +1392,121 @@ theorem two_disjoint_cycles_of_oriented_minOutDeg_two_inCycle
     (hdeg : ∀ v : V, 2 ≤ D.outDeg v)
     (hinc : ∀ w : V, D.outDeg w = 2 → ∃ c : List V, D.IsDirCycle c ∧ ∀ u ∈ c, D.adj u w) :
     D.HasKDisjointDirCycles 2 := sorry
+
+/-- **62. Directed Half-Haxell Acyclic Transversal Theorem, Directed Reed Local-Color-Degree
+List Dichoosability, & `36`-Vertex Oriented Sharpness:**
+(i) every finite digraph partitioned into blocks of size `≥ max 1 (d⁺ + d⁻)` with one singleton
+block `≥ 1` and `outDeg ≤ d⁺`, `inDeg ≤ d⁻` admits an acyclic transversal;
+(ii) every finite digraph with list sizes `≥ max 1 (d⁺ + d⁻)` (and `≥ 1` at one vertex `v₀`)
+whose local color out-degrees are `≤ d⁺` and in-degrees are `≤ d⁻` admits an acyclic list coloring;
+(iii) there exists a `36`-vertex `3`-regular oriented graph partitioned into `9` blocks of size `4`
+with no acyclic transversal. -/
+theorem directed_haxell_half_singleton_and_reed :
+    (∀ {V I : Type u} [Fintype V] [Fintype I] (D : Digraph V) (part : V → I)
+        (dPlus dMinus : ℕ) (i₀ : I),
+      (∀ v : V, D.outDeg v ≤ dPlus) →
+      (∀ v : V, D.inDeg v ≤ dMinus) →
+      1 ≤ (partBlock part i₀).card →
+      (∀ i : I, i ≠ i₀ → max 1 (dPlus + dMinus) ≤ (partBlock part i).card) →
+      ∃ T : Finset V, D.IsAcyclic T ∧ ∀ i : I, (T.filter fun v => part v = i).card = 1) ∧
+    (∀ {V C : Type u} [Fintype V] (D : Digraph V) (L : V → Finset C)
+        (dPlus dMinus : ℕ) (v₀ : V),
+      1 ≤ (L v₀).card →
+      (∀ v : V, v ≠ v₀ → max 1 (dPlus + dMinus) ≤ (L v).card) →
+      (∀ v : V, ∀ c ∈ L v, (Finset.univ.filter fun w => D.adj v w ∧ c ∈ L w).card ≤ dPlus) →
+      (∀ v : V, ∀ c ∈ L v, (Finset.univ.filter fun u => D.adj u v ∧ c ∈ L u).card ≤ dMinus) →
+      ∃ c : V → C, (∀ v : V, c v ∈ L v) ∧
+        ∀ a : C, ∀ v : V,
+          ¬ Relation.TransGen (fun x y => c x = a ∧ c y = a ∧ D.adj x y) v v) ∧
+    (∃ (D : Digraph (Fin 36)) (part : Fin 36 → Fin 9),
+      D.IsOriented ∧
+      (∀ v : Fin 36, D.outDeg v = 3 ∧ D.inDeg v = 3) ∧
+      (∀ i : Fin 9, (partBlock part i).card = 4) ∧
+      ¬ ∃ T : Finset (Fin 36), D.IsAcyclic T ∧
+          ∀ i : Fin 9, (T.filter fun v => part v = i).card = 1) := sorry
+
+/-- **63. Universal Lasserre Neighborhood Conditioning & All-Odd-Cycle Level-2 Collapse:**
+(i) for every finite nonempty simple graph `G` and every level `t ≥ 2`, both `las_t(G)` and
+`las_t⁺(G)` are bounded above by `1 + max_v las_{t-1}(G \ N[v])` (respectively `las_{t-1}⁺`);
+(ii) for every odd cycle `C_{2k+1}` (`k ≥ 2`), level `2` collapses strictly to the independence
+number `α(C_{2k+1}) = las_2⁺(C_{2k+1}) = las_2(C_{2k+1}) = k < ϑ(C_{2k+1}) = las_1(C_{2k+1})`. -/
+theorem lasserre_conditioning_and_odd_cycles :
+    (∀ {V : Type u} [Fintype V] [Nonempty V] (G : SimpleGraph V) {t : ℕ}, 2 ≤ t →
+      lasserreIndepOpt G t ≤
+        1 + Finset.univ.sup' Finset.univ_nonempty
+          (fun v : V => lasserreIndepOpt (G.induce (nonClosedNbr G v)) (t - 1)) ∧
+      lasserreNNIndepOpt G t ≤
+        1 + Finset.univ.sup' Finset.univ_nonempty
+          (fun v : V => lasserreNNIndepOpt (G.induce (nonClosedNbr G v)) (t - 1))) ∧
+    (∀ k : ℕ, 2 ≤ k →
+      (indepNum (oddCycleGraph k) : ℝ) = (k : ℝ) ∧
+      lasserreNNIndepOpt (oddCycleGraph k) 2 = (k : ℝ) ∧
+      lasserreIndepOpt (oddCycleGraph k) 2 = (k : ℝ) ∧
+      lasserreIndepOpt (oddCycleGraph k) 2 < lovaszTheta (oddCycleGraph k) ∧
+      lovaszTheta (oddCycleGraph k) = lasserreIndepOpt (oddCycleGraph k) 1) := sorry
+
+/-- **64. Universal Order-9 Triangle-Free Level-2 Ceiling & Strict 3-Way Lasserre–Schrijver–Lovász
+Separation on `Cone(A)`:**
+(i) every finite `9`-vertex triangle-free simple graph `H` satisfies `las_2(L(H)) ≤ 87/20`;
+(ii) there exists a `9`-vertex triangle-free simple graph `H` on `Fin 9` whose line graph `L(H)`
+strictly separates all three SDP hierarchy levels:
+`4 ≤ las_2⁺(L(H)) ≤ las_2(L(H)) ≤ 87/20 < 83/19 ≤ ϑ'(L(H)) ≤ 559/125 < 9/2 = ϑ(L(H))`. -/
+theorem coneA_strict_lasserre_schrijver_lovasz_separation :
+    (∀ {V : Type u} [Fintype V] (H : SimpleGraph V),
+      Fintype.card V = 9 →
+      (∀ s : Finset V, s.card = 3 → ¬ ∀ u ∈ s, ∀ v ∈ s, u ≠ v → H.Adj u v) →
+      lasserreIndepOpt (lineGraph H) 2 ≤ 87 / 20) ∧
+    (∃ H : SimpleGraph (Fin 9),
+      (∀ s : Finset (Fin 9), s.card = 3 → ¬ ∀ u ∈ s, ∀ v ∈ s, u ≠ v → H.Adj u v) ∧
+      (4 : ℝ) ≤ lasserreNNIndepOpt (lineGraph H) 2 ∧
+      lasserreNNIndepOpt (lineGraph H) 2 ≤ lasserreIndepOpt (lineGraph H) 2 ∧
+      lasserreIndepOpt (lineGraph H) 2 ≤ 87 / 20 ∧
+      (87 / 20 : ℝ) < 83 / 19 ∧
+      (83 / 19 : ℝ) ≤ schrijverTheta (lineGraph H) ∧
+      schrijverTheta (lineGraph H) ≤ 559 / 125 ∧
+      (559 / 125 : ℝ) < 9 / 2 ∧
+      lovaszTheta (lineGraph H) = 9 / 2) := sorry
+
+/-- **65. Simultaneous Two-Sided Weighted Hall & General-`q` Weighted Distance-Interval Witnesses:**
+(i) for any finite nonempty `V`, reflexive compatible relations `A, B` (`A u v → B v u → u = v`),
+and nonnegative weights `w ≥ 0`, there exists a single row `i : V` satisfying
+`w(X) + w(Y) ≤ w(B[X] ∪ A[Y])` simultaneously for all `X ⊆ A(i) \ {i}` and `Y ⊆ B(i) \ {i}`;
+(ii) for any `(a + b)`-cycle-free digraph `D` (`a, b ≥ 1`) and `w ≥ 0`, both the forward and
+backward weighted distance-interval witnesses exist. -/
+theorem symplectic_simultaneous_weighted_hall :
+    (∀ {V : Type u} [Fintype V] [Nonempty V] (A B : V → V → Prop) (w : V → ℝ),
+      (∀ v, 0 ≤ w v) →
+      (∀ v, A v v) →
+      (∀ v, B v v) →
+      (∀ u v, A u v → B v u → u = v) →
+      ∃ i : V, ∀ X Y : Finset V,
+        (∀ x ∈ X, x ≠ i ∧ A i x) →
+        (∀ y ∈ Y, y ≠ i ∧ B i y) →
+        (∑ x ∈ X, w x) + (∑ y ∈ Y, w y) ≤
+          ∑ z ∈ Finset.univ.filter (fun z => (∃ x ∈ X, B x z) ∨ (∃ y ∈ Y, A y z)), w z) ∧
+    (∀ {V : Type u} [Fintype V] [Nonempty V] (D : Digraph V) {a b : ℕ},
+      1 ≤ a → 1 ≤ b → D.IsQFree (a + b) → ∀ {w : V → ℝ}, (∀ v, 0 ≤ w v) →
+      (∃ i : V,
+        ∑ u ∈ D.outBall i a \ {i}, w u ≤
+          ∑ u ∈ D.outBall i (a + b) \ D.outBall i b, w u) ∧
+      (∃ j : V,
+        ∑ u ∈ D.inBall j a \ {j}, w u ≤
+          ∑ u ∈ D.outBall j (a + b) \ D.outBall j b, w u)) := sorry
+
+/-- **66. Universal `12/5` Oriented Sub-Packing Directed-Triangle Cover:**
+in every finite oriented graph `D` (arbitrary unbounded arc multiplicity), every maximum
+arc-disjoint directed-triangle packing `M` contains a sub-packing arc cover `C ⊆ A(M)` hitting
+every directed triangle of `D` with `5 * |C| ≤ 12 * |M|`. -/
+theorem oriented_subpacking_twelve_fifths_cover
+    {V : Type u} [Fintype V] [DecidableEq V] (D : Digraph V)
+    (hOr : D.IsOriented) (M : Finset (DirTri D))
+    (hpack : ∀ t₁ ∈ M, ∀ t₂ ∈ M, t₁ ≠ t₂ → ∀ e : Arc D, ¬ (triHasArc D t₁ e ∧ triHasArc D t₂ e))
+    (hmax : ∀ M' : Finset (DirTri D),
+      (∀ t₁ ∈ M', ∀ t₂ ∈ M', t₁ ≠ t₂ → ∀ e : Arc D, ¬ (triHasArc D t₁ e ∧ triHasArc D t₂ e)) →
+      M'.card ≤ M.card) :
+    ∃ C : Finset (Arc D),
+      (∀ e ∈ C, ∃ t ∈ M, triHasArc D t e) ∧
+      (∀ t : DirTri D, ∃ e ∈ C, triHasArc D t e) ∧
+      5 * C.card ≤ 12 * M.card := sorry
 
 end Challenge

@@ -11,6 +11,7 @@ import DATG.Targets.CH.SecondSubdiagonalAndSchur
 import DATG.Targets.CH.DenseBridgeRigidity
 import DATG.Targets.CH.SecondSubdiagonalOutModules
 import DATG.Targets.CH.IrregularFibersAndRecurrence
+import DATG.Targets.CH.DistanceChannelCriterion
 import DATG.Targets.ES
 import DATG.Targets.ES.RenormalizationClosures
 import DATG.Targets.ES.TotalBipartite
@@ -34,6 +35,7 @@ import DATG.Targets.Woodall.ExactK3
 import DATG.Targets.Woodall.Rank4And5
 import DATG.Targets.Woodall.TwoFaces
 import DATG.Targets.Woodall.MarkedRegions
+import DATG.Targets.Woodall.FaceSimpleDegFour
 import DATG.Targets.NL
 import DATG.Targets.NL.PartialFourTrees
 import DATG.Targets.NL.ThreeColorPlanar
@@ -43,6 +45,7 @@ import DATG.Targets.NL.MarkedRegions
 import DATG.Targets.NL.HereditaryAndC4Free
 import DATG.Targets.NL.TightCoreAndOrderBounds
 import DATG.Targets.NL.DeltaSixBelowFiveHalvesAndAcyclicSeven
+import DATG.Targets.NL.DirectedReedDichoosability
 import DATG.Targets.Tuza
 import DATG.Targets.Tuza.OrientedTuzaThreeHalves
 import DATG.Targets.Tuza.DirectedBooks
@@ -61,6 +64,7 @@ import DATG.Targets.Tuza.InterfaceCoupledNibble
 import DATG.Targets.Tuza.UndirectedCapThreeAndRounding
 import DATG.Targets.Tuza.K4FreeGlobalFiftyNine
 import DATG.Targets.Tuza.FractionalEightFifths
+import DATG.Targets.Tuza.ConeALevelTwoSeparation
 import DATG.Targets.SNC
 import DATG.Targets.SNC.TwoSeymourAndSullivan
 import DATG.Targets.BT
@@ -77,6 +81,7 @@ import DATG.Targets.BT.K4FourExceptionsCert
 import DATG.Targets.BT.K4FourExceptions
 import DATG.Targets.BT.K4TriangleExchange
 import DATG.Targets.BT.K4TriangleFreeMiracle
+import DATG.Targets.BT.K4Rotation
 
 /-!
 # DATG.Targets — Extensible Registry of Target Problems & Domains

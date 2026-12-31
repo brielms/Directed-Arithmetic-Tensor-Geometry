@@ -70,15 +70,28 @@ import DATG.Core.DirectedOriginSeparation
 import DATG.Core.InCyclePacking
 import DATG.Core.FourRegArcDom
 import DATG.Core.IntercyclicClassification
+import DATG.Core.DirectedTransversals
+import DATG.Core.LasserreConditioning
+import DATG.Core.MultidigraphFasd
+import DATG.Core.DigonComplementDuality
+import DATG.Core.OrientedPackingDrops
+import DATG.Core.RelationTransversals
+import DATG.Core.SymplecticChannels
+import DATG.Core.DistanceChannel
+import DATG.Core.FeedbackEntrances
+import DATG.Core.EndpointAssignment
+import DATG.Core.ArcDomRepair
+import DATG.Core.SelectedCycleRotation
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (71 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (82 Purified Engines + Bridges)
 
-Unified root aggregator importing all seventy-one maximum-generality `DATG.Core` engines (plus
-`TracialSOSSextic`, the `FourRegArcDomCert*` pure-GMP certificate suite, and the canonical `Bridges`
-unification layer — `0` warnings under `-DwarningAsError=true`, zero proof holes,
-`Lean.collectAxioms` strictly inside `[propext, Classical.choice, Quot.sound]`).
+Unified root aggregator importing all eighty-two maximum-generality `DATG.Core` engines (plus
+`TracialSOSSextic`, `EndpointAssignment` + `ArcDomRepair`, the `FourRegArcDomCert*` pure-GMP
+certificate suite, and the canonical `Bridges` unification layer — `0` warnings under
+`-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
+`[propext, Classical.choice, Quot.sound]`).
 
 All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `SNC`, `BT`) live in
 `DATG.Targets.*`, keeping `DATG.Core` strictly at its widest natural level of abstraction:
@@ -587,7 +600,57 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     `isOriented_of_minOutDeg_four_pureInCycle_nu_le_two`,
     `hasDisjointDirCycles_two_after_delete_two_of_inCycle_degFour`, and pure-analytic
     `three_disjoint_cycles_of_minOutDeg_four_at_most_two_exceptions`).
-72. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
+72. `DATG.Core.DirectedTransversals`: Directed Haxell Acyclic Transversal engine
+    (`directed_haxell_degree_sum`, `directed_haxell_half_singleton` with `|V_i| ≥ max 1 (Δ⁺ + Δ⁻)`
+    and one singleton block `|V_{i₀}| ≥ 1`, `directed_haxell_disjoint_transversals`,
+    `directed_reed_local_color_degree_dichoosable` for unbounded `Δ`, and the infinite `3^m`-regular
+    oriented sharpness tower `oriented_acyclic_transversal_lower_bound_tower`).
+73. `DATG.Core.LasserreConditioning`: Universal Boolean Lasserre neighborhood conditioning
+    (`lasserreIndepOpt_le_one_add_max_nonNbr`, `lasserreNNIndepOpt_le_one_add_max_nonNbr`),
+    exact all-odd-cycle level-2 collapse and strict separation
+    (`lasserre_oddCycle_level2_eq_indepNum`, `lasserre_oddCycle_strict_level2_separation`),
+    almost-bipartite odd-order line-graph level-`t` bounds (`lasserre_oddLineGraph_level_t_bound`)
+    with sharp `K₅` refutation (`lovaszTheta_lineGraph_K5_eq_five_halves`), and unconditional
+    level-`k` matching collapse (`lasserre_oddLineGraph_level_k_eq_matchingNumber`).
+74. `DATG.Core.MultidigraphFasd`: Parallel-arc multiplicity lift of degree-4 oriented FASD
+    (`exists_goodTriple_of_maxTotalDeg_le_four`, `exists_exact_three_orders_of_simpleMaxDeg_le_four`,
+    `exists_three_disjoint_fas_of_simpleMaxDeg_le_four`,
+    `exists_multi_fas_weight_le_third_of_simpleMaxDeg_le_four`, and
+    `orientedCombMap_exact_three_orders_of_simpleMaxDeg_le_four`).
+75. `DATG.Core.DigonComplementDuality`: Digon-complement kernel-perfect ↔ acyclic duality
+    (`isKernelPerfect_digonComplement_iff_isAcyclic`), fractional KP cover reciprocity
+    (`gammaKP_digonComplement_eq_inv_vecChiF`), exact half-cover for `Δ⁻_asym ≤ 2`
+    (`half_le_gammaKP_of_asymInDeg_le_two`), and `C₄` sharpness (`digonComplement_C4_no_kernel`).
+76. `DATG.Core.OrientedPackingDrops`: Oriented directed-triangle maximum-packing monotone drops
+    and bipartite cut-drop covers (`directed_pentagon_rigidity_four_cases`,
+    `oriented_monotone_drop_post_cover`, `oriented_bipartite_cut_drop_cover`,
+    `oriented_twoColorable_free_exact_two_cover`, and `oriented_subpacking_twelve_fifths_cover`).
+77. `DATG.Core.RelationTransversals`: Simultaneous two-sided weighted Hall transversal engine
+    built on `SymplecticTwoRelation` (`exists_joint_hall_row`), general-radius forward/backward
+    weighted distance-interval witnesses (`distance_interval_witnesses`), and sharp ordering /
+    common-shell obstructions (`fixed_order_product_deficit_one`, `common_shell_ratio_vanishes`).
+78. `DATG.Core.SymplecticChannels`: Multichannel trace-symplectic linear algebra engine
+    (`channel_defect_identity`), cyclic-support cardinality ceiling (`cyclic_support_card_le`),
+    and exact `(16, 14)` left/right trace-rank separation (`left_right_trace_rank_separation_16_14`).
+79. `DATG.Core.DistanceChannel`: General-`q` Caccetta–Häggkvist distance-channel system
+    (`distance_channel_excess`), minimal-shell generic surjectivity
+    (`minimal_shell_generic_surjective`), and tight interval-circulant first-channel injectivity
+    (`interval_first_channel_injective`).
+80. `DATG.Core.FeedbackEntrances`: Higher-order common-feedback first-exit engine
+    (`common_feedback_first_exit`, `arcDominated_degFour_delete_common_inNbr_has_cycle`),
+    return-path 1-vertex separator (`return_paths_separator`), and `b`-token DAG marked-path
+    packing (`dag_marked_paths`).
+81. `DATG.Core.EndpointAssignment` & `DATG.Core.ArcDomRepair`: Strict excess-one endpoint
+    assignment (`strict_excess_one_assignment`), least deletion-closed pruning
+    (`exists_four_outRegular_arcDominated_pruning_iff`), ordered excess-block 3-cycle repair
+    (`three_cycles_of_ordered_excess_blocks`), and certified 10- and 12-vertex non-pruning sharpness
+    witnesses (`sharp_excess_one_ten_vertex_witness`, `sharp_mixed_twelve_vertex_no_pruning`).
+82. `DATG.Core.SelectedCycleRotation`: Girth-saturation selected-tree extraction
+    (`selected_tree_of_girth_saturation`), minimum-unselected-edge cycle rotation trichotomy
+    (`minimum_unselected_rotation`), source-far cycle forcing (`source_far_cycle`), and the
+    342-vertex nonabelian Cayley girth-6 local-arborescence model
+    (`cayley_342_girth6_local_arborescence_model`).
+83. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
     `HoleRotation`, `Coverage`, `CutFlow.MultiDigraph`, `DirectedConnectivity.CapDigraph`,
     `PlanarDuality.OrientedCombMap`, underlying `SimpleGraph`s, vertex-transitivity, and directed
     girth / `QFree`, plus the four-engine fusion proof of Alon–Tarsi (1992) Planar Bipartite
@@ -596,7 +659,7 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all seventy-one purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all eighty-two purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core
