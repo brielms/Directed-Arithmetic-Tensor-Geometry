@@ -4,7 +4,7 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all sixty-eight purified
+Re-exports and witnesses headline kernel-verified theorems across all seventy-one purified
 `DATG.Core` engines and all seven populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
 `NL`, `Tuza`, `SNC`, `BT`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
@@ -10557,6 +10557,289 @@ theorem datg_v60_modular_showcase :
    datg_bundle_v50_closing_engines_and_frontier,
    datg_bundle_v60_modular_engines_and_frontier⟩
 
+/-- **Bundle 21 (`v6.1` Pure-Analytic Intercyclic, `4`-Reg Arc-Dom, & BT `k = 4` Siege):**
+15 unconditional, 100% McCuaig-free headline theorems spanning Core Engines `#70`–`#71`
+(`FourRegArcDom`, `IntercyclicClassification`) and BT `k = 4` structural breakthroughs
+(`K4FourExceptions`, `K4TriangleExchange`, `K4TriangleFreeMiracle`). -/
+abbrev V61PureAnalyticBTAndFourRegSpec : Prop :=
+  -- (1) Engine #70 FourRegArcDom: all-N 4-out-regular arc-dominated ν ≥ 3
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      {D : DATG.Core.Coverage.Digraph V},
+      DATG.Core.SPaths.IsOriented D →
+      DATG.Core.SPaths.IsArcDominated D →
+      (∀ v : V, DATG.Core.DirectedConnectivity.outDeg D v = 4) →
+      DATG.Core.SPaths.HasDisjointDirCycles D 3) ∧
+  -- (2) Engine #70 FourRegArcDom: mixed-degree Hall assignment extension
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      {D : DATG.Core.Coverage.Digraph V},
+      DATG.Core.SPaths.IsOriented D →
+      DATG.Core.SPaths.IsArcDominated D →
+      (∀ v : V, 4 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      (∀ S : Finset V, S ⊆ Finset.univ.filter
+        (fun v : V => 4 < DATG.Core.DirectedConnectivity.outDeg D v) →
+        ((DATG.Core.DirectedConnectivity.arcFinset D).filter fun e : V × V =>
+          DATG.Core.SPaths.inNeighbors D e.1 ∩
+            DATG.Core.SPaths.inNeighbors D e.2 ⊆ S).card ≤ 2 * S.card) →
+      DATG.Core.SPaths.HasDisjointDirCycles D 3) ∧
+  -- (3) Engine #70 FourRegArcDom: 4-reg cyclic triangle-free I(v) without arc-domination hypothesis
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      {D : DATG.Core.Coverage.Digraph V},
+      DATG.Core.SPaths.IsOriented D →
+      (∀ v : V, DATG.Core.DirectedConnectivity.outDeg D v = 4) →
+      (∀ v : V, DATG.Core.InCyclePacking.HasInCycle D v) →
+      (∀ v : V, DATG.Core.InCyclePacking.IsTriangleFree
+        (D.induce (DATG.Core.SPaths.inNeighbors D v))) →
+      DATG.Core.SPaths.HasDisjointDirCycles D 3) ∧
+  -- (4) Engine #71 IntercyclicClassification: pure-analytic digon-tolerant k = 2 in-cycle packing
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      (D : DATG.Core.Coverage.Digraph V),
+      (∀ v : V, 2 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      DATG.Core.IntercyclicClassification.PureInCycleAtDeg D 2 →
+      DATG.Core.SPaths.HasDisjointDirCycles D 2) ∧
+  -- (5) Engine #71 IntercyclicClassification: flagship oriented k = 2 in-cycle packing
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      (D : DATG.Core.Coverage.Digraph V),
+      DATG.Core.SPaths.IsOriented D →
+      (∀ v : V, 2 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      DATG.Core.InCyclePacking.InCycleAtDeg D 2 →
+      DATG.Core.SPaths.HasDisjointDirCycles D 2) ∧
+  -- (6) Engine #71 IntercyclicClassification: zero-digon equivalence for pure-in-cycle δ⁺ ≥ 4, ν ≤ 2
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      {D : DATG.Core.Coverage.Digraph V},
+      (∀ v : V, 4 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      DATG.Core.IntercyclicClassification.PureInCycleAtDeg D 4 →
+      ¬ DATG.Core.SPaths.HasDisjointDirCycles D 3 →
+      DATG.Core.SPaths.IsOriented D) ∧
+  -- (7) Engine #71 IntercyclicClassification: universal 2-deletion stability at δ⁺ ≥ 4
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      {D : DATG.Core.Coverage.Digraph V},
+      DATG.Core.SPaths.IsOriented D →
+      (∀ v : V, 4 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      DATG.Core.InCyclePacking.InCycleAtDeg D 4 →
+      ∀ {A : Finset V}, A.card ≤ 2 →
+      DATG.Core.SPaths.HasDisjointDirCycles (D.induce (Finset.univ \ A)) 2) ∧
+  -- (8) Engine #71 IntercyclicClassification: pure-analytic zero-search e = 2 three-cycle packing
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      (D : DATG.Core.Coverage.Digraph V),
+      (∀ v : V, 4 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      (Finset.univ.filter fun v : V => DATG.Core.DirectedConnectivity.outDeg D v = 4).card ≤ 2 →
+      DATG.Core.SPaths.HasDisjointDirCycles D 3) ∧
+  -- (9) Target BT/K4FourExceptions: exact sharp e_gen = e_ori = 4 theorem & oriented Fin 30 sharpness
+  ((∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      (D : DATG.Core.Coverage.Digraph V),
+      (∀ v : V, 4 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      (Finset.univ.filter fun v : V => DATG.Core.DirectedConnectivity.outDeg D v = 4).card ≤ 4 →
+      DATG.Targets.BT.HasKDisjointDirCycles D 3) ∧
+    (DATG.Core.SPaths.IsOriented DATG.Targets.BT.K4FourExceptions.sharpOriented30 ∧
+      (∀ v : Fin 30, 4 ≤ DATG.Core.DirectedConnectivity.outDeg
+        DATG.Targets.BT.K4FourExceptions.sharpOriented30 v) ∧
+      (Finset.univ.filter fun v : Fin 30 =>
+        DATG.Core.DirectedConnectivity.outDeg
+          DATG.Targets.BT.K4FourExceptions.sharpOriented30 v = 4).card = 5 ∧
+      ¬ DATG.Targets.BT.HasKDisjointDirCycles
+          DATG.Targets.BT.K4FourExceptions.sharpOriented30 3 ∧
+      DATG.Targets.BT.vcycNum DATG.Targets.BT.K4FourExceptions.sharpOriented30 = 2)) ∧
+  -- (10) Target BT/K4FourExceptions: |U(T)| ≥ 5 on every directed triangle (δ⁺ ≥ 7, ν ≤ 3)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      (D : DATG.Core.Coverage.Digraph V),
+      (∀ v : V, 7 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      ¬ DATG.Targets.BT.HasKDisjointDirCycles D 4 →
+      ∀ {a b c : V}, DATG.Core.InCyclePacking.IsDirTriangle D a b c →
+      5 ≤ (DATG.Core.InCyclePacking.univPreds D {a, b, c}).card) ∧
+  -- (11) Target BT/K4FourExceptions: Formula (3) & Two-Cycle Test (4)
+  ((∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      (D : DATG.Core.Coverage.Digraph V),
+      (∀ v : V, 7 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      ¬ DATG.Targets.BT.HasKDisjointDirCycles D 4 →
+      ∀ {A : List V}, DATG.Core.SPaths.IsInducedDirCycle D A →
+      (∃ z : V, z ∉ A ∧ 4 ≤ (A.toFinset.filter fun a => D.adj z a).card) ∨
+      5 ≤ (Finset.univ.filter fun z : V =>
+        z ∉ A ∧ (A.toFinset.filter fun a => D.adj z a).card = 3).card) ∧
+    (∀ {V : Type u} [Fintype V] [DecidableEq V]
+      (D : DATG.Core.Coverage.Digraph V),
+      DATG.Core.SPaths.IsOriented D →
+      DATG.Core.SPaths.IsArcDominated D →
+      (∀ v : V, 7 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      ¬ DATG.Targets.BT.HasKDisjointDirCycles D 4 →
+      ∀ {A B : List V},
+      DATG.Core.DirectedConnectivity.IsDirCycle D A →
+      DATG.Core.DirectedConnectivity.IsDirCycle D B →
+      (∀ v, v ∈ A → v ∉ B) →
+      (Finset.univ \ (A.toFinset ∪ B.toFinset)).Nonempty →
+      ∃ z : V, z ∉ (A.toFinset ∪ B.toFinset) ∧
+        (6 ≤ ((A.toFinset ∪ B.toFinset).filter fun p => D.adj z p).card ∨
+         (((A.toFinset ∪ B.toFinset).filter fun p => D.adj z p).card = 5 ∧
+          ∃ p ∈ (A.toFinset ∪ B.toFinset), D.adj p z)))) ∧
+  -- (12) Target BT/K4TriangleExchange: no K_{4,4} on Y & double-dominator cap-3
+  ((∀ {N : ℕ} {H : DATG.Core.Coverage.Digraph (Fin N)},
+      DATG.Targets.BT.AllKSevenAndHighGirth.MinCEK4 N H →
+      ∀ {U V : Finset (Fin N)},
+      (∀ u ∈ U, DATG.Targets.BT.K4InCycleStructure.OnTriangle H u) →
+      4 ≤ U.card → 4 ≤ V.card → (∀ u ∈ U, ∀ v ∈ V, H.adj u v) → False) ∧
+    (∀ {N : ℕ} {H : DATG.Core.Coverage.Digraph (Fin N)},
+      DATG.Targets.BT.AllKSevenAndHighGirth.MinCEK4 N H →
+      ∀ {a₁ b₁ c₁ a₂ b₂ c₂ : Fin N},
+      DATG.Core.InCyclePacking.IsDirTriangle H a₁ b₁ c₁ →
+      DATG.Core.InCyclePacking.IsDirTriangle H a₂ b₂ c₂ →
+      Disjoint ({a₁, b₁, c₁} : Finset (Fin N)) {a₂, b₂, c₂} →
+      (∀ z ∈ DATG.Core.InCyclePacking.univPreds H {a₁, b₁, c₁} ∩
+          DATG.Core.InCyclePacking.univPreds H {a₂, b₂, c₂},
+        DATG.Targets.BT.K4InCycleStructure.OnTriangle H z) ∧
+      (DATG.Core.InCyclePacking.univPreds H {a₁, b₁, c₁} ∩
+        DATG.Core.InCyclePacking.univPreds H {a₂, b₂, c₂}).card ≤ 3)) ∧
+  -- (13) Target BT/K4TriangleExchange: complete all-N ν_Δ = 3 exchange termination to (3,3,1)-only sinks
+  (∀ {N : ℕ} {H : DATG.Core.Coverage.Digraph (Fin N)},
+      DATG.Targets.BT.AllKSevenAndHighGirth.MinCEK4 N H →
+      ∀ {s₀ : DATG.Targets.BT.K4TriangleExchange.LabTriTriple N},
+      DATG.Targets.BT.K4TriangleExchange.IsLabDisjTriple H s₀ →
+      ∃ s : DATG.Targets.BT.K4TriangleExchange.LabTriTriple N,
+        Relation.ReflTransGen (DATG.Targets.BT.K4TriangleExchange.Swap322 H) s₀ s ∧
+        DATG.Targets.BT.K4TriangleExchange.IsLabDisjTriple H s ∧
+        (Finset.univ \ DATG.Targets.BT.K4TriangleExchange.tripleVerts s).Nonempty ∧
+        ∀ v : Fin N, v ∉ DATG.Targets.BT.K4TriangleExchange.tripleVerts s →
+          (∀ u : Fin N, u ∉ DATG.Targets.BT.K4TriangleExchange.tripleVerts s → ¬ H.adj v u) →
+          DATG.Targets.BT.K4TriangleExchange.IsSink331 H s v) ∧
+  -- (14) Target BT/K4TriangleFreeMiracle: 3-vertex DAG magic contraction lemma
+  (∀ {V : Type u} [Fintype V] [DecidableEq V]
+      {H : DATG.Core.Coverage.Digraph V},
+      DATG.Core.SPaths.IsOriented H →
+      DATG.Core.InCyclePacking.IsTriangleFree H →
+      ∀ {z : V}, DATG.Core.DirectedConnectivity.outDeg H z = 3 →
+      DATG.Core.InCyclePacking.HasInCycle H z →
+      ∃ v : V, H.adj z v ∧
+        let H' := DATG.Core.SPaths.contractArcOutPruned H z v
+        DATG.Core.SPaths.IsOriented H' ∧
+        (∀ k : ℕ, DATG.Core.SPaths.HasDisjointDirCycles H' k →
+          DATG.Core.SPaths.HasDisjointDirCycles H k) ∧
+        (∀ q : {w : V // w ≠ z}, DATG.Core.InCyclePacking.HasInCycle H q.1 →
+          DATG.Core.InCyclePacking.HasInCycle H' q) ∧
+        (∀ p : {w : V // w ≠ z},
+          DATG.Core.DirectedConnectivity.outDeg H' p =
+            DATG.Core.DirectedConnectivity.outDeg H p.1 -
+              if H.adj p.1 z ∧ H.adj p.1 v then 1 else 0)) ∧
+  -- (15) Target BT/K4TriangleFreeMiracle: girth-6 all-acyclic unique spanning arborescence
+  (∀ {N : ℕ} {H : DATG.Core.Coverage.Digraph (Fin N)},
+      DATG.Targets.BT.AllKSevenAndHighGirth.MinCEK4 N H →
+      DATG.Targets.BT.K4TriangleFreeMiracle.MinCycleLenGe H 6 →
+      (∀ x : Fin N, DATG.Core.InCyclePacking.AcyclicOn H
+        (DATG.Core.SPaths.outNeighbors H x)) →
+      ∃ (f : Fin N → Fin N) (C : Fin N → List (Fin N)),
+        (∀ y : Fin N, DATG.Core.SPaths.IsInducedDirCycle H (C y) ∧
+          (C y).length = 6 ∧ ∀ u ∈ C y, H.adj u y) ∧
+        (∀ x : Fin N,
+          f x ∈ DATG.Core.SPaths.outNeighbors H x ∧
+          (∀ w ∈ DATG.Core.SPaths.outNeighbors H x, ¬ H.adj w (f x)) ∧
+          (∀ s ∈ DATG.Core.SPaths.outNeighbors H x,
+            (∀ w ∈ DATG.Core.SPaths.outNeighbors H x, ¬ H.adj w s) → s = f x) ∧
+          ∀ y ∈ DATG.Core.SPaths.outNeighbors H x, x ∈ C y ↔ y ≠ f x) ∧
+        (∀ x y : Fin N, H.adj x y → y ≠ f x →
+          ∃ p₀ ∈ C y,
+            DATG.Core.SPaths.inNeighbors H x ∩
+              DATG.Core.SPaths.inNeighbors H y = {p₀}) ∧
+        (∀ z : Fin N,
+          ∃ hfz : f z ∈ DATG.Core.SPaths.outNeighbors H z,
+            let Tz := DATG.Targets.BT.K4TriangleFreeMiracle.selectedSubdigraph H f z
+            DATG.Targets.BT.K4TriangleFreeMiracle.IsSpanningArborescence Tz ⟨f z, hfz⟩ ∧
+            (DATG.Core.DirectedConnectivity.arcFinset Tz).card = 6 ∧
+            Disjoint (DATG.Core.SPaths.outNeighbors H z)
+              (DATG.Core.SPaths.inNeighbors H (f z)) ∧
+            DATG.Core.SPaths.inNeighbors H z ∩
+              DATG.Core.SPaths.inNeighbors H (f z) ⊆ (C (f z)).toFinset ∧
+            1 ≤ (DATG.Core.SPaths.inNeighbors H z ∩
+              DATG.Core.SPaths.inNeighbors H (f z)).card ∧
+            (DATG.Core.SPaths.inNeighbors H z ∩
+              DATG.Core.SPaths.inNeighbors H (f z)).card ≤ 6))
+
+theorem datg_bundle_v61_pure_analytic_bt_and_four_reg :
+    V61PureAnalyticBTAndFourRegSpec.{u} := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro V _ _ _ D hori hdom hreg
+    exact DATG.Core.FourRegArcDom.three_disjoint_cycles_of_four_outRegular_arcDominated hori hdom hreg
+  · intro V _ _ _ D hori hdom hdeg hhall
+    exact DATG.Core.FourRegArcDom.three_disjoint_cycles_of_arcDominated_hall_highs
+      hori hdom hdeg hhall
+  · intro V _ _ _ D hori hreg hinc hnotri
+    exact DATG.Core.FourRegArcDom.three_disjoint_cycles_of_four_outRegular_inCycle_no_inTriangle
+      hori hreg hinc hnotri
+  · intro V _ _ _ D hdeg hpure
+    exact DATG.Core.IntercyclicClassification.two_disjoint_cycles_of_pureInCycle_minOutDeg_two
+      D hdeg hpure
+  · intro V _ _ _ D hori hdeg hinc
+    exact DATG.Core.IntercyclicClassification.two_disjoint_cycles_of_oriented_minOutDeg_two_inCycle
+      D hori hdeg hinc
+  · intro V _ _ _ D hdeg hpure hnu
+    exact DATG.Core.IntercyclicClassification.isOriented_of_minOutDeg_four_pureInCycle_nu_le_two
+      hdeg hpure hnu
+  · intro V _ _ _ D hori hdeg hinc A hA
+    exact DATG.Core.IntercyclicClassification.hasDisjointDirCycles_two_after_delete_two_of_inCycle_degFour
+      hori hdeg hinc hA
+  · intro V _ _ _ D hdeg hexc
+    exact DATG.Core.IntercyclicClassification.three_disjoint_cycles_of_minOutDeg_four_at_most_two_exceptions
+      D hdeg hexc
+  · exact ⟨fun D hdeg hexc =>
+        DATG.Targets.BT.K4FourExceptions.bermond_thomassen_k3_four_exceptions D hdeg hexc,
+      DATG.Targets.BT.K4FourExceptions.oriented_30_five_exceptions_no_three⟩
+  · intro V _ _ _ D hdeg hno4 a b c htri
+    exact DATG.Targets.BT.K4FourExceptions.univPreds_triangle_ge_five_of_minOutDeg_seven_no_four
+      D hdeg hno4 htri
+  · constructor
+    · intro V _ _ _ D hdeg hno4 A hA
+      exact DATG.Targets.BT.K4FourExceptions.induced_cycle_four_hit_or_five_three_hitters
+        D hdeg hno4 hA
+    · intro V _ _ D hori hdom hdeg hno4 A B hA hB hAB hWne
+      exact DATG.Targets.BT.K4FourExceptions.two_cycle_inCycle_test
+        D hori hdom hdeg hno4 hA hB hAB hWne
+  · constructor
+    · intro N H hCE U V hUY hU4 hV4 hUV
+      exact DATG.Targets.BT.K4TriangleExchange.minCEK4_no_K44_on_Y hCE hUY hU4 hV4 hUV
+    · intro N H hCE a₁ b₁ c₁ a₂ b₂ c₂ ht₁ ht₂ hdisj
+      exact DATG.Targets.BT.K4TriangleExchange.minCEK4_double_dominator_in_Y_and_card_le_three
+        hCE ht₁ ht₂ hdisj
+  · intro N H hCE s₀ hs₀
+    exact DATG.Targets.BT.K4TriangleExchange.minCEK4_nuTriThree_reaches_331_only_sink_triple
+      hCE hs₀
+  · intro V _ _ H hori htf z hout3 hincyc
+    exact DATG.Targets.BT.K4TriangleFreeMiracle.exists_magic_contraction_of_triangleFree_outDeg_three
+      hori htf hout3 hincyc
+  · intro N H hCE hg6 hacyc
+    exact DATG.Targets.BT.K4TriangleFreeMiracle.minCEK4_girth6_all_acyclic_unique_spanning_arborescence
+      hCE hg6 hacyc
+
+/-- **DATG v6.1 Modular Master Showcase**: unified conjunction of `datg_v60_modular_showcase`
+with Bundle 21 (`599` flagship theorems across `21` named domain bundles, all `71` Sovereign Core
+engines, and all `7` Target pillars). -/
+theorem datg_v61_modular_showcase :
+    MinimaxCoverageSpec.{u, v, w} ∧ TUCutFlowMatroidsSpec.{u, v} ∧
+    PlanarMatchingTreewidthSpec.{u, v} ∧ SpectralTracialRegularitySpec.{u, v} ∧
+    TargetTuzaNLSpec.{u} ∧ TargetESQKSpec.{u, v} ∧ TargetSNCSpec.{u} ∧
+    TargetWoodallSpec.{u, v} ∧ TargetCHSpec.{u, v} ∧ UpperHalfPlaneSpec.{u} ∧
+    SignedTraversalMarkedMapsSpec.{u, v, w} ∧
+    MultiGroupTransshipmentRootedSpec.{u, v, w} ∧
+    ProfileSchurTuzaFrontierSpec.{u, v, w} ∧
+    CoupledPivotInactiveTuzaSpec.{u, v, w} ∧
+    TensorTypesContractionSpec.{u, v, w} ∧
+    NibbleTournamentAsymFivePlanarSpec.{u, v} ∧
+    DischargingFrontierBTAndRoundingSpec.{u, v} ∧
+    V41ModularEnginesAndFrontierSpec.{u, v} ∧
+    V50ClosingEnginesAndFrontierSpec.{u, v} ∧
+    V60ModularEnginesAndFrontierSpec.{u} ∧
+    V61PureAnalyticBTAndFourRegSpec.{u} :=
+  ⟨datg_bundle_minimax_coverage, datg_bundle_tu_cutflow_matroids,
+   datg_bundle_planar_matching_treewidth, datg_bundle_spectral_tracial_regularity,
+   datg_bundle_target_tuza_nl, datg_bundle_target_es_qk, datg_bundle_target_snc,
+   datg_bundle_target_woodall, datg_bundle_target_ch, datg_bundle_upper_half_plane,
+   datg_bundle_signed_traversal_marked_maps,
+   datg_bundle_multi_group_transshipment_rooted,
+   datg_bundle_profile_schur_tuza_frontier,
+   datg_bundle_coupled_pivot_inactive_tuza,
+   datg_bundle_tensor_types_contraction,
+   datg_bundle_nibble_tournament_asymfive_planar,
+   datg_bundle_discharging_frontier_bt_and_rounding,
+   datg_bundle_v41_modular_engines_and_frontier,
+   datg_bundle_v50_closing_engines_and_frontier,
+   datg_bundle_v60_modular_engines_and_frontier,
+   datg_bundle_v61_pure_analytic_bt_and_four_reg⟩
+
 end ModularV35Bundles
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
@@ -10621,5 +10904,18 @@ theorem datg_v60_seven_pillars_loaded :
    DATG.Targets.Tuza.tuza_skeleton_ready,
    DATG.Targets.SNC.snc_pillar_ready,
    (fun _ => trivial) (@DATG.Core.SymplecticTwoRelation.twoRelationIneq_proved.{0})⟩
+
+/-- Verification sentinel confirming `DATG.Core` (71 engines) and all seven populated `DATG.Targets`
+pillars (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `SNC`, `BT`) load in `DATG` v6.1. -/
+theorem datg_v61_seven_pillars_loaded :
+    True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True :=
+  ⟨DATG.Core.core_engines_loaded,
+   DATG.Targets.CH.ch_skeleton_ready,
+   DATG.Targets.ES.es_skeleton_ready,
+   DATG.Targets.Woodall.woodall_skeleton_ready,
+   DATG.Targets.NL.nl_skeleton_ready,
+   DATG.Targets.Tuza.tuza_skeleton_ready,
+   DATG.Targets.SNC.snc_pillar_ready,
+   (fun _ => trivial) (@DATG.Core.FourRegArcDom.three_disjoint_cycles_of_four_outRegular_arcDominated.{0})⟩
 
 end DATG.Capstone

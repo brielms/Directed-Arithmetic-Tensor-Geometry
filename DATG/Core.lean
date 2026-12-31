@@ -68,15 +68,17 @@ import DATG.Core.HypergraphContainers
 import DATG.Core.LasserreHierarchy
 import DATG.Core.DirectedOriginSeparation
 import DATG.Core.InCyclePacking
+import DATG.Core.FourRegArcDom
+import DATG.Core.IntercyclicClassification
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (69 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (71 Purified Engines + Bridges)
 
-Unified root aggregator importing all sixty-nine maximum-generality `DATG.Core` engines (plus
-`TracialSOSSextic` and the canonical `Bridges` unification layer — `0` warnings under
-`-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
-`[propext, Classical.choice, Quot.sound]`).
+Unified root aggregator importing all seventy-one maximum-generality `DATG.Core` engines (plus
+`TracialSOSSextic`, the `FourRegArcDomCert*` pure-GMP certificate suite, and the canonical `Bridges`
+unification layer — `0` warnings under `-DwarningAsError=true`, zero proof holes,
+`Lean.collectAxioms` strictly inside `[propext, Classical.choice, Quot.sound]`).
 
 All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `SNC`, `BT`) live in
 `DATG.Targets.*`, keeping `DATG.Core` strictly at its widest natural level of abstraction:
@@ -569,7 +571,23 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     all-`k` Menger biclique exclusion `hasDisjointDirCycles_of_isKStrong_of_hasDirBiclique`,
     `arcDominated_degFour_nu_le_two_three_strong` + `no_K33`, and pure-analytic 4-out-regular
     arc-dominated common-center elimination `no_triangle_hitting_vertex_of_four_outRegular_arcDominated`).
-70. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
+70. `DATG.Core.FourRegArcDom`: All-`N` unconditional `4`-out-regular arc-dominated directed
+    three-cycle packing engine (`dag_boundary_of_feedback_prefix`,
+    `exists_intersecting_root_cycles_of_four_outRegular_arcDominated`,
+    `three_disjoint_cycles_of_four_outRegular_arcDominated`, mixed-degree Hall assignment extension
+    `exists_four_outRegular_arcDominated_subdigraph_of_hall_highs` &
+    `three_disjoint_cycles_of_arcDominated_hall_highs`, and triangle-free cyclic in-neighborhood
+    corollaries `isArcDominated_of_four_outRegular_inCycle_no_inTriangle` &
+    `three_disjoint_cycles_of_four_outRegular_inCycle_no_inTriangle`), backed by the 38-module
+    pure-GMP kernel certificate suite `FourRegArcDomCert*`.
+71. `DATG.Core.IntercyclicClassification`: Pure-analytic zero-search unconditional `k = 2`
+    in-cycle intercyclic packing engine (`two_disjoint_cycles_of_pureInCycle_minOutDeg_two` with
+    digons allowed, `two_disjoint_cycles_of_oriented_minOutDeg_two_inCycle`,
+    `hasDisjointDirCycles_two_of_minOutDeg_two_at_most_two_exceptions`,
+    `isOriented_of_minOutDeg_four_pureInCycle_nu_le_two`,
+    `hasDisjointDirCycles_two_after_delete_two_of_inCycle_degFour`, and pure-analytic
+    `three_disjoint_cycles_of_minOutDeg_four_at_most_two_exceptions`).
+72. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
     `HoleRotation`, `Coverage`, `CutFlow.MultiDigraph`, `DirectedConnectivity.CapDigraph`,
     `PlanarDuality.OrientedCombMap`, underlying `SimpleGraph`s, vertex-transitivity, and directed
     girth / `QFree`, plus the four-engine fusion proof of Alon–Tarsi (1992) Planar Bipartite
@@ -578,7 +596,7 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all sixty-nine purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all seventy-one purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

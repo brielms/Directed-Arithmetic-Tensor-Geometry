@@ -73,6 +73,10 @@ import DATG.Targets.BT.K3OneExceptionCenterCert
 import DATG.Targets.BT.K3OneExceptionCenter
 import DATG.Targets.BT.K3OneException
 import DATG.Targets.BT.K4InCycleStructure
+import DATG.Targets.BT.K4FourExceptionsCert
+import DATG.Targets.BT.K4FourExceptions
+import DATG.Targets.BT.K4TriangleExchange
+import DATG.Targets.BT.K4TriangleFreeMiracle
 
 /-!
 # DATG.Targets — Extensible Registry of Target Problems & Domains

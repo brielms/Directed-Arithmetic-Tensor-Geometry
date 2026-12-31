@@ -11,6 +11,7 @@ This directory holds working mathematical reports (`report.md`) and standalone e
 - `targets/nl/` — Neumann–Lara dichromatic conjecture
 - `targets/woodall/` — Woodall's dicut–dijoin packing conjecture
 - `targets/snc/` — Seymour's second neighborhood and Sullivan's conjectures
+- `targets/bt/` — Bermond–Thomassen conjecture
 
 Historical planning documents (`ROADMAP.md`, `LEADS_LEDGER.md`) are kept here for archival reference; for the current verified theorem inventory, see [`DATG/CATALOG.md`](../DATG/CATALOG.md).
 

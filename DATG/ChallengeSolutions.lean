@@ -44,7 +44,10 @@ import DATG.Core.HypergraphContainers
 import DATG.Core.LasserreHierarchy
 import DATG.Core.DirectedOriginSeparation
 import DATG.Core.InCyclePacking
+import DATG.Core.FourRegArcDom
+import DATG.Core.IntercyclicClassification
 import DATG.Targets.BT.K3OneException
+import DATG.Targets.BT.K4FourExceptions
 
 /-!
 # DATG.ChallengeSolutions — Kernel-Verified Proofs of All Flagship Challenge Theorems
@@ -3277,11 +3280,104 @@ theorem four_outRegular_arcDominated_exists_triangle_avoiding
       (D := toCov D) hOr hdom hreg' hno3' x
   exact ⟨a, b, c, htri.2.2.2.1, htri.2.2.2.2.1, htri.2.2.2.2.2, hxa, hxb, hxc⟩
 
+/-- **59. Exact Sharp Four-Exception Bermond–Thomassen `k = 3` Theorem & Oriented `e = 5` Sharpness:**
+every finite nonempty loopless digraph (digons allowed) with minimum out-degree `≥ 4` and at most
+`4` vertices of out-degree `4` contains `3` pairwise vertex-disjoint directed cycles (proved
+unconditionally and without McCuaig's intercyclic classification); moreover, `e = 4` is exact even
+for oriented graphs: there exists a `30`-vertex oriented graph with `δ⁺ ≥ 4`, exactly `5` vertices
+of out-degree `4`, and no `3` pairwise vertex-disjoint directed cycles. -/
+theorem bt_bermond_thomassen_k3_four_exceptions :
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] (D : Digraph V),
+      (∀ v : V, 4 ≤ D.outDeg v) →
+      (Finset.univ.filter fun v : V => D.outDeg v = 4).card ≤ 4 →
+      D.HasKDisjointDirCycles 3) ∧
+    (∃ D : Digraph (Fin 30),
+      D.IsOriented ∧
+      (∀ v : Fin 30, 4 ≤ D.outDeg v) ∧
+      (Finset.univ.filter fun v : Fin 30 => D.outDeg v = 4).card = 5 ∧
+      ¬ D.HasKDisjointDirCycles 3) := by
+  constructor
+  · intro V _ _ _ D hdeg hexc
+    have hout : ∀ v : V, DATG.Core.DirectedConnectivity.outDeg (toCov D) v = D.outDeg v := fun v => by
+      unfold DATG.Core.DirectedConnectivity.outDeg Digraph.outDeg
+      exact congrArg Finset.card (Finset.filter_congr fun _ _ => Iff.rfl)
+    have hdeg' : ∀ v : V, 4 ≤ DATG.Core.DirectedConnectivity.outDeg (toCov D) v := fun v => by
+      rw [hout v]; exact hdeg v
+    have hexc' : (Finset.univ.filter fun v : V =>
+        DATG.Core.DirectedConnectivity.outDeg (toCov D) v = 4).card ≤ 4 := by
+      have hEq : (Finset.univ.filter fun v : V =>
+          DATG.Core.DirectedConnectivity.outDeg (toCov D) v = 4) =
+          (Finset.univ.filter fun v : V => D.outDeg v = 4) :=
+        Finset.filter_congr fun v _ => by rw [hout v]
+      rw [hEq]; exact hexc
+    exact hasKDisjointDirCycles_of_bt
+      (DATG.Targets.BT.K4FourExceptions.bermond_thomassen_k3_four_exceptions (toCov D) hdeg' hexc')
+  · let D30 : Digraph (Fin 30) :=
+      ⟨DATG.Targets.BT.K4FourExceptions.sharpOriented30.adj,
+       DATG.Targets.BT.K4FourExceptions.sharpOriented30.loopless⟩
+    have hout30 : ∀ v : Fin 30,
+        DATG.Core.DirectedConnectivity.outDeg (toCov D30) v = D30.outDeg v := fun v => by
+      unfold DATG.Core.DirectedConnectivity.outDeg Digraph.outDeg
+      exact congrArg Finset.card (Finset.filter_congr fun _ _ => Iff.rfl)
+    obtain ⟨hori, hdeg, hcard, hno3, _⟩ :=
+      DATG.Targets.BT.K4FourExceptions.oriented_30_five_exceptions_no_three
+    refine ⟨D30, hori, fun v => ?_, ?_, fun h3 => hno3 ?_⟩
+    · rw [← hout30 v]; exact hdeg v
+    · have hEq : (Finset.univ.filter fun v : Fin 30 => D30.outDeg v = 4) =
+          (Finset.univ.filter fun v : Fin 30 =>
+            DATG.Core.DirectedConnectivity.outDeg (toCov D30) v = 4) :=
+        Finset.filter_congr fun v _ => by rw [hout30 v]
+      rw [hEq]; exact hcard
+    · rcases h3 with ⟨C, hcyc, hdisj⟩
+      exact ⟨C, fun i => isDirCycle_iff_cov.mp (hcyc i), hdisj⟩
+
+/-- **60. All-`N` `4`-Out-Regular Arc-Dominated Three-Cycle Packing (Unconditional, McCuaig-Free):**
+every finite nonempty `4`-out-regular, arc-dominated oriented graph contains `3` pairwise
+vertex-disjoint directed cycles (all orders `N`, zero order cutoff). -/
+theorem four_outRegular_arcDominated_three_cycles
+    {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] (D : Digraph V)
+    (hOr : D.IsOriented)
+    (hdom : ∀ u v : V, D.adj u v → ∃ p : V, D.adj p u ∧ D.adj p v)
+    (hreg : ∀ v : V, D.outDeg v = 4) :
+    D.HasKDisjointDirCycles 3 := by
+  have hreg' : ∀ v : V, DATG.Core.DirectedConnectivity.outDeg (toCov D) v = 4 := fun v => by
+    rw [← hreg v]
+    unfold DATG.Core.DirectedConnectivity.outDeg Digraph.outDeg
+    exact congrArg Finset.card (Finset.filter_congr fun _ _ => Iff.rfl)
+  exact (hasDisjointDirCycles_iff_cov D 3).mp
+    (DATG.Core.FourRegArcDom.three_disjoint_cycles_of_four_outRegular_arcDominated
+      (D := toCov D) hOr hdom hreg')
+
+/-- **61. Unconditional Pure-Analytic `k = 2` In-Cycle Intercyclic Packing Theorem (McCuaig-Free):**
+every finite nonempty oriented graph `D` with minimum out-degree `δ⁺(D) ≥ 2` such that every vertex
+`w` of out-degree `2` has a directed cycle inside its open in-neighborhood contains `2` pairwise
+vertex-disjoint directed cycles (zero finite search, zero McCuaig classification dependency). -/
+theorem two_disjoint_cycles_of_oriented_minOutDeg_two_inCycle
+    {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] (D : Digraph V)
+    (hOr : D.IsOriented)
+    (hdeg : ∀ v : V, 2 ≤ D.outDeg v)
+    (hinc : ∀ w : V, D.outDeg w = 2 → ∃ c : List V, D.IsDirCycle c ∧ ∀ u ∈ c, D.adj u w) :
+    D.HasKDisjointDirCycles 2 := by
+  have hout : ∀ v : V, DATG.Core.DirectedConnectivity.outDeg (toCov D) v = D.outDeg v := fun v => by
+    unfold DATG.Core.DirectedConnectivity.outDeg Digraph.outDeg
+    exact congrArg Finset.card (Finset.filter_congr fun _ _ => Iff.rfl)
+  have hdeg' : ∀ v : V, 2 ≤ DATG.Core.DirectedConnectivity.outDeg (toCov D) v := fun v => by
+    rw [hout v]; exact hdeg v
+  have hinc' : DATG.Core.InCyclePacking.InCycleAtDeg (toCov D) 2 := by
+    intro w hw2
+    rw [hout w] at hw2
+    obtain ⟨c, hc, hcin⟩ := hinc w hw2
+    exact DATG.Core.InCyclePacking.hasInCycle_iff_exists_dirCycle_in.mpr
+      ⟨c, isDirCycle_iff_cov.mp hc, hcin⟩
+  exact (hasDisjointDirCycles_iff_cov D 2).mp
+    (DATG.Core.IntercyclicClassification.two_disjoint_cycles_of_oriented_minOutDeg_two_inCycle
+      (toCov D) hOr hdeg' hinc')
+
 end Challenge
 
 namespace DATG.ChallengeSolutions
 
-/-- Confirmation sentinel witnessing that all fifty-eight flagship `Challenge` theorems are kernel-verified. -/
+/-- Confirmation sentinel witnessing that all sixty-one flagship `Challenge` theorems are kernel-verified. -/
 theorem challenge_solutions_loaded : True := trivial
 
 end DATG.ChallengeSolutions

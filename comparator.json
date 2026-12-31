@@ -59,6 +59,9 @@
     "Challenge.lasserre_c5_level2_strict_separation",
     "Challenge.bww_out_regular_lift_equiv",
     "Challenge.bt_bermond_thomassen_k3_one_exception",
-    "Challenge.four_outRegular_arcDominated_exists_triangle_avoiding"
+    "Challenge.four_outRegular_arcDominated_exists_triangle_avoiding",
+    "Challenge.bt_bermond_thomassen_k3_four_exceptions",
+    "Challenge.four_outRegular_arcDominated_three_cycles",
+    "Challenge.two_disjoint_cycles_of_oriented_minOutDeg_two_inCycle"
   ]
 }

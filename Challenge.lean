@@ -1327,4 +1327,42 @@ theorem four_outRegular_arcDominated_exists_triangle_avoiding
     (hno3 : ¬ D.HasKDisjointDirCycles 3) (x : V) :
     ∃ a b c : V, D.adj a b ∧ D.adj b c ∧ D.adj c a ∧ x ≠ a ∧ x ≠ b ∧ x ≠ c := sorry
 
+/-- **59. Exact Sharp Four-Exception Bermond–Thomassen `k = 3` Theorem & Oriented `e = 5` Sharpness:**
+every finite nonempty loopless digraph (digons allowed) with minimum out-degree `≥ 4` and at most
+`4` vertices of out-degree `4` contains `3` pairwise vertex-disjoint directed cycles (proved
+unconditionally and without McCuaig's intercyclic classification); moreover, `e = 4` is exact even
+for oriented graphs: there exists a `30`-vertex oriented graph with `δ⁺ ≥ 4`, exactly `5` vertices
+of out-degree `4`, and no `3` pairwise vertex-disjoint directed cycles. -/
+theorem bt_bermond_thomassen_k3_four_exceptions :
+    (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] (D : Digraph V),
+      (∀ v : V, 4 ≤ D.outDeg v) →
+      (Finset.univ.filter fun v : V => D.outDeg v = 4).card ≤ 4 →
+      D.HasKDisjointDirCycles 3) ∧
+    (∃ D : Digraph (Fin 30),
+      D.IsOriented ∧
+      (∀ v : Fin 30, 4 ≤ D.outDeg v) ∧
+      (Finset.univ.filter fun v : Fin 30 => D.outDeg v = 4).card = 5 ∧
+      ¬ D.HasKDisjointDirCycles 3) := sorry
+
+/-- **60. All-`N` `4`-Out-Regular Arc-Dominated Three-Cycle Packing (Unconditional, McCuaig-Free):**
+every finite nonempty `4`-out-regular, arc-dominated oriented graph contains `3` pairwise
+vertex-disjoint directed cycles (all orders `N`, zero order cutoff). -/
+theorem four_outRegular_arcDominated_three_cycles
+    {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] (D : Digraph V)
+    (hOr : D.IsOriented)
+    (hdom : ∀ u v : V, D.adj u v → ∃ p : V, D.adj p u ∧ D.adj p v)
+    (hreg : ∀ v : V, D.outDeg v = 4) :
+    D.HasKDisjointDirCycles 3 := sorry
+
+/-- **61. Unconditional Pure-Analytic `k = 2` In-Cycle Intercyclic Packing Theorem (McCuaig-Free):**
+every finite nonempty oriented graph `D` with minimum out-degree `δ⁺(D) ≥ 2` such that every vertex
+`w` of out-degree `2` has a directed cycle inside its open in-neighborhood contains `2` pairwise
+vertex-disjoint directed cycles (zero finite search, zero McCuaig classification dependency). -/
+theorem two_disjoint_cycles_of_oriented_minOutDeg_two_inCycle
+    {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] (D : Digraph V)
+    (hOr : D.IsOriented)
+    (hdeg : ∀ v : V, 2 ≤ D.outDeg v)
+    (hinc : ∀ w : V, D.outDeg w = 2 → ∃ c : List V, D.IsDirCycle c ∧ ∀ u ∈ c, D.adj u w) :
+    D.HasKDisjointDirCycles 2 := sorry
+
 end Challenge
