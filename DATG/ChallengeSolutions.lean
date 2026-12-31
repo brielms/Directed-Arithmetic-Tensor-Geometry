@@ -33,6 +33,18 @@ import DATG.Targets.Tuza.FractionalEightFifths
 import DATG.Targets.BT.AllKSevenAndHighGirth
 import DATG.Targets.BT.FractionalGapRigidity
 import DATG.Targets.NL.DeltaSixBelowFiveHalvesAndAcyclicSeven
+import DATG.Core.AbsorbingNibble
+import DATG.Core.SpanningTreeFlows
+import DATG.Core.SymplecticTwoRelation
+import DATG.Core.NowhereZeroFlows
+import DATG.Core.BoundedDegreeFasd
+import DATG.Core.SpreadThresholds
+import DATG.Core.HypergraphTransversals
+import DATG.Core.HypergraphContainers
+import DATG.Core.LasserreHierarchy
+import DATG.Core.DirectedOriginSeparation
+import DATG.Core.InCyclePacking
+import DATG.Targets.BT.K3OneException
 
 /-!
 # DATG.ChallengeSolutions — Kernel-Verified Proofs of All Flagship Challenge Theorems
@@ -490,6 +502,234 @@ def Digraph.IsKDichoosable {V : Type u} (D : Digraph V) (k : ℕ) : Prop :=
     ∃ c : V → C, (∀ v : V, c v ∈ L v) ∧
       ∀ a : C, ∀ v : V,
         ¬ Relation.TransGen (fun x y => c x = a ∧ c y = a ∧ D.adj x y) v v
+
+/-- Discrete probability mass of a finite event `S` under weights `μ : Ω → ℝ`. -/
+def probSet {Ω : Type u} (μ : Ω → ℝ) (S : Finset Ω) : ℝ :=
+  ∑ ω ∈ S, μ ω
+
+/-- A finite filtration of length `m` on `Ω`, given by refining equivalence relations. -/
+structure FinFiltration (Ω : Type u) (m : ℕ) where
+  equiv : Fin (m + 1) → Ω → Ω → Prop
+  isEquiv : ∀ k, Equivalence (equiv k)
+  refine : ∀ (k : Fin m) ω ω', equiv k.succ ω ω' → equiv k.castSucc ω ω'
+
+/-- Atom of filtration level `k` containing `ω`. -/
+noncomputable def FinFiltration.atom {Ω : Type u} [Fintype Ω] {m : ℕ}
+    (F : FinFiltration Ω m) (k : Fin (m + 1)) (ω : Ω) : Finset Ω :=
+  Finset.univ.filter fun ω' => F.equiv k ω ω'
+
+/-- `f` is adapted to level `k` of `F` if it is constant on each atom of `F.equiv k`. -/
+def FinFiltration.IsAdapted {Ω : Type u} {m : ℕ}
+    (F : FinFiltration Ω m) (k : Fin (m + 1)) (f : Ω → ℝ) : Prop :=
+  ∀ ω ω', F.equiv k ω ω' → f ω = f ω'
+
+/-- Fiberwise conditional expectation `E[g | ℱ_k](ω)` (defined as `0` on null atoms). -/
+noncomputable def FinFiltration.condExp {Ω : Type u} [Fintype Ω]
+    (μ : Ω → ℝ) {m : ℕ} (F : FinFiltration Ω m)
+    (k : Fin (m + 1)) (g : Ω → ℝ) (ω : Ω) : ℝ :=
+  let A := F.atom k ω
+  if probSet μ A = 0 then 0 else (∑ ω' ∈ A, μ ω' * g ω') / probSet μ A
+
+/-- Predictable quadratic variation `W_j(ω) = ∑_{k < j} E[X_k^2 | ℱ_k](ω)`. -/
+noncomputable def predVar {Ω : Type u} [Fintype Ω]
+    (μ : Ω → ℝ) {m : ℕ} (F : FinFiltration Ω m)
+    (X : Fin m → Ω → ℝ) (j : ℕ) (ω : Ω) : ℝ :=
+  ∑ k ∈ Finset.univ.filter (fun k : Fin m => k.val < j),
+    F.condExp μ k.castSucc (fun ω' => (X k ω') ^ 2) ω
+
+/-- Finite multigraph (parallel edges and self-loops allowed) with reference orientation `u → v`. -/
+structure FiniteMultigraph (V E : Type u) where
+  u : E → V
+  v : E → V
+
+/-- Undirected adjacency induced by an edge subset `S` of a finite multigraph `G`. -/
+def mAdj {V E : Type u} (G : FiniteMultigraph V E) (S : Finset E) (x y : V) : Prop :=
+  ∃ e ∈ S, (G.u e = x ∧ G.v e = y) ∨ (G.u e = y ∧ G.v e = x)
+
+/-- Reachability relation in the spanning sub-multigraph `(V, S)`. -/
+def mReach {V E : Type u} (G : FiniteMultigraph V E) (S : Finset E) : V → V → Prop :=
+  Relation.ReflTransGen (mAdj G S)
+
+/-- Connected component of `x` in `(V, S)`. -/
+noncomputable def mComp {V E : Type u} [Fintype V]
+    (G : FiniteMultigraph V E) (S : Finset E) (x : V) : Finset V :=
+  Finset.univ.filter (mReach G S x)
+
+/-- Number of connected components of `(V, S)`. -/
+noncomputable def mNumComps {V E : Type u} [Fintype V]
+    (G : FiniteMultigraph V E) (S : Finset E) : ℕ :=
+  (Finset.univ.image (mComp G S)).card
+
+/-- `F` is a forest in `G`: deleting any edge `e ∈ F` disconnects its endpoints in `F`. -/
+def IsMForest {V E : Type u} (G : FiniteMultigraph V E) (F : Finset E) : Prop :=
+  ∀ e ∈ F, ¬ mReach G (F.erase e) (G.u e) (G.v e)
+
+/-- `T` is a spanning tree of `G`: a forest with exactly one connected component. -/
+def IsMSpanningTree {V E : Type u} [Fintype V] (G : FiniteMultigraph V E) (T : Finset E) : Prop :=
+  IsMForest G T ∧ mNumComps G T = 1
+
+/-- `P` is a partition of `V` into nonempty pairwise disjoint subsets. -/
+def IsVertexPartition {V : Type u} [Fintype V] (P : Finset (Finset V)) : Prop :=
+  (∀ C ∈ P, C.Nonempty) ∧
+  (P : Set (Finset V)).PairwiseDisjoint id ∧
+  P.biUnion id = Finset.univ
+
+/-- Edges of `G` crossing between distinct blocks of a vertex partition `P`. -/
+noncomputable def crossingEdges {V E : Type u} [Fintype E]
+    (G : FiniteMultigraph V E) (P : Finset (Finset V)) : Finset E :=
+  Finset.univ.filter fun e => ∃ C ∈ P, G.u e ∈ C ∧ G.v e ∉ C
+
+/-- Edges of `G` with exactly one endpoint in `A`. -/
+noncomputable def cutEdges {V E : Type u} [Fintype E]
+    (G : FiniteMultigraph V E) (A : Finset V) : Finset E :=
+  Finset.univ.filter fun e => (G.u e ∈ A ∧ G.v e ∉ A) ∨ (G.u e ∉ A ∧ G.v e ∈ A)
+
+/-- Net integer divergence of `f : E → ℤ` at vertex `x` (out-flow minus in-flow). -/
+noncomputable def mDiv {V E : Type u} [Fintype E]
+    (G : FiniteMultigraph V E) (f : E → ℤ) (x : V) : ℤ :=
+  (∑ e ∈ Finset.univ.filter (fun e => G.u e = x), f e) -
+  (∑ e ∈ Finset.univ.filter (fun e => G.v e = x), f e)
+
+/-- `f : E → ℤ` is a nowhere-zero integer `k`-flow of `G` (circulation with `1 ≤ |f e| ≤ k - 1`). -/
+def IsNowhereZeroKFlow {V E : Type u} [Fintype E]
+    (G : FiniteMultigraph V E) (k : ℕ) (f : E → ℤ) : Prop :=
+  (∀ x : V, mDiv G f x = 0) ∧ ∀ e : E, 1 ≤ |f e| ∧ |f e| ≤ (k : ℤ) - 1
+
+/-- `G` is bridgeless: no vertex cut has cardinality `1`. -/
+def IsBridgeless {V E : Type u} [Fintype E] (G : FiniteMultigraph V E) : Prop :=
+  ∀ S : Finset V, (cutEdges G S).card ≠ 1
+
+/-- `G` is `4`-edge-connected: every nontrivial vertex cut has cardinality at least `4`. -/
+def IsFourEdgeConnected {V E : Type u} [Fintype V] [Fintype E] (G : FiniteMultigraph V E) : Prop :=
+  ∀ S : Finset V, S.Nonempty → S ≠ Finset.univ → 4 ≤ (cutEdges G S).card
+
+/-- Upward closure of a finite set family `H` inside `𝒫(X)`. -/
+noncomputable def upSet {α : Type u} (X : Finset α) (H : Finset (Finset α)) : Finset (Finset α) :=
+  X.powerset.filter fun T => ∃ S ∈ H, S ⊆ T
+
+/-- `F` is an upward-closed family of subsets of `X`. -/
+def IsUpSet {α : Type u} (X : Finset α) (F : Finset (Finset α)) : Prop :=
+  (∀ A ∈ F, A ⊆ X) ∧ ∀ A ∈ F, ∀ B, A ⊆ B → B ⊆ X → B ∈ F
+
+/-- `F` is a nontrivial upward-closed family (`∅ ≠ F ≠ 𝒫(X)`). -/
+def IsNontrivialUpSet {α : Type u} (X : Finset α) (F : Finset (Finset α)) : Prop :=
+  IsUpSet X F ∧ F.Nonempty ∧ F ≠ X.powerset
+
+/-- Product-measure weight `p^{|A|} (1 - p)^{|X| - |A|}`. -/
+noncomputable def prodWeight {α : Type u} (X : Finset α) (p : ℝ) (A : Finset α) : ℝ :=
+  p ^ A.card * (1 - p) ^ (X.card - A.card)
+
+/-- `p`-biased product probability `μ_p(F) = ∑_{A ∈ F} p^{|A|} (1 - p)^{|X| - |A|}`. -/
+noncomputable def prodProb {α : Type u} (X : Finset α) (p : ℝ) (F : Finset (Finset α)) : ℝ :=
+  ∑ A ∈ F, prodWeight X p A
+
+/-- Critical threshold `p_c(F) = inf { p ∈ [0, 1] : μ_p(F) ≥ 1/2 }`. -/
+noncomputable def threshold {α : Type u} (X : Finset α) (F : Finset (Finset α)) : ℝ :=
+  sInf { p : ℝ | 0 ≤ p ∧ p ≤ 1 ∧ 1 / 2 ≤ prodProb X p F }
+
+/-- `H` is `p`-small if covered by the upset of some `G` with `∑_{S ∈ G} p^{|S|} ≤ 1/2`. -/
+def IsPSmall {α : Type u} (X : Finset α) (H : Finset (Finset α)) (p : ℝ) : Prop :=
+  ∃ G : Finset (Finset α), (∀ S ∈ G, S ⊆ X) ∧ H ⊆ upSet X G ∧ ∑ S ∈ G, p ^ S.card ≤ 1 / 2
+
+/-- Expectation threshold `q(F) = sup { p ∈ [0, 1] : F is p-small }`. -/
+noncomputable def expectThreshold {α : Type u} (X : Finset α) (F : Finset (Finset α)) : ℝ :=
+  sSup { p : ℝ | 0 ≤ p ∧ p ≤ 1 ∧ IsPSmall X F p }
+
+/-- Minimal-element size bound `max(2, max_{A ∈ min(F)} |A|)`. -/
+noncomputable def minElemBound {α : Type u} (F : Finset (Finset α)) : ℕ :=
+  max 2 ((F.filter fun A => ∀ B ∈ F, B ⊆ A → B = A).sup Finset.card)
+
+/-- `F` contains a `p`-sunflower: `p` distinct sets with identical pairwise intersections. -/
+def IsSunflower {α : Type u} (F : Finset (Finset α)) (p : ℕ) : Prop :=
+  ∃ (P : Finset (Finset α)) (C : Finset α),
+    P ⊆ F ∧ P.card = p ∧ ∀ A ∈ P, ∀ B ∈ P, A ≠ B → A ∩ B = C
+
+/-- Vertex block `{v : V | part v = i}` of a partition `part : V → I`. -/
+noncomputable def partBlock {V I : Type u} [Fintype V] (part : V → I) (i : I) : Finset V :=
+  Finset.univ.filter fun v => part v = i
+
+/-- `G` admits an independent transversal meeting every block of `part` in exactly one vertex. -/
+def HasIndependentTransversal {V I : Type u} (G : SimpleGraph V) (part : V → I) : Prop :=
+  ∃ T : Finset V,
+    (∀ u ∈ T, ∀ v ∈ T, ¬ G.Adj u v) ∧ ∀ i : I, (T.filter fun v => part v = i).card = 1
+
+/-- `k`-uniform hypergraph on ground set `X`. -/
+def IsUniform {V : Type u} (X : Finset V) (k : ℕ) (H : Finset (Finset V)) : Prop :=
+  H ⊆ X.powersetCard k
+
+/-- Independent set in a hypergraph `H` (contains no edge of `H`). -/
+def IsIndependent {V : Type u} (H : Finset (Finset V)) (I : Finset V) : Prop :=
+  ∀ e ∈ H, ¬ e ⊆ I
+
+/-- Family of all independent sets of `H` contained in `X`. -/
+noncomputable def indepSets {V : Type u} (X : Finset V) (H : Finset (Finset V)) :
+    Finset (Finset V) :=
+  X.powerset.filter (IsIndependent H)
+
+/-- Link hypergraph `{e \ u : e ∈ H, u ⊆ e}`. -/
+noncomputable def link {V : Type u} (H : Finset (Finset V)) (u : Finset V) : Finset (Finset V) :=
+  (H.filter (u ⊆ ·)).image (· \ u)
+
+/-- Maximum `ℓ`-codegree `max_{|u| = ℓ, u ⊆ X} |link H u|`. -/
+noncomputable def maxCodeg {V : Type u} (X : Finset V) (H : Finset (Finset V)) (ℓ : ℕ) : ℕ :=
+  (X.powersetCard ℓ).sup (fun u => (link H u).card)
+
+/-- `δ`-bounded `k`-uniform hypergraph in the BDTT sense. -/
+def IsDeltaBounded {V : Type u} (X : Finset V) (k : ℕ) (H : Finset (Finset V)) (δ : ℝ) : Prop :=
+  ∀ ℓ, 1 ≤ ℓ → ℓ < k → (maxCodeg X H ℓ : ℝ) ≤ (X.card : ℝ) ^ (((k - ℓ : ℕ) : ℝ) * δ)
+
+/-- `(δ, ε)`-homogeneous `k`-uniform hypergraph in the BDTT sense. -/
+def IsHomogeneous {V : Type u} (X : Finset V) (k : ℕ) (H : Finset (Finset V)) (δ ε : ℝ) : Prop :=
+  IsUniform X k H ∧
+    IsDeltaBounded X k H δ ∧
+    (X.card : ℝ) ^ (1 + ((k - 1 : ℕ) : ℝ) * δ - ε) ≤ (H.card : ℝ)
+
+/-- Base-`N` logarithm `log a / log N`. -/
+noncomputable def logBase (N a : ℝ) : ℝ := Real.log a / Real.log N
+
+/-- Union of a list of fingerprint sets. -/
+noncomputable def printUnion {V : Type u} (P : List (Finset V)) : Finset V :=
+  P.foldr (· ∪ ·) ∅
+
+/-- Independent-set predicate on `Finset V`. -/
+def IsIndepFinset {V : Type u} (G : SimpleGraph V) (S : Finset V) : Prop :=
+  ∀ u ∈ S, ∀ v ∈ S, ¬ G.Adj u v
+
+/-- Subsets of `V` of cardinality at most `t`. -/
+abbrev TruncSubsets (V : Type u) [Fintype V] (t : ℕ) := {S : Finset V // S.card ≤ t}
+
+/-- Boolean-hypercube moment matrix `M_t(y)_{I, J} = y(I ∪ J)`. -/
+noncomputable def momentMatrix {V : Type u} [Fintype V] (t : ℕ) (y : Finset V → ℝ) :
+    Matrix (TruncSubsets V t) (TruncSubsets V t) ℝ :=
+  Matrix.of fun I J => y (I.1 ∪ J.1)
+
+/-- Feasibility in the level-`t` Boolean Lasserre independent-set SDP relaxation. -/
+def IsLasserreIndepFeasible {V : Type u} [Fintype V] (G : SimpleGraph V) (t : ℕ)
+    (y : Finset V → ℝ) : Prop :=
+  y ∅ = 1 ∧ (∀ u v : V, G.Adj u v → y {u, v} = 0) ∧ (momentMatrix t y).PosSemidef
+
+/-- Feasibility in the entrywise-nonnegative level-`t` Boolean Lasserre relaxation. -/
+def IsLasserreNNIndepFeasible {V : Type u} [Fintype V] (G : SimpleGraph V) (t : ℕ)
+    (y : Finset V → ℝ) : Prop :=
+  IsLasserreIndepFeasible G t y ∧ ∀ S : Finset V, S.card ≤ 2 * t → 0 ≤ y S
+
+/-- Optimal value `las_t(G)` of the level-`t` Boolean Lasserre relaxation. -/
+noncomputable def lasserreIndepOpt {V : Type u} [Fintype V] (G : SimpleGraph V) (t : ℕ) : ℝ :=
+  sSup {s : ℝ | ∃ y : Finset V → ℝ, IsLasserreIndepFeasible G t y ∧ s = ∑ v : V, y {v}}
+
+/-- Optimal value `las_t⁺(G)` of the nonnegative level-`t` Boolean Lasserre relaxation. -/
+noncomputable def lasserreNNIndepOpt {V : Type u} [Fintype V] (G : SimpleGraph V) (t : ℕ) : ℝ :=
+  sSup {s : ℝ | ∃ y : Finset V → ℝ, IsLasserreNNIndepFeasible G t y ∧ s = ∑ v : V, y {v}}
+
+/-- Schrijver `ϑ'(G)` primal SDP value (`B ≽ 0`, `tr B = 1`, `B ≥ 0`, `B_{ij} = 0` on edges). -/
+noncomputable def schrijverTheta {V : Type u} [Fintype V] (G : SimpleGraph V) : ℝ :=
+  sSup {s : ℝ | ∃ B : Matrix V V ℝ,
+    (B.PosSemidef ∧ B.trace = 1 ∧ (∀ i j : V, G.Adj i j → B i j = 0) ∧ ∀ i j : V, 0 ≤ B i j) ∧
+    s = ∑ i : V, ∑ j : V, B i j}
+
+/-- `D` is strongly connected: every vertex reaches every other vertex by a directed walk. -/
+def Digraph.IsStronglyConnected {V : Type u} (D : Digraph V) : Prop :=
+  ∀ u v : V, Relation.ReflTransGen D.adj u v
 
 /-! ## Private Bridge Lemmas into `DATG` -/
 
@@ -2525,11 +2765,523 @@ theorem nl_delta_le_six_below_five_halves_and_delta_four_two_dichoosable :
         | single h => exact ha (h.1 ▸ (e.symm (c' _)).2)
         | tail _ h => exact ha (h.2.1 ▸ (e.symm (c' _)).2)
 
+section V60Bridges
+
+private def toMG {V E : Type u} (G : FiniteMultigraph V E) :
+    DATG.Core.SpanningTreeFlows.FiniteMultigraph V E :=
+  ⟨G.u, G.v⟩
+
+private lemma mAdj_toMG {V E : Type u} (G : FiniteMultigraph V E) (S : Finset E) (x y : V) :
+    DATG.Core.SpanningTreeFlows.mAdj (toMG G) S x y ↔ mAdj G S x y := Iff.rfl
+
+private lemma mReach_toMG {V E : Type u} (G : FiniteMultigraph V E) (S : Finset E) (x y : V) :
+    DATG.Core.SpanningTreeFlows.mReach (toMG G) S x y ↔ mReach G S x y := Iff.rfl
+
+private lemma cutEdges_toMG {V E : Type u} [Fintype E] (G : FiniteMultigraph V E) (A : Finset V) :
+    DATG.Core.SpanningTreeFlows.cutEdges (toMG G) A = cutEdges G A := by
+  unfold DATG.Core.SpanningTreeFlows.cutEdges cutEdges toMG
+  exact Finset.filter_congr fun _ _ => Iff.rfl
+
+private lemma crossingEdges_toMG {V E : Type u} [Fintype E]
+    (G : FiniteMultigraph V E) (P : Finset (Finset V)) :
+    DATG.Core.SpanningTreeFlows.crossingEdges (toMG G) P = crossingEdges G P := by
+  unfold DATG.Core.SpanningTreeFlows.crossingEdges crossingEdges toMG
+  exact Finset.filter_congr fun _ _ => Iff.rfl
+
+private lemma mDiv_toMG {V E : Type u} [Fintype E]
+    (G : FiniteMultigraph V E) (f : E → ℤ) (x : V) :
+    DATG.Core.SpanningTreeFlows.mDiv (toMG G) f x = mDiv G f x := by
+  unfold DATG.Core.SpanningTreeFlows.mDiv mDiv toMG
+  congr 1
+
+private lemma isDirWalk_iff_cov_v60 {V : Type u} (D : Digraph V) :
+    ∀ c : List V, DATG.Core.DirectedConnectivity.IsDirWalk (toCov D) c ↔ D.IsDirWalk c
+  | [] => Iff.rfl
+  | [_] => Iff.rfl
+  | _ :: _ :: t => and_congr Iff.rfl (isDirWalk_iff_cov_v60 D (_ :: t))
+
+private lemma hasDisjointDirCycles_iff_cov {V : Type u} (D : Digraph V) (k : ℕ) :
+    DATG.Core.SPaths.HasDisjointDirCycles (toCov D) k ↔ D.HasKDisjointDirCycles k := by
+  constructor <;> rintro ⟨C, hcyc, hdisj⟩
+  · refine ⟨C, fun i => ?_, hdisj⟩
+    rcases hcyc i with ⟨hne, hnd, hwalk, hclose⟩
+    exact ⟨hne, hnd, (isDirWalk_iff_cov_v60 D (C i)).mp hwalk, hclose⟩
+  · refine ⟨C, fun i => ?_, hdisj⟩
+    rcases hcyc i with ⟨hne, hnd, hwalk, hclose⟩
+    exact ⟨hne, hnd, (isDirWalk_iff_cov_v60 D (C i)).mpr hwalk, hclose⟩
+
+private lemma isDirWalk_transGen {V : Type u} {R : V → V → Prop} :
+    ∀ {l : List V} (hne : l ≠ []),
+      (∀ (i : Fin l.length) (hi : i.val + 1 < l.length), R l[i] l[i.val + 1]) →
+      ∀ {u : V}, R u (l.head hne) →
+      Relation.TransGen R u (l.getLast hne)
+  | [], hne, _, _, _ => absurd rfl hne
+  | [x], _, _, u, hux => Relation.TransGen.single hux
+  | x :: y :: t, _, hchain, u, hux =>
+      have hxy : R x y := hchain ⟨0, by simp⟩ (by simp)
+      have hrest : ∀ (i : Fin (y :: t).length) (hi : i.val + 1 < (y :: t).length),
+          R (y :: t)[i] (y :: t)[i.val + 1] :=
+        fun i hi => hchain ⟨i.val + 1, by simp at hi ⊢; omega⟩ (by simp at hi ⊢; omega)
+      Relation.TransGen.head hux (isDirWalk_transGen (by simp) hrest hxy)
+
+private lemma isDirWalk_get_step {V : Type u} {D : Digraph V} :
+    ∀ {l : List V}, D.IsDirWalk l →
+      ∀ (i : Fin l.length) (hi : i.val + 1 < l.length), D.adj l[i] l[i.val + 1]
+  | [], _, i, _ => Fin.elim0 i
+  | [_], _, i, hi => by simp at hi
+  | x :: y :: t, hw, ⟨0, _⟩, _ => hw.1
+  | x :: y :: t, hw, ⟨k + 1, hk⟩, hi =>
+      isDirWalk_get_step hw.2 ⟨k, by dsimp at hk ⊢; omega⟩ (by dsimp at hi ⊢; omega)
+
+private lemma isFeedbackArcSet_of_fas {V : Type u} [Fintype V]
+    {D : Digraph V} {F : Finset (V × V)}
+    (hF : DATG.Core.BoundedDegreeFasd.IsFAS (toHR D) F) :
+    D.IsFeedbackArcSet F := by
+  intro c ⟨hne, _, hwalk, hclose⟩
+  have hstep : ∀ (i : Fin c.length) (hi : i.val + 1 < c.length),
+      (fun x y => x ∈ Finset.univ ∧ y ∈ Finset.univ ∧ D.adj x y ∧ (x, y) ∉ F)
+        c[i] c[i.val + 1] := by
+    intro i hi
+    have h := isDirWalk_get_step hwalk i hi
+    exact ⟨Finset.mem_univ _, Finset.mem_univ _, h.1, h.2⟩
+  exact hF (c.getLast hne) (Finset.mem_univ _)
+    (isDirWalk_transGen hne hstep ⟨Finset.mem_univ _, Finset.mem_univ _, hclose.1, hclose.2⟩)
+
+end V60Bridges
+
+/-- **45. Freedman's Martingale Concentration Inequality (1975):**
+for every finite discrete martingale difference sequence `(X_k)_{k < m}` adapted to `F` with
+`|X_k| ≤ B` and predictable quadratic variation `W_m ≤ V`,
+`P(|∑ X_k| ≥ u) ≤ 2 exp(-u² / (2V + 2Bu / 3))`. -/
+theorem freedman_martingale_tail
+    {Ω : Type u} [Fintype Ω] (μ : Ω → ℝ) (hμ0 : ∀ ω, 0 ≤ μ ω) (hμ1 : ∑ ω : Ω, μ ω = 1)
+    {m : ℕ} (F : FinFiltration Ω m) (X : Fin m → Ω → ℝ) {B V u : ℝ}
+    (hB_nn : 0 ≤ B) (hV_nn : 0 ≤ V) (hu : 0 < u)
+    (hX_ad : ∀ k : Fin m, F.IsAdapted k.succ (X k))
+    (hX_zero : ∀ (k : Fin m) ω, 0 < probSet μ (F.atom k.castSucc ω) →
+      F.condExp μ k.castSucc (X k) ω = 0)
+    (hX_bdd : ∀ (k : Fin m) ω, |X k ω| ≤ B)
+    (hV_bdd : ∀ ω, predVar μ F X m ω ≤ V) :
+    probSet μ (Finset.univ.filter fun ω => u ≤ |∑ k : Fin m, X k ω|) ≤
+      2 * Real.exp (-(u ^ 2 / (2 * V + 2 * B * u / 3))) := by
+  let μ' : DATG.Core.EntropicLLL.ProbSpace Ω := ⟨μ, hμ0, hμ1⟩
+  let F' : DATG.Core.AbsorbingNibble.FinFiltration Ω m := ⟨F.equiv, F.isEquiv, F.refine⟩
+  have hprob : ∀ S : Finset Ω, DATG.Core.EntropicLLL.prob μ' S = probSet μ S := fun _ => rfl
+  have hatom : ∀ k ω, F'.atom k ω = F.atom k ω := fun _ _ => by
+    ext ω'; simp [DATG.Core.AbsorbingNibble.FinFiltration.atom, FinFiltration.atom, F']
+  have hce : ∀ k g ω, F'.condExp μ' k g ω = F.condExp μ k g ω := fun k g ω => by
+    simp only [DATG.Core.AbsorbingNibble.FinFiltration.condExp, FinFiltration.condExp, hatom, hprob]
+    dsimp only [μ']
+  have hpv : ∀ j ω, DATG.Core.AbsorbingNibble.predVar μ' F' X j ω = predVar μ F X j ω :=
+    fun j ω => by
+      simp [DATG.Core.AbsorbingNibble.predVar, predVar, hce]
+  have h := DATG.Core.AbsorbingNibble.freedman_martingale_tail μ' F' X hB_nn hV_nn hu hX_ad
+    (fun k ω hpos => by rw [hce]; exact hX_zero k ω (by rwa [hatom, hprob] at hpos))
+    hX_bdd (fun ω => by rw [hpv]; exact hV_bdd ω)
+  simpa only [hprob] using h
+
+/-- **46. Nash-Williams–Tutte Spanning-Tree Packing Theorem (1961):**
+a finite nonempty multigraph packs `k` edge-disjoint spanning trees if and only if every vertex
+partition `P` has at least `k * (|P| - 1)` crossing edges. -/
+theorem nash_williams_tutte_tree_packing_iff
+    {V E : Type u} [Fintype V] [Fintype E]
+    (G : FiniteMultigraph V E) (hV : Nonempty V) (k : ℕ) :
+    (∃ T : Fin k → Finset E,
+        (∀ i, IsMSpanningTree G (T i)) ∧
+        Pairwise (fun i j => Disjoint (T i) (T j))) ↔
+      ∀ P : Finset (Finset V), IsVertexPartition P →
+        k * (P.card - 1) ≤ (crossingEdges G P).card := by
+  have h := DATG.Core.SpanningTreeFlows.nash_williams_tutte_tree_packing_iff (toMG G) hV k
+  have hT_iff : ∀ T : Finset E,
+      DATG.Core.SpanningTreeFlows.IsMSpanningTree (toMG G) T ↔ IsMSpanningTree G T := by
+    intro T
+    have hcomp : ∀ x : V, DATG.Core.SpanningTreeFlows.mComp (toMG G) T x = mComp G T x := by
+      intro x; ext y; simp [DATG.Core.SpanningTreeFlows.mComp, mComp, mReach_toMG]
+    have hnum : DATG.Core.SpanningTreeFlows.mNumComps (toMG G) T = mNumComps G T := by
+      unfold DATG.Core.SpanningTreeFlows.mNumComps DATG.Core.SpanningTreeFlows.mComps mNumComps
+      congr 1
+    constructor <;> rintro ⟨hf, hc⟩
+    · exact ⟨fun e he hr => hf e he ((mReach_toMG G _ _ _).mpr hr), hnum ▸ hc⟩
+    · exact ⟨fun e he hr => hf e he ((mReach_toMG G _ _ _).mp hr), hnum.symm ▸ hc⟩
+  constructor
+  · rintro ⟨T, hT, hdisj⟩ P hP
+    rw [← crossingEdges_toMG G P]
+    exact h.mp ⟨T, fun i => (hT_iff (T i)).mpr (hT i), hdisj⟩ P hP
+  · intro hpart
+    obtain ⟨T, hT, hdisj⟩ := h.mpr (fun P hP => by rw [crossingEdges_toMG]; exact hpart P hP)
+    exact ⟨T, fun i => (hT_iff (T i)).mp (hT i), hdisj⟩
+
+/-- **47. Unconditional Real-Weighted Sullivan's Conjecture (Chang–Feng–Zhao 2026):**
+every finite nonempty oriented graph `D` and every nonnegative real vertex weight `w : V → ℝ`
+admits a vertex `v` whose strict second out-neighborhood has weight at least its in-neighborhood. -/
+theorem sullivan_real_weighted_uncond
+    {V : Type u} [Fintype V] [Nonempty V] (D : Digraph V)
+    (hOr : D.IsOriented) (w : V → ℝ) (hw : ∀ v : V, 0 ≤ w v) :
+    ∃ v : V,
+      (∑ u ∈ Finset.univ.filter (fun u => D.adj u v), w u) ≤
+        (∑ u ∈ D.secondOutN v, w u) := by
+  obtain ⟨v, hv⟩ :=
+    DATG.Core.SymplecticTwoRelation.exists_real_weighted_secondOutN_ge_inN_uncond
+      (D := toCov D) hOr hw
+  refine ⟨v, ?_⟩
+  rw [inN_singleton_toCov, secondOutN_toCov] at hv
+  exact hv
+
+/-- **48. Seymour's 6-Flow Theorem (1981, via DeVos–Nurse 2023):**
+every finite bridgeless multigraph admits a nowhere-zero integer `6`-flow. -/
+theorem seymour_six_flow_bridgeless
+    {V E : Type u} [Fintype V] [Fintype E]
+    (G : FiniteMultigraph V E) (hbr : IsBridgeless G) :
+    ∃ φ : E → ℤ, IsNowhereZeroKFlow G 6 φ := by
+  have hbr' : DATG.Core.NowhereZeroFlows.IsBridgeless (toMG G) := fun S => by
+    rw [cutEdges_toMG]; exact hbr S
+  obtain ⟨φ, hcirc, hbd⟩ := DATG.Core.NowhereZeroFlows.bridgeless_has_nz_six_flow (toMG G) hbr'
+  exact ⟨φ, fun x => by rw [← mDiv_toMG]; exact hcirc x, hbd⟩
+
+/-- **49. Jaeger's 4-Flow Theorem (1979):**
+every finite `4`-edge-connected multigraph admits a nowhere-zero integer `4`-flow. -/
+theorem jaeger_four_flow_four_edge_connected
+    {V E : Type u} [Fintype V] [Fintype E]
+    (G : FiniteMultigraph V E) (h4 : IsFourEdgeConnected G) :
+    ∃ φ : E → ℤ, IsNowhereZeroKFlow G 4 φ := by
+  have h4' : DATG.Core.NowhereZeroFlows.IsFourEdgeConnected (toMG G) := fun S hne hneU => by
+    rw [cutEdges_toMG]; exact h4 S hne hneU
+  obtain ⟨φ, hcirc, hbd⟩ :=
+    DATG.Core.NowhereZeroFlows.four_edge_connected_has_nz_four_flow (toMG G) h4'
+  exact ⟨φ, fun x => by rw [← mDiv_toMG]; exact hcirc x, hbd⟩
+
+/-- **50. GNYZ Theorem 1 (`fasd(4, 3) = 3`, Gutin–Nielsen–Yeo–Zhou 2025):**
+every finite oriented graph of maximum total degree at most `4` partitions its arc set into `3`
+pairwise disjoint feedback arc sets, and hence admits a feedback arc set of weight at most `w(A)/3`
+for every arc weighting `w : V × V → ℕ`. -/
+theorem gnyz_fasd_maxDeg4_three
+    {V : Type u} [Fintype V] (D : Digraph V)
+    (hOr : D.IsOriented) (hΔ : ∀ v : V, D.inDeg v + D.outDeg v ≤ 4) :
+    (∃ F : Fin 3 → Finset (V × V),
+      (∀ i, ∀ e ∈ F i, D.adj e.1 e.2) ∧
+      (∀ i j, i ≠ j → Disjoint (F i) (F j)) ∧
+      (∀ u v : V, D.adj u v → ∃ i : Fin 3, (u, v) ∈ F i) ∧
+      (∀ i, D.IsFeedbackArcSet (F i))) ∧
+    (∀ w : V × V → ℕ,
+      ∃ F : Finset (V × V),
+        (∀ e ∈ F, D.adj e.1 e.2) ∧
+        D.IsFeedbackArcSet F ∧
+        3 * (∑ e ∈ F, w e) ≤ ∑ e ∈ Finset.univ.filter (fun p : V × V => D.adj p.1 p.2), w e) := by
+  have hΔ' : DATG.Core.BoundedDegreeFasd.maxTotalDegLe (toHR D) 4 := by
+    intro v
+    have hEq : DATG.Core.BoundedDegreeFasd.totalDeg (toHR D) v = D.outDeg v + D.inDeg v := by
+      unfold DATG.Core.BoundedDegreeFasd.totalDeg DATG.Core.BoundedDegreeFasd.totalDegS
+        DATG.Core.BoundedDegreeFasd.outDegS DATG.Core.BoundedDegreeFasd.inDegS
+        Digraph.outDeg Digraph.inDeg toHR
+      congr 1
+    rw [hEq, add_comm]
+    exact hΔ v
+  have hfasd : DATG.Core.BoundedDegreeFasd.HasFASDecomposition (toHR D) 3 :=
+    DATG.Core.BoundedDegreeFasd.fasd_maxDeg4_girth3 (toHR D) hOr hΔ'
+  have harcs : DATG.Core.BoundedDegreeFasd.digraphArcs (toHR D) =
+      Finset.univ.filter (fun p : V × V => D.adj p.1 p.2) := by
+    unfold DATG.Core.BoundedDegreeFasd.digraphArcs toHR
+    exact Finset.filter_congr fun _ _ => Iff.rfl
+  refine ⟨?_, ?_⟩
+  · obtain ⟨F, hsub, hdisj, hunion, hfas⟩ := hfasd
+    refine ⟨F, fun i e he => (by
+        have hm := hsub i he; rw [harcs] at hm
+        exact (Finset.mem_filter.mp hm).2), hdisj, ?_,
+      fun i => isFeedbackArcSet_of_fas (hfas i)⟩
+    intro u v huv
+    have hmem : (u, v) ∈ Finset.univ.biUnion F := by
+      rw [hunion, harcs]; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, huv⟩
+    rcases Finset.mem_biUnion.mp hmem with ⟨i, _, hi⟩
+    exact ⟨i, hi⟩
+  · intro w
+    obtain ⟨F, hsub, hfas, hwt⟩ :=
+      DATG.Core.BoundedDegreeFasd.exists_fas_weight_le_div_of_fasd (by norm_num : 0 < 3) hfasd w
+    rw [harcs] at hsub hwt
+    exact ⟨F, fun e he => (Finset.mem_filter.mp (hsub he)).2, isFeedbackArcSet_of_fas hfas, hwt⟩
+
+/-- **51. Park–Pham Kahn–Kalai Threshold Theorem (2024 JAMS):**
+for every finite nontrivial upward-closed set family `F ⊆ 𝒫(X)`,
+`p_c(F) ≤ (26 · 2^24) · q(F) · log(minElemBound F)`. -/
+theorem park_pham_kahn_kalai_threshold
+    {α : Type u} {X : Finset α} {F : Finset (Finset α)}
+    (hF : IsNontrivialUpSet X F) :
+    threshold X F ≤ (26 * (2 : ℝ) ^ 24) * expectThreshold X F * Real.log (minElemBound F : ℝ) := by
+  have hup : ∀ H : Finset (Finset α),
+      DATG.Core.SpreadThresholds.upSet X H = upSet X H := fun H => by
+    ext T; simp [DATG.Core.SpreadThresholds.upSet, upSet]
+  have hpp : ∀ p H, DATG.Core.SpreadThresholds.prodProb X p H = prodProb X p H := fun p H => by
+    simp [DATG.Core.SpreadThresholds.prodProb, DATG.Core.SpreadThresholds.prodWeight,
+      prodProb, prodWeight]
+  have hps : ∀ p, DATG.Core.SpreadThresholds.IsPSmall X F p ↔ IsPSmall X F p := fun p => by
+    simp [DATG.Core.SpreadThresholds.IsPSmall, DATG.Core.SpreadThresholds.IsPSmallCover,
+      IsPSmall, hup]
+  have hthr : DATG.Core.SpreadThresholds.threshold X F = threshold X F := by
+    simp [DATG.Core.SpreadThresholds.threshold, threshold, hpp]
+  have hexp : DATG.Core.SpreadThresholds.expectThreshold X F = expectThreshold X F := by
+    simp [DATG.Core.SpreadThresholds.expectThreshold, expectThreshold, hps]
+  have hmin : DATG.Core.SpreadThresholds.minElemBound F = minElemBound F := by
+    simp [DATG.Core.SpreadThresholds.minElemBound, DATG.Core.SpreadThresholds.minElements,
+      minElemBound]
+  have h := DATG.Core.SpreadThresholds.kahn_kalai_threshold_theorem (X := X) (F := F) hF
+  simpa only [hthr, hexp, hmin] using h
+
+/-- **52. Bell–Chueluecha–Warnke Improved Sunflower Lemma (2021):**
+every `k`-uniform family `F` of finite sets with `|F| > (2^24 · p · log(k + 1))^k` contains a
+`p`-sunflower. -/
+theorem bcw_improved_sunflower_lemma
+    {α : Type u} {F : Finset (Finset α)} {p k : ℕ}
+    (hunif : ∀ A ∈ F, A.card = k)
+    (hsize : ((2 : ℝ) ^ 24 * (p : ℝ) * Real.log ((k : ℝ) + 1)) ^ k < (F.card : ℝ)) :
+    IsSunflower F p :=
+  DATG.Core.SpreadThresholds.improved_sunflower_lemma hunif hsize
+
+/-- **53. Haxell's `2Δ` Independent Transversal Theorem (2001) & `2Δ - 1` Sharpness:**
+every finite simple graph of maximum degree `≤ Δ` (`Δ ≥ 1`) partitioned into blocks of size `≥ 2Δ`
+admits an independent transversal; moreover, for `Δ = 2`, block size `2Δ - 1 = 3` fails. -/
+theorem haxell_two_delta_independent_transversal :
+    (∀ {V I : Type u} [Fintype V] (G : SimpleGraph V) (part : V → I) {Δ : ℕ}, 1 ≤ Δ →
+      (∀ v : V, (Finset.univ.filter fun u : V => G.Adj v u).card ≤ Δ) →
+      (∀ i : I, 2 * Δ ≤ (partBlock part i).card) →
+      HasIndependentTransversal G part) ∧
+    (∃ (G : SimpleGraph (Fin 4 × Fin 3)),
+      (∀ v, (Finset.univ.filter fun u => G.Adj v u).card ≤ 2) ∧
+      (∀ i : Fin 4,
+        (partBlock (Prod.fst : Fin 4 × Fin 3 → Fin 4) i).card = 2 * 2 - 1) ∧
+      ¬ HasIndependentTransversal G Prod.fst) := by
+  have hdeg_eq : ∀ {W : Type u} [Fintype W] (G : SimpleGraph W) (v : W),
+      G.degree v = (Finset.univ.filter fun u : W => G.Adj v u).card := fun G v => by
+    rw [← SimpleGraph.card_neighborFinset_eq_degree]
+    congr 1; ext u; simp [SimpleGraph.mem_neighborFinset]
+  have hdeg_eq0 : ∀ {W : Type} [Fintype W] (G : SimpleGraph W) (v : W),
+      G.degree v = (Finset.univ.filter fun u : W => G.Adj v u).card := fun G v => by
+    rw [← SimpleGraph.card_neighborFinset_eq_degree]
+    congr 1; ext u; simp [SimpleGraph.mem_neighborFinset]
+  constructor
+  · intro V I _ G part Δ hΔ hdeg hsize
+    have hI : Fintype I := Fintype.ofSurjective part (fun i => by
+      have hne : (partBlock part i).Nonempty := Finset.card_pos.mp (by have := hsize i; omega)
+      rcases hne with ⟨v, hv⟩
+      exact ⟨v, (Finset.mem_filter.mp hv).2⟩)
+    let _ := hI
+    have hpb : ∀ i : I, DATG.Core.HypergraphTransversals.partBlock part i = partBlock part i :=
+      fun _ => by ext v; simp [DATG.Core.HypergraphTransversals.partBlock, partBlock]
+    obtain ⟨T, hT⟩ := DATG.Core.HypergraphTransversals.haxell_two_delta_independent_transversal
+      G part hΔ (fun v => by rw [hdeg_eq]; exact hdeg v) (fun i => by rw [hpb]; exact hsize i)
+    exact ⟨T, hT⟩
+  · obtain ⟨G, hdeg, hcard, hno⟩ := DATG.Core.HypergraphTransversals.haxell_2delta_sub_one_fails
+    refine ⟨G, fun v => by rw [← hdeg_eq0 G v]; exact hdeg v, ?_, ?_⟩
+    · intro i
+      have : DATG.Core.HypergraphTransversals.partBlock (Prod.fst : Fin 4 × Fin 3 → Fin 4) i =
+          partBlock (Prod.fst : Fin 4 × Fin 3 → Fin 4) i := by
+        ext v; simp [DATG.Core.HypergraphTransversals.partBlock, partBlock]
+      rw [← this]; exact hcard i
+    · rintro ⟨T, hT1, hT2⟩; exact hno ⟨T, hT1, fun i => by convert hT2 i⟩
+
+/-- **54. Hypergraph Container Theorem (BMS–ST 2015 / BDTT 2018):**
+every `(−log_|X| τ, ε)`-homogeneous `k`-uniform hypergraph on `X` admits a small family of
+containers indexed by fingerprints of size at most `(k - 1) ⌊τ |X|⌋`, sandwiching every
+independent set of `H`. -/
+theorem bdtt_hypergraph_container_theorem
+    {V : Type u} {X : Finset V} {k : ℕ} {H : Finset (Finset V)} {τ ε : ℝ}
+    (hX : 2 ≤ X.card) (hk : 1 ≤ k) (hτ0 : 0 < τ) (hτ1 : τ ≤ 1) (hε : 0 < ε)
+    (hε_lb : 2 * (k : ℝ) * logBase (X.card : ℝ) 2 ≤ ε)
+    (hτ_lb : (2 : ℝ) ^ (k - 1) ≤ τ * (X.card : ℝ))
+    (hH : IsHomogeneous X k H (-logBase (X.card : ℝ) τ) ε) :
+    let σ := (3 : ℝ) ^ (k - 1) * ε
+    let m := Nat.floor (τ * (X.card : ℝ))
+    ∃ (containers : Finset (Finset V)) (f : Finset V → List (Finset V))
+      (g : List (Finset V) → Finset V),
+      (∀ I ∈ indepSets X H,
+        printUnion (f I) ⊆ I ∧
+        I ⊆ g (f I) ∧
+        g (f I) ∈ containers ∧
+        (printUnion (f I)).card ≤ (k - 1) * m) ∧
+      (∀ C ∈ containers,
+        C ⊆ X ∧
+        (C.card : ℝ) ≤ (X.card : ℝ) - (X.card : ℝ) ^ (1 - σ) +
+          ((k - 1 : ℕ) : ℝ) * τ * (X.card : ℝ)) ∧
+      containers.card ≤
+        ∑ ℓ ∈ Finset.range k, (∑ i ∈ Finset.range (m + 1), X.card.choose i) ^ ℓ ∧
+      (2 ≤ k → 1 ≤ m → (k : ℝ) * (12 * k : ℝ) ^ (k - 1) * τ ≤ 1 →
+        containers.card ≤ ∑ i ∈ Finset.range (k * m + 1), X.card.choose i) := by
+  have hlog : ∀ a, DATG.Core.HypergraphContainers.logBase (X.card : ℝ) a =
+      logBase (X.card : ℝ) a := fun _ => rfl
+  have hlink : ∀ u, DATG.Core.HypergraphContainers.link H u = link H u := fun u => by
+    ext s; simp [DATG.Core.HypergraphContainers.link, link]
+  have hdeg : ∀ u, DATG.Core.HypergraphContainers.deg H u = (link H u).card := fun u => by
+    simp [DATG.Core.HypergraphContainers.deg, hlink]
+  have hmax : ∀ ℓ, DATG.Core.HypergraphContainers.maxCodeg X H ℓ = maxCodeg X H ℓ := fun ℓ => by
+    unfold DATG.Core.HypergraphContainers.maxCodeg maxCodeg
+    exact Finset.sup_congr rfl fun u _ => hdeg u
+  have hindep : DATG.Core.HypergraphContainers.indepSets X H = indepSets X H := by
+    ext I; simp [DATG.Core.HypergraphContainers.indepSets, indepSets,
+      DATG.Core.HypergraphContainers.IsIndependent, IsIndependent]
+  have hpu : ∀ (P : List (Finset V)),
+      DATG.Core.HypergraphContainers.printUnion P = printUnion P := fun _ => rfl
+  have hH' : DATG.Core.HypergraphContainers.IsHomogeneous X k H
+      (-DATG.Core.HypergraphContainers.logBase (X.card : ℝ) τ) ε := by
+    refine ⟨hH.1, fun ℓ h1 h2 => ?_, hH.2.2⟩
+    rw [hmax]; exact hH.2.1 ℓ h1 h2
+  have h := DATG.Core.HypergraphContainers.hypergraph_container_theorem
+    hX hk hτ0 hτ1 hε hε_lb hτ_lb hH'
+  dsimp only at h ⊢
+  obtain ⟨containers, f, g, h1, h2, h3, h4⟩ := h
+  refine ⟨containers, f, g, fun I hI => ?_, h2, h3, h4⟩
+  simpa only [hpu] using h1 I (hindep.symm ▸ hI)
+
+/-- **55. Boolean Lasserre Strict Level-2 Separation on `C₅` (Lasserre 2001 / Laurent 2003):**
+on the `5`-cycle `C₅`, level `1` equals `ϑ(C₅)` (and `ϑ'(C₅)` with nonnegativity), while level `2`
+is strictly tighter and matches the independence number `α(C₅) = 2`. -/
+theorem lasserre_c5_level2_strict_separation :
+    (indepNum graphC5 : ℝ) = lasserreIndepOpt graphC5 2 ∧
+    lasserreIndepOpt graphC5 2 < lasserreIndepOpt graphC5 1 ∧
+    lasserreIndepOpt graphC5 1 = lovaszTheta graphC5 ∧
+    lasserreNNIndepOpt graphC5 2 < lasserreNNIndepOpt graphC5 1 ∧
+    lasserreNNIndepOpt graphC5 1 = schrijverTheta graphC5 := by
+  have hG : graphC5 = DATG.Core.LovaszTheta.graphC5 := by ext i j; rfl
+  have hind : indepNum graphC5 =
+      DATG.Core.IndependentSets.indepNum DATG.Core.LovaszTheta.graphC5 := by
+    rw [hG]; unfold indepNum DATG.Core.IndependentSets.indepNum; rfl
+  have hth : lovaszTheta graphC5 =
+      DATG.Core.LovaszTheta.lovaszTheta DATG.Core.LovaszTheta.graphC5 := by
+    rw [hG]; unfold lovaszTheta DATG.Core.LovaszTheta.lovaszTheta; rfl
+  have hsth : schrijverTheta graphC5 =
+      DATG.Core.LovaszTheta.schrijverTheta DATG.Core.LovaszTheta.graphC5 := by
+    rw [hG]; unfold schrijverTheta DATG.Core.LovaszTheta.schrijverTheta
+      DATG.Core.LovaszTheta.IsSchrijverFeasible DATG.Core.LovaszTheta.IsPrimalFeasible
+    congr 1; ext s; simp only [Set.mem_ofPred_eq, and_assoc]
+  have hfeas : ∀ t y,
+      DATG.Core.LasserreHierarchy.IsLasserreIndepFeasible
+        DATG.Core.LovaszTheta.graphC5 t y ↔
+        IsLasserreIndepFeasible graphC5 t y := fun t y => by
+    rw [hG]
+    unfold DATG.Core.LasserreHierarchy.IsLasserreIndepFeasible IsLasserreIndepFeasible
+    have hm : DATG.Core.LasserreHierarchy.momentMatrix t y = momentMatrix t y := by
+      funext I J
+      unfold DATG.Core.LasserreHierarchy.momentMatrix momentMatrix
+      simp only [Matrix.of_apply]
+      congr 1; ext x; simp
+    rw [hm]
+    constructor <;> rintro ⟨h1, h2, h3⟩
+    · exact ⟨h1, fun u v huv => by convert h2 u v huv, h3⟩
+    · exact ⟨h1, fun u v huv => by convert h2 u v huv, h3⟩
+  have hnnfeas : ∀ t y,
+      DATG.Core.LasserreHierarchy.IsLasserreNNIndepFeasible
+        DATG.Core.LovaszTheta.graphC5 t y ↔
+        IsLasserreNNIndepFeasible graphC5 t y := fun t y => by
+    exact and_congr (hfeas t y) Iff.rfl
+  have hopt : ∀ t, lasserreIndepOpt graphC5 t =
+      DATG.Core.LasserreHierarchy.lasserreIndepOpt DATG.Core.LovaszTheta.graphC5 t := fun t => by
+    unfold lasserreIndepOpt DATG.Core.LasserreHierarchy.lasserreIndepOpt
+    congr 1; ext s; simp only [Set.mem_ofPred_eq, hfeas]
+  have hnnopt : ∀ t, lasserreNNIndepOpt graphC5 t =
+      DATG.Core.LasserreHierarchy.lasserreNNIndepOpt DATG.Core.LovaszTheta.graphC5 t := fun t => by
+    unfold lasserreNNIndepOpt DATG.Core.LasserreHierarchy.lasserreNNIndepOpt
+    congr 1; ext s; simp only [Set.mem_ofPred_eq, hnnfeas]
+  rw [hind, hth, hsth, hopt 2, hopt 1, hnnopt 2, hnnopt 1]
+  exact DATG.Core.LasserreHierarchy.lasserre_C5_strict_level2_separation
+
+/-- **56. Bang-Jensen–Wang–Wang Order-Increasing Out-Regular Lift Equivalence (2026):**
+for all `k ≥ 1` and `d ≥ 1`, having `k` vertex-disjoint directed cycles in every finite digraph of
+minimum out-degree `≥ d` is equivalent to the statement for all sufficiently large strongly
+connected `d`-out-regular digraphs (both for general digraphs and for oriented graphs). -/
+theorem bww_out_regular_lift_equiv (k d : ℕ) (hk : 1 ≤ k) (hd : 1 ≤ d) :
+    ((∀ (n : ℕ), 1 ≤ n → ∀ D : Digraph (Fin n),
+        (∀ v, d ≤ D.outDeg v) → D.HasKDisjointDirCycles k) ↔
+     (∃ n₀ : ℕ, ∀ n ≥ n₀, ∀ D : Digraph (Fin n),
+        D.IsStronglyConnected → (∀ v, D.outDeg v = d) → D.HasKDisjointDirCycles k)) ∧
+    ((∀ (n : ℕ), 1 ≤ n → ∀ D : Digraph (Fin n),
+        D.IsOriented → (∀ v, d ≤ D.outDeg v) → D.HasKDisjointDirCycles k) ↔
+     (∃ n₀ : ℕ, ∀ n ≥ n₀, ∀ D : Digraph (Fin n),
+        D.IsOriented → D.IsStronglyConnected → (∀ v, D.outDeg v = d) →
+          D.HasKDisjointDirCycles k)) := by
+  have h1 := DATG.Core.DirectedOriginSeparation.out_regular_lift_equiv k d hk hd
+  have h2 := DATG.Core.DirectedOriginSeparation.out_regular_lift_oriented_equiv k d hk hd
+  have hiff1 := h1.1.trans h1.2
+  have hiff2 := h2.1.trans h2.2
+  have hout : ∀ {n : ℕ} (D : Digraph (Fin n)) (v : Fin n),
+      DATG.Core.CyclePacking.outDeg (toCov D) v = D.outDeg v := fun D v => by
+    unfold DATG.Core.CyclePacking.outDeg Digraph.outDeg
+    exact congrArg Finset.card (Finset.filter_congr fun _ _ => Iff.rfl)
+  have hsc : ∀ {n : ℕ} (D : Digraph (Fin n)),
+      (toCov D).IsStronglyConnected ↔ D.IsStronglyConnected := fun _ => Iff.rfl
+  have hor : ∀ {n : ℕ} (D : Digraph (Fin n)),
+      DATG.Core.DirectedOriginSeparation.IsOriented (toCov D) ↔ D.IsOriented := fun _ => Iff.rfl
+  have hreg : ∀ {n : ℕ} (D : Digraph (Fin n)),
+      DATG.Core.DirectedOriginSeparation.IsOutRegular (toCov D) d ↔ ∀ v, D.outDeg v = d :=
+    fun D => forall_congr' fun v => by rw [hout]
+  constructor
+  · constructor
+    · intro h
+      obtain ⟨n₀, hn₀⟩ := hiff1.mp fun n hn D' hd' =>
+        let D : Digraph (Fin n) := ⟨D'.adj, D'.loopless⟩
+        (hasDisjointDirCycles_iff_cov D k).mpr (h n hn D (fun v => by rw [← hout]; exact hd' v))
+      exact ⟨n₀, fun n hn D hscD hregD =>
+        (hasDisjointDirCycles_iff_cov D k).mp
+          (hn₀ n hn (toCov D) ((hsc D).mpr hscD) ((hreg D).mpr hregD))⟩
+    · rintro ⟨n₀, hn₀⟩ n hn D hdD
+      exact (hasDisjointDirCycles_iff_cov D k).mp
+        (hiff1.mpr ⟨n₀, fun n' hn' D' hsc' hreg' =>
+          let D'' : Digraph (Fin n') := ⟨D'.adj, D'.loopless⟩
+          (hasDisjointDirCycles_iff_cov D'' k).mpr
+            (hn₀ n' hn' D'' ((hsc D'').mp hsc') ((hreg D'').mp hreg'))⟩
+          n hn (toCov D) (fun v => by rw [hout]; exact hdD v))
+  · constructor
+    · intro h
+      obtain ⟨n₀, hn₀⟩ := hiff2.mp fun n hn D' hor' hd' =>
+        let D : Digraph (Fin n) := ⟨D'.adj, D'.loopless⟩
+        (hasDisjointDirCycles_iff_cov D k).mpr
+          (h n hn D ((hor D).mp hor') (fun v => by rw [← hout]; exact hd' v))
+      exact ⟨n₀, fun n hn D horD hscD hregD =>
+        (hasDisjointDirCycles_iff_cov D k).mp
+          (hn₀ n hn (toCov D) ((hor D).mpr horD) ((hsc D).mpr hscD) ((hreg D).mpr hregD))⟩
+    · rintro ⟨n₀, hn₀⟩ n hn D horD hdD
+      exact (hasDisjointDirCycles_iff_cov D k).mp
+        (hiff2.mpr ⟨n₀, fun n' hn' D' hor' hsc' hreg' =>
+          let D'' : Digraph (Fin n') := ⟨D'.adj, D'.loopless⟩
+          (hasDisjointDirCycles_iff_cov D'' k).mpr
+            (hn₀ n' hn' D'' ((hor D'').mp hor') ((hsc D'').mp hsc') ((hreg D'').mp hreg'))⟩
+          n hn (toCov D) ((hor D).mpr horD) (fun v => by rw [hout]; exact hdD v))
+
+/-- **57. Bermond–Thomassen `k = 3` With One Out-Degree-4 Exception (Unconditional, Digons Allowed):**
+every finite nonempty loopless digraph with minimum out-degree `≥ 4` and at most one vertex of
+out-degree `4` contains `3` vertex-disjoint directed cycles (strictly strengthening
+Lichiardopol–Pór–Sereni 2009, proved without McCuaig's intercyclic classification). -/
+theorem bt_bermond_thomassen_k3_one_exception
+    {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] (D : Digraph V)
+    (hdeg : ∀ v : V, 4 ≤ D.outDeg v)
+    (hexc : (Finset.univ.filter fun v : V => D.outDeg v = 4).card ≤ 1) :
+    D.HasKDisjointDirCycles 3 :=
+  hasKDisjointDirCycles_of_bt
+    (DATG.Targets.BT.K3OneException.bermond_thomassen_k3_one_exception (toCov D) hdeg hexc)
+
+/-- **58. Pure-Analytic Common-Center Elimination for `4`-Out-Regular Arc-Dominated Orientations:**
+in every finite nonempty `4`-out-regular, arc-dominated oriented graph with at most `2`
+vertex-disjoint directed cycles, no single vertex hits every directed triangle (`τ_Δ ≥ 2`): for
+every vertex `x`, there is a directed triangle avoiding `x`. -/
+theorem four_outRegular_arcDominated_exists_triangle_avoiding
+    {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] (D : Digraph V)
+    (hOr : D.IsOriented)
+    (hdom : ∀ u v : V, D.adj u v → ∃ p : V, D.adj p u ∧ D.adj p v)
+    (hreg : ∀ v : V, D.outDeg v = 4)
+    (hno3 : ¬ D.HasKDisjointDirCycles 3) (x : V) :
+    ∃ a b c : V, D.adj a b ∧ D.adj b c ∧ D.adj c a ∧ x ≠ a ∧ x ≠ b ∧ x ≠ c := by
+  have hno3' : ¬ DATG.Core.SPaths.HasDisjointDirCycles (toCov D) 3 := fun h =>
+    hno3 ((hasDisjointDirCycles_iff_cov D 3).mp h)
+  have hreg' : ∀ v : V, DATG.Core.DirectedConnectivity.outDeg (toCov D) v = 4 := fun v => by
+    rw [← hreg v]
+    unfold DATG.Core.DirectedConnectivity.outDeg Digraph.outDeg
+    exact congrArg Finset.card (Finset.filter_congr fun _ _ => Iff.rfl)
+  obtain ⟨a, b, c, htri, hxa, hxb, hxc⟩ :=
+    DATG.Core.InCyclePacking.exists_triangle_avoiding_of_four_outRegular_arcDominated
+      (D := toCov D) hOr hdom hreg' hno3' x
+  exact ⟨a, b, c, htri.2.2.2.1, htri.2.2.2.2.1, htri.2.2.2.2.2, hxa, hxb, hxc⟩
+
 end Challenge
 
 namespace DATG.ChallengeSolutions
 
-/-- Confirmation sentinel witnessing that all forty-four flagship `Challenge` theorems are kernel-verified. -/
+/-- Confirmation sentinel witnessing that all fifty-eight flagship `Challenge` theorems are kernel-verified. -/
 theorem challenge_solutions_loaded : True := trivial
 
 end DATG.ChallengeSolutions

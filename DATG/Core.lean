@@ -57,12 +57,23 @@ import DATG.Core.VariablePriceBalls
 import DATG.Core.AcyclicExchange
 import DATG.Core.IncidenceMoments
 import DATG.Core.WeightedRectangles
+import DATG.Core.AbsorbingNibble
+import DATG.Core.SpanningTreeFlows
+import DATG.Core.SymplecticTwoRelation
+import DATG.Core.NowhereZeroFlows
+import DATG.Core.BoundedDegreeFasd
+import DATG.Core.SpreadThresholds
+import DATG.Core.HypergraphTransversals
+import DATG.Core.HypergraphContainers
+import DATG.Core.LasserreHierarchy
+import DATG.Core.DirectedOriginSeparation
+import DATG.Core.InCyclePacking
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (58 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (69 Purified Engines + Bridges)
 
-Unified root aggregator importing all fifty-eight maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all sixty-nine maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic` and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
 `[propext, Classical.choice, Quot.sound]`).
@@ -493,7 +504,72 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     constructions (orders `6^k` and unit-weight `45^k`), unconditional equilibrium duality,
     top-SCC reduction, regular-top-SCC and `|S₁| ≤ 5` split dominance, certified obstructions,
     and tight-vertex second-witness perturbation.
-59. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
+59. `DATG.Core.AbsorbingNibble`: Freedman (1975) stopped & terminal martingale concentration
+    (`freedman_stopped_tail`, `freedman_martingale_tail`) and McDiarmid bounded differences,
+    dimension-free Euclidean vector-score Rödl nibble with deterministic and random availability
+    (`vector_score_rodl_nibble_asymptotic`, `vector_score_rodl_nibble_random_avail_asymptotic`),
+    and Montgomery (2019) deletion-resilient bipartite absorbers & 2-state switching completion
+    (`exists_montgomery_deletion_resilient_absorber`, `abstract_absorber_completion`).
+60. `DATG.Core.SpanningTreeFlows`: Nash-Williams–Tutte (1961) spanning-tree packing equivalence
+    (`nash_williams_tutte_tree_packing_iff`, `four_edge_connected_two_spanning_trees`), parity
+    fundamental-cycle unit circulations & bounded-away-from-zero flow perturbation
+    (`exists_bounded_away_from_zero_flow_of_two_spanning_trees`), 24-port permutation cut-expanders
+    (`exists_permutation_cut_expander_24_port`), and rooted-tree heavy-closure stratification
+    (`rooted_tree_heavy_closure_stratification`).
+61. `DATG.Core.SymplecticTwoRelation`: Chang–Feng–Zhao (`arXiv:2612.38920v2`) unconditional
+    two-relation theorem via linear matroids (`rado_linear_transversal_iff`) and alternating
+    symplectic trace forms (`twoRelationIneq_proved`), settling real-weighted Sullivan internally
+    (`exists_real_weighted_secondOutN_ge_inN_uncond`, `exists_respectsCuts_uncond`,
+    `split_exists_dom_uncond`).
+62. `DATG.Core.NowhereZeroFlows`: Tutte (1954) group-flow equivalence, Jaeger (1979) 4-Flow
+    (`four_edge_connected_has_nz_four_flow`), Seymour (1981) 6-Flow via DeVos–Nurse
+    (`arXiv:2307.04768v1`, `bridgeless_has_nz_six_flow`), Hoffman circulation
+    (`hoffman_circulation_iff`), unconditional `⌈τ_dc/6⌉ ≤ ν_dj` and 4-edge-connected
+    `⌈τ_dc/4⌉ ≤ ν_dj` cut-transversal packing, and CLR (`arXiv:2311.04337v2`) SCO equivalence
+    (`clr_nowhere_zero_tau_sco_equiv`).
+63. `DATG.Core.BoundedDegreeFasd`: Gutin–Nielsen–Yeo–Zhou (`arXiv:2501.06935v3`) Theorem 1:
+    `fasd(4, 3) = 3` (`fasd_maxDeg4_girth3`), good-coloring equivalence, weighted feedback arc set
+    bound `fas_w ≤ w(A)/3` (`exists_fas_weight_le_div_of_fasd`), and short-cycle lower bound
+    (`not_hasFASDecomposition_of_short_cycle`).
+64. `DATG.Core.SpreadThresholds`: Park–Pham (2024 JAMS) Kahn–Kalai Threshold Theorem
+    (`kahn_kalai_threshold_theorem`), FKNP (2021) LP duality via `DPCG`
+    (`exists_spread_measure_iff_not_fracCover`, `fknp_prop_1_5_of_qFrac_le`), Rao (2020) and MNSZ
+    (2022) optimal `log(ℓ/δ)` Spread Lemma (`rao_uniform_spread_lemma`, `mnsz_spread_lemma`), and
+    Bell–Chueluecha–Warnke (2021) Improved Sunflower Lemma (`bcw_spread_disjoint_sets`,
+    `improved_sunflower_lemma`).
+65. `DATG.Core.HypergraphTransversals`: Haxell (1995/2001) Hypergraph Hall matching theorem
+    (`haxell_matchable_of_conflict_degree`), `2Δ` independent transversal & strong chromatic
+    theorems (`haxell_two_delta_independent_transversal`, `strong_chromatic_le_two_delta`), Reed
+    local-color-degree list coloring (`listColoring_of_local_color_degree`), and infinite
+    `2^k`-regular sharpness family (`haxell_2delta_sub_one_fails`).
+66. `DATG.Core.HypergraphContainers`: Balogh–Morris–Samotij / Saxton–Thomason (2015) Hypergraph
+    Container Theorem via the short nonalgorithmic BDTT (`arXiv:1801.07186v3`) proof
+    (`bdtt_print_container_theorem`, `hypergraph_container_theorem`), iterated containers
+    (`iterated_hypergraph_containers`), `k = 2` graph containers (`bdtt_graph_container_theorem`),
+    and `k = 3` triangle-free subset counting (`card_triangleFree_subsets_le`).
+67. `DATG.Core.LasserreHierarchy`: Boolean-hypercube Lasserre/SOS hierarchy, Discrete
+    Positivstellensatz and strong SOS duality (`lasserre_strong_sos_duality`), exact convergence
+    at `α(G)`, level-1 equality with `LovaszTheta` and `SchrijverTheta`
+    (`lasserreIndepOpt_one_eq_lovaszTheta`, `lasserreNNIndepOpt_one_eq_schrijverTheta`), strict
+    `C₅` level-2 separation (`lasserre_C5_strict_level2_separation`), finite-group Reynolds PSD
+    averaging (`invariant_sdp_reduction`), and invariant `FlagSOS` block-diagonalization
+    (`flagSOS_of_invariant_block_psd`).
+68. `DATG.Core.DirectedOriginSeparation`: Ai–Yi (`arXiv:2612.36586v1`) fan Menger
+    (`directed_menger_fan`), degree-bounded linkage (`menger_degree_bounded_linkage`),
+    origin-bounding separation (`origin_separation_lemma`), acyclic dual-rule two-path exchange
+    (`acyclic_dual_rule_two_paths`), concave regularized row-potential harmonic induction
+    (`row_potential_harmonic_induction`), and Bang-Jensen–Wang–Wang (`arXiv:2610.11517v1`)
+    order-increasing out-regular lift (`out_regular_lift_equiv`, `out_regular_lift_oriented_equiv`).
+69. `DATG.Core.InCyclePacking`: Self-contained pure-analytic directed cycle-packing engine for
+    arc-dominated and in-cycle orientations (`hasDisjointDirCycles_two_of_minOutDeg_ge_three`,
+    `external_predecessor_cycle_of_induced`, `no_fvs_card_le_four_of_inCycle_degFour`,
+    `no_doubleHitting_five_of_inCycle_degFour`, `low_pruning_preserves_inCycle` + exact `Fin 19`
+    3-low sharpness `three_low_pruning_obstruction`, all-`N` triangle-free average out-degree `< 5`
+    three-cycle theorem `three_disjoint_cycles_of_triangleFree_arcDominated_sum_lt_five_card`,
+    all-`k` Menger biclique exclusion `hasDisjointDirCycles_of_isKStrong_of_hasDirBiclique`,
+    `arcDominated_degFour_nu_le_two_three_strong` + `no_K33`, and pure-analytic 4-out-regular
+    arc-dominated common-center elimination `no_triangle_hitting_vertex_of_four_outRegular_arcDominated`).
+70. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
     `HoleRotation`, `Coverage`, `CutFlow.MultiDigraph`, `DirectedConnectivity.CapDigraph`,
     `PlanarDuality.OrientedCombMap`, underlying `SimpleGraph`s, vertex-transitivity, and directed
     girth / `QFree`, plus the four-engine fusion proof of Alon–Tarsi (1992) Planar Bipartite
@@ -502,7 +578,7 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all fifty-eight purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all sixty-nine purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

@@ -4,7 +4,7 @@ import DATG.Targets
 /-!
 # DATG.Capstone — Master Multi-Target Formal Capstone
 
-Re-exports and witnesses headline kernel-verified theorems across all fifty-eight purified
+Re-exports and witnesses headline kernel-verified theorems across all sixty-eight purified
 `DATG.Core` engines and all seven populated `DATG.Targets.*` pillars (`CH`, `ES`, `Woodall`,
 `NL`, `Tuza`, `SNC`, `BT`) — `0` warnings under `-DwarningAsError=true`, zero proof holes,
 axioms strictly inside `[propext, Classical.choice, Quot.sound]`.
@@ -9861,6 +9861,702 @@ theorem datg_v50_modular_showcase :
    datg_bundle_v41_modular_engines_and_frontier,
    datg_bundle_v50_closing_engines_and_frontier⟩
 
+/-- **Bundle 20 (`DATG` v6.0 Sovereign Core Engines #59–#68):** headline endpoints of all 10 new
+pure-Core engines (`AbsorbingNibble`, `SpanningTreeFlows`, `SymplecticTwoRelation`,
+`NowhereZeroFlows`, `BoundedDegreeFasd`, `SpreadThresholds`, `HypergraphTransversals`,
+`HypergraphContainers`, `LasserreHierarchy`, `DirectedOriginSeparation`) (`48` headline theorems). -/
+def V60ModularEnginesAndFrontierSpec : Prop :=
+  -- (1) Engine #59 AbsorbingNibble: Freedman (1975) terminal martingale tail
+  (∀ {Ω : Type u} [Fintype Ω] [DecidableEq Ω]
+      (μ : DATG.Core.EntropicLLL.ProbSpace Ω) {m : ℕ}
+      (F : DATG.Core.AbsorbingNibble.FinFiltration Ω m) (X : Fin m → Ω → ℝ)
+      {B V u : ℝ}, 0 ≤ B → 0 ≤ V → 0 < u →
+      (∀ k : Fin m, F.IsAdapted k.succ (X k)) →
+      (∀ (k : Fin m) ω, 0 < DATG.Core.EntropicLLL.prob μ (F.atom k.castSucc ω) →
+        F.condExp μ k.castSucc (X k) ω = 0) →
+      (∀ (k : Fin m) ω, |X k ω| ≤ B) →
+      (∀ ω, DATG.Core.AbsorbingNibble.predVar μ F X m ω ≤ V) →
+      DATG.Core.EntropicLLL.prob μ
+          (Finset.univ.filter fun ω => u ≤ |∑ k : Fin m, X k ω|) ≤
+        2 * Real.exp (-(u ^ 2 / (2 * V + 2 * B * u / 3)))) ∧
+  -- (2) Engine #59 AbsorbingNibble: McDiarmid bounded differences
+  (∀ {m : ℕ} {α : Fin m → Type u} [∀ i, Fintype (α i)]
+      (ν : ∀ i, DATG.Core.EntropicLLL.ProbSpace (α i)) (f : (∀ i, α i) → ℝ)
+      {b : Fin m → ℝ} {B u : ℝ}, 0 ≤ B → (∀ i, b i ≤ B) → 0 < u →
+      (∀ (ω : ∀ i, α i) (i : Fin m) (a : α i), |f (Function.update ω i a) - f ω| ≤ b i) →
+      DATG.Core.EntropicLLL.prob (DATG.Core.AbsorbingNibble.piProb ν)
+          (Finset.univ.filter fun ω => u ≤ |f ω - DATG.Core.AbsorbingNibble.expect
+            (DATG.Core.AbsorbingNibble.piProb ν) f|) ≤
+        2 * Real.exp (-(u ^ 2 / (2 * (∑ i : Fin m, (b i) ^ 2) + 2 * B * u / 3)))) ∧
+  -- (3) Engine #59 AbsorbingNibble: dimension-free vector-score Rödl nibble
+  (∀ (r : ℕ) {ε : ℝ}, 0 < ε →
+      ∃ (lam₀ H₀ : ℝ), 0 < lam₀ ∧ 0 < H₀ ∧
+        ∀ {ι α E : Type u} [Fintype ι] [Fintype α] [DecidableEq ι] [DecidableEq α]
+          [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+          (row : ι → Finset α) (w : ι → ℝ) (c : ι → E) (H : ℝ),
+          (∀ e, 1 ≤ (row e).card ∧ (row e).card ≤ r) →
+          (Fintype.card α : ℝ) ≤ H → H₀ ≤ H →
+          (∀ e, 0 ≤ w e) → (∀ e, ‖c e‖ ≤ 1) →
+          (∀ x y : α, x ≠ y → DATG.Core.AbsorbingNibble.pairLoad row w x y ≤ lam₀) →
+          ∃ I : Finset ι,
+            DATG.Core.AbsorbingNibble.IsHypergraphMatching row I ∧
+            (∀ e ∈ I, 0 < w e) ∧
+            ‖(∑ e ∈ I, c e) - (∑ e : ι, w e • c e)‖ ≤
+              ε * H + DATG.Core.AbsorbingNibble.trimExcess row w) ∧
+  -- (4) Engine #59 AbsorbingNibble: Montgomery deletion-resilient bipartite absorber
+  (∀ {α : Type u} [DecidableEq α] (Q R : Finset α) (l : ℕ),
+      Disjoint Q R → 2 * Q.card ≤ R.card → 4 * l ≤ Q.card → 12 ≤ Q.card + R.card →
+      let u := Q.card + R.card - 2 * l
+      ∃ B : Fin u → α → Prop,
+        (∀ i x, B i x → x ∈ Q ∪ R) ∧
+        (∀ i : Fin u, ((Q ∪ R).filter fun x => B i x).card ≤ 120) ∧
+        (∀ x ∈ Q ∪ R, (Finset.univ.filter fun i : Fin u => B i x).card ≤ 120) ∧
+        ∀ D ⊆ Q, D.card = 2 * l →
+          ∃ φ : Fin u → α,
+            Function.Injective φ ∧
+            (∀ i : Fin u, φ i ∈ (Q \ D) ∪ R) ∧
+            (∀ x ∈ (Q \ D) ∪ R, ∃ i : Fin u, φ i = x) ∧
+            (∀ i : Fin u, B i (φ i))) ∧
+  -- (5) Engine #60 SpanningTreeFlows: Nash-Williams–Tutte tree-packing equivalence
+  (∀ {V E : Type u} [Fintype V] [DecidableEq V] [Fintype E] [DecidableEq E]
+      (G : DATG.Core.SpanningTreeFlows.FiniteMultigraph V E), Nonempty V → ∀ (k : ℕ),
+      (∃ T : Fin k → Finset E,
+          (∀ i, DATG.Core.SpanningTreeFlows.IsMSpanningTree G (T i)) ∧
+          Pairwise (fun i j => Disjoint (T i) (T j))) ↔
+        ∀ P : Finset (Finset V), DATG.Core.SpanningTreeFlows.IsVertexPartition P →
+          k * (P.card - 1) ≤ (DATG.Core.SpanningTreeFlows.crossingEdges G P).card) ∧
+  -- (6) Engine #60 SpanningTreeFlows: 4-edge-connected 2 spanning trees
+  (∀ {V E : Type u} [Fintype V] [DecidableEq V] [Fintype E] [DecidableEq E]
+      (G : DATG.Core.SpanningTreeFlows.FiniteMultigraph V E), Nonempty V →
+      (∀ A : Finset V, A.Nonempty → A ≠ Finset.univ →
+        4 ≤ (DATG.Core.SpanningTreeFlows.cutEdges G A).card) →
+      ∃ T₁ T₂ : Finset E,
+        DATG.Core.SpanningTreeFlows.IsMSpanningTree G T₁ ∧
+        DATG.Core.SpanningTreeFlows.IsMSpanningTree G T₂ ∧ Disjoint T₁ T₂) ∧
+  -- (7) Engine #60 SpanningTreeFlows: bounded-away-from-zero flow perturbation
+  (∀ {V E : Type u} [Fintype V] [DecidableEq V] [Fintype E] [DecidableEq E]
+      (G : DATG.Core.SpanningTreeFlows.FiniteMultigraph V E) {A₁ A₂ : Finset E},
+      DATG.Core.SpanningTreeFlows.IsMSpanningTree G A₁ →
+      DATG.Core.SpanningTreeFlows.IsMSpanningTree G A₂ → Disjoint A₁ A₂ →
+      ∀ (f : E → ℤ) (Tstar : ℤ), 0 ≤ Tstar →
+      ∃ f' : E → ℤ,
+        (∀ x : V, DATG.Core.SpanningTreeFlows.mDiv G f' x =
+          DATG.Core.SpanningTreeFlows.mDiv G f x) ∧
+        (∀ e : E, Tstar ≤ |f' e|) ∧
+        (∀ e : E, |f' e - f e| ≤ 8 * Tstar)) ∧
+  -- (8) Engine #60 SpanningTreeFlows: 24-port permutation cut-expander
+  (∀ (m' : ℕ), ∃ π : Equiv.Perm (Fin m' × Fin 24),
+      ∀ U : Finset (Fin m'), 1 ≤ U.card → 2 * U.card ≤ m' →
+        8 * U.card ≤ DATG.Core.SpanningTreeFlows.totalPortCrossings π U) ∧
+  -- (9) Engine #60 SpanningTreeFlows: rooted-tree heavy-closure stratification
+  (∀ {V : Type u} [Fintype V] [DecidableEq V]
+      (T : DATG.Core.SpanningTreeFlows.RootedTree V) {d a : ℕ}, 2 ≤ d → 1 ≤ a →
+      let p := 10 * a + d + 1
+      let t := p * 2 ^ p
+      ∃ (j : ℕ), j < t ∧
+        let Δ := 2 ^ (j + p)
+        let M := Finset.univ.filter fun u : V => Δ ≤ DATG.Core.SpanningTreeFlows.closureCost T d u
+        d < Δ ∧
+        DATG.Core.SpanningTreeFlows.highDeg T Δ ⊆ M ∧
+        M ⊆ DATG.Core.SpanningTreeFlows.highDeg T d ∧
+        a * Δ * M.card ≤ Fintype.card V ∧
+        ∀ Y : Finset V, Disjoint Y M →
+          ∃ Y' : Finset V,
+            Y ⊆ Y' ∧ Disjoint Y' M ∧ Y'.card ≤ Δ * Y.card ∧
+            ∀ u ∈ Y' ∩ DATG.Core.SpanningTreeFlows.highDeg T d,
+              (DATG.Core.SpanningTreeFlows.children T u \ Y').card ≤ 1) ∧
+  -- (10) Engine #61 SymplecticTwoRelation: Rado linear-independent transversal theorem
+  (∀ (K : Type u) [Field K] {W E ι : Type u} [AddCommGroup W] [Module K W]
+      [Fintype E] [DecidableEq E] [Fintype ι] [DecidableEq ι]
+      (v : E → W) (S : ι → Finset E),
+      (∃ f : ι → E, (∀ i, f i ∈ S i) ∧ Function.Injective f ∧
+        LinearIndependent K (fun i => v (f i))) ↔
+      ∀ J : Finset ι,
+        J.card ≤ Module.finrank K (Submodule.span K (v '' ((J.biUnion S : Finset E) : Set E)))) ∧
+  -- (11) Engine #61 SymplecticTwoRelation: unconditional TwoRelationIneq (Chang–Feng–Zhao)
+  DATG.Core.WeightedRectangles.TwoRelationIneq.{u} ∧
+  -- (12) Engine #61 SymplecticTwoRelation: unconditional real-weighted Sullivan conjecture
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      {D : DATG.Core.Coverage.Digraph V}, DATG.Core.GaloisResidual.IsOriented D →
+      ∀ {w : V → ℝ}, (∀ v, 0 ≤ w v) →
+      ∃ v : V, (∑ u ∈ D.inN {v}, w u) ≤
+        (∑ u ∈ DATG.Core.GaloisResidual.secondOutN D v, w u)) ∧
+  -- (13) Engine #61 SymplecticTwoRelation: unconditional RespectsCuts existence
+  (∀ {Y : Type u} [Fintype Y] [DecidableEq Y] [Nonempty Y]
+      {T : DATG.Core.Coverage.Digraph Y}, DATG.Core.GaloisResidual.IsTournament T →
+      ∀ {w : Y → ℝ}, (∀ y, 0 ≤ w y) →
+      ∃ p : DATG.Core.DPCG.Simplex Y,
+        (∀ h, ¬ T.IsOutKing h → p h = 0) ∧
+        DATG.Core.WeightedRectangles.RespectsCuts T w p) ∧
+  -- (14) Engine #61 SymplecticTwoRelation: unconditional split-oriented Sullivan dominance
+  (∀ {Y X : Type u} [Fintype Y] [DecidableEq Y] [Nonempty Y] [Fintype X] [DecidableEq X]
+      {D : DATG.Core.Coverage.Digraph (Y ⊕ X)} {T : DATG.Core.Coverage.Digraph Y},
+      DATG.Core.WeightedRectangles.IsSplitOriented D T →
+      ∀ {w : Y ⊕ X → ℝ}, (∀ v, 0 ≤ w v) →
+      (∃ x : X,
+        (∑ u ∈ D.inN {Sum.inr x}, w u) ≤
+          (∑ y ∈ DATG.Core.WeightedRectangles.bPlus T
+            (DATG.Core.WeightedRectangles.splitOutShore D x), w (Sum.inl y))) ∨
+      (∃ y : Y, T.IsOutKing y ∧
+        (∑ u ∈ D.inN {Sum.inl y}, w u) ≤
+          (∑ u ∈ DATG.Core.GaloisResidual.secondOutN D (Sum.inl y), w u))) ∧
+  -- (15) Engine #62 NowhereZeroFlows: Seymour's 6-Flow Theorem (DeVos–Nurse)
+  (∀ {V E : Type u} [Fintype V] [DecidableEq V] [Fintype E] [DecidableEq E]
+      (G : DATG.Core.SpanningTreeFlows.FiniteMultigraph V E),
+      DATG.Core.NowhereZeroFlows.IsBridgeless G →
+      ∃ φ : E → ℤ, DATG.Core.NowhereZeroFlows.IsNowhereZeroKFlow G 6 φ) ∧
+  -- (16) Engine #62 NowhereZeroFlows: Jaeger's 4-Flow Theorem
+  (∀ {V E : Type u} [Fintype V] [DecidableEq V] [Fintype E] [DecidableEq E]
+      (G : DATG.Core.SpanningTreeFlows.FiniteMultigraph V E),
+      DATG.Core.NowhereZeroFlows.IsFourEdgeConnected G →
+      ∃ φ : E → ℤ, DATG.Core.NowhereZeroFlows.IsNowhereZeroKFlow G 4 φ) ∧
+  -- (17) Engine #62 NowhereZeroFlows: Hoffman's Circulation Theorem
+  (∀ {V A : Type u} [Fintype V] [DecidableEq V] [Fintype A] [DecidableEq A]
+      (D : DATG.Core.CutFlow.MultiDigraph V A) (l u : A → ℤ), (∀ a, l a ≤ u a) →
+      ((∃ f : A → ℤ, (∀ v : V, DATG.Core.CutFlow.div D f v = 0) ∧
+        (∀ a : A, l a ≤ f a ∧ f a ≤ u a)) ↔
+      ∀ U : Finset V,
+        ∑ a ∈ DATG.Core.CutFlow.inArcs D U, l a ≤
+          ∑ a ∈ DATG.Core.CutFlow.outArcs D U, u a)) ∧
+  -- (18) Engine #62 NowhereZeroFlows: unconditional ⌈τ_dc / 6⌉ ≤ ν_dj
+  (∀ {V A : Type u} [Fintype V] [DecidableEq V] [Fintype A] [DecidableEq A]
+      (D : DATG.Core.CutFlow.MultiDigraph V A), DATG.Core.CutFlow.HasDicut D →
+      ⌈(DATG.Core.CutFlow.tauDC D (fun _ => 1) : ℚ) / 6⌉.toNat ≤
+        DATG.Core.CutFlow.nuDJ D (fun _ => 1)) ∧
+  -- (19) Engine #62 NowhereZeroFlows: 4-edge-connected ⌈τ_dc / 4⌉ ≤ ν_dj
+  (∀ {V A : Type u} [Fintype V] [DecidableEq V] [Fintype A] [DecidableEq A]
+      (D : DATG.Core.CutFlow.MultiDigraph V A), DATG.Core.CutFlow.HasDicut D →
+      DATG.Core.NowhereZeroFlows.IsFourEdgeConnected
+        (DATG.Core.NowhereZeroFlows.ofMultiDigraph D) →
+      ⌈(DATG.Core.CutFlow.tauDC D (fun _ => 1) : ℚ) / 4⌉.toNat ≤
+        DATG.Core.CutFlow.nuDJ D (fun _ => 1)) ∧
+  -- (20) Engine #62 NowhereZeroFlows: CLR nowhere-zero τ-SCO equivalence
+  (∀ (τ : ℕ),
+      (∀ (V A : Type u) [Fintype V] [DecidableEq V] [Fintype A] [DecidableEq A]
+          (D : DATG.Core.CutFlow.MultiDigraph V A), DATG.Core.CutFlow.HasDicut D →
+          DATG.Core.CutFlow.tauDC D (fun _ => 1) = τ →
+          ∃ J : Fin τ → Finset A,
+            (∀ i U, DATG.Core.CutFlow.IsDicutShore D U →
+              (J i ∩ DATG.Core.CutFlow.dicut D U).Nonempty) ∧
+            (∀ a : A, (∑ i : Fin τ, if a ∈ J i then 1 else 0) ≤ 1)) ↔
+      (∀ (V E : Type u) [Fintype V] [DecidableEq V] [Fintype E] [DecidableEq E]
+          (G : DATG.Core.SpanningTreeFlows.FiniteMultigraph V E) (x : E × Bool → ℕ),
+          (∀ e : E, G.u e ≠ G.v e) →
+          DATG.Core.NowhereZeroFlows.IsNowhereZeroTauSCO G τ x →
+          DATG.Core.NowhereZeroFlows.DecomposesIntoSCOs G τ x)) ∧
+  -- (21) Engine #63 BoundedDegreeFasd: GNYZ Theorem 1 (fasd(4, 3) = 3)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] (D : DATG.Core.HoleRotation.Digraph V),
+      D.IsOriented → DATG.Core.BoundedDegreeFasd.maxTotalDegLe D 4 →
+      DATG.Core.BoundedDegreeFasd.HasFASDecomposition D 3) ∧
+  -- (22) Engine #63 BoundedDegreeFasd: weighted FAS ≤ w(A) / k from k-FAS decomposition
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V} {k : ℕ},
+      0 < k → DATG.Core.BoundedDegreeFasd.HasFASDecomposition D k →
+      ∀ (w : V × V → ℕ),
+      ∃ F : Finset (V × V),
+        F ⊆ DATG.Core.BoundedDegreeFasd.digraphArcs D ∧
+        DATG.Core.BoundedDegreeFasd.IsFAS D F ∧
+        k * (∑ e ∈ F, w e) ≤ ∑ e ∈ DATG.Core.BoundedDegreeFasd.digraphArcs D, w e) ∧
+  -- (23) Engine #63 BoundedDegreeFasd: short-cycle obstruction to k-FAS decomposition
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] {D : DATG.Core.HoleRotation.Digraph V}
+      {l : List V}, DATG.Core.BoundedDegreeFasd.IsDirCycle D l →
+      ∀ {k : ℕ}, l.length < k → ¬ DATG.Core.BoundedDegreeFasd.HasFASDecomposition D k) ∧
+  -- (24) Engine #64 SpreadThresholds: Park–Pham (2024) Kahn–Kalai Threshold Theorem
+  (∀ {α : Type u} [DecidableEq α] {X : Finset α} {F : Finset (Finset α)},
+      DATG.Core.SpreadThresholds.IsNontrivialUpSet X F →
+      DATG.Core.SpreadThresholds.threshold X F ≤
+        (26 * (2 : ℝ) ^ 24) * DATG.Core.SpreadThresholds.expectThreshold X F *
+          Real.log (DATG.Core.SpreadThresholds.minElemBound F : ℝ)) ∧
+  -- (25) Engine #64 SpreadThresholds: FKNP (2021) fractional expectation-threshold spread measure
+  (∀ {α : Type u} [DecidableEq α] {X : Finset α} {F : Finset (Finset α)},
+      DATG.Core.SpreadThresholds.IsNontrivialUpSet X F →
+      ∀ {q : ℝ}, 0 < q → DATG.Core.SpreadThresholds.fracExpectThreshold X F ≤ q →
+      ∃ ν : Finset α → ℝ, (∀ A, 0 < ν A → A ∈ F) ∧
+        DATG.Core.SpreadThresholds.IsSpread X ν (2 * q)) ∧
+  -- (26) Engine #64 SpreadThresholds: MNSZ (2022) optimal log(ℓ/δ) Spread Lemma
+  (∀ {α : Type u} [DecidableEq α] {X : Finset α} {ν : Finset α → ℝ} {κ p δ : ℝ} {ℓ : ℕ},
+      DATG.Core.SpreadThresholds.IsSpread X ν κ →
+      (∀ S ∈ DATG.Core.SpreadThresholds.supp X ν, S.card ≤ ℓ) →
+      0 < κ → 2 ≤ ℓ → 0 < δ → δ ≤ 1 → p ≤ 1 →
+      (2 : ℝ) ^ 38 * κ * Real.log ((ℓ : ℝ) / δ) ≤ p →
+      1 - δ ≤ DATG.Core.SpreadThresholds.prodProb X p
+        (DATG.Core.SpreadThresholds.upSet X (DATG.Core.SpreadThresholds.supp X ν))) ∧
+  -- (27) Engine #64 SpreadThresholds: BCW (2021) spread disjoint sets
+  (∀ {α : Type u} [DecidableEq α] {F : Finset (Finset α)} {p k : ℕ},
+      2 ≤ p → 2 ≤ k →
+      DATG.Core.SpreadThresholds.IsRSpreadFamily F
+        ((2 : ℝ) ^ 24 * (p : ℝ) * Real.log ((k : ℝ) + 1)) k →
+      ((2 : ℝ) ^ 24 * (p : ℝ) * Real.log ((k : ℝ) + 1)) ^ k ≤ (F.card : ℝ) →
+      ∃ P : Finset (Finset α), P ⊆ F ∧ P.card = p ∧
+        ∀ A ∈ P, ∀ B ∈ P, A ≠ B → Disjoint A B) ∧
+  -- (28) Engine #64 SpreadThresholds: BCW (2021) Improved Sunflower Lemma
+  (∀ {α : Type u} [DecidableEq α] {F : Finset (Finset α)} {p k : ℕ},
+      (∀ A ∈ F, A.card = k) →
+      ((2 : ℝ) ^ 24 * (p : ℝ) * Real.log ((k : ℝ) + 1)) ^ k < (F.card : ℝ) →
+      DATG.Core.SpreadThresholds.IsSunflower F p) ∧
+  -- (29) Engine #65 HypergraphTransversals: Haxell (1995) hypergraph Hall matching
+  (∀ {A B E : Type u} [Fintype A] [Fintype B] [Fintype E]
+      [DecidableEq A] [DecidableEq B] [DecidableEq E]
+      (H : DATG.Core.HypergraphTransversals.BipartiteHypergraph A B E) {t : ℕ}, 1 ≤ t →
+      (∀ f ∈ H.edges, (H.edges.filter fun e => e ≠ f ∧ ¬ Disjoint (H.right e) (H.right f)).card ≤ t) →
+      (∀ a : A, 2 * t ≤ (H.edges.filter fun e => H.left e = a).card) →
+      DATG.Core.HypergraphTransversals.HasASaturatingMatching H) ∧
+  -- (30) Engine #65 HypergraphTransversals: Haxell (2001) 2Δ independent transversal
+  (∀ {V I : Type u} [Fintype V] [Fintype I] [DecidableEq V] [DecidableEq I]
+      (G : SimpleGraph V) (part : V → I) {Δ : ℕ}, 1 ≤ Δ →
+      (∀ v : V, G.degree v ≤ Δ) →
+      (∀ i : I, 2 * Δ ≤ (DATG.Core.HypergraphTransversals.partBlock part i).card) →
+      DATG.Core.HypergraphTransversals.HasIndependentTransversal G part) ∧
+  -- (31) Engine #65 HypergraphTransversals: Reed local-color-degree list coloring
+  (∀ {V C : Type u} [Fintype V] [DecidableEq V] [DecidableEq C]
+      (G : SimpleGraph V) (L : V → Finset C) {d : ℕ}, 1 ≤ d →
+      (∀ v : V, 2 * d ≤ (L v).card) →
+      (∀ v : V, ∀ c ∈ L v, ((G.neighborFinset v).filter fun u => c ∈ L u).card ≤ d) →
+      DATG.Core.ListColoring.HasListColoring G L) ∧
+  -- (32) Engine #65 HypergraphTransversals: Haxell 2Δ - 1 sharpness witness (Δ = 2)
+  (∃ (G : SimpleGraph (Fin 4 × Fin 3)),
+      (∀ v, G.degree v ≤ 2) ∧
+      (∀ i : Fin 4,
+        (DATG.Core.HypergraphTransversals.partBlock (Prod.fst : Fin 4 × Fin 3 → Fin 4) i).card =
+          2 * 2 - 1) ∧
+      ¬ DATG.Core.HypergraphTransversals.HasIndependentTransversal G Prod.fst) ∧
+  -- (33) Engine #66 HypergraphContainers: BDTT print-container theorem
+  (∀ {V : Type u} [DecidableEq V] {X : Finset V} {k : ℕ} {H : Finset (Finset V)} {π ε : ℝ},
+      2 ≤ X.card → 1 ≤ k → 0 ≤ π → π ≤ 1 → 0 < ε →
+      2 * (k : ℝ) * DATG.Core.HypergraphContainers.logBase (X.card : ℝ) 2 ≤ ε →
+      ((k - 1 : ℕ) : ℝ) * DATG.Core.HypergraphContainers.logBase (X.card : ℝ) 2 ≤ π →
+      DATG.Core.HypergraphContainers.IsHomogeneous X k H (1 - π) ε →
+      Nonempty (DATG.Core.HypergraphContainers.PrintContainerPair X k H π
+        ((3 : ℝ) ^ (k - 1) * ε))) ∧
+  -- (34) Engine #66 HypergraphContainers: BMS–ST / BDTT hypergraph container theorem
+  (∀ {V : Type u} [DecidableEq V] {X : Finset V} {k : ℕ} {H : Finset (Finset V)} {τ ε : ℝ},
+      2 ≤ X.card → 1 ≤ k → 0 < τ → τ ≤ 1 → 0 < ε →
+      2 * (k : ℝ) * DATG.Core.HypergraphContainers.logBase (X.card : ℝ) 2 ≤ ε →
+      (2 : ℝ) ^ (k - 1) ≤ τ * (X.card : ℝ) →
+      DATG.Core.HypergraphContainers.IsHomogeneous X k H
+        (-DATG.Core.HypergraphContainers.logBase (X.card : ℝ) τ) ε →
+      let σ := (3 : ℝ) ^ (k - 1) * ε
+      let m := Nat.floor (τ * (X.card : ℝ))
+      ∃ (containers : Finset (Finset V)) (f : Finset V → List (Finset V))
+        (g : List (Finset V) → Finset V),
+        (∀ I ∈ DATG.Core.HypergraphContainers.indepSets X H,
+          DATG.Core.HypergraphContainers.printUnion (f I) ⊆ I ∧
+          I ⊆ g (f I) ∧ g (f I) ∈ containers ∧
+          (DATG.Core.HypergraphContainers.printUnion (f I)).card ≤ (k - 1) * m) ∧
+        (∀ C ∈ containers, C ⊆ X ∧
+          (C.card : ℝ) ≤ (X.card : ℝ) - (X.card : ℝ) ^ (1 - σ) +
+            ((k - 1 : ℕ) : ℝ) * τ * (X.card : ℝ)) ∧
+        containers.card ≤
+          ∑ ℓ ∈ Finset.range k, (∑ i ∈ Finset.range (m + 1), X.card.choose i) ^ ℓ ∧
+        (2 ≤ k → 1 ≤ m → (k : ℝ) * (12 * k : ℝ) ^ (k - 1) * τ ≤ 1 →
+          containers.card ≤ ∑ i ∈ Finset.range (k * m + 1), X.card.choose i)) ∧
+  -- (35) Engine #66 HypergraphContainers: k = 2 graph container theorem
+  (∀ {V : Type u} [DecidableEq V] {X : Finset V} {H : Finset (Finset V)} {π ε : ℝ},
+      2 ≤ X.card → 0 ≤ π → π ≤ 1 → 0 < ε →
+      4 * DATG.Core.HypergraphContainers.logBase (X.card : ℝ) 2 ≤ ε →
+      DATG.Core.HypergraphContainers.logBase (X.card : ℝ) 2 ≤ π →
+      DATG.Core.HypergraphContainers.IsUniform X 2 H →
+      (∀ x ∈ X, (DATG.Core.HypergraphContainers.vertexDeg H x : ℝ) ≤ (X.card : ℝ) ^ (1 - π)) →
+      (X.card : ℝ) ^ (2 - π - ε) ≤ (H.card : ℝ) →
+      ∃ (containers : Finset (Finset V)) (f : Finset V → List (Finset V))
+        (g : List (Finset V) → Finset V),
+        (∀ I ∈ DATG.Core.HypergraphContainers.indepSets X H,
+          DATG.Core.HypergraphContainers.printUnion (f I) ⊆ I ∧ I ⊆ g (f I) ∧
+          g (f I) ∈ containers ∧
+          (DATG.Core.HypergraphContainers.printUnion (f I)).card ≤
+            Nat.floor ((X.card : ℝ) ^ π)) ∧
+        (∀ C ∈ containers, C ⊆ X ∧
+          (C.card : ℝ) ≤ (X.card : ℝ) - (X.card : ℝ) ^ (1 - 3 * ε) + (X.card : ℝ) ^ π) ∧
+        containers.card ≤
+          1 + ∑ i ∈ Finset.range (Nat.floor ((X.card : ℝ) ^ π) + 1), X.card.choose i) ∧
+  -- (36) Engine #66 HypergraphContainers: triangle-free subset counting bound
+  (∀ {V : Type u} [DecidableEq V] {X : Finset V} {G : SimpleGraph V} {M s_step α₀ : ℕ}
+      {δ δ₀ ε₀ E : ℝ},
+      2 ≤ X.card → 2 ≤ M → 1 ≤ s_step → 0 ≤ δ₀ → δ₀ ≤ 1 → 0 < ε₀ →
+      (∀ x ∈ X, (DATG.Core.HypergraphContainers.vertexDeg
+        (DATG.Core.HypergraphContainers.triangleHypergraph X G) x : ℝ) ≤
+        (X.card : ℝ) ^ (2 * δ)) →
+      (∀ u ∈ X.powersetCard 2, (DATG.Core.HypergraphContainers.deg
+        (DATG.Core.HypergraphContainers.triangleHypergraph X G) u : ℝ) ≤
+        (X.card : ℝ) ^ δ) →
+      (X.card : ℝ) ^ δ ≤ (M : ℝ) ^ δ₀ →
+      6 * DATG.Core.HypergraphContainers.logBase (M : ℝ) 2 ≤ ε₀ →
+      2 * DATG.Core.HypergraphContainers.logBase (M : ℝ) 2 ≤ 1 - δ₀ →
+      ε₀ ≤ 1 + 2 * δ₀ →
+      (X.card : ℝ) ^ (1 + 2 * δ₀ - ε₀) ≤ E →
+      2 * (X.card : ℝ) ^ (1 - δ₀) + (s_step : ℝ) ≤ (M : ℝ) ^ (1 - 9 * ε₀) →
+      (∀ C₀ ⊆ X, ((DATG.Core.HypergraphContainers.induced
+        (DATG.Core.HypergraphContainers.triangleHypergraph X G) C₀).card : ℝ) < E →
+        C₀.card ≤ α₀) →
+      M ≤ α₀ →
+      let S := ∑ i ∈ Finset.range (Nat.floor ((X.card : ℝ) ^ (1 - δ₀)) + 1), X.card.choose i
+      let d := (X.card - M + s_step - 1) / s_step
+      (X.powerset.filter fun I =>
+        ∀ a ∈ I, ∀ b ∈ I, ∀ c ∈ I, G.Adj a b → G.Adj b c → ¬ G.Adj a c).card ≤
+        (1 + S + S ^ 2) ^ d * 2 ^ α₀) ∧
+  -- (37) Engine #67 LasserreHierarchy: Boolean strong SOS duality
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] (G : SimpleGraph V) {t : ℕ}, 1 ≤ t →
+      ∀ {c : ℝ}, DATG.Core.LasserreHierarchy.lasserreIndepOpt G t < c →
+      ∃ (r : ℕ) (q : Fin r → DATG.Core.LasserreHierarchy.BoolPoly V),
+        (∀ i : Fin r, DATG.Core.LasserreHierarchy.HasDegLE t (q i)) ∧
+        (∀ U : Finset V, DATG.Core.LasserreHierarchy.IsIndepFinset G U →
+          (c • DATG.Core.LasserreHierarchy.monomial (∅ : Finset V) -
+            DATG.Core.LasserreHierarchy.linObjPoly V) U =
+            (∑ i : Fin r, DATG.Core.LasserreHierarchy.boolMul (q i) (q i)) U) ∧
+        (∀ A : Finset V, DATG.Core.LasserreHierarchy.IsIndepFinset G A →
+          c - (A.card : ℝ) =
+            ∑ i : Fin r, (DATG.Core.LasserreHierarchy.boolEval (q i) A) ^ 2)) ∧
+  -- (38) Engine #67 LasserreHierarchy: level-1 equality with Lovász ϑ
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] (G : SimpleGraph V),
+      DATG.Core.LasserreHierarchy.lasserreIndepOpt G 1 = DATG.Core.LovaszTheta.lovaszTheta G) ∧
+  -- (39) Engine #67 LasserreHierarchy: level-1 equality with Schrijver ϑ'
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] (G : SimpleGraph V),
+      DATG.Core.LasserreHierarchy.lasserreNNIndepOpt G 1 =
+        DATG.Core.LovaszTheta.schrijverTheta G) ∧
+  -- (40) Engine #67 LasserreHierarchy: strict C₅ level-2 separation
+  ((DATG.Core.IndependentSets.indepNum DATG.Core.LovaszTheta.graphC5 : ℝ) =
+      DATG.Core.LasserreHierarchy.lasserreIndepOpt DATG.Core.LovaszTheta.graphC5 2 ∧
+    DATG.Core.LasserreHierarchy.lasserreIndepOpt DATG.Core.LovaszTheta.graphC5 2 <
+      DATG.Core.LasserreHierarchy.lasserreIndepOpt DATG.Core.LovaszTheta.graphC5 1 ∧
+    DATG.Core.LasserreHierarchy.lasserreIndepOpt DATG.Core.LovaszTheta.graphC5 1 =
+      DATG.Core.LovaszTheta.lovaszTheta DATG.Core.LovaszTheta.graphC5 ∧
+    DATG.Core.LasserreHierarchy.lasserreNNIndepOpt DATG.Core.LovaszTheta.graphC5 2 <
+      DATG.Core.LasserreHierarchy.lasserreNNIndepOpt DATG.Core.LovaszTheta.graphC5 1 ∧
+    DATG.Core.LasserreHierarchy.lasserreNNIndepOpt DATG.Core.LovaszTheta.graphC5 1 =
+      DATG.Core.LovaszTheta.schrijverTheta DATG.Core.LovaszTheta.graphC5) ∧
+  -- (41) Engine #67 LasserreHierarchy: Reynolds invariant SDP reduction
+  (∀ {G X : Type u} [Group G] [Fintype G] [Fintype X] [DecidableEq X]
+      {ρ : G → Matrix X X ℝ}, DATG.Core.LasserreHierarchy.IsOrthoGroupRep ρ →
+      ∀ {F : Matrix X X ℝ → Prop},
+      (∀ M, F M → F (DATG.Core.LasserreHierarchy.reynoldsAvgRep ρ M)) →
+      ∀ {C : Matrix X X ℝ}, C.IsSymm → (∀ g : G, ρ g * C * (ρ g)ᵀ = C) →
+      ∀ {M : Matrix X X ℝ}, M.PosSemidef → F M →
+      ∃ M' : Matrix X X ℝ,
+        M'.PosSemidef ∧ F M' ∧ (∀ g : G, ρ g * M' * (ρ g)ᵀ = M') ∧ M'.trace = M.trace ∧
+        ∑ i : X, ∑ j : X, C i j * M' i j = ∑ i : X, ∑ j : X, C i j * M i j) ∧
+  -- (42) Engine #67 LasserreHierarchy: invariant block-PSD FlagSOS verifier
+  (∀ {K : Type u} [Field K] [LinearOrder K] [IsStrictOrderedRing K] {M : ℕ}
+      (theory : DATG.Core.FlagSOS.FinDigraph M → Prop)
+      (target : DATG.Core.FlagSOS.FinDigraph M → K) (gamma : K)
+      (blocks : List (DATG.Core.LasserreHierarchy.BlockDecompBlock K M))
+      (hcert : ∀ H : DATG.Core.FlagSOS.FinDigraph M, theory H →
+        gamma + (blocks.map fun B => B.toFlagBlock.blockCoeff H).sum ≤ target H)
+      {V : Type u} [Fintype V] (G : DATG.Core.Coverage.Digraph V),
+      DATG.Core.FlagSOS.SatisfiesTheory theory G → M ≤ Fintype.card V →
+      let cert : DATG.Core.FlagSOS.FlagSOSCert K M :=
+        { theory := theory
+          target := target
+          gamma := gamma
+          blocks := blocks.map DATG.Core.LasserreHierarchy.BlockDecompBlock.toFlagBlock
+          cert_ge := fun H hH => by simpa [List.map_map, Function.comp_def] using hcert H hH }
+      gamma - cert.explicitErrorConst / (Fintype.card V : K) ≤
+        ∑ H : DATG.Core.FlagSOS.FinDigraph M,
+          target H * (DATG.Core.FlagSOS.indDensity H.toDigraph G : K)) ∧
+  -- (43) Engine #68 DirectedOriginSeparation: Ai–Yi fan Menger
+  (∀ {V : Type u} [Fintype V] [DecidableEq V]
+      (D : DATG.Core.Coverage.Digraph V) (v : V) (B : Finset V), v ∉ B → ∀ (ℓ : ℕ),
+      (∀ W : Finset V, v ∉ W → DATG.Core.CyclePacking.IsABSeparator D {v} B W →
+        ℓ ≤ W.card) →
+      ∃ F : Fin ℓ → List V, DATG.Core.DirectedOriginSeparation.IsFan D v B ℓ F) ∧
+  -- (44) Engine #68 DirectedOriginSeparation: degree-bounded Menger linkage
+  (∀ {V : Type u} [Fintype V] [DecidableEq V]
+      (D : DATG.Core.Coverage.Digraph V) (P Y E : Finset V),
+      Disjoint P Y → E ⊆ P ∪ Y → ∀ (a b : ℕ) (R : V → V → Prop),
+      (∀ x ∈ Y, (P.filter fun p => R p x).card ≤ b) →
+      (∀ v ∈ (P ∪ Y) \ E, a + b < (Y.filter fun y => D.adj v y).card) →
+      (∀ p ∈ P \ E, ∀ W ⊆ Y,
+        ∃ q : List V, ∃ hne : q ≠ [],
+          q.Nodup ∧ DATG.Core.CyclePacking.IsWalk D q ∧ q.head hne = p ∧
+          (∀ u ∈ q.tail, u ∈ W) ∧
+          (W.filter fun y => D.adj (q.getLast hne) y).card ≤ a ∧
+          (∀ x ∈ Y \ W, D.adj (q.getLast hne) x → R p x)) →
+      ∃ Q : V → List V,
+        (∀ p ∈ P, ∃ hne : Q p ≠ [],
+          (Q p).Nodup ∧ DATG.Core.CyclePacking.IsWalk D (Q p) ∧
+          (Q p).head hne = p ∧ (Q p).getLast hne ∈ E ∧ (∀ u ∈ (Q p).tail, u ∈ Y)) ∧
+        (∀ p₁ ∈ P, ∀ p₂ ∈ P, p₁ ≠ p₂ → ∀ v : V, v ∈ Q p₁ → v ∉ Q p₂) ∧
+        (∀ p ∈ P ∩ E, Q p = [p])) ∧
+  -- (45) Engine #68 DirectedOriginSeparation: Ai–Yi Origin-Bounding Separation Lemma
+  (∀ {V : Type u} [Fintype V] [DecidableEq V]
+      (D : DATG.Core.Coverage.Digraph V) (P : Finset V) (a c b : ℕ), 1 ≤ b →
+      ∀ (L : ℝ), 1 ≤ L → ((Fintype.card V : ℝ) ^ 2) < Real.exp (4 * L) →
+      (¬ ∃ C : Fin (c + 1) → List V,
+        (∀ i, DATG.Core.DirectedOriginSeparation.IsOneRootCycle D P (C i)) ∧
+        ∀ i j, i ≠ j → ∀ v, v ∈ C i → v ∉ C j) →
+      (∀ Y : Finset V, Y.Nonempty → Y ⊆ Finset.univ \ P →
+        ∃ y ∈ Y, (Y.filter fun u => D.adj y u).card ≤ a) →
+      (∀ x ∈ Finset.univ \ P,
+        ((Finset.univ \ P).filter fun u => D.adj x u).card ≤ a + 4 * (c + 1) →
+        (P.filter fun p => ¬ D.adj x p).card ≤ b) →
+      ∃ Z : Finset V,
+        (Z.card : ℝ) ≤ 69 * (b : ℝ) * (c : ℝ) * L ∧
+        (∀ x ∈ (Finset.univ \ P) \ Z,
+          (P.filter fun p => DATG.Core.DirectedOriginSeparation.IsOriginInDel D P Z p x).card <
+            4 * b) ∧
+        (∀ cyc : List V, ¬ DATG.Core.DirectedOriginSeparation.IsOneRootCycleInDel D P Z cyc)) ∧
+  -- (46) Engine #68 DirectedOriginSeparation: acyclic dual-rule two-path exchange
+  (∀ {V : Type u} [Fintype V] [DecidableEq V]
+      (D : DATG.Core.Coverage.Digraph V),
+      (∀ c : List V, ¬ DATG.Core.CyclePacking.IsDirectedCycle D c) →
+      ∀ {x₁ x₂ : V}, x₁ ≠ x₂ → ∀ (E₁ E₂ : Finset V) (N₁ N₂ : V → Finset V),
+      (∀ v, v ∉ E₁ → 2 ≤ (N₁ v).card ∧ ∀ u ∈ N₁ v, D.adj v u) →
+      (∀ v, v ∉ E₂ → 2 ≤ (N₂ v).card ∧ ∀ u ∈ N₂ v, D.adj v u) →
+      ∃ W₁ W₂ : List V,
+        (∃ h1 : W₁ ≠ [], W₁.Nodup ∧ DATG.Core.CyclePacking.IsWalk D W₁ ∧
+          W₁.head h1 = x₁ ∧ W₁.getLast h1 ∈ E₁ ∧
+          W₁.IsChain (fun v u => v ∉ E₁ ∧ u ∈ N₁ v)) ∧
+        (∃ h2 : W₂ ≠ [], W₂.Nodup ∧ DATG.Core.CyclePacking.IsWalk D W₂ ∧
+          W₂.head h2 = x₂ ∧ W₂.getLast h2 ∈ E₂ ∧
+          W₂.IsChain (fun v u => v ∉ E₂ ∧ u ∈ N₂ v)) ∧
+        ∀ v : V, v ∈ W₁ → v ∉ W₂) ∧
+  -- (47) Engine #68 DirectedOriginSeparation: Bang-Jensen–Wang–Wang out-regular lifts
+  (∀ (k d : ℕ), 1 ≤ k → 1 ≤ d →
+      (((∀ (n : ℕ), 1 ≤ n → ∀ D : DATG.Core.Coverage.Digraph (Fin n),
+          (∀ v, d ≤ DATG.Core.CyclePacking.outDeg D v) →
+            DATG.Core.SPaths.HasDisjointDirCycles D k) ↔
+        (∃ n₀ : ℕ, ∀ n ≥ n₀, ∀ D : DATG.Core.Coverage.Digraph (Fin n),
+          (∀ v, d ≤ DATG.Core.CyclePacking.outDeg D v) →
+            DATG.Core.SPaths.HasDisjointDirCycles D k)) ∧
+       ((∃ n₀ : ℕ, ∀ n ≥ n₀, ∀ D : DATG.Core.Coverage.Digraph (Fin n),
+          (∀ v, d ≤ DATG.Core.CyclePacking.outDeg D v) →
+            DATG.Core.SPaths.HasDisjointDirCycles D k) ↔
+        (∃ n₀ : ℕ, ∀ n ≥ n₀, ∀ D : DATG.Core.Coverage.Digraph (Fin n),
+          D.IsStronglyConnected → DATG.Core.DirectedOriginSeparation.IsOutRegular D d →
+            DATG.Core.SPaths.HasDisjointDirCycles D k))) ∧
+      (((∀ (n : ℕ), 1 ≤ n → ∀ D : DATG.Core.Coverage.Digraph (Fin n),
+          DATG.Core.DirectedOriginSeparation.IsOriented D →
+          (∀ v, d ≤ DATG.Core.CyclePacking.outDeg D v) →
+            DATG.Core.SPaths.HasDisjointDirCycles D k) ↔
+        (∃ n₀ : ℕ, ∀ n ≥ n₀, ∀ D : DATG.Core.Coverage.Digraph (Fin n),
+          DATG.Core.DirectedOriginSeparation.IsOriented D →
+          (∀ v, d ≤ DATG.Core.CyclePacking.outDeg D v) →
+            DATG.Core.SPaths.HasDisjointDirCycles D k)) ∧
+       ((∃ n₀ : ℕ, ∀ n ≥ n₀, ∀ D : DATG.Core.Coverage.Digraph (Fin n),
+          DATG.Core.DirectedOriginSeparation.IsOriented D →
+          (∀ v, d ≤ DATG.Core.CyclePacking.outDeg D v) →
+            DATG.Core.SPaths.HasDisjointDirCycles D k) ↔
+        (∃ n₀ : ℕ, ∀ n ≥ n₀, ∀ D : DATG.Core.Coverage.Digraph (Fin n),
+          DATG.Core.DirectedOriginSeparation.IsOriented D →
+          D.IsStronglyConnected → DATG.Core.DirectedOriginSeparation.IsOutRegular D d →
+            DATG.Core.SPaths.HasDisjointDirCycles D k)))) ∧
+  -- (48) Engine #68 DirectedOriginSeparation: concave regularized row-potential harmonic induction
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V]
+      (D : DATG.Core.Coverage.Digraph V) (F : Finset V → ℝ) {T : ℝ}, 0 ≤ T →
+      (∀ S : Finset V, S.Nonempty →
+        F S ≤ (DATG.Core.DirectedOriginSeparation.minRowSize D S : ℝ)) →
+      (∀ S : Finset V, S.Nonempty →
+        2 * (DATG.Core.SPaths.dirCyclePackNum (D.induce S) : ℝ) + 2 * T <
+          (DATG.Core.DirectedOriginSeparation.minRowSize D S : ℝ) →
+        ∃ C : List V, DATG.Core.DirectedConnectivity.IsDirCycle D C ∧
+          C.toFinset ⊆ S ∧ (S \ C.toFinset).Nonempty ∧
+          F S - F (S \ C.toFinset) ≤
+            2 + 4 * T / (DATG.Core.DirectedOriginSeparation.minRowSize D S : ℝ)) →
+      ∀ S : Finset V, S.Nonempty →
+        F S ≤ 2 * (DATG.Core.SPaths.dirCyclePackNum (D.induce S) : ℝ) +
+          2 * T * (1 + DATG.Core.DirectedOriginSeparation.harmonicReal
+            (DATG.Core.SPaths.dirCyclePackNum (D.induce S)))) ∧
+  -- (49) Engine #69 InCyclePacking: all-N triangle-free arc-dominated average out-degree < 5 ⇒ ν ≥ 3
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] {D : DATG.Core.Coverage.Digraph V},
+      DATG.Core.SPaths.IsOriented D → DATG.Core.SPaths.IsArcDominated D →
+      DATG.Core.InCyclePacking.IsTriangleFree D →
+      (∀ v : V, 1 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      (∑ v : V, DATG.Core.DirectedConnectivity.outDeg D v) < 5 * Fintype.card V →
+      DATG.Core.SPaths.HasDisjointDirCycles D 3) ∧
+  -- (50) Engine #69 InCyclePacking: pure-analytic 4-out-regular arc-dominated common-center elimination (τ_Δ ≥ 2)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] {D : DATG.Core.Coverage.Digraph V},
+      DATG.Core.SPaths.IsOriented D → DATG.Core.SPaths.IsArcDominated D →
+      (∀ v : V, DATG.Core.DirectedConnectivity.outDeg D v = 4) →
+      ¬ DATG.Core.SPaths.HasDisjointDirCycles D 3 →
+      ∀ x : V, ¬ DATG.Core.InCyclePacking.HitsAllTriangles D x) ∧
+  -- (51) Engine #69 InCyclePacking: 3-strong-connectivity and forbidden K_{3,3}
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] {D : DATG.Core.Coverage.Digraph V},
+      DATG.Core.SPaths.IsOriented D → DATG.Core.SPaths.IsArcDominated D →
+      (∀ v : V, 4 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      ¬ DATG.Core.SPaths.HasDisjointDirCycles D 3 →
+      DATG.Core.InCyclePacking.IsKStrong D 3 ∧ ¬ DATG.Core.InCyclePacking.HasDirBiclique D 3 3) ∧
+  -- (52) Target BT.K3OneException: unconditional McCuaig-free Bermond–Thomassen k = 3 with one degree-4 exception
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] [Nonempty V] (D : DATG.Core.Coverage.Digraph V),
+      (∀ v : V, 4 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      (Finset.univ.filter fun v : V => DATG.Core.DirectedConnectivity.outDeg D v = 4).card ≤ 1 →
+      DATG.Targets.BT.HasKDisjointDirCycles D 3) ∧
+  -- (53) Target BT.K3OneException: immediate McCuaig-free δ⁺ ≥ 7 universal-predecessor floor (|U(T)| ≥ 2)
+  (∀ {V : Type u} [Fintype V] [DecidableEq V] (D : DATG.Core.Coverage.Digraph V),
+      (∀ v : V, 7 ≤ DATG.Core.DirectedConnectivity.outDeg D v) →
+      ¬ DATG.Targets.BT.HasKDisjointDirCycles D 4 →
+      ∀ {a b c : V}, DATG.Targets.BT.ExactK3.IsTriangle D a b c →
+      2 ≤ (DATG.Targets.BT.K3OneException.univPreds D a b c).card) ∧
+  -- (54) Target BT.K4InCycleStructure: unconditional 4-strong-connectivity and forbidden K_{4,4} for triangle-free MinCEK4
+  (∀ {N : ℕ} {H : DATG.Core.Coverage.Digraph (Fin N)},
+      DATG.Targets.BT.AllKSevenAndHighGirth.MinCEK4 N H →
+      DATG.Core.InCyclePacking.IsTriangleFree H →
+      DATG.Core.InCyclePacking.IsKStrong H 4 ∧ ¬ DATG.Core.InCyclePacking.HasDirBiclique H 4 4)
+
+/-- Proof of **Bundle 20 (`DATG` v6.0 Sovereign Core Engines #59–#69 & BT `k = 3`/`k = 4` Closures)**. -/
+theorem datg_bundle_v60_modular_engines_and_frontier :
+    V60ModularEnginesAndFrontierSpec.{u} := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+          ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+          ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+          ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+          ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+          ?_, ?_, ?_, ?_⟩
+  · intro Ω _ _ μ m F X B V u hB hV hu hAd hZ hBdd hVb
+    exact DATG.Core.AbsorbingNibble.freedman_martingale_tail μ F X hB hV hu hAd hZ hBdd hVb
+  · intro m α _ ν f b B u hB hb hu hdiff
+    exact DATG.Core.AbsorbingNibble.mcdiarmid_bounded_differences ν f hB hb hu hdiff
+  · intro r ε hε
+    exact DATG.Core.AbsorbingNibble.vector_score_rodl_nibble_asymptotic r hε
+  · intro α _ Q R l hQR hrq hlq hv12
+    exact DATG.Core.AbsorbingNibble.exists_montgomery_deletion_resilient_absorber
+      Q R l hQR hrq hlq hv12
+  · intro V E _ _ _ _ G hV k
+    exact DATG.Core.SpanningTreeFlows.nash_williams_tutte_tree_packing_iff G hV k
+  · intro V E _ _ _ _ G hV h4
+    exact DATG.Core.SpanningTreeFlows.four_edge_connected_two_spanning_trees G hV h4
+  · intro V E _ _ _ _ G A₁ A₂ hA₁ hA₂ hdisj f Tstar hT
+    exact DATG.Core.SpanningTreeFlows.exists_bounded_away_from_zero_flow_of_two_spanning_trees
+      G hA₁ hA₂ hdisj f Tstar hT
+  · intro m'
+    exact DATG.Core.SpanningTreeFlows.exists_permutation_cut_expander_24_port m'
+  · intro V _ _ T d a hd ha
+    exact DATG.Core.SpanningTreeFlows.rooted_tree_heavy_closure_stratification T hd ha
+  · intro K _ W E ι _ _ _ _ _ _ v S
+    exact DATG.Core.SymplecticTwoRelation.rado_linear_transversal_iff K v S
+  · exact DATG.Core.SymplecticTwoRelation.twoRelationIneq_proved
+  · intro V _ _ _ D hD w hw
+    exact DATG.Core.SymplecticTwoRelation.exists_real_weighted_secondOutN_ge_inN_uncond hD hw
+  · intro Y _ _ _ T hT w hw
+    exact DATG.Core.SymplecticTwoRelation.exists_respectsCuts_uncond hT hw
+  · intro Y X _ _ _ _ _ D T hS w hw
+    exact DATG.Core.SymplecticTwoRelation.split_exists_dom_uncond hS hw
+  · intro V E _ _ _ _ G hbr
+    exact DATG.Core.NowhereZeroFlows.bridgeless_has_nz_six_flow G hbr
+  · intro V E _ _ _ _ G h4
+    exact DATG.Core.NowhereZeroFlows.four_edge_connected_has_nz_four_flow G h4
+  · intro V A _ _ _ _ D l u hlu
+    exact DATG.Core.NowhereZeroFlows.hoffman_circulation_iff D l u hlu
+  · intro V A _ _ _ _ D hD
+    exact DATG.Core.NowhereZeroFlows.universal_cut_transversal_packing_ceil_sixth D hD
+  · intro V A _ _ _ _ D hD h4
+    exact DATG.Core.NowhereZeroFlows.four_edge_connected_cut_transversal_packing_ceil_fourth D hD h4
+  · intro τ
+    exact DATG.Core.NowhereZeroFlows.clr_nowhere_zero_tau_sco_equiv τ
+  · intro V _ _ D hO hΔ
+    exact DATG.Core.BoundedDegreeFasd.fasd_maxDeg4_girth3 D hO hΔ
+  · intro V _ _ D k hk h w
+    exact DATG.Core.BoundedDegreeFasd.exists_fas_weight_le_div_of_fasd hk h w
+  · intro V _ _ D l hc k hlt
+    exact DATG.Core.BoundedDegreeFasd.not_hasFASDecomposition_of_short_cycle hc hlt
+  · intro α _ X F hF
+    exact DATG.Core.SpreadThresholds.kahn_kalai_threshold_theorem hF
+  · intro α _ X F hF q hq hle
+    exact DATG.Core.SpreadThresholds.fknp_prop_1_5_of_qFrac_le hF hq hle
+  · intro α _ X ν κ p δ ℓ hsp hbd hκ hℓ hδ0 hδ1 hp1 hp
+    exact DATG.Core.SpreadThresholds.mnsz_spread_lemma hsp hbd hκ hℓ hδ0 hδ1 hp1 hp
+  · intro α _ F p k hp hk hsp hcard
+    exact DATG.Core.SpreadThresholds.bcw_spread_disjoint_sets hp hk hsp hcard
+  · intro α _ F p k hunif hsize
+    exact DATG.Core.SpreadThresholds.improved_sunflower_lemma hunif hsize
+  · intro A B E _ _ _ _ _ _ H t ht hdeg hsize
+    exact DATG.Core.HypergraphTransversals.haxell_matchable_of_conflict_degree H ht hdeg hsize
+  · intro V I _ _ _ _ G part Δ hΔ hdeg hsize
+    exact DATG.Core.HypergraphTransversals.haxell_two_delta_independent_transversal
+      G part hΔ hdeg hsize
+  · intro V C _ _ _ G L d hd hlist hcdeg
+    exact DATG.Core.HypergraphTransversals.listColoring_of_local_color_degree G L hd hlist hcdeg
+  · exact DATG.Core.HypergraphTransversals.haxell_2delta_sub_one_fails
+  · intro V _ X k H π ε hX hk hπ0 hπ1 hε hε_lb hπ_lb hH
+    exact DATG.Core.HypergraphContainers.bdtt_print_container_theorem
+      hX hk hπ0 hπ1 hε hε_lb hπ_lb hH
+  · intro V _ X k H τ ε hX hk hτ0 hτ1 hε hε_lb hτ_lb hH
+    exact DATG.Core.HypergraphContainers.hypergraph_container_theorem
+      hX hk hτ0 hτ1 hε hε_lb hτ_lb hH
+  · intro V _ X H π ε hX hπ0 hπ1 hε hε_lb hπ_lb hH_unif hΔ1 hH_lb
+    exact DATG.Core.HypergraphContainers.bdtt_graph_container_theorem
+      hX hπ0 hπ1 hε hε_lb hπ_lb hH_unif hΔ1 hH_lb
+  · intro V _ X G M s_step α₀ δ δ₀ ε₀ E hX hM2 hs hδ₀0 hδ₀1 hε₀ hΔ1 hΔ2
+      hδ_sc hε₀_lb hπ₀_lb hε₀_ub hE_lb hsh hsp hM_le
+    exact DATG.Core.HypergraphContainers.card_triangleFree_subsets_le
+      hX hM2 hs hδ₀0 hδ₀1 hε₀ hΔ1 hΔ2 hδ_sc hε₀_lb hπ₀_lb hε₀_ub hE_lb hsh hsp hM_le
+  · intro V _ _ G t ht c hc
+    exact DATG.Core.LasserreHierarchy.lasserre_strong_sos_duality G ht hc
+  · intro V _ _ G
+    exact DATG.Core.LasserreHierarchy.lasserreIndepOpt_one_eq_lovaszTheta G
+  · intro V _ _ G
+    exact DATG.Core.LasserreHierarchy.lasserreNNIndepOpt_one_eq_schrijverTheta G
+  · exact DATG.Core.LasserreHierarchy.lasserre_C5_strict_level2_separation
+  · intro G X _ _ _ _ ρ hρ F hF C hCsym hC M hM_psd hM_F
+    exact DATG.Core.LasserreHierarchy.invariant_sdp_reduction hρ hF hCsym hC hM_psd hM_F
+  · intro K _ _ _ M theory target gamma blocks hcert V _ G hG hMn
+    exact DATG.Core.LasserreHierarchy.flagSOS_of_invariant_block_psd
+      theory target gamma blocks hcert G hG hMn
+  · intro V _ _ D v B hvB ℓ hsep
+    exact DATG.Core.DirectedOriginSeparation.directed_menger_fan D v B hvB ℓ hsep
+  · intro V _ _ D P Y E hPY hE a b R hrel hdeg hext
+    exact DATG.Core.DirectedOriginSeparation.menger_degree_bounded_linkage
+      D P Y E hPY hE a b R hrel hdeg hext
+  · intro V _ _ D P a c b hb L hL1 hLn hno hdeg hmiss
+    exact DATG.Core.DirectedOriginSeparation.origin_separation_lemma
+      D P a c b hb L hL1 hLn hno hdeg hmiss
+  · intro V _ _ D hacyc x₁ x₂ hxne E₁ E₂ N₁ N₂ hN₁ hN₂
+    exact DATG.Core.DirectedOriginSeparation.acyclic_dual_rule_two_paths
+      D hacyc hxne E₁ E₂ N₁ N₂ hN₁ hN₂
+  · intro k d hk hd
+    exact ⟨DATG.Core.DirectedOriginSeparation.out_regular_lift_equiv k d hk hd,
+      DATG.Core.DirectedOriginSeparation.out_regular_lift_oriented_equiv k d hk hd⟩
+  · intro V _ _ _ D F T hT hupper hstep
+    exact DATG.Core.DirectedOriginSeparation.row_potential_harmonic_induction
+      D F hT hupper hstep
+  · intro V _ _ _ D hori hdom htf hdeg hsum
+    exact DATG.Core.InCyclePacking.three_disjoint_cycles_of_triangleFree_arcDominated_sum_lt_five_card
+      hori hdom htf hdeg hsum
+  · intro V _ _ _ D hori hdom hreg hnu x
+    exact DATG.Core.InCyclePacking.no_triangle_hitting_vertex_of_four_outRegular_arcDominated
+      hori hdom hreg hnu x
+  · intro V _ _ _ D hori hdom hdeg hnu
+    exact ⟨DATG.Core.InCyclePacking.arcDominated_degFour_nu_le_two_three_strong hori hdom hdeg hnu,
+      DATG.Core.InCyclePacking.arcDominated_degFour_nu_le_two_no_K33 hori hdom hdeg hnu⟩
+  · intro V _ _ _ D hdeg hexc
+    exact DATG.Targets.BT.K3OneException.bermond_thomassen_k3_one_exception D hdeg hexc
+  · intro V _ _ D hdeg hno4 a b c htri
+    exact DATG.Targets.BT.K3OneException.univPreds_triangle_ge_two_of_minOutDeg_seven_no_four
+      D hdeg hno4 htri
+  · intro N H hCE htf
+    exact ⟨DATG.Targets.BT.K4InCycleStructure.minCEK4_triangleFree_four_strong hCE htf,
+      DATG.Targets.BT.K4InCycleStructure.minCEK4_triangleFree_no_K44 hCE htf⟩
+
+/-- **DATG v6.0 Modular Master Showcase**: unified conjunction of `datg_v50_modular_showcase`
+with Bundle 20 (`584` flagship theorems across `20` named domain bundles, all `69` Sovereign Core
+engines, and all `7` Target pillars). -/
+theorem datg_v60_modular_showcase :
+    MinimaxCoverageSpec.{u, v, w} ∧ TUCutFlowMatroidsSpec.{u, v} ∧
+    PlanarMatchingTreewidthSpec.{u, v} ∧ SpectralTracialRegularitySpec.{u, v} ∧
+    TargetTuzaNLSpec.{u} ∧ TargetESQKSpec.{u, v} ∧ TargetSNCSpec.{u} ∧
+    TargetWoodallSpec.{u, v} ∧ TargetCHSpec.{u, v} ∧ UpperHalfPlaneSpec.{u} ∧
+    SignedTraversalMarkedMapsSpec.{u, v, w} ∧
+    MultiGroupTransshipmentRootedSpec.{u, v, w} ∧
+    ProfileSchurTuzaFrontierSpec.{u, v, w} ∧
+    CoupledPivotInactiveTuzaSpec.{u, v, w} ∧
+    TensorTypesContractionSpec.{u, v, w} ∧
+    NibbleTournamentAsymFivePlanarSpec.{u, v} ∧
+    DischargingFrontierBTAndRoundingSpec.{u, v} ∧
+    V41ModularEnginesAndFrontierSpec.{u, v} ∧
+    V50ClosingEnginesAndFrontierSpec.{u, v} ∧
+    V60ModularEnginesAndFrontierSpec.{u} :=
+  ⟨datg_bundle_minimax_coverage, datg_bundle_tu_cutflow_matroids,
+   datg_bundle_planar_matching_treewidth, datg_bundle_spectral_tracial_regularity,
+   datg_bundle_target_tuza_nl, datg_bundle_target_es_qk, datg_bundle_target_snc,
+   datg_bundle_target_woodall, datg_bundle_target_ch, datg_bundle_upper_half_plane,
+   datg_bundle_signed_traversal_marked_maps,
+   datg_bundle_multi_group_transshipment_rooted,
+   datg_bundle_profile_schur_tuza_frontier,
+   datg_bundle_coupled_pivot_inactive_tuza,
+   datg_bundle_tensor_types_contraction,
+   datg_bundle_nibble_tournament_asymfive_planar,
+   datg_bundle_discharging_frontier_bt_and_rounding,
+   datg_bundle_v41_modular_engines_and_frontier,
+   datg_bundle_v50_closing_engines_and_frontier,
+   datg_bundle_v60_modular_engines_and_frontier⟩
+
 end ModularV35Bundles
 
 /-- Verification sentinel confirming `DATG.Core` and all six populated `DATG.Targets` pillars load. -/
@@ -9912,5 +10608,18 @@ theorem datg_v50_seven_pillars_loaded :
    DATG.Targets.Tuza.tuza_skeleton_ready,
    DATG.Targets.SNC.snc_pillar_ready,
    (fun _ => trivial) (@DATG.Targets.BT.AllKSevenAndHighGirth.bermond_thomassen_k4_of_has_digon.{0})⟩
+
+/-- Verification sentinel confirming `DATG.Core` (69 engines) and all seven populated `DATG.Targets`
+pillars (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `SNC`, `BT`) load in `DATG` v6.0. -/
+theorem datg_v60_seven_pillars_loaded :
+    True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True :=
+  ⟨DATG.Core.core_engines_loaded,
+   DATG.Targets.CH.ch_skeleton_ready,
+   DATG.Targets.ES.es_skeleton_ready,
+   DATG.Targets.Woodall.woodall_skeleton_ready,
+   DATG.Targets.NL.nl_skeleton_ready,
+   DATG.Targets.Tuza.tuza_skeleton_ready,
+   DATG.Targets.SNC.snc_pillar_ready,
+   (fun _ => trivial) (@DATG.Core.SymplecticTwoRelation.twoRelationIneq_proved.{0})⟩
 
 end DATG.Capstone

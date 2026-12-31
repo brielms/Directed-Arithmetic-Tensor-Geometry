@@ -45,6 +45,20 @@
     "Challenge.tuza_fractional_eight_fifths_k4free_and_oriented",
     "Challenge.bt_allK_mad_lt_fourteen_and_k4_digon",
     "Challenge.bt_fractional_gap_exact_integral_rounding",
-    "Challenge.nl_delta_le_six_below_five_halves_and_delta_four_two_dichoosable"
+    "Challenge.nl_delta_le_six_below_five_halves_and_delta_four_two_dichoosable",
+    "Challenge.freedman_martingale_tail",
+    "Challenge.nash_williams_tutte_tree_packing_iff",
+    "Challenge.sullivan_real_weighted_uncond",
+    "Challenge.seymour_six_flow_bridgeless",
+    "Challenge.jaeger_four_flow_four_edge_connected",
+    "Challenge.gnyz_fasd_maxDeg4_three",
+    "Challenge.park_pham_kahn_kalai_threshold",
+    "Challenge.bcw_improved_sunflower_lemma",
+    "Challenge.haxell_two_delta_independent_transversal",
+    "Challenge.bdtt_hypergraph_container_theorem",
+    "Challenge.lasserre_c5_level2_strict_separation",
+    "Challenge.bww_out_regular_lift_equiv",
+    "Challenge.bt_bermond_thomassen_k3_one_exception",
+    "Challenge.four_outRegular_arcDominated_exists_triangle_avoiding"
   ]
 }

@@ -67,6 +67,12 @@ import DATG.Targets.BT
 import DATG.Targets.BT.ExactK3
 import DATG.Targets.BT.AllKSevenAndHighGirth
 import DATG.Targets.BT.FractionalGapRigidity
+import DATG.Targets.BT.K3OneExceptionBase
+import DATG.Targets.BT.K3OneExceptionPair
+import DATG.Targets.BT.K3OneExceptionCenterCert
+import DATG.Targets.BT.K3OneExceptionCenter
+import DATG.Targets.BT.K3OneException
+import DATG.Targets.BT.K4InCycleStructure
 
 /-!
 # DATG.Targets — Extensible Registry of Target Problems & Domains
