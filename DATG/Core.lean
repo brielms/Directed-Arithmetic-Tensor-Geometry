@@ -88,12 +88,13 @@ import DATG.Core.QuantileTransport
 import DATG.Core.BilateralPolarization
 import DATG.Core.HallCirculationAndTransport
 import DATG.Core.AsymmetricBCCTAndKemperman
+import DATG.Core.DirectedModularAndSemicomplete
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (88 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (89 Purified Engines + Bridges)
 
-Unified root aggregator importing all eighty-eight maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all eighty-nine maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic`, `EndpointAssignment` + `ArcDomRepair`, the `FourRegArcDomCert*` pure-GMP
 certificate suite, and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
@@ -732,7 +733,35 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     (`stage5_symplectic_conservation`, `stage5_symplectic_rank_monotonicity`); and asymmetric
     two-relation commutative-square real-linear pruning (`twoRel_comm_square`,
     `max_support_kernel_vanish`, `asymmetric_two_relation_pruning_real`).
-89. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
+89. `DATG.Core.DirectedModularAndSemicomplete`: `A_asym`-dominated bilateral transshipment & exact
+    global asymmetric-pool dual certificates (`asymDomHallFlowCert_implies_asymDomTransshipment`,
+    `asymDomHallFlowCert_transpose_duality`, `asymDomTransshipment_implies_qStepExpansion`),
+    semicomplete median-order single-vertex dual closure (`medianOrder_interval_asymmetry`,
+    `semicomplete_asymDomHallFlowCert_singleVertex`, `semicomplete_asymDomTransshipment`),
+    asymmetric out-closed lifting, lexicographic product composition, independent-set blowup
+    girth preservation & real-weighted equivalence (`asymDomTransshipment_of_asymOutClosed`,
+    `asymDomHallFlowCert_lexProduct`, `asymDomTransshipment_of_lexProduct`,
+    `indepBlowup_preserves_girth`, `unweighted_iff_realWeighted_oriented_and_asymDom`),
+    Bang-Jensen–Huang quasi-transitive modular decomposition & unconditional closure
+    (`esymComp_isModule`, `esymQuotient_isSemicomplete`,
+    `stronglyConnected_quasiTransitive_esym_disconnected`, `quasiTransitive_asymDomTransshipment`),
+    asymmetric degree-`≤ 1` closures (`maxOutDeg_asym_le_one_asymDomTransshipment`,
+    `maxInDeg_asym_le_one_asymDomTransshipment`), `n = 4` digon-symmetry polytope separation &
+    all-reflexive residual endomorphism (`n4_digonSym_polytope_disjoint`,
+    `allReflexive_residual_endomorphism_isExtPair`); tournament bilateral closures (`δ^+ ≤ 4`,
+    `|V| ≤ 10`, sink-arc cycle, locally out-sink & locally transitive:
+    `minOutDeg_arcCount_lowerBound`, `minOutDeg_le_four_singleVertex_T1_transshipment`,
+    `all_unweighted_tournaments_card_le_ten_transshipment`, `sinkArcCycle_weighted_transshipment`,
+    `locallyTransitive_implies_locallyOutSink`,
+    `locallyOutSink_and_locallyTransitive_weighted_transshipment`), `F_bad` girth-`≥ 5` &
+    regular-tournament product-block AM-GM (`fBad_girth_ge_five`,
+    `regular_tournament_fBad_degree_bounds`, `regular_tournament_productBlock_amgm`); self-dual
+    supply-demand balance, unconditional SCC-isolation, & exact three-shell transpose-weight
+    duality (`selfDual_supply_eq_demand`, `scc_isolation_of_selfDual_transshipment`,
+    `statementM_transpose_duality`); and the Skew-Cauchy operator Lyapunov identity & all-`N`
+    rank-1 regular-tournament Sylvester elimination (`skewCauchy_sylvester_lyapunov_identity`,
+    `regular_tournament_no_rankOne_sylvester_kernel`).
+90. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
     `HoleRotation`, `Coverage`, `CutFlow.MultiDigraph`, `DirectedConnectivity.CapDigraph`,
     `PlanarDuality.OrientedCombMap`, underlying `SimpleGraph`s, vertex-transitivity, and directed
     girth / `QFree`, plus the four-engine fusion proof of Alon–Tarsi (1992) Planar Bipartite
@@ -741,7 +770,7 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all eighty-eight purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all eighty-nine purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core

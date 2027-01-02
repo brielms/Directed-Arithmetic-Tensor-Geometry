@@ -14,6 +14,7 @@ import DATG.Targets.CH.IrregularFibersAndRecurrence
 import DATG.Targets.CH.DistanceChannelCriterion
 import DATG.Targets.CH.GlobalStructureAndSpectral
 import DATG.Targets.CH.BilateralClosureEngines
+import DATG.Targets.CH.UniversalTransshipmentClosures
 import DATG.Targets.ES
 import DATG.Targets.ES.RenormalizationClosures
 import DATG.Targets.ES.TotalBipartite
