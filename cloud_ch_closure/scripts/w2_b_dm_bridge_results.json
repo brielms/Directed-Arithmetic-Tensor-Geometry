@@ -1,0 +1,165 @@
+{
+  "pq_graphs": 125,
+  "non_pq_graphs": 0,
+  "total_roots": 444,
+  "lattice_failures": 0,
+  "bridge_failures": 0,
+  "uniq_min_failures": 0,
+  "counts": {
+    "FAIL|NON_SING(2)": 2,
+    "FAIL|NON_SING(3)": 21,
+    "FAIL|NON_SING(4)": 4,
+    "L0|DM_L2": 151,
+    "L0+|DM_L2": 109,
+    "L1|DM_L2": 115,
+    "L1|SING_IN_A": 42
+  },
+  "examples": {
+    "L1_BEATS_DM_L2": {
+      "n": 5,
+      "strict": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "B_r": [
+        [
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          1,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "root": 1,
+      "a_vec": [
+        0,
+        2,
+        3,
+        1,
+        1
+      ],
+      "ri": {
+        "a_i": 2,
+        "J_star": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "J_lt": [
+          0,
+          2,
+          3,
+          4
+        ],
+        "comp": [
+          1
+        ],
+        "is_singleton_DM": true,
+        "i_in_A_Jlt": true,
+        "DM_L2_fires": false,
+        "Ki_in_LJlt": true,
+        "ThmC_closes": true,
+        "num_closing_Js": 1,
+        "min_closing_J": [
+          0,
+          2,
+          3,
+          4
+        ],
+        "unique_min_is_Jlt": true,
+        "bridge_match": true
+      },
+      "tight_sets": [
+        [],
+        [
+          0
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          0,
+          3,
+          4
+        ],
+        [
+          0,
+          2,
+          3,
+          4
+        ],
+        [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      ]
+    }
+  }
+}

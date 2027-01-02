@@ -1,0 +1,532 @@
+{
+  "ce5": {
+    "n": 5,
+    "K": 3,
+    "w": [
+      2,
+      3,
+      4,
+      5,
+      8
+    ],
+    "A": [
+      [
+        1,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        0,
+        1,
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        1
+      ]
+    ],
+    "z": {
+      "0,2": "1/3",
+      "0,3": "1/3",
+      "0,4": "1/3",
+      "1,0": "1",
+      "1,4": "1/3",
+      "2,4": "1/3",
+      "3,0": "1",
+      "3,1": "1",
+      "4,0": "2/3",
+      "4,1": "1",
+      "4,3": "1"
+    },
+    "vals": [
+      "1/3",
+      "1/3",
+      "2/3",
+      "1/3",
+      "1/3"
+    ],
+    "digons": 2,
+    "digon_list": [
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ]
+    ]
+  },
+  "ce5_min_by_K": [
+    {
+      "K": 2,
+      "status": "OPTIMAL",
+      "w": [
+        4,
+        5,
+        6,
+        7,
+        9
+      ],
+      "sum_w": 31,
+      "z": {
+        "0,2": "1/2",
+        "0,3": "1/2",
+        "0,4": "1/2",
+        "1,0": "1",
+        "1,4": "1/2",
+        "2,4": "1/2",
+        "3,0": "1",
+        "3,1": "1",
+        "4,0": "1",
+        "4,1": "1",
+        "4,3": "1"
+      },
+      "vals": [
+        "1/2",
+        "1/2",
+        "1/2",
+        "1/2",
+        "1"
+      ]
+    },
+    {
+      "K": 3,
+      "status": "OPTIMAL",
+      "w": [
+        2,
+        3,
+        4,
+        5,
+        7
+      ],
+      "sum_w": 21,
+      "z": {
+        "0,2": "1/3",
+        "0,3": "1/3",
+        "0,4": "1/3",
+        "1,0": "1",
+        "1,4": "1/3",
+        "2,4": "1/3",
+        "3,0": "1",
+        "3,1": "1",
+        "4,0": "2/3",
+        "4,1": "1",
+        "4,3": "1"
+      },
+      "vals": [
+        "1/3",
+        "1/3",
+        "1/3",
+        "2/3",
+        "1/3"
+      ]
+    },
+    {
+      "K": 4,
+      "status": "OPTIMAL",
+      "w": [
+        2,
+        3,
+        4,
+        5,
+        7
+      ],
+      "sum_w": 21,
+      "z": {
+        "0,2": "1/4",
+        "0,3": "1/4",
+        "0,4": "1/4",
+        "1,0": "3/4",
+        "1,4": "1/4",
+        "2,4": "1/4",
+        "3,0": "3/4",
+        "3,1": "3/4",
+        "4,0": "3/4",
+        "4,1": "3/4",
+        "4,3": "3/4"
+      },
+      "vals": [
+        "1/4",
+        "1/4",
+        "1/4",
+        "1/2",
+        "3/4"
+      ]
+    },
+    {
+      "K": 5,
+      "status": "OPTIMAL",
+      "w": [
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "sum_w": 16,
+      "z": {
+        "0,2": "1/5",
+        "0,3": "1/5",
+        "0,4": "1/5",
+        "1,0": "1",
+        "1,4": "1/5",
+        "2,4": "1/5",
+        "3,0": "3/5",
+        "3,1": "1",
+        "4,0": "1",
+        "4,1": "1",
+        "4,3": "4/5"
+      },
+      "vals": [
+        "1/5",
+        "1/5",
+        "1/5",
+        "2/5",
+        "1/5"
+      ]
+    }
+  ],
+  "ce5_sparse": [],
+  "n5_separations": [
+    {
+      "label": "n5_K2_w23458_arb",
+      "status": "INFEASIBLE",
+      "sec": 0.1,
+      "hit": null
+    },
+    {
+      "label": "n5_K3_w23458_oriented",
+      "status": "INFEASIBLE",
+      "sec": 0.12,
+      "hit": null
+    },
+    {
+      "label": "n5_K3_w23458_ageb",
+      "status": "INFEASIBLE",
+      "sec": 0.06,
+      "hit": null
+    },
+    {
+      "label": "n5_K3_w23458_dig1",
+      "status": "INFEASIBLE",
+      "sec": 0.25,
+      "hit": null
+    },
+    {
+      "label": "n5_K4_w23458_dig1",
+      "status": "INFEASIBLE",
+      "sec": 0.31,
+      "hit": null
+    },
+    {
+      "label": "n5_K2_w12347_arb",
+      "status": "INFEASIBLE",
+      "sec": 0.07,
+      "hit": null
+    },
+    {
+      "label": "n5_K3_w12347_arb",
+      "status": "INFEASIBLE",
+      "sec": 0.11,
+      "hit": null
+    },
+    {
+      "label": "n5_K2_w23568_arb",
+      "status": "INFEASIBLE",
+      "sec": 0.09,
+      "hit": null
+    },
+    {
+      "label": "n5_K3_w11111_arb",
+      "status": "INFEASIBLE",
+      "sec": 0.11,
+      "hit": null
+    }
+  ],
+  "n4_cpsat": [
+    {
+      "wlabel": "unif",
+      "w": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "K": 2,
+      "status": "INFEASIBLE",
+      "sec": 0.01,
+      "hit": null
+    },
+    {
+      "wlabel": "unif",
+      "w": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "K": 3,
+      "status": "INFEASIBLE",
+      "sec": 0.01,
+      "hit": null
+    },
+    {
+      "wlabel": "unif",
+      "w": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "K": 4,
+      "status": "INFEASIBLE",
+      "sec": 0.01,
+      "hit": null
+    },
+    {
+      "wlabel": "unif",
+      "w": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "K": 5,
+      "status": "INFEASIBLE",
+      "sec": 0.01,
+      "hit": null
+    },
+    {
+      "wlabel": "lin",
+      "w": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "K": 2,
+      "status": "INFEASIBLE",
+      "sec": 0.01,
+      "hit": null
+    },
+    {
+      "wlabel": "lin",
+      "w": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "K": 3,
+      "status": "INFEASIBLE",
+      "sec": 0.01,
+      "hit": null
+    },
+    {
+      "wlabel": "lin",
+      "w": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "K": 4,
+      "status": "INFEASIBLE",
+      "sec": 0.01,
+      "hit": null
+    },
+    {
+      "wlabel": "lin",
+      "w": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "K": 5,
+      "status": "INFEASIBLE",
+      "sec": 0.01,
+      "hit": null
+    },
+    {
+      "wlabel": "ce5like",
+      "w": [
+        2,
+        3,
+        4,
+        7
+      ],
+      "K": 2,
+      "status": "INFEASIBLE",
+      "sec": 0.01,
+      "hit": null
+    },
+    {
+      "wlabel": "ce5like",
+      "w": [
+        2,
+        3,
+        4,
+        7
+      ],
+      "K": 3,
+      "status": "INFEASIBLE",
+      "sec": 0.01,
+      "hit": null
+    },
+    {
+      "wlabel": "ce5like",
+      "w": [
+        2,
+        3,
+        4,
+        7
+      ],
+      "K": 4,
+      "status": "INFEASIBLE",
+      "sec": 0.01,
+      "hit": null
+    },
+    {
+      "wlabel": "ce5like",
+      "w": [
+        2,
+        3,
+        4,
+        7
+      ],
+      "K": 5,
+      "status": "INFEASIBLE",
+      "sec": 0.01,
+      "hit": null
+    },
+    {
+      "wlabel": "skew",
+      "w": [
+        1,
+        3,
+        5,
+        9
+      ],
+      "K": 2,
+      "status": "INFEASIBLE",
+      "sec": 0.01,
+      "hit": null
+    },
+    {
+      "wlabel": "skew",
+      "w": [
+        1,
+        3,
+        5,
+        9
+      ],
+      "K": 3,
+      "status": "INFEASIBLE",
+      "sec": 0.01,
+      "hit": null
+    },
+    {
+      "wlabel": "skew",
+      "w": [
+        1,
+        3,
+        5,
+        9
+      ],
+      "K": 4,
+      "status": "INFEASIBLE",
+      "sec": 0.01,
+      "hit": null
+    },
+    {
+      "wlabel": "skew",
+      "w": [
+        1,
+        3,
+        5,
+        9
+      ],
+      "K": 5,
+      "status": "INFEASIBLE",
+      "sec": 0.01,
+      "hit": null
+    },
+    {
+      "wlabel": "geom",
+      "w": [
+        1,
+        2,
+        4,
+        8
+      ],
+      "K": 2,
+      "status": "INFEASIBLE",
+      "sec": 0.01,
+      "hit": null
+    },
+    {
+      "wlabel": "geom",
+      "w": [
+        1,
+        2,
+        4,
+        8
+      ],
+      "K": 3,
+      "status": "INFEASIBLE",
+      "sec": 0.01,
+      "hit": null
+    },
+    {
+      "wlabel": "geom",
+      "w": [
+        1,
+        2,
+        4,
+        8
+      ],
+      "K": 4,
+      "status": "INFEASIBLE",
+      "sec": 0.01,
+      "hit": null
+    },
+    {
+      "wlabel": "geom",
+      "w": [
+        1,
+        2,
+        4,
+        8
+      ],
+      "K": 5,
+      "status": "INFEASIBLE",
+      "sec": 0.01,
+      "hit": null
+    }
+  ],
+  "n4_exhaustive_graphs": 15,
+  "n4_exhaustive_hits": 0
+}

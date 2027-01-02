@@ -1,0 +1,114 @@
+{
+  "I__general_z": {
+    "exact_row_eq": true,
+    "row_ge_base": true,
+    "min_row_eq": true,
+    "asym_dom_preserved": true,
+    "oriented_preserved": true,
+    "c3free_preserved": true,
+    "tourn_preserved": false,
+    "diff_examples": []
+  },
+  "I__A_asym_dom_z0": {
+    "exact_row_eq": true,
+    "row_ge_base": true,
+    "min_row_eq": true,
+    "asym_dom_preserved": true,
+    "oriented_preserved": true,
+    "c3free_preserved": true,
+    "tourn_preserved": false,
+    "diff_examples": []
+  },
+  "I__A_asym_dom_z1": {
+    "exact_row_eq": true,
+    "row_ge_base": true,
+    "min_row_eq": true,
+    "asym_dom_preserved": true,
+    "oriented_preserved": true,
+    "c3free_preserved": true,
+    "tourn_preserved": false,
+    "diff_examples": []
+  },
+  "T__general_z": {
+    "exact_row_eq": true,
+    "row_ge_base": true,
+    "min_row_eq": true,
+    "asym_dom_preserved": true,
+    "oriented_preserved": true,
+    "c3free_preserved": false,
+    "tourn_preserved": true,
+    "diff_examples": []
+  },
+  "T__A_asym_dom_z0": {
+    "exact_row_eq": true,
+    "row_ge_base": true,
+    "min_row_eq": true,
+    "asym_dom_preserved": false,
+    "oriented_preserved": true,
+    "c3free_preserved": false,
+    "tourn_preserved": true,
+    "diff_examples": []
+  },
+  "T__A_asym_dom_z1": {
+    "exact_row_eq": false,
+    "row_ge_base": true,
+    "min_row_eq": true,
+    "asym_dom_preserved": true,
+    "oriented_preserved": true,
+    "c3free_preserved": true,
+    "tourn_preserved": true,
+    "diff_examples": [
+      [
+        "C3_tourn",
+        0,
+        0,
+        2,
+        "1"
+      ],
+      [
+        "C3_tourn",
+        2,
+        0,
+        2,
+        "1"
+      ],
+      [
+        "C4_orient_F",
+        0,
+        0,
+        3,
+        "2"
+      ]
+    ]
+  },
+  "K__general_z": {
+    "exact_row_eq": true,
+    "row_ge_base": true,
+    "min_row_eq": true,
+    "asym_dom_preserved": true,
+    "oriented_preserved": false,
+    "c3free_preserved": false,
+    "tourn_preserved": false,
+    "diff_examples": []
+  },
+  "K__A_asym_dom_z0": {
+    "exact_row_eq": true,
+    "row_ge_base": true,
+    "min_row_eq": true,
+    "asym_dom_preserved": true,
+    "oriented_preserved": false,
+    "c3free_preserved": false,
+    "tourn_preserved": false,
+    "diff_examples": []
+  },
+  "K__A_asym_dom_z1": {
+    "exact_row_eq": true,
+    "row_ge_base": true,
+    "min_row_eq": true,
+    "asym_dom_preserved": true,
+    "oriented_preserved": false,
+    "c3free_preserved": false,
+    "tourn_preserved": false,
+    "diff_examples": []
+  }
+}

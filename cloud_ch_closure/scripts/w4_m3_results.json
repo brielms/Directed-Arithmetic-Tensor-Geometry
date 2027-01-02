@@ -1,0 +1,126 @@
+{
+  "mission": "W4-M3",
+  "target": "Weak Self-Duality (Weak-SD) & Exact Cross-Bridge to Hall-Circ",
+  "overall_verdict": "WEAK-SD DECISIVELY REFUTED ACROSS ALL FOUR REGIMES (q = 3 and all q >= 3), EVEN WITH Hall-Circ = True; SCC-ISOLATION THEOREM PROVED; EXACT 2-WAY INDEPENDENCE BETWEEN w/W in P_univ(A, w) AND Hall-Circ(A, w) PROVED.",
+  "regimes": {
+    "regime_1_general_weak": {
+      "verdict": "REFUTED",
+      "min_n": 5,
+      "unweighted": true,
+      "witness": "C4_src01",
+      "edges": [[0, 1], [1, 2], [2, 3], [3, 0], [4, 0], [4, 1]],
+      "w": [1, 1, 1, 1, 1],
+      "M3_w": [0, 0, 0, 0, 2],
+      "P_univ_max_weighted_sum": 2,
+      "statement_M_max_weighted_sum": 1,
+      "hall_circ": false,
+      "hall_circ_deficit": 1,
+      "repair_p": [1, 1, 1, 1, 0]
+    },
+    "regime_2_and_3_sc_doubly_weak_all_q": {
+      "verdict": "REFUTED_ALL_Q",
+      "exact_minimal_order": "n = q + 2 (all q >= 3)",
+      "family": "G_{q+2} = C_{q+1}[1^q, T_2], w = [2^q, 1, 1]",
+      "certified_q_values": [3, 4, 5, 6, 7],
+      "q3_witness": {
+        "name": "A5_2 = C_4[1,1,T_2,1]",
+        "n": 5,
+        "edges": [[0, 1], [1, 2], [1, 4], [2, 3], [2, 4], [3, 0], [4, 3]],
+        "w": [2, 2, 1, 2, 1],
+        "M3_w": [0, 0, 2, 0, 0],
+        "M3T_w": [0, 0, 0, 0, 2],
+        "hall_circ": true,
+        "one_arc_univ_witness": [[2, 4]],
+        "P_univ_max_weighted_sum": 1,
+        "statement_M_max_weighted_sum": 1,
+        "statement_M_witness_U": [],
+        "repair_p": [1, 1, 0, 1, 1]
+      },
+      "q4_witness": {
+        "name": "C_5[1,1,1,T_2,1]",
+        "n": 6,
+        "girth": 5,
+        "edges": [[0, 1], [1, 2], [2, 3], [2, 5], [3, 5], [3, 4], [5, 4], [4, 0]],
+        "w": [2, 2, 2, 1, 2, 1],
+        "M4_w": [0, 0, 0, 3, 0, 0],
+        "M4T_w": [0, 0, 0, 0, 0, 3],
+        "hall_circ": true,
+        "one_arc_univ_witness": [[3, 5]],
+        "P_univ_max_weighted_sum": 1,
+        "repair_p": [1, 1, 1, 0, 1, 1]
+      }
+    },
+    "regime_3_prime_sc_doubly_weak": {
+      "verdict": "REFUTED",
+      "min_prime_n": 6,
+      "witness": "A6_54",
+      "edges": [[0, 1], [0, 5], [1, 2], [1, 5], [2, 3], [2, 4], [3, 0], [4, 3], [5, 2], [5, 4]],
+      "w": [3, 1, 2, 3, 1, 2],
+      "M3_w": [0, 1, 2, 0, 0, 0],
+      "M3T_w": [0, 0, 0, 0, 1, 2],
+      "hall_circ": true,
+      "P_univ_max_weighted_sum": 3,
+      "statement_M_max_weighted_sum": 3,
+      "repair_p_options": [[0, 0, 0, 0, 0, 1], [1, 0, 0, 1, 1, 1]]
+    },
+    "regime_4a_tight_singleton_weak_M3_eq_0": {
+      "verdict": "REFUTED_BOTH_NON_SC_AND_PRIME_SC",
+      "non_sc_unweighted_separation": {
+        "name": "C4_src0",
+        "n": 5,
+        "edges": [[0, 1], [1, 2], [2, 3], [3, 0], [4, 0]],
+        "w": [1, 1, 1, 1, 1],
+        "M3_w": [0, 0, 0, 0, 0],
+        "hall_circ": false,
+        "P_univ_ok": false,
+        "P_univ_max_weighted_sum": 1,
+        "statement_M_ok": true,
+        "statement_M_max_weighted_sum": 0
+      },
+      "prime_sc_witness": {
+        "name": "A6_31",
+        "n": 6,
+        "prime": true,
+        "sc": true,
+        "edges": [[0, 1], [1, 2], [2, 3], [2, 4], [3, 0], [3, 5], [4, 3], [4, 5], [5, 1]],
+        "w": [2, 4, 4, 3, 1, 2],
+        "M3_w": [0, 0, 0, 0, 0, 0],
+        "M3T_w": [-3, 0, 0, 2, 0, 0],
+        "wT_M3_w": 0,
+        "wT_M3T_w": 0,
+        "hall_circ": true,
+        "one_arc_univ_witness": [[4, 3]],
+        "P_univ_max_weighted_sum": 1,
+        "one_arc_M_witness": [[4, 0]],
+        "statement_M_max_weighted_sum": 1,
+        "repair_p": [1, 1, 1, 1, 0, 0]
+      }
+    }
+  },
+  "hall_circ_bridge": {
+    "scc_isolation_theorem": "PROVED (5 lines, all reflexive A with or without digons, all w > 0): w/W in P_univ(A, w) => every weakly connected component of A is strongly connected (zero cross-SCC arcs). Fails for Statement (M) on C4_src0.",
+    "P_univ_implies_hall_circ": {
+      "verdict": "FALSE",
+      "oriented_min_witness": {"name": "C_3", "n": 3, "w": [2, 1, 1], "hall_circ_deficit": 1, "bad_Z": [0]},
+      "unweighted_sc_c3free_min_witness": {"name": "A5_1 = C_4[1,1,I_2,1]", "n": 5, "w": [1, 1, 1, 1, 1], "hall_circ_deficit": 1, "bad_Z": [2, 4]},
+      "prime_sc_c3free_min_witness": {"name": "G6_bip", "n": 6, "w": [1, 1, 1, 2, 2, 2], "hall_circ_deficit": 3, "bad_Z": [3, 4, 5]}
+    },
+    "hall_circ_implies_P_univ_or_M": {
+      "verdict": "FALSE",
+      "oriented_min_witness": {"name": "A4_hc", "n": 4, "w": [1, 1, 1, 1], "P_univ_max": 1},
+      "unweighted_sc_c3free_min_witness": {"name": "A5_2", "n": 5, "w": [1, 1, 1, 1, 1], "P_univ_max": 1, "M_max": 1},
+      "prime_unweighted_witnesses": [
+        {"name": "G8_marc", "n": 8, "P_univ_max": 2, "M_max": 2},
+        {"name": "G_9", "n": 9, "P_univ_max": 7, "M_max": 7},
+        {"name": "G10_g5_eb", "n": 10, "girth": 5, "P_univ_max": 4, "M_max": 1}
+      ],
+      "contrast": {"name": "G7_unw_eb", "n": 7, "w": [1, 1, 1, 1, 1, 1, 1], "hall_circ": true, "P_univ_ok": true, "M_ok": true, "M_max": -1}
+    },
+    "weak_and_sc_implies_hall_circ_empirical": "0 counterexamples across all 80 SC C_3-free n <= 6, 95 SC n = 7, and 96 SC q = 2 hosts; however, Weak-SD already fails on Hall-Circ-satisfying weak hosts (A5_2, A6_54, A6_31, G_{q+2})."
+  },
+  "verifier": {
+    "path": "cloud_ch_closure/scripts/w4_m3_verify_exact.py",
+    "ast_nodes": 9353,
+    "audit_status": "AST PASS & RUN PASS (0 floats, 0 `/`, stdlib-only, exit 0, 0 warnings, 0 __pycache__)"
+  }
+}

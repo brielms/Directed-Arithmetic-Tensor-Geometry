@@ -1,0 +1,203 @@
+{
+  "nonabelian_cayley": [
+    {
+      "group": "D_5",
+      "n": 10,
+      "mode": "oriented",
+      "tested": 4,
+      "max_v": -0.0,
+      "max_ageb": -0.0,
+      "hits": 0
+    },
+    {
+      "group": "D_5",
+      "n": 10,
+      "mode": "digon",
+      "tested": 4,
+      "max_v": -0.0,
+      "max_ageb": -0.0,
+      "hits": 0
+    },
+    {
+      "group": "D_6",
+      "n": 12,
+      "mode": "oriented",
+      "tested": 4,
+      "max_v": -0.0,
+      "max_ageb": -0.0,
+      "hits": 0
+    },
+    {
+      "group": "D_6",
+      "n": 12,
+      "mode": "digon",
+      "tested": 4,
+      "max_v": -0.0,
+      "max_ageb": -0.0,
+      "hits": 0
+    },
+    {
+      "group": "D_7",
+      "n": 14,
+      "mode": "oriented",
+      "tested": 4,
+      "max_v": -0.0,
+      "max_ageb": -0.0,
+      "hits": 0
+    },
+    {
+      "group": "D_7",
+      "n": 14,
+      "mode": "digon",
+      "tested": 4,
+      "max_v": -0.0,
+      "max_ageb": -0.0,
+      "hits": 0
+    },
+    {
+      "group": "D_8",
+      "n": 16,
+      "mode": "oriented",
+      "tested": 4,
+      "max_v": -0.0,
+      "max_ageb": -0.0,
+      "hits": 0
+    },
+    {
+      "group": "D_8",
+      "n": 16,
+      "mode": "digon",
+      "tested": 4,
+      "max_v": -0.0,
+      "max_ageb": -0.0,
+      "hits": 0
+    },
+    {
+      "group": "A_4",
+      "n": 12,
+      "mode": "oriented",
+      "tested": 4,
+      "max_v": -0.0,
+      "max_ageb": -0.0,
+      "hits": 0
+    },
+    {
+      "group": "A_4",
+      "n": 12,
+      "mode": "digon",
+      "tested": 4,
+      "max_v": -0.0,
+      "max_ageb": -0.0,
+      "hits": 0
+    },
+    {
+      "group": "Z7_semi_Z3",
+      "n": 21,
+      "mode": "oriented",
+      "tested": 4,
+      "max_v": -0.0,
+      "max_ageb": -0.0,
+      "hits": 0
+    },
+    {
+      "group": "Z7_semi_Z3",
+      "n": 21,
+      "mode": "digon",
+      "tested": 4,
+      "max_v": -0.0,
+      "max_ageb": -0.0,
+      "hits": 0
+    },
+    {
+      "group": "S_4",
+      "n": 24,
+      "mode": "oriented",
+      "tested": 4,
+      "max_v": -0.0,
+      "max_ageb": -0.0,
+      "hits": 0
+    },
+    {
+      "group": "S_4",
+      "n": 24,
+      "mode": "digon",
+      "tested": 4,
+      "max_v": -0.0,
+      "max_ageb": -0.0,
+      "hits": 0
+    },
+    {
+      "group": "SL2_F3",
+      "n": 24,
+      "mode": "oriented",
+      "tested": 4,
+      "max_v": -0.0,
+      "max_ageb": -0.0,
+      "hits": 0
+    },
+    {
+      "group": "SL2_F3",
+      "n": 24,
+      "mode": "digon",
+      "tested": 4,
+      "max_v": -0.0,
+      "max_ageb": -0.0,
+      "hits": 0
+    }
+  ],
+  "circulants": [
+    {
+      "name": "C8(1,7,2,3)",
+      "n": 8,
+      "max_v": -0.0,
+      "max_ageb": -0.0
+    },
+    {
+      "name": "C8(1,2,3,5)",
+      "n": 8,
+      "max_v": -0.0,
+      "max_ageb": -0.0
+    },
+    {
+      "name": "C10(1,9,2,3,4)",
+      "n": 10,
+      "max_v": -0.0,
+      "max_ageb": -0.0
+    },
+    {
+      "name": "C12(1,11,2,3,5)",
+      "n": 12,
+      "max_v": -0.0,
+      "max_ageb": -0.0
+    },
+    {
+      "name": "C14(1,13,2,3,5,6)",
+      "n": 14,
+      "max_v": -0.0,
+      "max_ageb": -0.0
+    },
+    {
+      "name": "C16(1,15,2,3,5,7)",
+      "n": 16,
+      "max_v": -0.0,
+      "max_ageb": -0.0
+    }
+  ],
+  "random_sweep": {
+    "oriented_c3": {
+      "tested": 120,
+      "max_v": -0.0,
+      "hits": 0,
+      "max_ageb": -0.0,
+      "hits_ageb": 0
+    },
+    "digon_rich": {
+      "tested": 120,
+      "max_v": -0.0,
+      "hits": 0,
+      "max_ageb": -0.017129323254452752,
+      "hits_ageb": 0
+    }
+  },
+  "hits": []
+}
