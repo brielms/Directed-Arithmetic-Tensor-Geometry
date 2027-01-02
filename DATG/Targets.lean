@@ -12,6 +12,8 @@ import DATG.Targets.CH.DenseBridgeRigidity
 import DATG.Targets.CH.SecondSubdiagonalOutModules
 import DATG.Targets.CH.IrregularFibersAndRecurrence
 import DATG.Targets.CH.DistanceChannelCriterion
+import DATG.Targets.CH.GlobalStructureAndSpectral
+import DATG.Targets.CH.BilateralClosureEngines
 import DATG.Targets.ES
 import DATG.Targets.ES.RenormalizationClosures
 import DATG.Targets.ES.TotalBipartite
@@ -84,6 +86,7 @@ import DATG.Targets.BT.K4TriangleFreeMiracle
 import DATG.Targets.BT.K4Rotation
 import DATG.Targets.BT.K4BoundedDamage
 import DATG.Targets.BT.K4GirthSixCollapse
+import DATG.Targets.BT.K4EmbeddedAndGirthSix
 
 /-!
 # DATG.Targets — Extensible Registry of Target Problems & Domains

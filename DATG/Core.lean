@@ -83,12 +83,16 @@ import DATG.Core.EndpointAssignment
 import DATG.Core.ArcDomRepair
 import DATG.Core.SelectedCycleRotation
 import DATG.Core.IntersectingTriangles
+import DATG.Core.TropicalFeasibility
+import DATG.Core.QuantileTransport
+import DATG.Core.BilateralPolarization
+import DATG.Core.HallCirculationAndTransport
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (83 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (87 Purified Engines + Bridges)
 
-Unified root aggregator importing all eighty-three maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all eighty-seven maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic`, `EndpointAssignment` + `ArcDomRepair`, the `FourRegArcDomCert*` pure-GMP
 certificate suite, and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
@@ -659,7 +663,51 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     `exists_two_vertex_triangle_transversal_of_intersecting`), exact 4-way classification at
     `τ_Δ = 2` (`intersecting_tau_two_four_way_classification`), and Paley-7 Fano-subfamily
     sharpness control (`paley7_fano_subfamily_control`).
-84. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
+84. `DATG.Core.TropicalFeasibility`: Two-sided max-plus tropical linear feasibility (`WithBot K`,
+    `satisfiesTropical_iff_sup_le_sup`), exact min-player dual certificate soundness
+    (`tropical_dual_sound`, `tropical_dual_empty_support`), Karp cycle-mean bridge
+    (`tropical_dual_of_cycleMean_ge`), general `r`-path tropical swap hierarchy `T^(r)(H)` &
+    completeness at `r = g - 1` (`swap_base_localization`, `swap_top_level_completeness_iff`),
+    convex QP KKT & zero-radical rotated-SOC perspective equivalence (`convexQP_kkt_lower_bound`,
+    `rotatedSOC_perspective_iff`), static Bregman PSD certificate (`bregman_psd_implies_quad_le_one`),
+    and exact parameter-free adaptive Kemeny–Snell Bregman SOS equivalence
+    (`kemeny_snell_bregman_sos_identity`, `kemeny_snell_bregman_psd_iff`).
+85. `DATG.Core.QuantileTransport`: Finite weighted piecewise-linear quantile area `P(q)` &
+    non-edge deficit `h` (`stepPosArea`, `stepQuantileArea`, `digraphQuantileArea`), fiber
+    telescoping & tie-invariance, global sorting optimality (`stepQuantileArea_sorted_le`),
+    Universal Quantile-Mean Area Theorem (`digraphQuantileArea_le_mean_sq_div_two`, `P ≤ d̄²/2`)
+    with density-`≤ 1/3`, Mantel/shortcut-free (`8 P ≤ 3 h`), and weighted `K₄`-free corollaries,
+    lexicographic blowup deficit identity & quantile subadditivity (`nonEdgeDeficit_lex_eq`,
+    `digraphQuantileArea_lex_le_block_order`, `digraphQuantileArea_lex_dag_le_sum`), and unequal-
+    fiber cycle blowups `C_m[T_w]` (`fourCycleBlowup_three_P_le_h`, exact strict-positive equality
+    rigidity `fourCycleBlowup_three_P_eq_h_iff`, and `fiveCycleOrMoreBlowup_three_P_le_h`).
+86. `DATG.Core.BilateralPolarization`: All-`q` two-copy cross-compatible lattice, residual
+    self-map & submodular potential (`crossCompatible_inf_sup`, `crossCompatible_phi_submodular`,
+    `crossCompatible_residual_selfMap`, `crossRes_tight_rows`), half-integral threshold rounding &
+    conflict-price optimality (`fractional_min_half_crossCompatible`,
+    `admissible_fractional_opt_iff_upward_downward`, `crossCompatible_of_priceCertificateQ`),
+    canonical extreme minimizers & conflict-cycle bypass necessity (`exists_canonical_extreme_minimizers`,
+    `conflict_cycle_zero_interference`, `conflict_cycle_bypass_necessity`), weight-independent
+    Kleene–Galois least fixed point & dual rooted residual (`kleeneGalois_lfp`, `dualKleene_rooted`),
+    and the bilateral zero-sum game, comonotonic nested-flag Jensen dominance, & four-relation
+    duality (`binaryBilateralPayoff`, `bilateralPayoff_eq_binary`, `comonotonic_nested_flag_exact`,
+    `comonotonic_jensen_dominance`, `mem_bilateralDual_iff_binary`,
+    `unnested_four_relation_iff_nested_flag`).
+87. `DATG.Core.HallCirculationAndTransport`: All-`q` weighted-Hall circulation & shifted
+    absorption expansion (`scc_hereditary_weakness`, `non_sc_hall_circ_counterexample`,
+    `universal_absorption_law`, `singleton_hall_circ_lower_bound`,
+    `stationary_markov_hall_circ_of_singleton_weak`, `shifted_absorption_expansion_all_q`,
+    `q2_hall_circ_unconditional`), arbitrary-height cyclic layered forward mass & internal-closure
+    reduction (`arbitrary_height_forward_nonempty`, `arbitrary_height_layered_forward_mass`,
+    `q2_arbitrary_height_unconditional`, `arbitrary_height_internal_closure_reduction`), all-`q`
+    all-`l` Markov-transport conflict prices (`general_forward_mass_lemma`,
+    `all_q_all_l_markov_transport_prices`), circular-labelling super-orbits & coordinatewise
+    directed-cut obstruction (`superOrbit_const_multiplicity`, `superOrbit_of_circular_labelling`,
+    `coordinatewise_cut_obstruction`), bipartite circulation impossibility
+    (`bipartite_eulerian_marginals_balanced`, `h2m_bipartite_circulation_impossibility`,
+    `g6_bip_refutes_euler_support`), and weighted spectral-trace `C_3`-free identity
+    (`weighted_spectral_trace_c3_free`, `weighted_spectral_sum_c3_free`).
+88. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
     `HoleRotation`, `Coverage`, `CutFlow.MultiDigraph`, `DirectedConnectivity.CapDigraph`,
     `PlanarDuality.OrientedCombMap`, underlying `SimpleGraph`s, vertex-transitivity, and directed
     girth / `QFree`, plus the four-engine fusion proof of Alon–Tarsi (1992) Planar Bipartite
@@ -668,7 +716,7 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all eighty-three purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all eighty-seven purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core
