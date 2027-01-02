@@ -1,7 +1,7 @@
-# Lean 4.35.0 Kernel-Verification Manifest — Wave-1 + Wave-2 + Wave-3 (`cloud_ch_closure/lean/`)
+# Lean 4.35.0 Kernel-Verification Manifest — Waves 1 + 2 + 3 + 4 (`cloud_ch_closure/lean/`)
 
 - **Lean Toolchain:** `leanprover/lean4:v4.35.0`
-- **Mathlib Revision:** `56a005855ea17e0b0958f73ec801ae140b0a1679` (pure Mathlib imports only; zero modifications to `DATG/`, `studies/`, or `lakefile.toml`)
+- **Mathlib Revision:** `56a005855ea17e0b0958f73ec801ae140b0a1679` (pure `Mathlib.*` imports only; zero modifications to `DATG/`, `studies/`, or `lakefile.toml`)
 - **Exact Verification Command (independently run on every file by coordinator):**
   ```bash
   lake env lean -Dweak.linter.mathlibStandardSet=true -Dweak.linter.style.whitespace=true -DautoImplicit=false cloud_ch_closure/lean/<File>.lean
@@ -23,7 +23,11 @@
 | W2 | `CycleCirculationAndSymplecticChains.lean` | `1,328` | `19` | `5` | `11.3s` | `0` / `0` / `0` |
 | W3 | `HighGirthAndEulerCirculation.lean` | `2,215` | `24` | `9` | `20.4s` | `0` / `0` / `0` |
 | W3 | `UniversalCoupledCFZ.lean` | `3,783` | `37` | `9` | `25.2s` | `0` / `0` / `0` |
-| **ALL** | **TOTAL (`11` modules)** | **`24,194`** | **`278`** | — | — | **ALL 11 PASS (`0` / `0` / `0`)** |
+| W4 | `AsymDomUnivCFZ.lean` | `6,981` | `48` | `7` | `112.3s` | `0` / `0` / `0` |
+| W4 | `TournamentUnivCFZ.lean` | `4,804` | `30` | `7` | `38.0s` | `0` / `0` / `0` |
+| W4 | `NestedFlagBCCTAndCycles.lean` | `3,535` | `23` | `6` | `29.8s` | `0` / `0` / `0` |
+| W4 | `WeakSelfDualityAndHallCirc.lean` | `3,909` | `30` | `4` | `33.9s` | `0` / `0` / `0` |
+| **ALL** | **TOTAL (`15` modules)** | **`43,423`** | **`409`** | — | — | **ALL 15 PASS (`0` / `0` / `0`)** |
 
 ## Per-Module Declaration & Axiom Audit
 
@@ -381,3 +385,162 @@
 | 35 | `UniversalCoupledCFZ.ce5Z_mem_Icc_and_compat` | `[propext, Classical.choice, Quot.sound]` |
 | 36 | `UniversalCoupledCFZ.ce5_rows_ge_half` | `[propext, Classical.choice, Quot.sound]` |
 | 37 | `UniversalCoupledCFZ.ce5_refutes_arbitrary_reflexive_universalCoupledCFZ` | `[propext, Classical.choice, Quot.sound]` |
+
+### `AsymDomUnivCFZ.lean` (`W4`, `6,981` lines, `48` audited declarations)
+- **Scope:** Wave-4 Proof Target 2(2): Exact AsymDomHallFlowCert dual, Exact Transpose-Weight Duality, 1-homogeneity, All-q Master Reduction (AsymDomUnivCFZ => Weighted SNC_q & CH(q) for ALL q >= 2); Unconditional All-Order Semicomplete Closure (Weighted Median Order + digon cancellation + one-sided sharpness REFL_N5_C1, SEMI_N6_C1, SEMI_N6_C2); A_asym-Out-Closed & Lexicographic Substitution reductions + Universal Independent-Set Blowup A[Delta_w] (unweighted <=> real-weighted for Oriented & A_asym-Dominated); Unconditional All-Order Quasi-Transitive Closure with arbitrary digons (Bang-Jensen-Huang); Unconditional All-Order Delta^+(A_asym) <= 1 & Delta^-(A_asym) <= 1 Closure; CE5 separation; Sharp n=4 Digon-Symmetrization P(A) cap P(A') = empty; All-Reflexive Residual Endomorphism
+- **Imports:** `Mathlib.Algebra.Order.Archimedean.Real.Basic`, `Mathlib.Data.Fin.VecNotation`, `Mathlib.Data.Fintype.BigOperators`, `Mathlib.Data.Fintype.Card`, `Mathlib.Data.Fintype.EquivFin`, `Mathlib.Logic.Relation`, `Mathlib.Tactic`
+
+| # | Audited Declaration | Verified Axioms (`#guard_msgs in #print axioms`) |
+|---:|---|---|
+| 1 | `AsymDomUnivCFZ.isAsymCovered_iff_b0` | `[propext, Classical.choice, Quot.sound]` |
+| 2 | `AsymDomUnivCFZ.univCFZRow_asymDom_eq` | `[propext, Classical.choice, Quot.sound]` |
+| 3 | `AsymDomUnivCFZ.univCFZRow_homog` | `[propext, Classical.choice, Quot.sound]` |
+| 4 | `AsymDomUnivCFZ.asymDomUnivCFZ_iff_homogCone` | `[propext, Classical.choice, Quot.sound]` |
+| 5 | `AsymDomUnivCFZ.asymDomHallFlowCert_implies_weighted_sum_le_zero` | `[propext, Classical.choice, Quot.sound]` |
+| 6 | `AsymDomUnivCFZ.asymDomHallFlowCert_implies_asymDomUnivCFZ` | `[propext, Classical.choice, Quot.sound]` |
+| 7 | `AsymDomUnivCFZ.asymDomHallFlowCert_transpose_duality` | `[propext, Classical.choice, Quot.sound]` |
+| 8 | `AsymDomUnivCFZ.asymDomUnivCFZ_implies_weighted_SNCq_alpha` | `[propext, Classical.choice, Quot.sound]` |
+| 9 | `AsymDomUnivCFZ.asymDomUnivCFZ_implies_weighted_SNCq_and_CHq` | `[propext, Classical.choice, Quot.sound]` |
+| 10 | `AsymDomUnivCFZ.asymDomUnivCFZ_implies_unweighted_CHq` | `[propext, Classical.choice, Quot.sound]` |
+| 11 | `AsymDomUnivCFZ.medianOrder_interval_asymmetry` | `[propext, Classical.choice, Quot.sound]` |
+| 12 | `AsymDomUnivCFZ.semicomplete_exists_asymCovered_ge_nonneg` | `[propext, Classical.choice, Quot.sound]` |
+| 13 | `AsymDomUnivCFZ.semicomplete_asymDomHallFlowCert_singleVertex` | `[propext, Classical.choice, Quot.sound]` |
+| 14 | `AsymDomUnivCFZ.semicomplete_asymDomUnivCFZ` | `[propext, Classical.choice, Quot.sound]` |
+| 15 | `AsymDomUnivCFZ.asymCoveredAt_eq_union_oneSided` | `[propext, Classical.choice, Quot.sound]` |
+| 16 | `AsymDomUnivCFZ.reflN5_refutes_C1` | `[propext, Classical.choice, Quot.sound]` |
+| 17 | `AsymDomUnivCFZ.semiN6_refutes_C1` | `[propext, Classical.choice, Quot.sound]` |
+| 18 | `AsymDomUnivCFZ.semiN6_refutes_C2` | `[propext, Classical.choice, Quot.sound]` |
+| 19 | `AsymDomUnivCFZ.univCFZRow_le_induced_of_asymOutClosed` | `[propext, Classical.choice, Quot.sound]` |
+| 20 | `AsymDomUnivCFZ.asymDomUnivCFZ_of_asymOutClosed` | `[propext, Classical.choice, Quot.sound]` |
+| 21 | `AsymDomUnivCFZ.asymDomUnivCFZ_of_asymSink` | `[propext, Classical.choice, Quot.sound]` |
+| 22 | `AsymDomUnivCFZ.asymDomUnivCFZ_of_symmetric` | `[propext, Classical.choice, Quot.sound]` |
+| 23 | `AsymDomUnivCFZ.asymDomUnivCFZ_of_acyclic_asym` | `[propext, Classical.choice, Quot.sound]` |
+| 24 | `AsymDomUnivCFZ.asymDomUnivCFZ_of_preorder` | `[propext, Classical.choice, Quot.sound]` |
+| 25 | `AsymDomUnivCFZ.asymDomUnivCFZ_of_lexProduct` | `[propext, Classical.choice, Quot.sound]` |
+| 26 | `AsymDomUnivCFZ.indepBlowup_preserves_oriented` | `none` |
+| 27 | `AsymDomUnivCFZ.indepBlowup_preserves_girth` | `none` |
+| 28 | `AsymDomUnivCFZ.indepBlowup_preserves_bipartite` | `none` |
+| 29 | `AsymDomUnivCFZ.indepBlowup_liftZ_isAsymDomZ` | `[propext, Classical.choice, Quot.sound]` |
+| 30 | `AsymDomUnivCFZ.indepBlowup_univCFZRow_eq` | `[propext, Classical.choice, Quot.sound]` |
+| 31 | `AsymDomUnivCFZ.unweighted_iff_realWeighted_asymDom_of_closed` | `[propext, Classical.choice, Quot.sound]` |
+| 32 | `AsymDomUnivCFZ.unweighted_iff_realWeighted_univCFZ_of_closed` | `[propext, Classical.choice, Quot.sound]` |
+| 33 | `AsymDomUnivCFZ.unweighted_iff_realWeighted_oriented_and_asymDom` | `[propext, Classical.choice, Quot.sound]` |
+| 34 | `AsymDomUnivCFZ.esymComp_isModule` | `[propext, Classical.choice, Quot.sound]` |
+| 35 | `AsymDomUnivCFZ.esymQuotient_isSemicomplete` | `[propext, Classical.choice, Quot.sound]` |
+| 36 | `AsymDomUnivCFZ.stronglyConnected_quasiTransitive_esym_disconnected` | `[propext, Classical.choice, Quot.sound]` |
+| 37 | `AsymDomUnivCFZ.quasiTransitive_asymDomHallFlowCert_singleVertex` | `[propext, Classical.choice, Quot.sound]` |
+| 38 | `AsymDomUnivCFZ.quasiTransitive_asymDomUnivCFZ` | `[propext, Classical.choice, Quot.sound]` |
+| 39 | `AsymDomUnivCFZ.maxOutDeg_asym_le_one_asymDomHallFlowCert_singleVertex` | `[propext, Classical.choice, Quot.sound]` |
+| 40 | `AsymDomUnivCFZ.maxOutDeg_asym_le_one_asymDomUnivCFZ` | `[propext, Classical.choice, Quot.sound]` |
+| 41 | `AsymDomUnivCFZ.maxInDeg_asym_le_one_asymDomHallFlowCert_singleVertex` | `[propext, Classical.choice, Quot.sound]` |
+| 42 | `AsymDomUnivCFZ.maxInDeg_asym_le_one_asymDomUnivCFZ` | `[propext, Classical.choice, Quot.sound]` |
+| 43 | `AsymDomUnivCFZ.maxInDeg_asym_le_one_dual_transpose` | `[propext, Classical.choice, Quot.sound]` |
+| 44 | `AsymDomUnivCFZ.ce5_asymDomHallFlowCert_v3` | `[propext, Classical.choice, Quot.sound]` |
+| 45 | `AsymDomUnivCFZ.ce5_separates_asymDom_from_fullUnivCFZ` | `[propext, Classical.choice, Quot.sound]` |
+| 46 | `AsymDomUnivCFZ.n3_digonSym_C3_intersects` | `[propext, Classical.choice, Quot.sound]` |
+| 47 | `AsymDomUnivCFZ.n4_digonSym_polytope_disjoint` | `[propext, Classical.choice, Quot.sound]` |
+| 48 | `AsymDomUnivCFZ.allReflexive_residual_endomorphism_isExtPair` | `[propext, Classical.choice, Quot.sound]` |
+
+### `TournamentUnivCFZ.lean` (`W4`, `4,804` lines, `30` audited declarations)
+- **Scope:** Wave-4 Proof Target 1: All-Order Unweighted delta^+(T) <= 4 Single-Vertex T1_only Closure (closing ALL n <= 10 unweighted tournaments unconditionally); All-Order Real-Weighted Sink-Arc Cycle & Locally Out-Sink / Locally Transitive Tournament Closure (weight-independent p); T-Transitively-Closed m=1 Closure & WeightedBCCT identities; F_good/F_bad girth >= 5 reduction, Regular-Tournament Product-Block AM-GM Super-Expansion, & Unweighted T11_reg 5-cycle Euler-factT2 closure vs unif T1/T2 failure; Complete Unweighted Fisher refutations (q_src on T_3/T_4, q_sink on T_9 = obs6[1^5, T_4]); Complete Blowup Equivalence & Obstruction Matrix across A[I_m], A[T_m], A[K_m]
+- **Imports:** `Mathlib.Algebra.Order.Archimedean.Real.Basic`, `Mathlib.Combinatorics.Hall.Finite`, `Mathlib.Data.Fin.VecNotation`, `Mathlib.Data.Fintype.BigOperators`, `Mathlib.Data.Fintype.Card`, `Mathlib.Data.Fintype.Pigeonhole`, `Mathlib.Tactic`
+
+| # | Audited Declaration | Verified Axioms (`#guard_msgs in #print axioms`) |
+|---:|---|---|
+| 1 | `TournamentUnivCFZ.hallFlowCert_implies_weighted_sum_le_zero` | `[propext, Classical.choice, Quot.sound]` |
+| 2 | `TournamentUnivCFZ.hallFlowCert_implies_universalCoupledCFZ` | `[propext, Classical.choice, Quot.sound]` |
+| 3 | `TournamentUnivCFZ.eulerFactT2Cert_to_hallFlowCert` | `[propext, Classical.choice, Quot.sound]` |
+| 4 | `TournamentUnivCFZ.minOutDeg_arcCount_lowerBound` | `[propext, Classical.choice, Quot.sound]` |
+| 5 | `TournamentUnivCFZ.minOutDeg_le_four_exists_t1_matching` | `[propext, Classical.choice, Quot.sound]` |
+| 6 | `TournamentUnivCFZ.minOutDeg_le_four_singleVertex_T1_univCFZ` | `[propext, Classical.choice, Quot.sound]` |
+| 7 | `TournamentUnivCFZ.all_unweighted_tournaments_card_le_ten_univCFZ` | `[propext, Classical.choice, Quot.sound]` |
+| 8 | `TournamentUnivCFZ.sinkArcCycle_weighted_univCFZ` | `[propext, Classical.choice, Quot.sound]` |
+| 9 | `TournamentUnivCFZ.locallyTransitive_implies_locallyOutSink` | `[propext, Classical.choice, Quot.sound]` |
+| 10 | `TournamentUnivCFZ.locallyOutSink_and_locallyTransitive_weighted_univCFZ` | `[propext, Classical.choice, Quot.sound]` |
+| 11 | `TournamentUnivCFZ.tTransClosed_secondOut_subset_covKB` | `[propext, Classical.choice, Quot.sound]` |
+| 12 | `TournamentUnivCFZ.cfzRow_eq_univCFZRow_indicator` | `[propext, Classical.choice, Quot.sound]` |
+| 13 | `TournamentUnivCFZ.tTransClosed_cfzRow_le_zero` | `[propext, Classical.choice, Quot.sound]` |
+| 14 | `TournamentUnivCFZ.pairEnergy_tournament_eq_sum_covK2` | `[propext, Classical.choice, Quot.sound]` |
+| 15 | `TournamentUnivCFZ.pairEnergy_transpose_tournament_eq_sum_covK1` | `[propext, Classical.choice, Quot.sound]` |
+| 16 | `TournamentUnivCFZ.pairEnergy_leftResidual_le_sum_covK2` | `[propext, Classical.choice, Quot.sound]` |
+| 17 | `TournamentUnivCFZ.fBad_girth_ge_five` | `[propext, Classical.choice, Quot.sound]` |
+| 18 | `TournamentUnivCFZ.regular_tournament_fBad_degree_bounds` | `[propext, Classical.choice, Quot.sound]` |
+| 19 | `TournamentUnivCFZ.regular_tournament_productBlock_amgm` | `[propext, Classical.choice, Quot.sound]` |
+| 20 | `TournamentUnivCFZ.t11Reg_unweighted_uniform_eulerFactT2_univCFZ` | `[propext, Classical.choice, Quot.sound]` |
+| 21 | `TournamentUnivCFZ.t11Reg_unweighted_uniform_T1_and_T2_fail` | `[propext, Classical.choice, Quot.sound]` |
+| 22 | `TournamentUnivCFZ.t3_and_t4SC_refute_fisherSrc` | `[propext, Classical.choice, Quot.sound]` |
+| 23 | `TournamentUnivCFZ.t9Obs_refutes_fisherSink` | `[propext, Classical.choice, Quot.sound]` |
+| 24 | `TournamentUnivCFZ.indepBlowup_row_eq_and_preserves` | `[propext, Classical.choice, Quot.sound]` |
+| 25 | `TournamentUnivCFZ.transBlowup_liftZeroZ_row_eq` | `[propext, Classical.choice, Quot.sound]` |
+| 26 | `TournamentUnivCFZ.transBlowup_liftOneZ_exact_shift` | `[propext, Classical.choice, Quot.sound]` |
+| 27 | `TournamentUnivCFZ.c4_transBlowup_liftOneZ_obstruction` | `[propext, Classical.choice, Quot.sound]` |
+| 28 | `TournamentUnivCFZ.digonCliqueBlowup_asymDom_row_eq` | `[propext, Classical.choice, Quot.sound]` |
+| 29 | `TournamentUnivCFZ.digonCliqueBlowup_asymDom_unweighted_iff_realWeighted` | `[propext, Classical.choice, Quot.sound]` |
+| 30 | `TournamentUnivCFZ.indepBlowup_oriented_and_asymDom_unweighted_iff_realWeighted` | `[propext, Classical.choice, Quot.sound]` |
+
+### `NestedFlagBCCTAndCycles.lean` (`W4`, `3,535` lines, `23` audited declarations)
+- **Scope:** Wave-4 Proof Target 2(1): Unconditional All-m Bi-Weighted Multi-Step Asymmetric BCCT (independent p, w >= 0) + A-left-factored cross-residual compatibility + exact saturated-C_3-free transpose cancellation; Full Sp_{2d} Matrix-Bracket Gauge Closure (S_{M,Gamma} all d >= 1 & characteristic-free T_lambda for d=2); Fixed-m Independent-Set Blowup, Converse-Row Transpose Duality, & Caratheodory 2-Vertex Law; Oriented Reverse-Covering Lemma + All-L, All-m Pure-Cycle Oriented Nested-m CFZ Closure; Exact Circulation Cancellation Identity => All-q Undirected-Girth >= (q+2) Real-Weighted SNC_q & CH(q) and All-m Transitive-Triangle-Free / Bipartite Subrelation Nested-m CFZ
+- **Imports:** `Mathlib.Algebra.Order.Archimedean.Real.Basic`, `Mathlib.Combinatorics.Hall.Finite`, `Mathlib.Data.Fintype.BigOperators`, `Mathlib.Data.ZMod.Basic`, `Mathlib.LinearAlgebra.Matrix.Trace`, `Mathlib.Tactic`
+
+| # | Audited Declaration | Verified Axioms (`#guard_msgs in #print axioms`) |
+|---:|---|---|
+| 1 | `biWeighted_multiStep_bcct_of_locallySaturated` | `[propext, Classical.choice, Quot.sound]` |
+| 2 | `exists_lex_minimizer_biWeighted_bcct` | `[propext, Classical.choice, Quot.sound]` |
+| 3 | `leftFactored_crossResidual_compat` | `[propext, Classical.choice, Quot.sound]` |
+| 4 | `relPow_crossResidual_compat` | `[propext, Classical.choice, Quot.sound]` |
+| 5 | `saturated_c3Free_ext_singleton` | `[propext, Classical.choice, Quot.sound]` |
+| 6 | `saturated_c3Free_diam3_transpose_cancellation` | `[propext, Classical.choice, Quot.sound]` |
+| 7 | `sp2d_gauge_equiv_M_Gamma` | `[propext, Classical.choice, Quot.sound]` |
+| 8 | `sp4_gauge_equiv_skew_Y_charFree` | `[propext, Classical.choice, Quot.sound]` |
+| 9 | `cfzMat_transpose_eq` | `[propext, Classical.choice, Quot.sound]` |
+| 10 | `sum_p_cfzRow_eq_sum_w_cfzRow_transpose` | `[propext, Classical.choice, Quot.sound]` |
+| 11 | `indepBlowup_cfzRow_eq` | `[propext, Classical.choice, Quot.sound]` |
+| 12 | `unweighted_nestedM_CFZ_iff_realWeighted` | `[propext, Classical.choice, Quot.sound]` |
+| 13 | `nested2_iff_twoVertex_cert` | `[propext, Classical.choice, Quot.sound]` |
+| 14 | `oriented_reverse_covering_forced_neg` | `[propext, Classical.choice, Quot.sound]` |
+| 15 | `pureCycle_chordless_forcing` | `[propext, Classical.choice, Quot.sound]` |
+| 16 | `pureCycle_row_dominance` | `[propext, Classical.choice, Quot.sound]` |
+| 17 | `pureCycle_oriented_nestedM_CFZ` | `[propext, Classical.choice, Quot.sound]` |
+| 18 | `exact_circulation_cancellation_identity` | `[propext, Classical.choice, Quot.sound]` |
+| 19 | `shortcutFree_circulation_nestedM_CFZ` | `[propext, Classical.choice, Quot.sound]` |
+| 20 | `shortcutFree_or_acyclic_weighted_SNCq_and_CHq` | `[propext, Classical.choice, Quot.sound]` |
+| 21 | `undirectedGirth_ge_q_add_two_weighted_SNCq_and_CHq` | `[propext, Classical.choice, Quot.sound]` |
+| 22 | `transitiveTriangleFree_nestedM_CFZ_subA` | `[propext, Classical.choice, Quot.sound]` |
+| 23 | `bipartite_nestedM_CFZ_subA` | `[propext, Classical.choice, Quot.sound]` |
+
+### `WeakSelfDualityAndHallCirc.lean` (`W4`, `3,909` lines, `30` audited declarations)
+- **Scope:** Wave-4 Weak-SD Microscope & Hall-Circ Bridge: Self-dual supply-demand balance & Instant All-q Weak-SD Obstruction (w^T M_q w > 0); All-q Infinite SC Doubly-Weak + Hall-Circ Refutation Family G_{q+2} = C_{q+1}[1^q, T_2] (exact minimal n = q + 2 for all q >= 3); Prime SC Tight-Singleton M_3 w = 0 + Hall-Circ Refutation A6_31 (n = 6); Unconditional SCC-Isolation Theorem (all reflexive A, all w > 0) + C4_src0 sharpness; Exact Transpose-Weight Duality for Statement (M); Exact 2-Way Independence between w/W in P_univ(A, w) and Hall-Circ(A, w)
+- **Imports:** `Mathlib.Data.Fin.VecNotation`, `Mathlib.Data.Fintype.BigOperators`, `Mathlib.Data.Fintype.Card`, `Mathlib.Tactic`
+
+| # | Audited Declaration | Verified Axioms (`#guard_msgs in #print axioms`) |
+|---:|---|---|
+| 1 | `WeakSelfDualityAndHallCirc.univCFZRow_indicator_eq_cfzRow` | `[propext, Classical.choice, Quot.sound]` |
+| 2 | `WeakSelfDualityAndHallCirc.hallFlowCert_implies_inPUniv` | `[propext, Classical.choice, Quot.sound]` |
+| 3 | `WeakSelfDualityAndHallCirc.hasEulerCirc_implies_hallCirc` | `[propext, Classical.choice, Quot.sound]` |
+| 4 | `WeakSelfDualityAndHallCirc.selfDual_supply_eq_demand` | `[propext, Classical.choice, Quot.sound]` |
+| 5 | `WeakSelfDualityAndHallCirc.univCFZRow_nested_chain_eq` | `[propext, Classical.choice, Quot.sound]` |
+| 6 | `WeakSelfDualityAndHallCirc.selfDual_univCFZ_nested_chain_eq` | `[propext, Classical.choice, Quot.sound]` |
+| 7 | `WeakSelfDualityAndHallCirc.payoff_half_eq_half_weakMargin` | `[propext, Classical.choice, Quot.sound]` |
+| 8 | `WeakSelfDualityAndHallCirc.weakSD_obstruction_of_pos_singleton` | `[propext, Classical.choice, Quot.sound]` |
+| 9 | `WeakSelfDualityAndHallCirc.weakSD_obstruction_M_of_pos_singleton` | `[propext, Classical.choice, Quot.sound]` |
+| 10 | `WeakSelfDualityAndHallCirc.gq2_stronglyConnected` | `[propext, Quot.sound]` |
+| 11 | `WeakSelfDualityAndHallCirc.gq2_girth_gt` | `[propext, Classical.choice, Quot.sound]` |
+| 12 | `WeakSelfDualityAndHallCirc.gq2_doublyWeak` | `[propext, Classical.choice, Quot.sound]` |
+| 13 | `WeakSelfDualityAndHallCirc.gq2_hallCirc` | `[propext, Classical.choice, Quot.sound]` |
+| 14 | `WeakSelfDualityAndHallCirc.gq2_refutes_weakSD` | `[propext, Classical.choice, Quot.sound]` |
+| 15 | `WeakSelfDualityAndHallCirc.gq2_master_refutation` | `[propext, Classical.choice, Quot.sound]` |
+| 16 | `WeakSelfDualityAndHallCirc.a6_31_structure` | `[propext, Classical.choice, Quot.sound]` |
+| 17 | `WeakSelfDualityAndHallCirc.a6_31_weak_and_M3_zero` | `[propext, Classical.choice, Quot.sound]` |
+| 18 | `WeakSelfDualityAndHallCirc.a6_31_hallCirc` | `[propext, Classical.choice, Quot.sound]` |
+| 19 | `WeakSelfDualityAndHallCirc.a6_31_refutes_Puniv_and_M` | `[propext, Classical.choice, Quot.sound]` |
+| 20 | `WeakSelfDualityAndHallCirc.scc_isolation_of_selfDual_univCFZ` | `[propext, Classical.choice, Quot.sound]` |
+| 21 | `WeakSelfDualityAndHallCirc.scc_isolation_of_inPUniv` | `[propext, Classical.choice, Quot.sound]` |
+| 22 | `WeakSelfDualityAndHallCirc.c4Src0_sharpness_witness` | `[propext, Classical.choice, Quot.sound]` |
+| 23 | `WeakSelfDualityAndHallCirc.shell_bijection_transpose` | `[propext, Classical.choice, Quot.sound]` |
+| 24 | `WeakSelfDualityAndHallCirc.statementM_transpose_sum_eq` | `[propext, Classical.choice, Quot.sound]` |
+| 25 | `WeakSelfDualityAndHallCirc.statementM_transpose_duality` | `[propext, Classical.choice, Quot.sound]` |
+| 26 | `WeakSelfDualityAndHallCirc.c3_w_in_Puniv_and_not_hallCirc` | `[propext, Classical.choice, Quot.sound]` |
+| 27 | `WeakSelfDualityAndHallCirc.a5_1_w_in_Puniv_and_not_hallCirc` | `[propext, Classical.choice, Quot.sound]` |
+| 28 | `WeakSelfDualityAndHallCirc.w_in_Puniv_not_implies_hallCirc` | `[propext, Classical.choice, Quot.sound]` |
+| 29 | `WeakSelfDualityAndHallCirc.a5_2_hallCirc_and_not_Puniv_or_M` | `[propext, Classical.choice, Quot.sound]` |
+| 30 | `WeakSelfDualityAndHallCirc.hallCirc_not_implies_w_in_Puniv_or_M` | `[propext, Classical.choice, Quot.sound]` |

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""W4-M1B-BLUE Probe 2 (Fast 5-Second Mathematical Microscope):
+r"""W4-M1B-BLUE Probe 2 (Fast 5-Second Mathematical Microscope):
   H1: Stress-test P_univ^{asym}(A, w) cap P_univ^{asym}(A', w) != empty under digon-symmetrization!
   H2: Inspect self-dual fixed points p* in P_univ^{asym}(A, p*) (Transpose-Weight Duality!).
   H3: Test one-sided C1 = (A*B0)\A vs two-sided C_asym = (A*B0 cup B0*A)\A on general reflexive digraphs!
@@ -30,7 +30,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 def one_sided_c1_c2(A: list[list[int]], w: list[float]):
-    """Check min_i (w(N^+_asym(i)) - w(C_1(i))) and min_i (w(N^+_asym(i)) - w(C_2(i)))
+    r"""Check min_i (w(N^+_asym(i)) - w(C_1(i))) and min_i (w(N^+_asym(i)) - w(C_2(i)))
     where C_1 = (A*B0)\A (Type-2 from E_asym) and C_2 = (B0*A)\A (Type-1 from E_asym)."""
     n = len(A)
     E_asym = {(i, j) for i in range(n) for j in range(n) if i != j and A[i][j] == 1 and A[j][i] == 0}

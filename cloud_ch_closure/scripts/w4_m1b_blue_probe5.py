@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""W4-M1B-BLUE Probe 5 (Fast 5-Second Proof-Lemma Microscope):
+r"""W4-M1B-BLUE Probe 5 (Fast 5-Second Proof-Lemma Microscope):
   1. Verify our new All-Reflexive Endomorphism Lemma:
        (H1', H2') = (A cup (R1 * B0), (R2 * A) \ D2(A)) in Ext(A, B0)
      for arbitrary reflexive A with digons, and compare Phi_w(R1, R2) vs Phi_w(H1', H2')!
