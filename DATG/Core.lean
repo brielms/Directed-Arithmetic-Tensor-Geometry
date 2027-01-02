@@ -87,12 +87,13 @@ import DATG.Core.TropicalFeasibility
 import DATG.Core.QuantileTransport
 import DATG.Core.BilateralPolarization
 import DATG.Core.HallCirculationAndTransport
+import DATG.Core.AsymmetricBCCTAndKemperman
 import DATG.Core.Bridges
 
 /-!
-# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (87 Purified Engines + Bridges)
+# DATG.Core — Sovereign Directed Arithmetic Tensor Geometry Kernel (88 Purified Engines + Bridges)
 
-Unified root aggregator importing all eighty-seven maximum-generality `DATG.Core` engines (plus
+Unified root aggregator importing all eighty-eight maximum-generality `DATG.Core` engines (plus
 `TracialSOSSextic`, `EndpointAssignment` + `ArcDomRepair`, the `FourRegArcDomCert*` pure-GMP
 certificate suite, and the canonical `Bridges` unification layer — `0` warnings under
 `-DwarningAsError=true`, zero proof holes, `Lean.collectAxioms` strictly inside
@@ -707,7 +708,31 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
     (`bipartite_eulerian_marginals_balanced`, `h2m_bipartite_circulation_impossibility`,
     `g6_bip_refutes_euler_support`), and weighted spectral-trace `C_3`-free identity
     (`weighted_spectral_trace_c3_free`, `weighted_spectral_sum_c3_free`).
-88. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
+88. `DATG.Core.AsymmetricBCCTAndKemperman`: Pure-`Finset` non-Abelian Kemperman (1956)
+    subgroup/sumset theorem (`nonAbelian_kemperman`, `nonAbelian_kemperman_unique_rep`) with
+    unconditional real-weighted bilateral transshipment & all-`q` (`2 ≤ q`) expansion closure on
+    all finite Cayley and vertex-transitive reflexive relations (`cayley_exists_shift_bijection`,
+    `cayley_bilateralTransshipment`, `vertexTransitive_bilateralTransshipment`,
+    `vertexTransitive_relIso_bilateralTransshipment`, `qStepExpansion_of_bilateralTransshipment`,
+    `vertexTransitive_qStepExpansion`); unconditional all-`m` bi-weighted multi-step asymmetric
+    BCCT & left-factored cross-residual compatibility (`biWeighted_multiStep_bcct_of_locallySaturated`,
+    `exists_lex_minimizer_biWeighted_bcct`, `leftFactored_crossResidual_compat`,
+    `relPow_crossResidual_compat`, `saturated_girthFour_ext_singleton`,
+    `saturated_girthFour_diam3_transpose_cancellation`); full `Sp_{2d}` / characteristic-free `Sp₄`
+    matrix-bracket gauge closure (`sp2d_gauge_equiv_M_Gamma`, `sp4_gauge_equiv_skew_Y_charFree`),
+    transpose-weight duality, independent-set blowup equivalence & Carathéodory 2-vertex law
+    (`bilateralMat_transpose_eq`, `sum_p_bilateralRow_eq_sum_w_bilateralRow_transpose`,
+    `unweighted_nestedMultiStep_iff_realWeighted`, `nestedTwo_iff_twoVertex_cert`), chordless
+    pure-cycle forcing & exact circulation cancellation / unconditional undirected high-girth
+    all-`q` expansion (`pureCycle_oriented_nestedMultiStep`,
+    `exact_circulation_cancellation_identity`, `shortcutFree_circulation_nestedMultiStep`,
+    `shortcutFree_or_acyclic_qStepExpansion`, `undirectedGirth_ge_q_add_two_qStepExpansion`,
+    `transitiveTriangleFree_nestedMultiStep_subA`, `bipartite_nestedMultiStep_subA`); universal
+    characteristic-free stage-5 symplectic conservation & skew-rank monotonicity
+    (`stage5_symplectic_conservation`, `stage5_symplectic_rank_monotonicity`); and asymmetric
+    two-relation commutative-square real-linear pruning (`twoRel_comm_square`,
+    `max_support_kernel_vanish`, `asymmetric_two_relation_pruning_real`).
+89. `DATG.Core.Bridges`: Lossless canonical bijections and unifications across `DPCG`,
     `HoleRotation`, `Coverage`, `CutFlow.MultiDigraph`, `DirectedConnectivity.CapDigraph`,
     `PlanarDuality.OrientedCombMap`, underlying `SimpleGraph`s, vertex-transitivity, and directed
     girth / `QFree`, plus the four-engine fusion proof of Alon–Tarsi (1992) Planar Bipartite
@@ -716,7 +741,7 @@ All conjecture-specific specializations (`CH`, `ES`, `Woodall`, `NL`, `Tuza`, `S
 
 namespace DATG.Core
 
-/-- Confirmation sentinel witnessing that all eighty-seven purified `DATG.Core` engines are loaded. -/
+/-- Confirmation sentinel witnessing that all eighty-eight purified `DATG.Core` engines are loaded. -/
 theorem core_engines_loaded : True := trivial
 
 end DATG.Core
